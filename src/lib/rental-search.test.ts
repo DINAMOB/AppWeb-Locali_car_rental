@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { BOOKING_REFERENCE_PATTERN, generateBookingReference } from "./booking-reference";
+import { agencyDateTime, parseRentalSearch, rentalDays } from "./rental-search";
+
+const NOW = new Date("2026-10-08T06:00:00Z"); // 10:00 in Réunion
+
+describe("agencyDateTime", () => {
+  it("reads times in Réunion time (UTC+4)", () => {
+    expect(agencyDateTime("2026-10-20", "09:30")?.toISOString()).toBe("2026-10-20T05:30:00.000Z");
+  });
+  it("rejects malformed input", () => {
+    expect(agencyDateTime("20/10/2026", "09:30")).toBeNull();
+    expect(agencyDateTime("2026-13-40", "09:30")).toBeNull();
+    expect(agencyDateTime("2026-10-20", "9h")).toBeNull();
+  });
+});
+
+describe("rentalDays", () => {
+  const at = (iso: string) => new Date(iso);
+  it("counts every started 24 h as a day", () => {
+    expect(rentalDays(at("2026-10-20T05:00Z"), at("2026-10-23T05:00Z"))).toBe(3);
+    expect(rentalDays(at("2026-10-20T05:00Z"), at("2026-10-23T06:00Z"))).toBe(4);
+  });
+  it("bills at least one day", () => {
+    expect(rentalDays(at("2026-10-20T05:00Z"), at("2026-10-20T08:00Z"))).toBe(1);
+  });
+});
+
+describe("parseRentalSearch", () => {
+  it("returns the whole fleet when no dates are given", () => {
+    expect(parseRentalSearch({}, NOW)).toEqual({ kind: "none", category: undefined });
+    expect(parseRentalSearch({ category: "SUV" }, NOW)).toEqual({ kind: "none", category: "SUV" });
+  });
+
+  it("parses a valid period with default times", () => {
+    const r = parseRentalSearch({ start: "2026-10-20", end: "2026-10-23" }, NOW);
+    expect(r).toMatchObject({ kind: "valid", days: 3 });
+  });
+
+  it("reads the fuel and ignores an unknown one", () => {
+    expect(parseRentalSearch({ fuel: "ELECTRIC", category: "SUV" }, NOW)).toEqual({
+      kind: "none",
+      fuel: "ELECTRIC",
+      category: "SUV",
+    });
+    expect(parseRentalSearch({ fuel: "STEAM" }, NOW)).toEqual({ kind: "none" });
+  });
+
+  it("ignores an unknown category instead of failing", () => {
+    const r = parseRentalSearch({ category: "TANK" }, NOW);
+    expect(r).toEqual({ kind: "none", category: undefined });
+  });
+
+  it("reports the problem with invalid periods", () => {
+    expect(parseRentalSearch({ start: "2026-10-20" }, NOW)).toEqual({
+      kind: "invalid",
+      error: "invalidDates",
+    });
+    expect(parseRentalSearch({ start: "2026-10-23", end: "2026-10-20" }, NOW)).toMatchObject({
+      error: "endBeforeStart",
+    });
+    expect(parseRentalSearch({ start: "2026-10-01", end: "2026-10-03" }, NOW)).toMatchObject({
+      error: "startInPast",
+    });
+  });
+});
+
+describe("generateBookingReference", () => {
+  it("produces LOC- plus 6 unambiguous characters", () => {
+    for (let i = 0; i < 200; i++)
+      expect(generateBookingReference()).toMatch(BOOKING_REFERENCE_PATTERN);
+  });
+});

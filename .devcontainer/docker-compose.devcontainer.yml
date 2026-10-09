@@ -1,0 +1,20 @@
+services:
+  workspace:
+    image: mcr.microsoft.com/devcontainers/typescript-node:22
+    command: sleep infinity
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Overrides .env: inside the compose network the database host is `db`.
+      DATABASE_URL: postgresql://locali:locali@db:5432/locali
+      DIRECT_URL: postgresql://locali:locali@db:5432/locali
+      BETTER_AUTH_SECRET: local-devcontainer-secret-not-for-production
+      BETTER_AUTH_URL: http://localhost:3000
+    volumes:
+      - ..:/workspaces/locali:cached
+      # Linux node_modules kept apart from a Windows/macOS host's node_modules.
+      - node-modules:/workspaces/locali/node_modules
+
+volumes:
+  node-modules:

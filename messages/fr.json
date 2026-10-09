@@ -1,0 +1,396 @@
+{
+  "Common": {
+    "appName": "Locali",
+    "loading": "Chargement…",
+    "comingSoon": "Bientôt disponible."
+  },
+  "Nav": {
+    "home": "Accueil",
+    "cars": "Voitures",
+    "account": "Mon compte",
+    "admin": "Administration",
+    "signIn": "Connexion",
+    "signUp": "Inscription",
+    "signOut": "Déconnexion",
+    "language": "Langue",
+    "logoAlt": "Locali, location de véhicules à La Réunion",
+    "theme": {
+      "system": "automatique",
+      "light": "clair",
+      "dark": "sombre"
+    },
+    "themeLabel": "Thème : {mode} (changer)"
+  },
+  "Home": {
+    "title": "Louez une voiture en quelques clics",
+    "subtitle": "Choisissez vos dates, réservez et payez en ligne.",
+    "cta": "Voir les voitures"
+  },
+  "Cars": {
+    "title": "Nos voitures",
+    "empty": "Aucune voiture disponible pour le moment.",
+    "perDay": "{price} / jour",
+    "seats": "{count, plural, one {# place} other {# places}}",
+    "deposit": "Caution : {amount}",
+    "year": "Année {year}",
+    "transmission": {
+      "MANUAL": "Manuelle",
+      "AUTOMATIC": "Automatique"
+    },
+    "book": "Réserver",
+    "back": "Retour à la liste",
+    "category": {
+      "CITY": "Citadine",
+      "COMPACT": "Compacte",
+      "SUV": "SUV",
+      "MINIVAN": "Monospace",
+      "VAN": "Utilitaire"
+    },
+    "fuel": {
+      "ELECTRIC": "Électrique",
+      "PETROL": "Essence",
+      "DIESEL": "Diesel"
+    }
+  },
+  "Auth": {
+    "signInTitle": "Connexion",
+    "signUpTitle": "Créer un compte",
+    "name": "Nom complet",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "passwordHint": "8 caractères minimum.",
+    "submitSignIn": "Se connecter",
+    "submitSignUp": "Créer mon compte",
+    "noAccount": "Pas encore de compte ?",
+    "haveAccount": "Déjà un compte ?",
+    "invalidCredentials": "E-mail ou mot de passe incorrect.",
+    "signUpFailed": "Impossible de créer le compte. Cet e-mail est peut-être déjà utilisé.",
+    "invalidEmail": "Adresse e-mail invalide.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "nameRequired": "Le nom est obligatoire.",
+    "continueWithGoogle": "Continuer avec Google",
+    "or": "ou",
+    "googleFailed": "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail.",
+    "googleAccountNotLinked": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre e-mail et votre mot de passe.",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "privacyNotice": "Vos données sont traitées selon notre <privacy>politique de confidentialité</privacy>."
+  },
+  "Account": {
+    "title": "Mon compte",
+    "welcome": "Bonjour {name}",
+    "dashboard": "Tableau de bord",
+    "bookings": "Mes réservations",
+    "documents": "Mes documents",
+    "profile": "Mon profil",
+    "noBookings": "Vous n'avez pas encore de réservation.",
+    "period": "Du {start} au {end}",
+    "status": {
+      "PENDING": "En attente de paiement",
+      "CONFIRMED": "Confirmée",
+      "CANCELLED": "Annulée",
+      "COMPLETED": "Terminée"
+    },
+    "license": "Permis de conduire",
+    "licenseVerified": "Vérifié",
+    "licenseNotVerified": "Non vérifié",
+    "reference": "Réservation {reference}",
+    "deleteAccount": {
+      "title": "Supprimer mon compte",
+      "start": "Supprimer mon compte…",
+      "warning": "La suppression est définitive : vous ne pourrez plus vous connecter à ce compte.",
+      "erased": "Vos moyens de connexion (mot de passe, connexion Google), votre téléphone et votre adresse e-mail sont effacés. Vous pourrez recréer un compte avec la même adresse.",
+      "kept": "Si vous avez déjà loué chez nous, votre nom, votre numéro de permis et vos réservations passées sont conservés le temps imposé par la loi (factures, contrats, amendes), puis supprimés.",
+      "confirm": "Supprimer définitivement",
+      "deleting": "Suppression…",
+      "cancel": "Annuler",
+      "errors": {
+        "activeBooking": "Vous avez une réservation en cours ou à venir. Annulez-la ou attendez sa fin avant de supprimer votre compte.",
+        "admin": "Un compte administrateur ne peut pas être supprimé depuis cette page."
+      },
+      "doneTitle": "Compte supprimé",
+      "doneText": "Votre compte a bien été supprimé. Merci d'avoir utilisé Locali.",
+      "backHome": "Retour à l'accueil"
+    }
+  },
+  "Admin": {
+    "title": "Administration",
+    "dashboard": "Tableau de bord",
+    "vehicles": "Véhicules",
+    "bookings": "Réservations",
+    "users": "Utilisateurs",
+    "verifications": "Vérifications",
+    "payments": "Paiements",
+    "stats": {
+      "vehicles": "Véhicules actifs",
+      "bookings": "Réservations à venir",
+      "users": "Clients"
+    },
+    "role": {
+      "CLIENT": "Client",
+      "ADMIN": "Administrateur"
+    },
+    "columns": {
+      "vehicle": "Véhicule",
+      "plate": "Immatriculation",
+      "dailyRate": "Tarif / jour",
+      "active": "Actif",
+      "customer": "Client",
+      "period": "Période",
+      "status": "Statut",
+      "total": "Total",
+      "name": "Nom",
+      "email": "E-mail",
+      "role": "Rôle",
+      "licenseNumber": "N° de permis",
+      "reference": "Référence"
+    },
+    "yes": "Oui",
+    "no": "Non",
+    "noPendingVerifications": "Aucun permis en attente de vérification."
+  },
+  "NotFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l'accueil"
+  },
+  "Search": {
+    "title": "Réservation express",
+    "pickup": "Départ",
+    "return": "Retour",
+    "date": "Date",
+    "time": "Heure",
+    "fuel": "Énergie",
+    "category": "Type de véhicule",
+    "all": "Tous",
+    "submit": "Voir les voitures disponibles",
+    "update": "Mettre à jour",
+    "results": "{count, plural, =0 {Aucun véhicule libre} one {# véhicule libre} other {# véhicules libres}} sur ces dates",
+    "fleetCount": "{count, plural, =0 {Aucun véhicule} one {# véhicule} other {# véhicules}}",
+    "total": "{price} pour {days, plural, one {# jour} other {# jours}}",
+    "noneOnDates": "Aucun véhicule n'est libre sur ces dates. Essayez d'autres dates ou une autre catégorie.",
+    "errors": {
+      "invalidDates": "Indiquez une date de départ et une date de retour.",
+      "endBeforeStart": "Le retour doit être après le départ.",
+      "startInPast": "Le départ ne peut pas être dans le passé."
+    }
+  },
+  "Tabs": {
+    "home": "Accueil",
+    "cars": "Véhicules",
+    "myBooking": "Ma réservation"
+  },
+  "Footer": {
+    "tagline": "La location de voiture, sans le comptoir.",
+    "site": "Le site",
+    "book": "Réserver",
+    "account": "Mon espace",
+    "fleet": "Flotte",
+    "chooseCar": "Choisir un véhicule",
+    "trackBooking": "Suivre ma réservation",
+    "region": "Location de véhicules — La Réunion",
+    "legal": "Mentions légales",
+    "terms": "Conditions de location",
+    "privacy": "Confidentialité"
+  },
+  "Legal": {
+    "title": "Mentions légales",
+    "toComplete": "À compléter",
+    "publisher": {
+      "title": "Éditeur du site",
+      "companyName": "Dénomination",
+      "legalForm": "Forme juridique et capital",
+      "address": "Siège social",
+      "registration": "Immatriculation",
+      "vatNumber": "TVA intracommunautaire",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "director": "Directeur de la publication"
+    },
+    "host": {
+      "title": "Hébergement",
+      "name": "Hébergeur",
+      "address": "Adresse",
+      "phone": "Téléphone"
+    },
+    "privacy": {
+      "title": "Données personnelles",
+      "controller": "L'éditeur du site est responsable du traitement des données personnelles collectées sur Locali.",
+      "purposes": "Ces données servent à gérer votre compte, vos réservations et la vérification de votre permis de conduire. Si vous vous connectez avec Google, nous recevons votre nom, votre adresse e-mail et votre photo de profil. Vos données de carte bancaire ne sont jamais conservées par Locali.",
+      "rights": "Sur vos données, vous disposez des droits <strong>d'accès, de rectification, d'effacement, d'opposition et de portabilité</strong>. Pour l'exercer, écrivez à l'adresse e-mail indiquée ci-dessus ; nous répondons sous un mois.",
+      "complaint": "Vous pouvez aussi adresser une réclamation à la <cnil>CNIL</cnil>.",
+      "more": "Le détail figure dans la <privacy>politique de confidentialité</privacy>."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "intro": "Locali n'utilise que des cookies indispensables au fonctionnement du site :",
+      "session": "session de connexion, pour rester connecté à votre compte ;",
+      "locale": "langue, pour afficher le site dans la langue choisie.",
+      "theme": "Votre choix de thème (clair ou sombre) est enregistré uniquement dans votre navigateur.",
+      "noConsent": "Aucun cookie de mesure d'audience ou de publicité n'est déposé : ces cookies indispensables ne nécessitent pas votre consentement."
+    },
+    "mediation": {
+      "title": "Médiation de la consommation",
+      "intro": "En cas de litige non résolu avec nous, vous pouvez recourir gratuitement au médiateur de la consommation suivant :",
+      "name": "Médiateur",
+      "website": "Site web"
+    }
+  },
+  "Terms": {
+    "title": "Conditions générales de location",
+    "version": "Version {version} du {date}",
+    "draft": "Texte provisoire, en attente de validation par un juriste. Il ne s'applique pas encore : les passages en rouge restent à décider.",
+    "sections": {
+      "object": {
+        "title": "Objet",
+        "p1": "Les présentes conditions régissent la location de véhicules par Locali à ses clients, réservée sur ce site. Elles s'appliquent à toute réservation et prévalent sur tout autre document."
+      },
+      "booking": {
+        "title": "Réservation et paiement",
+        "p1": "La réservation est faite en ligne, pour un véhicule et des dates précises. Elle n'est confirmée qu'après le paiement complet ; une référence de réservation (LOC-XXXXXX) est alors communiquée.",
+        "p2": "Avant de payer, le client accepte les présentes conditions en cochant une case. La version acceptée est conservée avec sa réservation."
+      },
+      "price": {
+        "title": "Prix",
+        "p1": "Les prix sont indiqués en euros TTC, par jour de location. Toute tranche de 24 heures entamée est facturée comme un jour complet ; les heures indiquées sont celles de l'agence (heure de La Réunion).",
+        "p2": "<todo>À compléter : ce que le prix inclut (kilométrage, assurance) et les frais supplémentaires (carburant ou recharge, retard, nettoyage, conducteur additionnel).</todo>"
+      },
+      "deposit": {
+        "title": "Caution",
+        "p1": "Le montant de la caution est indiqué sur la fiche de chaque véhicule.",
+        "p2": "<todo>À compléter : mode de prélèvement (empreinte bancaire ou débit), délai de restitution, cas de retenue.</todo>"
+      },
+      "driver": {
+        "title": "Conducteur",
+        "p1": "Le conducteur doit être titulaire d'un permis de conduire valide, présenté en original à la remise des clés. Locali refuse la remise du véhicule si le permis ne peut pas être vérifié.",
+        "p2": "<todo>À compléter : âge minimum, ancienneté minimale du permis, autres pièces à présenter.</todo>"
+      },
+      "insurance": {
+        "title": "Assurance et franchise",
+        "p1": "Chaque véhicule est couvert par une assurance responsabilité civile.",
+        "p2": "<todo>À compléter : garanties incluses, montant de la franchise en cas de dommage ou de vol, options de rachat de franchise.</todo>"
+      },
+      "handover": {
+        "title": "Prise en charge et restitution",
+        "p1": "Un état des lieux est fait au départ et au retour du véhicule (état, kilométrage, niveau de carburant ou de charge).",
+        "p2": "<todo>À compléter : politique carburant ou recharge, frais de retard, conduite à tenir en cas d'accident ou de panne.</todo>"
+      },
+      "fines": {
+        "title": "Amendes et infractions",
+        "p1": "Le client est responsable des infractions commises pendant la location. Conformément au code de la route (art. L121-6), Locali communique l'identité du conducteur à l'autorité compétente (ANTAI).",
+        "p2": "<todo>À compléter : frais de gestion éventuels par avis de contravention.</todo>"
+      },
+      "cancellation": {
+        "title": "Annulation et modification",
+        "p1": "<todo>À compléter : délais et montants remboursés en cas d'annulation ou de modification par le client.</todo>"
+      },
+      "withdrawal": {
+        "title": "Absence de droit de rétractation",
+        "p1": "Conformément à l'article L221-28, 12° du code de la consommation, la location d'un véhicule à une date déterminée n'ouvre pas de droit de rétractation. Seule la politique d'annulation ci-dessus s'applique."
+      },
+      "privacy": {
+        "title": "Données personnelles",
+        "p1": "Le traitement des données personnelles est décrit dans la <privacy>politique de confidentialité</privacy>."
+      },
+      "disputes": {
+        "title": "Médiation et litiges",
+        "p1": "En cas de litige, le client peut recourir gratuitement au médiateur de la consommation indiqué dans les <legal>mentions légales</legal>.",
+        "p2": "Les présentes conditions sont soumises au droit français. <todo>À compléter : juridiction compétente.</todo>"
+      }
+    },
+    "accept": "J'ai lu et j'accepte les <terms>conditions générales de location</terms> (version {version}).",
+    "acceptRequired": "Cochez la case pour accepter les conditions avant de réserver."
+  },
+  "Privacy": {
+    "title": "Politique de confidentialité",
+    "updated": "Version du {date}",
+    "draft": "Texte provisoire, en attente de validation par un juriste. Les passages en rouge restent à décider.",
+    "columns": {
+      "data": "Données",
+      "purpose": "Pourquoi",
+      "basis": "Base légale",
+      "duration": "Durée de conservation"
+    },
+    "rows": {
+      "identity": {
+        "data": "Nom, e-mail, téléphone, langue",
+        "purpose": "Gérer votre compte et vous contacter au sujet de vos réservations",
+        "basis": "Contrat",
+        "duration": "Tant que le compte est actif ; suppression après 3 ans sans activité"
+      },
+      "password": {
+        "data": "Mot de passe (chiffré, illisible pour nous)",
+        "purpose": "Vous connecter",
+        "basis": "Contrat",
+        "duration": "Jusqu'à la suppression du compte"
+      },
+      "google": {
+        "data": "Connexion Google : nom, e-mail, photo de profil",
+        "purpose": "Vous connecter sans mot de passe",
+        "basis": "Contrat",
+        "duration": "Jusqu'à la suppression du compte"
+      },
+      "sessions": {
+        "data": "Sessions : adresse IP, navigateur",
+        "purpose": "Sécuriser votre compte",
+        "basis": "Intérêt légitime",
+        "duration": "Durée de la session"
+      },
+      "license": {
+        "data": "Numéro de permis, date de vérification",
+        "purpose": "Vérifier que vous pouvez conduire ; désigner le conducteur en cas d'amende",
+        "basis": "Contrat ; obligation légale",
+        "duration": "Fin de la location + 1 an"
+      },
+      "bookings": {
+        "data": "Réservations : dates, véhicule, montant, conditions acceptées",
+        "purpose": "Exécuter la location, tenir la comptabilité",
+        "basis": "Contrat ; obligation légale",
+        "duration": "5 ans (contrats), 10 ans (factures)"
+      },
+      "payment": {
+        "data": "Identifiant de paiement Stripe",
+        "purpose": "Retrouver votre paiement",
+        "basis": "Contrat",
+        "duration": "Avec la réservation"
+      }
+    },
+    "sections": {
+      "controller": {
+        "title": "Responsable du traitement",
+        "p1": "Le responsable du traitement est la société qui édite le site, identifiée dans les <legal>mentions légales</legal>."
+      },
+      "data": {
+        "title": "Données collectées, finalités et durées",
+        "p1": "Nous collectons uniquement les données nécessaires à la location. <todo>Durées à valider avec le juriste.</todo>"
+      },
+      "card": {
+        "title": "Paiement",
+        "p1": "Le paiement est traité par Stripe. Locali ne voit et ne conserve jamais votre numéro de carte ni votre cryptogramme."
+      },
+      "license": {
+        "title": "Permis de conduire",
+        "p1": "Nous conservons les informations de votre permis (numéro, date de vérification), pas son image.",
+        "p2": "<todo>À décider : envoi d'une photo du permis avant la location, et sa suppression dès la vérification faite.</todo>"
+      },
+      "recipients": {
+        "title": "Destinataires",
+        "p1": "Vos données sont accessibles au personnel de Locali qui en a besoin, et à nos sous-traitants : l'hébergeur du site, Stripe (paiement) et Google (si vous utilisez la connexion Google).",
+        "p2": "<todo>À compléter : service d'envoi d'e-mails, transferts hors Union européenne et garanties associées.</todo>"
+      },
+      "cookies": {
+        "title": "Cookies",
+        "p1": "Nous n'utilisons que des cookies indispensables (connexion, langue), détaillés dans les <legal>mentions légales</legal>. Aucun cookie de mesure d'audience ou de publicité."
+      },
+      "rights": {
+        "title": "Vos droits",
+        "p1": "Vous pouvez accéder à vos données, les faire rectifier ou effacer, vous opposer à leur traitement et en demander une copie. Nous répondons sous un mois.",
+        "p2": "Pour les exercer, écrivez-nous : <todo>adresse e-mail dédiée à compléter</todo>.",
+        "p3": "Vous pouvez aussi adresser une réclamation à la <cnil>CNIL</cnil>."
+      },
+      "deletion": {
+        "title": "Suppression du compte",
+        "p1": "Vous pouvez supprimer votre compte vous-même depuis <profile>Mon profil</profile>. Vos moyens de connexion et vos coordonnées sont effacés. Si vous avez déjà loué chez nous, votre nom, votre numéro de permis et vos réservations passées sont conservés pendant les durées légales ci-dessus, puis supprimés."
+      }
+    }
+  }
+}

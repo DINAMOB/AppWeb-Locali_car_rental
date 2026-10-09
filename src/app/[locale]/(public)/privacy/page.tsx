@@ -1,0 +1,91 @@
+import { useFormatter, useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
+import { DraftNotice, LegalSection, legalTags } from "@/components/legal-page";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Privacy");
+  return { title: t("title") };
+}
+
+/** Date of this text; change it with the text. */
+const PRIVACY_DATE = "2026-10-09";
+/** Provisional until validated by a lawyer (docs/legal.md, section 3). */
+const PRIVACY_DRAFT = true;
+
+// What the database stores today (prisma/schema.prisma). Add a row with every new kind of data.
+const ROWS = [
+  "identity",
+  "password",
+  "google",
+  "sessions",
+  "license",
+  "bookings",
+  "payment",
+] as const;
+const COLUMNS = ["data", "purpose", "basis", "duration"] as const;
+
+export default function PrivacyPage() {
+  const t = useTranslations("Privacy");
+  const format = useFormatter();
+  type Key = Parameters<typeof t.rich>[0];
+  const p = (key: string) => <p>{t.rich(`sections.${key}` as Key, legalTags)}</p>;
+
+  return (
+    <article className="max-w-prose space-y-8">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <p className="text-muted text-sm">
+          {t("updated", { date: format.dateTime(new Date(PRIVACY_DATE), { dateStyle: "long" }) })}
+        </p>
+      </header>
+      {PRIVACY_DRAFT && <DraftNotice>{t("draft")}</DraftNotice>}
+
+      <LegalSection title={t("sections.controller.title")}>{p("controller.p1")}</LegalSection>
+
+      <LegalSection title={t("sections.data.title")}>
+        {p("data.p1")}
+        <div className="overflow-x-auto rounded border">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr>
+                {COLUMNS.map((c) => (
+                  <th key={c} scope="col" className="border-b px-3 py-2 font-semibold">
+                    {t(`columns.${c}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r} className="border-b last:border-b-0">
+                  {COLUMNS.map((c) => (
+                    <td key={c} className="px-3 py-2 align-top">
+                      {t(`rows.${r}.${c}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </LegalSection>
+
+      <LegalSection title={t("sections.card.title")}>{p("card.p1")}</LegalSection>
+      <LegalSection title={t("sections.license.title")}>
+        {p("license.p1")}
+        {p("license.p2")}
+      </LegalSection>
+      <LegalSection title={t("sections.recipients.title")}>
+        {p("recipients.p1")}
+        {p("recipients.p2")}
+      </LegalSection>
+      <LegalSection title={t("sections.cookies.title")}>{p("cookies.p1")}</LegalSection>
+      <LegalSection title={t("sections.rights.title")}>
+        {p("rights.p1")}
+        {p("rights.p2")}
+        {p("rights.p3")}
+      </LegalSection>
+      <LegalSection title={t("sections.deletion.title")}>{p("deletion.p1")}</LegalSection>
+    </article>
+  );
+}

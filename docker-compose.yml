@@ -1,0 +1,46 @@
+# Dev:            docker compose up -d                       -> Postgres only, app runs with `npm run dev`
+# With cache:     docker compose --profile cache up -d       -> + Redis
+# Full stack:     docker compose --profile app up -d --build -> + the app built from the Dockerfile
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: locali
+      POSTGRES_PASSWORD: locali
+      POSTGRES_DB: locali
+    ports:
+      - "5432:5432"
+    volumes:
+      # Postgres 18 images store data under /var/lib/postgresql (not .../data)
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U locali -d locali"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cache:
+    image: redis:8-alpine
+    profiles: ["cache"]
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  app:
+    build: .
+    profiles: ["app"]
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://locali:locali@db:5432/locali
+      # Local-only value. Real deployments inject their own secret.
+      BETTER_AUTH_SECRET: local-compose-secret-not-for-production-use
+      BETTER_AUTH_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+
+volumes:
+  db-data:

@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/*
+ * Locali palette. Roles were picked from measured contrast (WCAG AA = 4.5:1 for text),
+ * see docs/charte-graphique.md:
+ *   slate      #404D56  text, primary buttons (white on slate 8.7:1)
+ *   brown      #835C45  links, selected states (5.9:1 on white)
+ *   orange     #F4A75D  signature accent. NEVER behind white text (2:1).
+ *   peach      #FBDBBD  soft surfaces (slate text on peach 6.6:1)
+ *   terracotta #B8704D  form field borders (3.8:1, enough for UI outlines, not for text)
+ */
+@theme {
+  --color-brand-slate: #404d56;
+  --color-brand-brown: #835c45;
+  --color-brand-orange: #f4a75d;
+  --color-brand-peach: #fbdbbd;
+  --color-brand-terracotta: #b8704d;
+
+  /* Semantic tokens: use these in components, not the brand-* ones. Light values here,
+     dark values in the [data-theme] blocks below. */
+  --color-background: #ffffff;
+  --color-foreground: var(--color-brand-slate);
+  --color-muted: #5b6670; /* secondary text on background only, not on surface */
+  --color-primary: var(--color-brand-slate);
+  --color-primary-foreground: #ffffff;
+  --color-accent: var(--color-brand-orange); /* non-text only */
+  --color-selected: var(--color-brand-brown);
+  --color-selected-foreground: #ffffff;
+  --color-link: var(--color-brand-brown);
+  --color-surface: var(--color-brand-peach);
+  --color-line: var(--color-brand-peach); /* decorative separators */
+  --color-field: var(--color-brand-terracotta); /* input borders */
+  --color-field-background: #ffffff;
+  --color-danger: #b91c1c;
+  --color-footer: var(--color-brand-slate);
+  --color-footer-foreground: #ffffff;
+  --color-footer-muted: var(--color-brand-peach);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/*
+ * Dark theme. Two triggers, same values:
+ *  - explicit choice: <html data-theme="dark"> (set by ThemeSwitcher, stored in localStorage)
+ *  - "system" choice (no data-theme): follows the OS setting
+ * Contrasts on #232B31: text 13:1, orange links 7.2:1, dark text on orange buttons 7.2:1.
+ */
+@layer base {
+  /* Must come before the dark blocks: same specificity, last one wins. */
+  :root {
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    --color-background: #232b31;
+    --color-foreground: #faf3ec;
+    --color-muted: #b9b2aa; /* 6.9:1 on background, 4.2:1 on surface: background only */
+    --color-primary: var(--color-brand-orange);
+    --color-primary-foreground: #232b31;
+    --color-selected: var(--color-brand-orange);
+    --color-selected-foreground: #232b31;
+    --color-link: var(--color-brand-orange);
+    --color-surface: var(--color-brand-slate);
+    --color-line: #3a454d;
+    --color-field-background: #2c353c;
+    --color-danger: #f87171;
+    --color-footer: #1a2126;
+    --color-footer-foreground: #faf3ec;
+    --color-footer-muted: var(--color-brand-peach);
+    color-scheme: dark; /* native date/time pickers, scrollbars */
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --color-background: #232b31;
+      --color-foreground: #faf3ec;
+      --color-muted: #b9b2aa;
+      --color-primary: var(--color-brand-orange);
+      --color-primary-foreground: #232b31;
+      --color-selected: var(--color-brand-orange);
+      --color-selected-foreground: #232b31;
+      --color-link: var(--color-brand-orange);
+      --color-surface: var(--color-brand-slate);
+      --color-line: #3a454d;
+      --color-field-background: #2c353c;
+      --color-danger: #f87171;
+      --color-footer: #1a2126;
+      --color-footer-foreground: #faf3ec;
+      --color-footer-muted: var(--color-brand-peach);
+      color-scheme: dark;
+    }
+  }
+
+  /* Tailwind 4 defaults borders to currentColor: too heavy for separators. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-line);
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans), system-ui, sans-serif;
+  }
+
+  /* High-contrast outline (follows the text colour), orange halo for the brand. */
+  :focus-visible {
+    outline: 2px solid var(--color-foreground);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px var(--color-accent);
+  }
+}

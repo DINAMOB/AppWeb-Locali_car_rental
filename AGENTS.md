@@ -1,0 +1,165 @@
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+# Locali — consignes pour les assistants IA
+
+Plateforme de location de voitures. Application Next.js unique (pages + API + back-office),
+PostgreSQL via Prisma. Déployable telle quelle sur Cloud Run, un VPS ou docker compose.
+
+## Stack (versions plus récentes que tes données d'entraînement)
+
+| Outil       | Version | Piège principal                                                 |
+| ----------- | ------- | --------------------------------------------------------------- |
+| Next.js     | 16.4    | Lire `node_modules/next/dist/docs/` avant d'écrire du code Next |
+| React       | 19.3    | —                                                               |
+| Prisma      | 7.10    | Voir section Prisma 7 ci-dessous : l'API diffère de Prisma 5/6  |
+| PostgreSQL  | 18      | —                                                               |
+| Zod         | 4       | `z.url()`, `z.email()` (plus `z.string().url()`)                |
+| Tailwind    | 4       | Config en CSS (`globals.css`), pas de `tailwind.config.js`      |
+| Node        | 22      | Imposé par `engines` + `.npmrc` (`engine-strict`)               |
+| next-intl   | 4.14    | Locale lue via `next/root-params`, pas de `setRequestLocale`    |
+| Better Auth | 1.7     | Tables `User/Session/Account/Verification` écrites à la main    |
+
+Installés mais pas encore branchés : `stripe`, `@aws-sdk/client-s3`. Ne pas en ajouter
+d'équivalents (NextAuth, multer…) sans le demander.
+
+## Commandes
+
+- `npm run setup` — installation complète (Docker requis). Relançable.
+- `npm run dev` — serveur local, http://localhost:3000.
+- `npm run check` — lint + format + types + tests. **Doit passer avant de déclarer une tâche finie.**
+- `npm run db:migrate -- --name <nom>` — après toute modification de `prisma/schema.prisma`.
+- `npm run db:reset` — repart d'une base vide (migrations + seed).
+
+## Prisma 7 : ce qui change
+
+- Le client est **généré dans `src/generated/prisma/`**. Importer depuis
+  `@/generated/prisma/client`, jamais depuis `@prisma/client`.
+- Un **driver adapter est obligatoire** (`@prisma/adapter-pg`). Ne jamais instancier
+  `new PrismaClient()` sans `adapter` ; dans l'app, utiliser le singleton `@/lib/prisma`.
+- La config CLI est dans **`prisma7.config.ts`** (URL de connexion, migrations, seed).
+  `schema.prisma` n'a plus de `url` dans `datasource`.
+- Le seed est déclaré dans `prisma7.config.ts` (`migrations.seed`), pas dans `package.json`.
+
+## Langue
+
+- **Code en anglais** : noms de fichiers, dossiers de routes, variables, fonctions, modèles
+  Prisma, commentaires, messages de commit.
+- **Site multilingue** : aucun texte affiché en dur dans les composants. Tout texte visible
+  passe par les fichiers de traduction (`messages/<locale>.json`), y compris les e-mails
+  et les messages d'erreur montrés à l'utilisateur.
+- Dates, montants et nombres formatés selon la langue de l'utilisateur (`Intl`), jamais
+  à la main.
+
+### Comment traduire (next-intl)
+
+- Langues : `fr` (défaut) et `en`, définies dans `src/i18n/routing.ts`. Toutes les URL
+  commencent par la langue : `/fr/cars`, `/en/cars`.
+- Ajouter un texte = ajouter la clé dans **`messages/fr.json` et `messages/en.json`**. Les clés
+  sont typées (`src/i18n/global.d.ts`) et un test vérifie que les deux fichiers ont les
+  mêmes clés.
+- Server Component synchrone : `useTranslations("Namespace")`. Async : `await getTranslations(...)`.
+  Montants : `formatCents(format, cents)` (`@/lib/money`) avec `getFormatter()`/`useFormatter()`.
+- Liens et redirections : `Link`, `redirect`, `useRouter` de **`@/i18n/navigation`** (gardent
+  la langue), jamais ceux de `next/link` ou `next/navigation`.
+- Fuseau horaire d'affichage : `Indian/Reunion` (`src/i18n/request.ts`).
+
+## Authentification et rôles (Better Auth)
+
+- Rôles en base : `CLIENT` (défaut) et `ADMIN`. Un visiteur non connecté n'a pas de rôle.
+- `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
+  l'attribuer. Seul du code serveur (action admin, seed) peut créer un `ADMIN`.
+- **Chaque page et chaque Server Action protégée appelle `requireUser()` ou `requireAdmin()`**
+  (`src/server/auth.ts`). Les layouts `account/` et `admin/` ne protègent rien : Next les rend
+  en parallèle des pages. `src/proxy.ts` ne fait qu'une redirection rapide basée sur le cookie.
+- Un client ne lit que ses données : filtrer par `user.id` venant de `requireUser()`, jamais
+  par un id reçu du navigateur.
+- Avec `cacheComponents`, toute lecture de session, de base, de `params` ou de l'URL se fait
+  dans un composant enfant entouré de `<Suspense>` (voir les pages existantes). Les lectures
+  de base sans session commencent par `await connection()`, de même que tout `new Date()`,
+  `Date.now()` ou `Math.random()` dans un Server Component (sinon erreur « current time » en
+  dev : l'heure serait figée au pré-rendu).
+- Redirection après connexion : `?next=` passe par `safeRedirectPath()` (pas de redirection
+  vers un autre site).
+
+## Couleurs (charte)
+
+Palette et rôles définis dans `src/app/globals.css`, expliqués (avec la typographie) dans
+`docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
+(`text-muted`, `bg-primary`, `text-link`, `bg-surface`, `border-field`, `text-danger`,
+`bg-selected`, `border-accent`…), pas les couleurs `brand-*` ni des hex en dur.
+
+- **Jamais de texte clair sur l'orange** (#F4A75D) : blanc sur orange = 2:1, illisible.
+  Ne pas écrire `text-white` : passer par `text-primary-foreground` / `text-selected-foreground`,
+  qui valent blanc en clair et foncé en sombre (où le bouton devient orange).
+- **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).
+  Ne jamais utiliser `dark:` dans les composants ni `bg-white` / couleurs en dur.
+- Texte secondaire : `text-muted` sur fond blanc uniquement ; sur fond pêche (`bg-surface`),
+  garder `text-foreground`.
+- Pas d'`opacity-*` pour éclaircir du texte : ça casse le contraste.
+
+## Règles d'architecture
+
+- **Accès base uniquement côté serveur** : Server Components, Server Actions, Route Handlers.
+  `@/lib/prisma` et `@/lib/env` importent `server-only` ; ne pas contourner.
+- **Variables d'environnement** : toute nouvelle variable est ajoutée à la fois dans
+  `src/lib/env.ts` (validation Zod), `.env.example` et, si besoin, `docker-compose.yml`.
+  Ne jamais lire `process.env` directement dans le code applicatif.
+- **Argent en centimes** (`Int`, suffixe `Cents`). Jamais de `Float` pour un montant.
+- **Dates en `timestamptz`** (`@db.Timestamptz(3)`), stockées en UTC.
+- **Logique métier** (calcul de prix, disponibilité, réservation) dans `src/server/`,
+  indépendante de Next, pour pouvoir l'extraire plus tard en API séparée.
+- L'app ne doit dépendre que de variables d'environnement pour ses services externes
+  (base, stockage S3, Stripe) : aucun nom d'hébergeur en dur.
+
+## Réservations : règle critique
+
+La migration `prisma/migrations/20261008000000_init/migration.sql` contient, écrites à la
+main, deux contraintes que Prisma ne sait pas exprimer :
+
+- `Booking_no_overlap` : deux réservations `PENDING` ou `CONFIRMED` d'un même véhicule ne
+  peuvent pas se chevaucher (intervalle `[début, fin)`, donc bout à bout autorisé).
+- `Booking_endAt_after_startAt` : la fin est après le début.
+
+Conséquences :
+
+- Ne **jamais** vérifier la disponibilité seulement en applicatif puis insérer : laisser la
+  base trancher et traduire l'erreur Postgres `23P01` (exclusion_violation) en message
+  « véhicule indisponible ». Vérifier la forme exacte de l'erreur remontée par Prisma
+  avec un test avant de s'y fier.
+- Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
+- Une réservation `PENDING` bloque le créneau : prévoir son expiration si le paiement
+  n'aboutit pas.
+- La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
+  la même règle que la contrainte : la modifier aux deux endroits ensemble.
+- Heures saisies = heure de l'agence (La Réunion, UTC+4 sans heure d'été) :
+  `agencyDateTime()` dans `src/lib/rental-search.ts`. Jours facturés : `rentalDays()`,
+  toute tranche de 24 h entamée compte pour un jour.
+- Chaque réservation a une référence client `LOC-XXXXXX` (`generateBookingReference()`),
+  unique en base ; en cas de conflit à l'insertion, en générer une autre.
+
+## À ne pas faire
+
+- Modifier `src/generated/`, `.next/`, `next-env.d.ts` (générés).
+- Modifier une migration déjà appliquée ; créer une nouvelle migration à la place.
+- Commiter `.env` ou un secret. Seul `.env.example` est versionné.
+- Ajouter une dépendance sans version exacte (`.npmrc` impose `save-exact`).
+- Changer la version de Node à un seul endroit : `.nvmrc`, `engines`, `Dockerfile`
+  et `.devcontainer/` doivent rester alignés.
+
+## Repères
+
+- Structure et rôle de chaque fichier : `docs/structure.md`. Démarrage : `README.md`.
+- Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
+  toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
+- Données de test : `prisma/seed.ts` — 3 véhicules, `admin@example.com` (ADMIN) et
+  `client@example.com` (CLIENT, 1 réservation), mot de passe `password123`.
+- Environnement Windows : utiliser des scripts Node (`scripts/*.mjs`) plutôt que bash
+  pour tout ce qui doit tourner chez tous les développeurs.

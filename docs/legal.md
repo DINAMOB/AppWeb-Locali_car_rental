@@ -1,0 +1,185 @@
+# Locali — Obligations légales
+
+Version du 8 octobre 2026. Version en ligne (à jour) : https://claude.ai/code/artifact/e5c10c86-3cfe-4979-867a-934ea939d424
+
+**Avant d'ouvrir au public, Locali doit publier quatre documents (mentions légales, CGL, politique de confidentialité, politique cookies) et encadrer strictement les données de permis de conduire.** Le permis est la donnée la plus sensible de l'application : il faut en collecter le minimum, le protéger fortement et le supprimer tôt.
+
+Ce document est une liste de travail technique, pas un avis juridique. Les textes des CGL et de la politique de confidentialité doivent être relus par un avocat ou un juriste avant le lancement. Le droit applicable est le droit français et européen (La Réunion est un département français).
+
+## 1. Mentions légales du site
+
+Une page « Mentions légales » accessible depuis toutes les pages (pied de page). Une identification incomplète est punie jusqu'à 1 an d'emprisonnement et 75 000 € d'amende ([Service-Public](https://entreprendre.service-public.gouv.fr/vosdroits/F31228)).
+
+| Mention                                         | Exemple pour Locali                        | Source de l'info          |
+| ----------------------------------------------- | ------------------------------------------ | ------------------------- |
+| Dénomination, forme juridique, adresse du siège | Locali SAS, adresse à La Réunion           | Statuts                   |
+| Mention « EI » si entrepreneur individuel       | —                                          | Si EI ou micro-entreprise |
+| Numéro RCS (ou SIREN)                           | RCS Saint-Denis 000 000 000                | Kbis                      |
+| Capital social (société)                        | Capital de 1 000 €                         | Statuts                   |
+| Numéro de TVA intracommunautaire                | FR00 000000000                             | Impôts                    |
+| E-mail et téléphone de contact                  | contact@…                                  | —                         |
+| Directeur de la publication                     | Nom du dirigeant                           | —                         |
+| Hébergeur : nom, adresse, téléphone             | Google Cloud France, ou l'hébergeur du VPS | Contrat d'hébergement     |
+
+Les valeurs de la 2e colonne sont des exemples à remplacer. Dans l'app : une page publique `/[locale]/legal`, traduite comme les autres.
+
+## 2. Conditions générales de location (CGL)
+
+Les CGL doivent être acceptées explicitement avant le paiement (case à cocher non pré-cochée) et leur version acceptée doit être conservée avec chaque réservation.
+
+**Contenu minimum**
+
+- Prix TTC par jour, ce qui est inclus (kilométrage, assurance) et les frais supplémentaires (carburant, retard, nettoyage, conducteur additionnel).
+- Caution : montant, mode (empreinte bancaire ou débit), délai de restitution, cas de retenue.
+- Assurance : garanties incluses, **franchise** en cas de dommage ou de vol, options de rachat de franchise.
+- Conditions du conducteur : âge minimum, ancienneté du permis, pièces à présenter à la remise des clés.
+- État des lieux de départ et de retour, procédure en cas d'accident ou de panne.
+- Amendes et infractions : désignation du conducteur à l'ANTAI et frais de gestion éventuels (voir section 5).
+- Annulation et modification : délais et montants remboursés.
+- Médiateur de la consommation : nom, coordonnées, site web.
+- Droit applicable et juridiction.
+
+**Pas de droit de rétractation de 14 jours.** Le code de la consommation (art. L221-28, 12°) exclut la location de voitures fournie à une date ou une période déterminée. Les CGL doivent l'indiquer clairement ; c'est la politique d'annulation de Locali qui s'applique à la place.
+
+**Médiateur obligatoire.** Tout professionnel qui vend à des particuliers doit adhérer à un médiateur de la consommation référencé et le mentionner sur le site et dans les CGL (art. L612-1). Amende jusqu'à 15 000 € pour une société. Le choisir dans la liste officielle de la CECMC (site du ministère de l'Économie, rubrique « Médiation de la consommation ») en vérifiant qu'il couvre la location de véhicules.
+
+**Lien vers la plateforme européenne RLL/ODR : ne plus le mettre.** La plateforme a été supprimée le 20 juillet 2025 ([règlement UE 2024/3228](https://eur-lex.europa.eu/eli/reg/2024/3228/oj/fra)) ; beaucoup de modèles de CGV la mentionnent encore.
+
+## 3. Données personnelles et permis de conduire (RGPD)
+
+Le permis de conduire est une donnée à caractère hautement personnel : c'est un des neuf critères de risque retenus par la CNIL. **Règle de conception pour Locali : conserver les informations du permis, pas l'image du permis.**
+
+**Ce qu'on collecte sur le permis, et pourquoi**
+
+| Donnée                                                   | Utilité                                                                           | Base légale                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Numéro, catégorie, date de délivrance, date d'expiration | Vérifier que le client peut conduire ; désigner le conducteur en cas d'infraction | Exécution du contrat ; obligation légale (désignation)   |
+| Date et auteur de la vérification                        | Prouver que la vérification a eu lieu                                             | Intérêt légitime                                         |
+| Photo ou scan du permis (recto/verso)                    | Vérification à distance avant la remise des clés                                  | Exécution du contrat, **à supprimer après vérification** |
+
+La conservation d'une copie du permis est discutée : certains avocats estiment qu'elle ne peut pas être exigée et qu'une présentation de l'original suffit. Point à trancher avec le juriste. Dans tous les cas, ne pas garder le scan au-delà de la vérification.
+
+**Sécurité des fichiers de permis (dans l'app)**
+
+- Bucket de stockage privé et dédié, chiffré, hébergé dans l'Union européenne.
+- Lecture uniquement par URL signée de courte durée (quelques minutes), réservée au rôle ADMIN.
+- Journal des consultations : qui a ouvert quel permis, quand.
+- Jamais de permis dans un e-mail, un log, une URL publique ou un export.
+- Contrôle du type et de la taille des fichiers envoyés (images et PDF uniquement).
+- Suppression automatique du scan après vérification, et de toutes les données de permis à la fin de la durée de conservation (section 4).
+
+**Obligations de gestion**
+
+- **Politique de confidentialité** distincte des CGL : responsable du traitement, finalités, bases légales, destinataires, durées, droits, réclamation CNIL.
+- **Registre des traitements** (art. 30 RGPD) : une fiche par traitement (comptes clients, réservations, permis, paiements, prospection).
+- **AIPD (analyse d'impact)** : la location de véhicules n'est pas sur la liste obligatoire de la CNIL. Elle devient obligatoire si deux critères sur neuf sont réunis ; le permis en remplit un. Une AIPD courte est **recommandée** pour documenter les choix.
+- **Sous-traitants** : contrat de traitement (DPA) avec l'hébergeur, Stripe, le service d'e-mail. Préférer un hébergement en région européenne ; documenter les transferts hors UE.
+- **Droits des personnes** : accès, rectification, effacement, opposition, portabilité. Réponse sous un mois. Prévoir une adresse de contact dédiée et la suppression de compte dans l'app.
+- **Violation de données** : notification à la CNIL sous 72 h ; information des clients si le risque est élevé (une fuite de permis l'est).
+
+## 4. Durées de conservation
+
+Chaque donnée a une date de fin ; l'app doit la supprimer ou l'anonymiser automatiquement (tâche planifiée). Les durées marquées « proposition » sont à valider avec le juriste.
+
+| Donnée                                              | Durée                                                                                      | Fondement                                                                                   |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Scan / photo du permis                              | Jusqu'à la vérification, quelques jours au plus                                            | Minimisation (proposition)                                                                  |
+| Numéro, catégorie, dates du permis                  | Fin de la location + 1 an                                                                  | Délai pour recevoir et traiter un avis de contravention (proposition)                       |
+| Compte client                                       | Tant que le compte est actif ; suppression après 3 ans sans activité                       | Référentiel CNIL gestion commerciale (proposition)                                          |
+| Contrats de location, états des lieux               | 5 ans après la fin de la location, en archive                                              | Prescription des litiges commerciaux                                                        |
+| Factures et pièces comptables                       | 10 ans                                                                                     | Code de commerce, art. L123-22                                                              |
+| Données de carte bancaire                           | Jamais stockées par Locali (Stripe) ; preuve 13 mois après débit, 15 mois en débit différé | [CNIL, paiement à distance](https://www.cnil.fr/fr/le-paiement-distance-par-carte-bancaire) |
+| Prospects (newsletter, devis non signés)            | 3 ans après le dernier contact                                                             | Référentiel CNIL gestion commerciale                                                        |
+| Journaux de connexion et de consultation des permis | 6 mois à 1 an                                                                              | Recommandation CNIL sur la journalisation                                                   |
+
+Côté carte bancaire, Locali ne conserve que les identifiants Stripe (paiement, client). Le cryptogramme n'est jamais conservé, et garder une carte pour les prochaines locations exige une case à cocher explicite.
+
+## 5. Obligations de loueur de véhicules
+
+Ces obligations ne concernent pas le site lui-même, mais elles déterminent les données que l'app doit conserver.
+
+| Obligation                                                                                                                | Ce que ça implique pour l'app                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Vérifier le permis du conducteur** avant de lui remettre le véhicule                                                    | Statut « permis vérifié » (date, auteur) obligatoire avant confirmation de la remise des clés ; contrôle de l'original à la remise |
+| **Désigner le locataire** à l'ANTAI en cas d'infraction, dans les 45 jours suivant l'avis (code de la route, art. L121-6) | Retrouver qui conduisait quel véhicule à une date donnée : identité, adresse, numéro de permis, dates de location                  |
+| **Assurance responsabilité civile** obligatoire pour chaque véhicule (code des assurances, art. L211-1)                   | Numéro de contrat et franchise par véhicule ; garanties affichées dans les CGL                                                     |
+| **Contrat de location et états des lieux** signés                                                                         | PDF du contrat et états des lieux (photos, kilométrage, carburant) liés à la réservation                                           |
+| **Facture** pour chaque location, conservée 10 ans                                                                        | Numérotation continue, mentions légales de facture, export comptable                                                               |
+
+**Questions ouvertes**
+
+- Un loueur peut-il vérifier en ligne la validité d'un permis auprès de l'administration ? Le service Verif Permis existe pour les employeurs ; son ouverture aux loueurs n'est pas confirmée. À vérifier auprès de France Titres (ex-ANTS).
+- Facturation électronique et e-reporting (réforme 2026-2027) : calendrier et obligations pour les ventes aux particuliers à confirmer avec l'expert-comptable.
+- Frais de gestion facturés au client pour une amende : possibles s'ils sont prévus dans les CGL ; montant à valider.
+
+## 6. Cookies, paiement et accessibilité
+
+**Cookies**
+
+- Aujourd'hui, Locali n'utilise que des cookies indispensables (session de connexion, langue). Ils sont dispensés de consentement : **pas de bandeau nécessaire**, mais une page « Cookies » qui les liste.
+- Dès l'ajout d'un outil de mesure d'audience, de publicité ou d'une vidéo intégrée : bandeau de consentement avec « Tout refuser » aussi visible que « Tout accepter », et aucun cookie déposé avant le choix.
+
+**Paiement et caution (Stripe)**
+
+- Stripe gère les données de carte (norme PCI DSS) et l'authentification forte 3-D Secure : Locali ne voit jamais le numéro de carte.
+- Une empreinte bancaire classique (caution) ne reste valable que **7 jours** environ en ligne. Pour une location plus longue, Stripe propose une autorisation étendue jusqu'à **30 jours** pour la location de véhicules (Visa, Mastercard, Amex), réservée à la tarification IC+ ou sur demande ([Stripe](https://docs.stripe.com/payments/extended-authorization.md?platform=web&ui=stripe-hosted)).
+- Les CGL doivent annoncer le montant bloqué et sa durée ; le libellé sur le relevé bancaire doit être clair pour éviter les contestations.
+
+**Accessibilité numérique (European Accessibility Act)**
+
+- En vigueur depuis le 28 juin 2025 pour le commerce électronique, qui inclut la réservation en ligne ([Mon Parcours Handicap](https://www.monparcourshandicap.gouv.fr/actualite/accessibilite-numerique-et-handicap-entree-en-vigueur-de-leaa)).
+- Les micro-entreprises (moins de 10 salariés **et** chiffre d'affaires ou bilan d'au plus 2 M€) sont dispensées pour les services. Locali l'est probablement au lancement.
+- Au-delà : amende jusqu'à 7 500 €, astreinte possible. Viser dès maintenant le niveau WCAG 2.1 AA coûte peu (contrastes, labels de formulaire, navigation clavier) et évite une refonte plus tard.
+
+## 7. Todo liste
+
+### Bloquant avant lancement : administratif et juridique
+
+- [ ] Société immatriculée : Kbis, numéro de TVA, adresse du siège
+- [ ] Assurance flotte avec responsabilité civile pour chaque véhicule ; noter les franchises
+- [ ] Adhérer à un médiateur de la consommation référencé CECMC qui couvre la location de véhicules
+- [ ] Faire rédiger ou relire les CGL par un juriste (caution, franchise, annulation, amendes, absence de rétractation)
+- [ ] Faire relire la politique de confidentialité par un juriste
+- [ ] Trancher : conserver un scan du permis ou seulement ses informations ?
+- [ ] Valider les durées de conservation marquées « proposition » (section 4)
+- [ ] Signer les contrats de traitement (DPA) : hébergeur, Stripe, service d'e-mail
+- [ ] Rédiger le registre des traitements
+- [ ] Rédiger une AIPD courte sur le traitement des permis
+- [ ] Confirmer avec l'expert-comptable : mentions de facture, numérotation, e-reporting
+
+### Bloquant avant lancement : dans l'application
+
+- [ ] Page Mentions légales (`/legal`), en FR et EN
+- [ ] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation
+- [ ] Case « J'accepte les CGL » non pré-cochée avant paiement
+- [ ] Page Politique de confidentialité (`/privacy`) et page Cookies ; y mentionner la
+      connexion avec Google (données reçues : nom, e-mail, photo de profil)
+- [ ] Liens vers ces pages dans le pied de page de toutes les pages
+- [ ] Envoi du permis : bucket privé UE, URL signées courtes, accès ADMIN seulement
+- [ ] Journal des consultations de permis
+- [ ] Suppression automatique du scan après vérification
+- [ ] Statut « permis vérifié » requis avant la remise des clés
+- [ ] Export « qui conduisait quel véhicule à telle date » pour la désignation ANTAI
+- [ ] Suppression de compte par le client, et e-mail de contact pour les demandes RGPD
+- [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
+
+### Après le lancement
+
+- [ ] Tâche planifiée de purge selon les durées de conservation
+- [ ] Procédure écrite en cas de fuite de données (notification CNIL sous 72 h)
+- [ ] Autorisation étendue Stripe pour les cautions des locations de plus de 7 jours
+- [ ] Bandeau cookies si ajout d'un outil d'audience ou de publicité
+- [ ] Audit d'accessibilité WCAG 2.1 AA (obligatoire au-delà du seuil micro-entreprise)
+- [ ] Revue annuelle de ce document
+
+## Sources
+
+- [Service-Public Entreprendre : mentions obligatoires d'un site internet](https://entreprendre.service-public.gouv.fr/vosdroits/F31228)
+- [Règlement (UE) 2024/3228 abrogeant la plateforme RLL/ODR](https://eur-lex.europa.eu/eli/reg/2024/3228/oj/fra)
+- [CNIL : ce qu'il faut savoir sur l'AIPD](https://www.cnil.fr/fr/ce-quil-faut-savoir-sur-lanalyse-dimpact-relative-la-protection-des-donnees-aipd)
+- [CNIL : le paiement à distance par carte bancaire](https://www.cnil.fr/fr/le-paiement-distance-par-carte-bancaire)
+- [Mon Parcours Handicap : entrée en vigueur de l'EAA](https://www.monparcourshandicap.gouv.fr/actualite/accessibilite-numerique-et-handicap-entree-en-vigueur-de-leaa)
+- [Stripe : autorisations étendues](https://docs.stripe.com/payments/extended-authorization.md?platform=web&ui=stripe-hosted)
+- [Stripe : durée de validité d'une empreinte bancaire](https://docs.stripe.com/payments/place-a-hold-on-a-payment-method)
+
+Articles cités sans lien (à relire sur Légifrance) : code de la consommation L221-28 et L612-1 ; code de la route L121-6 ; code des assurances L211-1 ; code de commerce L123-22.

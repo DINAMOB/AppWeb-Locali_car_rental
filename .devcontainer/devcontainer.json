@@ -1,0 +1,23 @@
+// Zero-install option: VS Code > "Dev Containers: Reopen in Container".
+// Node 22 + Postgres 18 + every extension, nothing to install on the host but Docker.
+{
+  "name": "Locali",
+  "dockerComposeFile": ["../docker-compose.yml", "docker-compose.devcontainer.yml"],
+  "service": "workspace",
+  "runServices": ["db", "workspace"],
+  "workspaceFolder": "/workspaces/locali",
+  "forwardPorts": [3000, 5432],
+  "postCreateCommand": "sudo chown node node_modules && npm ci && npx prisma migrate deploy && npx prisma db seed",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "prisma.prisma",
+        "bradlc.vscode-tailwindcss",
+        "editorconfig.editorconfig",
+        "vitest.explorer"
+      ]
+    }
+  }
+}

@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+enum Transmission {
+  MANUAL
+  AUTOMATIC
+}
+
+// Initial list, to align with the real fleet. Labels live in messages/*.json (Cars.category).
+enum VehicleCategory {
+  CITY
+  COMPACT
+  SUV
+  MINIVAN
+  VAN
+}
+
+// Labels live in messages/*.json (Cars.fuel).
+enum FuelType {
+  PETROL
+  DIESEL
+  ELECTRIC
+}
+
+enum BookingStatus {
+  PENDING // created, waiting for payment; still blocks the slot
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+// User, Session, Account, Verification: fields required by Better Auth
+// (see node_modules/@better-auth/core/dist/db/get-tables.mjs). Keep names as-is.
+model User {
+  id                String    @id @default(uuid()) @db.Uuid
+  name              String
+  email             String    @unique
+  emailVerified     Boolean   @default(false)
+  image             String?
+  role              Role      @default(CLIENT)
+  locale            String    @default("fr")
+  phone             String?
+  licenseNumber     String?
+  licenseVerifiedAt DateTime? @db.Timestamptz(3)
+  /// Set when the customer deleted an account that has bookings: sign-in and contact data are
+  /// erased, the rest is kept for legal retention (docs/legal.md section 4) until purged.
+  deletedAt         DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+  accounts Account[]
+  bookings Booking[]
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String
+  providerId            String
+  userId                String    @db.Uuid
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+}
+
+model Vehicle {
+  id             String          @id @default(uuid()) @db.Uuid
+  brand          String
+  model          String
+  year           Int
+  plate          String          @unique
+  category       VehicleCategory
+  fuel           FuelType
+  seats          Int
+  transmission   Transmission
+  dailyRateCents Int
+  depositCents   Int
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+
+  bookings Booking[]
+
+  @@index([category])
+  @@index([fuel])
+}
+
+// Overlap protection lives in the migration SQL (EXCLUDE USING gist),
+// Prisma's schema language cannot express it.
+model Booking {
+  id                      String        @id @default(uuid()) @db.Uuid
+  /// Customer-facing reference (LOC-XXXXXX), see src/lib/booking-reference.ts
+  reference               String        @unique
+  vehicleId               String        @db.Uuid
+  userId                  String        @db.Uuid
+  startAt                 DateTime      @db.Timestamptz(3)
+  endAt                   DateTime      @db.Timestamptz(3)
+  status                  BookingStatus @default(PENDING)
+  totalCents              Int
+  stripeCheckoutSessionId String?       @unique
+  /// Version of the rental terms (CGL) the customer accepted, see src/lib/terms.ts.
+  /// Null only for bookings created before acceptance was recorded.
+  termsVersion            String?
+  termsAcceptedAt         DateTime?     @db.Timestamptz(3)
+  createdAt               DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([vehicleId, startAt])
+  @@index([userId])
+}

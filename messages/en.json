@@ -1,0 +1,396 @@
+{
+  "Common": {
+    "appName": "Locali",
+    "loading": "Loading…",
+    "comingSoon": "Coming soon."
+  },
+  "Nav": {
+    "home": "Home",
+    "cars": "Cars",
+    "account": "My account",
+    "admin": "Admin",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "language": "Language",
+    "logoAlt": "Locali, car rental in Réunion Island",
+    "theme": {
+      "system": "automatic",
+      "light": "light",
+      "dark": "dark"
+    },
+    "themeLabel": "Theme: {mode} (change)"
+  },
+  "Home": {
+    "title": "Rent a car in a few clicks",
+    "subtitle": "Pick your dates, book and pay online.",
+    "cta": "Browse cars"
+  },
+  "Cars": {
+    "title": "Our cars",
+    "empty": "No cars available right now.",
+    "perDay": "{price} / day",
+    "seats": "{count, plural, one {# seat} other {# seats}}",
+    "deposit": "Deposit: {amount}",
+    "year": "Year {year}",
+    "transmission": {
+      "MANUAL": "Manual",
+      "AUTOMATIC": "Automatic"
+    },
+    "book": "Book",
+    "back": "Back to the list",
+    "category": {
+      "CITY": "City car",
+      "COMPACT": "Compact",
+      "SUV": "SUV",
+      "MINIVAN": "Minivan",
+      "VAN": "Van"
+    },
+    "fuel": {
+      "ELECTRIC": "Electric",
+      "PETROL": "Petrol",
+      "DIESEL": "Diesel"
+    }
+  },
+  "Auth": {
+    "signInTitle": "Sign in",
+    "signUpTitle": "Create an account",
+    "name": "Full name",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "submitSignIn": "Sign in",
+    "submitSignUp": "Create my account",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "invalidCredentials": "Wrong email or password.",
+    "signUpFailed": "Could not create the account. This email may already be in use.",
+    "invalidEmail": "Invalid email address.",
+    "passwordTooShort": "Password must be at least 8 characters.",
+    "nameRequired": "Name is required.",
+    "continueWithGoogle": "Continue with Google",
+    "or": "or",
+    "googleFailed": "Google sign-in did not complete. Try again or use your email.",
+    "googleAccountNotLinked": "An account already exists with this email. Sign in with your email and password.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "privacyNotice": "Your data is processed according to our <privacy>privacy policy</privacy>."
+  },
+  "Account": {
+    "title": "My account",
+    "welcome": "Hello {name}",
+    "dashboard": "Dashboard",
+    "bookings": "My bookings",
+    "documents": "My documents",
+    "profile": "My profile",
+    "noBookings": "You have no bookings yet.",
+    "period": "From {start} to {end}",
+    "status": {
+      "PENDING": "Awaiting payment",
+      "CONFIRMED": "Confirmed",
+      "CANCELLED": "Cancelled",
+      "COMPLETED": "Completed"
+    },
+    "license": "Driving licence",
+    "licenseVerified": "Verified",
+    "licenseNotVerified": "Not verified",
+    "reference": "Booking {reference}",
+    "deleteAccount": {
+      "title": "Delete my account",
+      "start": "Delete my account…",
+      "warning": "Deletion is permanent: you will no longer be able to sign in to this account.",
+      "erased": "Your sign-in methods (password, Google sign-in), phone number and email address are erased. You can create a new account with the same address.",
+      "kept": "If you have rented from us before, your name, driving licence number and past bookings are kept for the period required by law (invoices, contracts, traffic fines), then deleted.",
+      "confirm": "Delete permanently",
+      "deleting": "Deleting…",
+      "cancel": "Cancel",
+      "errors": {
+        "activeBooking": "You have an ongoing or upcoming booking. Cancel it or wait until it ends before deleting your account.",
+        "admin": "An administrator account cannot be deleted from this page."
+      },
+      "doneTitle": "Account deleted",
+      "doneText": "Your account has been deleted. Thank you for using Locali.",
+      "backHome": "Back to home"
+    }
+  },
+  "Admin": {
+    "title": "Admin",
+    "dashboard": "Dashboard",
+    "vehicles": "Vehicles",
+    "bookings": "Bookings",
+    "users": "Users",
+    "verifications": "Verifications",
+    "payments": "Payments",
+    "stats": {
+      "vehicles": "Active vehicles",
+      "bookings": "Upcoming bookings",
+      "users": "Customers"
+    },
+    "role": {
+      "CLIENT": "Customer",
+      "ADMIN": "Administrator"
+    },
+    "columns": {
+      "vehicle": "Vehicle",
+      "plate": "Plate",
+      "dailyRate": "Daily rate",
+      "active": "Active",
+      "customer": "Customer",
+      "period": "Period",
+      "status": "Status",
+      "total": "Total",
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "licenseNumber": "Licence no.",
+      "reference": "Reference"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "noPendingVerifications": "No licence awaiting verification."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  },
+  "Search": {
+    "title": "Quick booking",
+    "pickup": "Pick-up",
+    "return": "Return",
+    "date": "Date",
+    "time": "Time",
+    "fuel": "Fuel",
+    "category": "Vehicle type",
+    "all": "All",
+    "submit": "See available cars",
+    "update": "Update",
+    "results": "{count, plural, =0 {No car available} one {# car available} other {# cars available}} on these dates",
+    "fleetCount": "{count, plural, =0 {No cars} one {# car} other {# cars}}",
+    "total": "{price} for {days, plural, one {# day} other {# days}}",
+    "noneOnDates": "No car is available on these dates. Try other dates or another category.",
+    "errors": {
+      "invalidDates": "Enter a pick-up date and a return date.",
+      "endBeforeStart": "The return must be after the pick-up.",
+      "startInPast": "The pick-up cannot be in the past."
+    }
+  },
+  "Tabs": {
+    "home": "Home",
+    "cars": "Cars",
+    "myBooking": "My booking"
+  },
+  "Footer": {
+    "tagline": "Car rental, without the counter.",
+    "site": "Website",
+    "book": "Book",
+    "account": "My account",
+    "fleet": "Fleet",
+    "chooseCar": "Choose a car",
+    "trackBooking": "Track my booking",
+    "region": "Car rental — Réunion Island",
+    "legal": "Legal notice",
+    "terms": "Rental terms",
+    "privacy": "Privacy"
+  },
+  "Legal": {
+    "title": "Legal notice",
+    "toComplete": "To be completed",
+    "publisher": {
+      "title": "Site publisher",
+      "companyName": "Company name",
+      "legalForm": "Legal form and share capital",
+      "address": "Registered office",
+      "registration": "Registration",
+      "vatNumber": "EU VAT number",
+      "email": "Email",
+      "phone": "Phone",
+      "director": "Publication director"
+    },
+    "host": {
+      "title": "Hosting",
+      "name": "Hosting provider",
+      "address": "Address",
+      "phone": "Phone"
+    },
+    "privacy": {
+      "title": "Personal data",
+      "controller": "The site publisher is the controller of the personal data collected on Locali.",
+      "purposes": "This data is used to manage your account, your bookings and the check of your driving licence. If you sign in with Google, we receive your name, email address and profile picture. Your card details are never stored by Locali.",
+      "rights": "You have the right to <strong>access, rectify, erase, object to and port</strong> your data. To exercise it, write to the email address above; we reply within one month.",
+      "complaint": "You can also lodge a complaint with the <cnil>CNIL</cnil> (French data protection authority).",
+      "more": "Full details are in the <privacy>privacy policy</privacy>."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "intro": "Locali only uses cookies that the site needs to work:",
+      "session": "sign-in session, to keep you signed in to your account;",
+      "locale": "language, to show the site in the language you chose.",
+      "theme": "Your theme choice (light or dark) is only stored in your browser.",
+      "noConsent": "No analytics or advertising cookie is set: these essential cookies do not require your consent."
+    },
+    "mediation": {
+      "title": "Consumer mediation",
+      "intro": "If a dispute with us is not resolved, you can refer it free of charge to the following consumer mediator:",
+      "name": "Mediator",
+      "website": "Website"
+    }
+  },
+  "Terms": {
+    "title": "Rental terms and conditions",
+    "version": "Version {version} of {date}",
+    "draft": "Provisional text, awaiting validation by a lawyer. It does not apply yet: the parts in red are still to be decided.",
+    "sections": {
+      "object": {
+        "title": "Purpose",
+        "p1": "These terms govern the rental of vehicles by Locali to its customers, booked on this site. They apply to every booking and prevail over any other document."
+      },
+      "booking": {
+        "title": "Booking and payment",
+        "p1": "Bookings are made online, for a given vehicle and dates. A booking is only confirmed once paid in full; a booking reference (LOC-XXXXXX) is then provided.",
+        "p2": "Before paying, the customer accepts these terms by ticking a box. The accepted version is kept with the booking."
+      },
+      "price": {
+        "title": "Prices",
+        "p1": "Prices are shown in euros including VAT, per rental day. Every started 24-hour period is charged as a full day; times are those of the agency (Réunion time).",
+        "p2": "<todo>To be completed: what the price includes (mileage, insurance) and extra charges (fuel or charging, late return, cleaning, additional driver).</todo>"
+      },
+      "deposit": {
+        "title": "Deposit",
+        "p1": "The deposit amount is shown on each vehicle's page.",
+        "p2": "<todo>To be completed: how it is taken (card hold or charge), refund delay, cases where it is kept.</todo>"
+      },
+      "driver": {
+        "title": "Driver",
+        "p1": "The driver must hold a valid driving licence, shown in original when the keys are handed over. Locali refuses to hand over the vehicle if the licence cannot be checked.",
+        "p2": "<todo>To be completed: minimum age, minimum years of licence, other documents to show.</todo>"
+      },
+      "insurance": {
+        "title": "Insurance and excess",
+        "p1": "Every vehicle is covered by third-party liability insurance.",
+        "p2": "<todo>To be completed: included cover, excess amount for damage or theft, excess waiver options.</todo>"
+      },
+      "handover": {
+        "title": "Pick-up and return",
+        "p1": "A condition report is made when the vehicle is picked up and returned (condition, mileage, fuel or charge level).",
+        "p2": "<todo>To be completed: fuel or charging policy, late return fees, what to do after an accident or breakdown.</todo>"
+      },
+      "fines": {
+        "title": "Traffic fines",
+        "p1": "The customer is liable for offences committed during the rental. As required by the French highway code (art. L121-6), Locali gives the driver's identity to the competent authority (ANTAI).",
+        "p2": "<todo>To be completed: any handling fee per fine notice.</todo>"
+      },
+      "cancellation": {
+        "title": "Cancellation and changes",
+        "p1": "<todo>To be completed: deadlines and refunded amounts when the customer cancels or changes a booking.</todo>"
+      },
+      "withdrawal": {
+        "title": "No right of withdrawal",
+        "p1": "Under article L221-28, 12° of the French consumer code, renting a vehicle for a specific date does not give a right of withdrawal. Only the cancellation policy above applies."
+      },
+      "privacy": {
+        "title": "Personal data",
+        "p1": "How personal data is processed is described in the <privacy>privacy policy</privacy>."
+      },
+      "disputes": {
+        "title": "Mediation and disputes",
+        "p1": "In case of dispute, the customer can refer it free of charge to the consumer mediator named in the <legal>legal notice</legal>.",
+        "p2": "These terms are governed by French law. <todo>To be completed: competent court.</todo>"
+      }
+    },
+    "accept": "I have read and accept the <terms>rental terms and conditions</terms> (version {version}).",
+    "acceptRequired": "Tick the box to accept the terms before booking."
+  },
+  "Privacy": {
+    "title": "Privacy policy",
+    "updated": "Version of {date}",
+    "draft": "Provisional text, awaiting validation by a lawyer. The parts in red are still to be decided.",
+    "columns": {
+      "data": "Data",
+      "purpose": "Why",
+      "basis": "Legal basis",
+      "duration": "Retention"
+    },
+    "rows": {
+      "identity": {
+        "data": "Name, email, phone, language",
+        "purpose": "Manage your account and contact you about your bookings",
+        "basis": "Contract",
+        "duration": "While the account is active; deleted after 3 years of inactivity"
+      },
+      "password": {
+        "data": "Password (hashed, unreadable to us)",
+        "purpose": "Sign you in",
+        "basis": "Contract",
+        "duration": "Until the account is deleted"
+      },
+      "google": {
+        "data": "Google sign-in: name, email, profile picture",
+        "purpose": "Sign you in without a password",
+        "basis": "Contract",
+        "duration": "Until the account is deleted"
+      },
+      "sessions": {
+        "data": "Sessions: IP address, browser",
+        "purpose": "Keep your account secure",
+        "basis": "Legitimate interest",
+        "duration": "Length of the session"
+      },
+      "license": {
+        "data": "Licence number, verification date",
+        "purpose": "Check that you can drive; name the driver for traffic fines",
+        "basis": "Contract; legal obligation",
+        "duration": "End of rental + 1 year"
+      },
+      "bookings": {
+        "data": "Bookings: dates, vehicle, amount, accepted terms",
+        "purpose": "Carry out the rental, keep the accounts",
+        "basis": "Contract; legal obligation",
+        "duration": "5 years (contracts), 10 years (invoices)"
+      },
+      "payment": {
+        "data": "Stripe payment ID",
+        "purpose": "Find your payment",
+        "basis": "Contract",
+        "duration": "With the booking"
+      }
+    },
+    "sections": {
+      "controller": {
+        "title": "Data controller",
+        "p1": "The data controller is the company that publishes the site, identified in the <legal>legal notice</legal>."
+      },
+      "data": {
+        "title": "Data collected, purposes and retention",
+        "p1": "We only collect the data needed for the rental. <todo>Retention periods to be validated with the lawyer.</todo>"
+      },
+      "card": {
+        "title": "Payment",
+        "p1": "Payments are processed by Stripe. Locali never sees or stores your card number or security code."
+      },
+      "license": {
+        "title": "Driving licence",
+        "p1": "We keep your licence details (number, verification date), not an image of it.",
+        "p2": "<todo>To be decided: uploading a photo of the licence before the rental, deleted once checked.</todo>"
+      },
+      "recipients": {
+        "title": "Recipients",
+        "p1": "Your data is available to the Locali staff who need it, and to our processors: the site's hosting provider, Stripe (payment) and Google (if you use Google sign-in).",
+        "p2": "<todo>To be completed: email service, transfers outside the European Union and related safeguards.</todo>"
+      },
+      "cookies": {
+        "title": "Cookies",
+        "p1": "We only use essential cookies (sign-in, language), listed in the <legal>legal notice</legal>. No analytics or advertising cookies."
+      },
+      "rights": {
+        "title": "Your rights",
+        "p1": "You can access your data, have it corrected or erased, object to its processing and ask for a copy. We reply within one month.",
+        "p2": "To exercise them, write to us: <todo>dedicated email address to be completed</todo>.",
+        "p3": "You can also lodge a complaint with the <cnil>CNIL</cnil> (French data protection authority)."
+      },
+      "deletion": {
+        "title": "Deleting your account",
+        "p1": "You can delete your account yourself from <profile>My profile</profile>. Your sign-in methods and contact details are erased. If you have rented from us before, your name, licence number and past bookings are kept for the legal periods above, then deleted."
+      }
+    }
+  }
+}

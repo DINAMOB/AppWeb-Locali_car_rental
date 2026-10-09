@@ -1,0 +1,5 @@
+# LF everywhere so Windows, macOS, Linux and the containers produce identical diffs.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

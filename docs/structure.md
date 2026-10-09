@@ -1,0 +1,134 @@
+# Locali — Structure du projet
+
+Oct 8, 2026 · @VIMANAS
+
+Chaque fichier du dépôt appartient à une des sept catégories ci-dessous. Pour chacun : son rôle et quand le modifier.
+
+## Vue d'ensemble
+
+```text
+┌──────────────────────────── 4. Qualité et conventions ────────────────────────────┐
+│          ESLint, Prettier, TypeScript, Node 22 — vérifié par npm run check          │
+└────────────────────────────────────────────────────────────────────────────────────┘
+ ┌─────────────────┐       ┌─────────────────┐       ┌──────────────────────────┐
+ │ 3. Environnement│──────▶│ 1. Application  │──────▶│ 2. Base de données       │
+ │ setup, compose, │       │ src/app, src/lib│       │ schema.prisma, migrations│
+ │ Dockerfile      │       │ next.config.ts  │       │ seed.ts                  │
+ └─────────────────┘       └────────▲────────┘       └────────────┬─────────────┘
+                                    │ client importé              │ prisma generate
+                                    │                ┌────────────▼─────────────┐
+                                    └────────────────│ 7. Fichiers générés      │
+                                                     │ src/generated, .next     │
+                                                     └──────────────────────────┘
+┌──────────────────── 5. Dépendances et 6. Scripts npm (package.json) ───────────────┐
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Version en ligne, avec le schéma interactif :
+https://claude.ai/code/artifact/9a5ff6e1-5892-442e-9f02-787ab4a3803b
+
+L'environnement fait tourner l'application, qui lit la base via le client Prisma généré. Les conventions encadrent le tout, et `package.json` porte les dépendances et les scripts.
+
+## 1. Application
+
+Le code de l'application Next.js 16 vit dans `src/`. C'est là que se fera l'essentiel du développement.
+
+| Élément             | Rôle                                                                                            | Quand le modifier                                                  |
+| ------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `src/app/`          | Pages et routes (App Router) : `layout.tsx`, `page.tsx`, `globals.css`                          | À chaque nouvelle page ou route API                                |
+| `src/lib/prisma.ts` | Client Prisma unique, réservé au serveur (`server-only`)                                        | Rarement : options du client ou du pool                            |
+| `src/lib/env.ts`    | Lit et valide les variables d'environnement avec Zod ; l'app refuse de démarrer si l'une manque | À chaque nouvelle variable (Stripe, S3…)                           |
+| `next.config.ts`    | Config Next : `output: "standalone"` pour Docker, `cacheComponents`, Tailwind via Turbopack     | Nouvelle option framework, domaines d'images                       |
+| `public/`           | Fichiers statiques servis tels quels (logos par défaut de Next)                                 | Ajout de logos, icônes ; les SVG par défaut peuvent être supprimés |
+
+## 2. Base de données
+
+Le schéma Prisma décrit les tables ; les migrations SQL sont la source de vérité appliquée à la base. Toute modification passe par `npm run db:migrate`.
+
+| Élément                 | Rôle                                                                                                                       | Quand le modifier                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `prisma/schema.prisma`  | Modèles `Vehicle`, `Customer`, `Booking` et enums. Montants en centimes, dates en `timestamptz`                            | À chaque changement de données, suivi de `npm run db:migrate`                                       |
+| `prisma/migrations/`    | Historique SQL, appliqué dans l'ordre. La migration `init` contient la contrainte anti-double-réservation écrite à la main | Jamais à la main une fois appliquée ; seule exception : ajout de SQL que Prisma ne sait pas générer |
+| `prisma/seed.ts`        | Données de test : 3 véhicules, 1 client, 1 réservation. Relançable sans doublons                                           | Quand un nouvel écran a besoin de données de démo                                                   |
+| `prisma7.config.ts`     | Config de la CLI Prisma 7 : chemin du schéma, des migrations, commande de seed, URL de connexion (`DIRECT_URL`)            | Rarement                                                                                            |
+| `src/generated/prisma/` | Client TypeScript généré par `prisma generate` (lancé automatiquement après `npm install`)                                 | Jamais : régénéré, ignoré par Git                                                                   |
+
+**Règle métier en base :** une réservation `PENDING` ou `CONFIRMED` bloque le créneau du véhicule ; `CANCELLED` et `COMPLETED` le libèrent. Deux réservations bout à bout sont autorisées.
+
+## 3. Environnement et conteneurs
+
+Ces fichiers donnent à chaque développeur le même environnement, et à la production la même image, quel que soit l'hébergeur.
+
+| Élément              | Rôle                                                                                                                                     | Quand le modifier                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `scripts/setup.mjs`  | Installation en une commande (`npm run setup`) : vérifie Node 22 et Docker, crée `.env`, installe, lance Postgres, migre, charge le seed | Nouvelle étape d'installation (ex. bucket S3) |
+| `docker-compose.yml` | Services locaux : `db` (Postgres 18) par défaut, `cache` (Redis 8) et `app` via profils                                                  | Nouveau service local                         |
+| `Dockerfile`         | Image de production en 3 étapes (dépendances, build, exécution) à partir de `node:22-alpine`. Identique pour Cloud Run, VPS ou compose   | Changement de version de Node, étape de build |
+| `.dockerignore`      | Exclut `node_modules`, `.next`, `.env*` et le client généré de l'image                                                                   | Nouveau dossier lourd ou secret               |
+| `.devcontainer/`     | Environnement complet dans Docker pour VS Code : Node 22, Postgres, extensions, seed au démarrage                                        | Nouvel outil ou extension pour tous           |
+| `.env.example`       | Modèle des variables, versionné sans secret                                                                                              | À chaque nouvelle variable                    |
+| `.env`               | Valeurs locales réelles, ignoré par Git                                                                                                  | Sur sa machine uniquement                     |
+
+## 4. Qualité et conventions
+
+Ces fichiers imposent le même style et les mêmes versions à tout le monde. `npm run check` les vérifie tous avant un commit.
+
+| Élément                               | Rôle                                                                                              | Quand le modifier                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `eslint.config.mjs`                   | Règles Next (Core Web Vitals + TypeScript), règles de formatage désactivées au profit de Prettier | Nouvelle règle d'équipe                          |
+| `.prettierrc.json`, `.prettierignore` | Formatage : 100 caractères par ligne, classes Tailwind triées                                     | Rarement                                         |
+| `tsconfig.json`                       | Options TypeScript, alias `@/` vers `src/`                                                        | Rarement                                         |
+| `.editorconfig`                       | Indentation 2 espaces, UTF-8, LF, pour tous les éditeurs                                          | Jamais                                           |
+| `.gitattributes`                      | Fins de ligne LF dans Git, pour que Windows et Linux produisent les mêmes diffs                   | Nouveau type de fichier binaire                  |
+| `.vscode/`                            | Formatage à l'enregistrement, correction ESLint, extensions recommandées                          | Nouvel outil commun                              |
+| `.nvmrc`, `.npmrc`, `engines`         | Node 22 imposé ; `npm install` échoue sur une autre version ; versions de dépendances exactes     | Montée de version de Node (avec le `Dockerfile`) |
+
+## 5. Dépendances
+
+Toutes les versions sont fixées exactement. Better Auth, Stripe et le SDK S3 sont installés mais pas encore branchés.
+
+| Usage                     | Paquet                                                                                                               | Version        | État                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------- |
+| Framework                 | `next`, `react`, `react-dom`                                                                                         | 16.4.0, 19.3.0 | Utilisé              |
+| Style                     | `tailwindcss`                                                                                                        | 4              | Utilisé              |
+| Base de données           | `@prisma/client`, `@prisma/adapter-pg`, `pg`                                                                         | 7.10.0, 8.23.1 | Utilisé              |
+| Base de données (CLI)     | `prisma`                                                                                                             | 7.10.0         | Utilisé              |
+| Validation                | `zod`                                                                                                                | 4.6.5          | Utilisé (`env.ts`)   |
+| Sécurité                  | `server-only`                                                                                                        | 0.0.1          | Utilisé              |
+| Formulaires               | `react-hook-form`, `@hookform/resolvers`                                                                             | 7.89.0, 5.9.1  | À brancher           |
+| Authentification          | `better-auth`                                                                                                        | 1.7.7          | À brancher           |
+| Paiement                  | `stripe`                                                                                                             | 23.0.0         | À brancher           |
+| Fichiers (permis, photos) | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`                                                                | 3.1147.0       | À brancher           |
+| Tests                     | `vitest`                                                                                                             | 5.0.3          | Installé, aucun test |
+| Outils                    | `tsx`, `dotenv`, `prettier`, `prettier-plugin-tailwindcss`, `eslint`, `eslint-config-next`, `eslint-config-prettier` | —              | Utilisé              |
+
+## 6. Scripts npm
+
+Au quotidien, trois commandes suffisent : `setup` une fois, `dev` pour travailler, `check` avant de commiter.
+
+| Catégorie     | Commande                                                      | Rôle                                                          |
+| ------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Installation  | `npm run setup`                                               | Tout installer et préparer la base                            |
+| Développement | `npm run dev`                                                 | Serveur local sur http://localhost:3000                       |
+| Développement | `npm run build`, `npm start`                                  | Build de production et lancement                              |
+| Qualité       | `npm run check`                                               | Lint + format + types + tests                                 |
+| Qualité       | `npm run lint`, `format`, `format:check`, `typecheck`, `test` | Chaque vérification seule                                     |
+| Base locale   | `npm run db:up`, `db:down`                                    | Démarrer / arrêter Postgres                                   |
+| Schéma        | `npm run db:migrate`                                          | Créer et appliquer une migration après modification du schéma |
+| Données       | `npm run db:seed`, `db:reset`                                 | Recharger les données de test ; tout vider et rejouer         |
+| Exploration   | `npm run db:studio`                                           | Interface web pour parcourir la base                          |
+| Production    | `npm run db:deploy`                                           | Appliquer les migrations avant une mise en ligne              |
+
+## 7. Fichiers générés ou à ne pas modifier
+
+Ces éléments sont produits par des outils. Les modifier à la main est inutile : ils sont réécrits.
+
+| Élément                                                  | Produit par                                                        | Versionné                                                                        |
+| -------------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| `src/generated/prisma/`                                  | `prisma generate`                                                  | Non                                                                              |
+| `.next/`                                                 | `next dev` / `next build`                                          | Non                                                                              |
+| `next-env.d.ts`                                          | Next.js                                                            | Non                                                                              |
+| `node_modules/`                                          | `npm install`                                                      | Non                                                                              |
+| `package-lock.json`                                      | npm : verrouille les versions exactes                              | **Oui**, à commiter avec `package.json`                                          |
+| `AGENTS.md`                                              | Next.js : consignes pour les assistants IA, réécrit par `next dev` | Oui                                                                              |
+| `.agents/`, `.claude/`, `.windsurf/`, `skills-lock.json` | `prisma init` : skills pour assistants IA                          | Supprimés le 8 oct. 2026. `prisma init` les réinstalle : les supprimer à nouveau |
