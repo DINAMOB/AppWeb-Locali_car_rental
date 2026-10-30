@@ -28,7 +28,8 @@ export type SearchValues = {
 
 /**
  * Plain GET form to /cars: works without JavaScript and produces a shareable
- * URL. Used as the home "quick booking" panel (dates only) and as the fleet filter bar.
+ * URL. Used as the home "quick booking" panel (dates only), as the fleet filter bar, and on
+ * a vehicle page (variant "vehicle": dates only, back to that page with the dates).
  * Dates are optional: none = whole fleet (filters only); only one = error shown by
  * parseRentalSearch ("invalidDates").
  */
@@ -36,12 +37,15 @@ export async function RentalSearchForm({
   options,
   values = {},
   variant,
+  vehiclePath,
 }: {
   /** Filters offered in the sidebar; the home panel has dates only. */
   options?: FleetOption[];
   values?: SearchValues;
   /** express: home panel. sidebar: /cars, a column on the left from lg, stacked above below. */
-  variant: "express" | "sidebar";
+  variant: "express" | "sidebar" | "vehicle";
+  /** variant "vehicle": the page the form comes back to, e.g. "/cars/<id>". */
+  vehiclePath?: string;
 }) {
   const [t, tc, locale] = await Promise.all([
     getTranslations("Search"),
@@ -110,7 +114,24 @@ export async function RentalSearchForm({
     );
   };
 
-  const action = getPathname({ href: "/cars", locale });
+  const action = getPathname({
+    href: variant === "vehicle" ? (vehiclePath ?? "/cars") : "/cars",
+    locale,
+  });
+
+  if (variant === "vehicle") {
+    return (
+      <form action={action} method="get" className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}
+          {moment("end", t("return"), DEFAULT_RETURN_TIME)}
+        </div>
+        <button type="submit" className={`${BUTTON_PRIMARY} w-full`}>
+          {t("checkVehicle")}
+        </button>
+      </form>
+    );
+  }
 
   if (!sidebar) {
     return (

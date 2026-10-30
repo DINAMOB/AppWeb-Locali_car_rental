@@ -29,20 +29,32 @@ export async function listAvailableVehicles(filter: {
       fuel,
       category,
       transmission,
-      ...(period && {
-        bookings: {
-          none: {
-            status: { in: ["PENDING", "CONFIRMED"] },
-            startAt: { lt: period.end },
-            endAt: { gt: period.start },
-          },
-        },
-        // Staff appointments (technical inspection, garage…) block the car as well.
-        appointments: { none: { startAt: { lt: period.end }, endAt: { gt: period.start } } },
-      }),
+      ...(period && freeDuring(period)),
     },
     orderBy: { dailyRateCents: "asc" },
   });
+}
+
+/**
+ * The one availability rule of the app, as a vehicle filter: no PENDING or CONFIRMED booking
+ * (mirror of Booking_no_overlap) and no staff appointment intersecting [start, end).
+ */
+function freeDuring(period: { start: Date; end: Date }) {
+  const overlap = { startAt: { lt: period.end }, endAt: { gt: period.start } };
+  return {
+    bookings: { none: { status: { in: ["PENDING" as const, "CONFIRMED" as const] }, ...overlap } },
+    // Staff appointments (technical inspection, garage…) block the car as well.
+    appointments: { none: overlap },
+  };
+}
+
+/** Whether this active vehicle can be booked on the period (same rule as the search). */
+export async function isVehicleFree(vehicleId: string, period: { start: Date; end: Date }) {
+  await expireStaleBookings(new Date());
+  const found = await prisma.vehicle.count({
+    where: { id: vehicleId, active: true, ...freeDuring(period) },
+  });
+  return found === 1;
 }
 
 /** Combinations that actually exist in the active fleet: an empty filter is never offered. */

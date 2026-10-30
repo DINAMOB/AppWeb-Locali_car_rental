@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { RatingSummaryView } from "@/components/rating-summary";
+import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
 import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
@@ -11,7 +12,7 @@ import { periodQuery } from "@/lib/booking-link";
 import { formatCents } from "@/lib/money";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getRatingSummaries } from "@/server/ratings";
-import { getActiveVehicle } from "@/server/vehicles";
+import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 
 type Props = PageProps<"/[locale]/cars/[id]">;
 
@@ -35,7 +36,11 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
     getActiveVehicle(id),
   ]);
   if (!vehicle) notFound();
-  const rating = (await getRatingSummaries([vehicle.id])).get(vehicle.id);
+  const [summaries, free] = await Promise.all([
+    getRatingSummaries([vehicle.id]),
+    search.kind === "valid" ? isVehicleFree(vehicle.id, search) : null,
+  ]);
+  const rating = summaries.get(vehicle.id);
   const daily = formatCents(format, vehicle.dailyRateCents);
 
   // Characteristics as a definition list: that is what they are.
@@ -97,24 +102,43 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
           </p>
 
           {/* Booking happens on its own page: pre-contract summary, driver check, terms. */}
+          {/* Dates chosen right here: the form comes back to this page with them, then the
+              price above and the availability below follow. */}
           <div className="mt-8 space-y-4 border-t pt-6">
-            {search.kind === "valid" ? (
-              <Link
-                href={{ pathname: `/book/${vehicle.id}`, query: periodQuery(query) }}
-                className={`${BUTTON_PRIMARY} w-full`}
-              >
-                {t("book")}
-              </Link>
-            ) : (
+            <RentalSearchForm
+              variant="vehicle"
+              vehiclePath={`/cars/${vehicle.id}`}
+              values={query as SearchValues}
+            />
+            {search.kind === "none" && <p className="text-muted text-sm">{tb("chooseDates")}</p>}
+            {search.kind === "invalid" && (
+              <p role="alert" className="text-danger text-sm">
+                {ts(`errors.${search.error}`)}
+              </p>
+            )}
+            {search.kind === "valid" && free && (
               <>
-                <p className={search.kind === "invalid" ? "text-danger" : undefined}>
-                  {search.kind === "invalid" ? ts(`errors.${search.error}`) : tb("chooseDates")}
+                <p role="status" className="text-sm font-medium">
+                  {tb("availableDates")}
+                </p>
+                <Link
+                  href={{ pathname: `/book/${vehicle.id}`, query: periodQuery(query) }}
+                  className={`${BUTTON_PRIMARY} w-full`}
+                >
+                  {t("book")}
+                </Link>
+              </>
+            )}
+            {search.kind === "valid" && !free && (
+              <>
+                <p role="alert" className="text-danger text-sm font-medium">
+                  {tb("unavailableDates")}
                 </p>
                 <Link
                   href={{ pathname: "/cars", query: periodQuery(query) }}
                   className={ACTION_LINK}
                 >
-                  {tb("chooseDatesLink")}
+                  {tb("seeOthers")}
                 </Link>
               </>
             )}

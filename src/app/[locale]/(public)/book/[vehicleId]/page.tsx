@@ -88,7 +88,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           {search.kind === "invalid" ? ts(`errors.${search.error}`) : t("chooseDates")}
         </p>
         <p>
-          <Link href={{ pathname: "/cars", query: period }} className={ACTION_LINK}>
+          {/* The vehicle page has the date picker. */}
+          <Link href={{ pathname: `/cars/${vehicleId}`, query: period }} className={ACTION_LINK}>
             {t("chooseDatesLink")}
           </Link>
         </p>

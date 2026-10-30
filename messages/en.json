@@ -371,7 +371,8 @@
     "filters": "Your search",
     "transmission": "Gearbox",
     "headline": "Your dates, and off you go",
-    "forDays": "for {days, plural, one {# day} other {# days}}"
+    "forDays": "for {days, plural, one {# day} other {# days}}",
+    "checkVehicle": "See price and availability"
   },
   "Tabs": {
     "home": "Home",
@@ -863,8 +864,7 @@
     "submit": "Order with obligation to pay",
     "submitting": "Sending…",
     "afterSubmit": "Your booking will be pending until the agency confirms it. You will receive a summary by email.",
-    "chooseDates": "Choose your pick-up and return dates to book this vehicle.",
-    "chooseDatesLink": "Choose my dates",
+    "chooseDates": "Choose your pick-up and return dates to see the price and book.",
     "errors": {
       "invalidForm": "The form is incomplete. Reload the page and try again.",
       "termsRequired": "Tick the box to accept the rental terms (they may have changed: reload the page).",
@@ -881,7 +881,11 @@
       "title": "Booking received",
       "text": "Your booking {reference} is recorded. It stays pending until the agency confirms it; a summary has been sent to you by email.",
       "next": "On the pick-up day, come to the counter with your original driving licence, an ID document and a bank card in your name: you pay the total there and the deposit is held on the card."
-    }
+    },
+    "availableDates": "Available on these dates.",
+    "unavailableDates": "This car is not available on these dates.",
+    "seeOthers": "See the cars free on these dates",
+    "chooseDatesLink": "Choose my dates"
   },
   "Antai": {
     "title": "Drivers (ANTAI)",

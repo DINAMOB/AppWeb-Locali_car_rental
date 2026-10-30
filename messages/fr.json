@@ -371,7 +371,8 @@
     "filters": "Votre recherche",
     "transmission": "Boîte de vitesses",
     "headline": "Vos dates, et c'est parti",
-    "forDays": "pour {days, plural, one {# jour} other {# jours}}"
+    "forDays": "pour {days, plural, one {# jour} other {# jours}}",
+    "checkVehicle": "Voir le prix et la disponibilité"
   },
   "Tabs": {
     "home": "Accueil",
@@ -863,8 +864,7 @@
     "submit": "Commander avec obligation de paiement",
     "submitting": "Envoi…",
     "afterSubmit": "Votre réservation sera en attente jusqu'à sa confirmation par l'agence. Vous recevrez un récapitulatif par e-mail.",
-    "chooseDates": "Choisissez vos dates de départ et de retour pour réserver ce véhicule.",
-    "chooseDatesLink": "Choisir mes dates",
+    "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "errors": {
       "invalidForm": "Le formulaire est incomplet. Rechargez la page et réessayez.",
       "termsRequired": "Cochez la case pour accepter les conditions générales de location (elles ont peut-être changé : rechargez la page).",
@@ -881,7 +881,11 @@
       "title": "Réservation reçue",
       "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'à sa confirmation par l'agence ; un récapitulatif vous a été envoyé par e-mail.",
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et une carte bancaire à votre nom : vous y réglez le total et la caution est bloquée par empreinte."
-    }
+    },
+    "availableDates": "Disponible sur ces dates.",
+    "unavailableDates": "Cette voiture n'est pas disponible sur ces dates.",
+    "seeOthers": "Voir les voitures libres sur ces dates",
+    "chooseDatesLink": "Choisir mes dates"
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",
