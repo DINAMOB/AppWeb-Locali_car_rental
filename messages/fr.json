@@ -194,7 +194,7 @@
     "bookings": "Réservations",
     "users": "Utilisateurs",
     "verifications": "Vérifications",
-    "payments": "Paiements",
+    "payments": "Factures",
     "stats": {
       "vehicles": "Véhicules actifs",
       "bookings": "Réservations à venir",
@@ -681,8 +681,13 @@
       "tooManyPhotos": "{max} photos au maximum.",
       "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
       "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
-      "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés."
-    }
+      "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
+      "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés."
+    },
+    "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
+    "licenseCheckedLabel": "Permis original",
+    "licenseCheckedYes": "Contrôlé à la remise des clés",
+    "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)"
   },
   "Reasons": {
     "cancel": {
@@ -793,5 +798,171 @@
       "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'à sa confirmation par l'agence ; un récapitulatif vous a été envoyé par e-mail.",
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et une carte bancaire à votre nom : vous y réglez le total et la caution est bloquée par empreinte."
     }
+  },
+  "Antai": {
+    "title": "Conducteurs (ANTAI)",
+    "intro": "Pour un avis de contravention : indiquez l'immatriculation, la date et l'heure de l'infraction pour retrouver le conducteur à désigner sur antai.gouv.fr, dans les 45 jours. Les heures réelles de remise et de retour des clés priment sur les heures réservées.",
+    "plate": "Immatriculation",
+    "date": "Date de l'infraction",
+    "time": "Heure",
+    "search": "Rechercher",
+    "invalid": "Immatriculation ou date invalide.",
+    "none": "Aucune location de ce véhicule à cette date (à un jour près).",
+    "atOffence": "Conducteur au moment de l'infraction",
+    "nearby": "Location proche (à un jour près)",
+    "booked": "Réservé du {start} au {end}",
+    "pickedUp": "clés remises le {date}",
+    "returned": "rendu le {date}",
+    "driver": "Conducteur",
+    "birthDate": "Date de naissance",
+    "address": "Adresse",
+    "licenseNumber": "N° de permis",
+    "noSnapshot": "Réservation antérieure à l'enregistrement du conducteur : nom et permis repris du compte actuel, à vérifier."
+  },
+  "Invoice": {
+    "kind": {
+      "INVOICE": "Facture",
+      "CREDIT_NOTE": "Avoir"
+    },
+    "number": "N° {number}",
+    "issuedOn": "Émise le {date}",
+    "seller": "Prestataire",
+    "buyer": "Client",
+    "sellerFields": {
+      "legalForm": "Forme juridique",
+      "registration": "Immatriculation",
+      "vatNumber": "N° de TVA intracommunautaire",
+      "email": "E-mail",
+      "phone": "Téléphone"
+    },
+    "companyName": "Raison sociale",
+    "address": "Adresse",
+    "toComplete": "À compléter",
+    "booking": "Réservation {reference}",
+    "credits": "Avoir annulant la facture {number} du {date}.",
+    "columns": {
+      "description": "Désignation",
+      "quantity": "Quantité",
+      "unitNet": "P.U. HT",
+      "unitPrice": "P.U. TTC",
+      "vatRate": "TVA",
+      "net": "Total HT",
+      "total": "Total TTC"
+    },
+    "line": "Location du véhicule {vehicle} ({plate}) du {start} au {end}",
+    "days": "{count, plural, one {# jour} other {# jours}}",
+    "totals": {
+      "net": "Total HT",
+      "vat": "TVA {rate}",
+      "total": "Total TTC",
+      "totalCredit": "Total TTC à déduire"
+    },
+    "paidAtCounter": "Payée au comptoir le {date}.",
+    "mentions": {
+      "service": "Prestation de services : location de véhicule sans chauffeur.",
+      "vat": "Prix toutes taxes comprises, TVA au taux de {rate} (La Réunion)."
+    },
+    "print": "Imprimer / Enregistrer en PDF",
+    "backToBooking": "Retour à la réservation",
+    "documents": "Facturation",
+    "list": {
+      "empty": "Aucune facture pour l'instant.",
+      "intro": "Une facture est émise quand la réservation est confirmée (paiement reçu) ; l'annulation d'une réservation facturée émet un avoir.",
+      "columns": {
+        "number": "Numéro",
+        "kind": "Type",
+        "date": "Date",
+        "booking": "Réservation",
+        "customer": "Client",
+        "total": "Total TTC"
+      },
+      "view": "Voir"
+    },
+    "export": {
+      "title": "Export comptable",
+      "from": "Du",
+      "to": "Au",
+      "submit": "Télécharger le CSV",
+      "hint": "Fichier CSV (séparateur point-virgule) pour Excel. Laisser les dates vides pour tout exporter."
+    },
+    "csv": {
+      "number": "Numéro",
+      "kind": "Type",
+      "date": "Date",
+      "booking": "Réservation",
+      "customer": "Client",
+      "net": "Montant HT",
+      "vatRate": "Taux TVA",
+      "vat": "TVA",
+      "total": "Montant TTC",
+      "credits": "Facture annulée"
+    }
+  },
+  "Contract": {
+    "title": "Contrat de location",
+    "link": "Contrat de location",
+    "back": "Retour à la réservation",
+    "print": "Imprimer / Enregistrer en PDF",
+    "none": "Aucun contrat archivé pour cette réservation : elle a été faite avant l'archivage des contrats. Les conditions acceptées sont celles de la version indiquée sur la réservation.",
+    "intro": "Contrat conclu en ligne. Ce document reproduit à l'identique ce que vous avez accepté lors de la réservation ; il est conservé par Locali et reste consultable dans votre espace client.",
+    "issuedOn": "Établi le {date}",
+    "toComplete": "À compléter",
+    "notProvided": "Non renseigné",
+    "parties": "Parties",
+    "seller": {
+      "title": "Loueur",
+      "companyName": "Raison sociale",
+      "legalForm": "Forme juridique et capital",
+      "address": "Siège social",
+      "registration": "Immatriculation",
+      "vatNumber": "N° de TVA intracommunautaire",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "mediator": "Médiateur de la consommation"
+    },
+    "customer": {
+      "title": "Client",
+      "name": "Nom",
+      "email": "E-mail"
+    },
+    "vehicle": {
+      "title": "Véhicule",
+      "vehicle": "Modèle",
+      "year": "Année",
+      "plate": "Immatriculation",
+      "category": "Catégorie",
+      "fuel": "Énergie",
+      "transmission": "Boîte de vitesses",
+      "seats": "Places"
+    },
+    "period": {
+      "title": "Période de location",
+      "start": "Départ",
+      "end": "Retour",
+      "timeZone": "Heures de l'agence (La Réunion).",
+      "daysBilled": "Jours facturés",
+      "days": "{days, plural, one {# jour} other {# jours}}"
+    },
+    "price": {
+      "title": "Prix et paiement",
+      "dailyRate": "Tarif journalier",
+      "total": "Total TTC",
+      "payment": "Paiement",
+      "deposit": "Caution",
+      "cancellation": "Annulation"
+    },
+    "driver": {
+      "title": "Conducteur",
+      "name": "Nom",
+      "birthDate": "Date de naissance",
+      "address": "Adresse",
+      "licenseNumber": "N° de permis"
+    },
+    "acceptance": {
+      "title": "Acceptation",
+      "accepted": "Conditions générales de location acceptées (version {version}) le {date}.",
+      "missing": "Acceptation des conditions non enregistrée."
+    },
+    "termsVersion": "Version {version} du {date}"
   }
 }

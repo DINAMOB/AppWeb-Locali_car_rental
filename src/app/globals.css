@@ -204,3 +204,25 @@
     box-shadow: 0 0 0 5px var(--color-accent);
   }
 }
+
+/*
+ * Printing (rental contract, "Print / Save as PDF"): site chrome carries print:hidden in its
+ * components. Paper is white whatever the theme: the light values come back here (same
+ * specificity as the dark blocks above, declared after them, so they win).
+ */
+@layer base {
+  @media print {
+    :root,
+    :root[data-theme="dark"],
+    :root:not([data-theme="light"]) {
+      --color-background: #ffffff;
+      --color-foreground: var(--color-brand-ink);
+      --color-muted: #5d666e;
+      --color-link: var(--color-brand-orange-ink);
+      --color-surface: var(--color-brand-cream);
+      --color-line: #dbdddf;
+      --color-danger: #a3231a;
+      color-scheme: light;
+    }
+  }
+}

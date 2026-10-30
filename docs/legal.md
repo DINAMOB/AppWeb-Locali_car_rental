@@ -150,7 +150,13 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 ### Bloquant avant lancement : dans l'application
 
 - [ ] Page Mentions légales (`/legal`), en FR et EN
-- [ ] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation
+- [x] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation, et
+      contrat figé à la commande (texte complet des CGL compris), imprimable par le client
+      (`/account/bookings/<id>/contract`), conservé 10 ans
+- [x] Factures et avoirs : émis à la confirmation (avoir à l'annulation d'une réservation
+      facturée), numérotation continue sans trou (`F-AAAA-000001`), TVA 8,5 %, pages imprimables,
+      export CSV pour le comptable (`/admin/payments`). À faire valider par l'expert-comptable,
+      ainsi que : faut-il un avoir total quand le client annule sans être remboursé ?
 - [x] Case « J'accepte les CGL » non pré-cochée avant la commande (`/book/<véhicule>`), avec le
       récapitulatif précontractuel et le bouton « Commander avec obligation de paiement » (L221-14)
 - [ ] Page Politique de confidentialité (`/privacy`) et page Cookies ; y mentionner la
@@ -159,10 +165,13 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 - [ ] Envoi du permis : bucket privé UE, URL signées courtes, accès ADMIN seulement
 - [ ] Journal des consultations de permis
 - [ ] Suppression automatique du scan après vérification
-- [ ] Statut « permis vérifié » requis avant la remise des clés. Fait : état des lieux de départ
-      refusé tant qu'un admin n'a pas validé le permis (date et auteur enregistrés). Reste : catégorie
-      et date d'expiration, remise à zéro si le numéro change, contrôle de l'original à chaque remise
-- [ ] Export « qui conduisait quel véhicule à telle date » pour la désignation ANTAI
+- [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
+      (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
+      (date et auteur enregistrés), un changement de permis remet la validation à zéro, l'âge,
+      l'ancienneté et l'expiration sont contrôlés à la réservation, et l'état des lieux de départ
+      exige la case « original du permis contrôlé ». La catégorie B est contrôlée sur l'original
+- [x] Recherche « qui conduisait quel véhicule à telle date » pour la désignation ANTAI
+      (`/admin/drivers`), à partir du conducteur copié sur chaque réservation
 - [ ] Suppression de compte par le client, et e-mail de contact pour les demandes RGPD
 - [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,

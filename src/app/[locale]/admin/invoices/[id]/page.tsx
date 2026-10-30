@@ -1,0 +1,38 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { z } from "zod";
+import { InvoiceDocument } from "@/components/invoice-document";
+import { Loading } from "@/components/loading";
+import { parseInvoiceContent } from "@/lib/invoice";
+import { requireAdmin } from "@/server/auth";
+import { getInvoice } from "@/server/invoices";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Invoice");
+  return { title: t("kind.INVOICE") };
+}
+
+export default function AdminInvoicePage({ params }: PageProps<"/[locale]/admin/invoices/[id]">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <StaffInvoice params={params} />
+    </Suspense>
+  );
+}
+
+async function StaffInvoice({
+  params,
+}: Pick<PageProps<"/[locale]/admin/invoices/[id]">, "params">) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
+  const invoice = await getInvoice(id);
+  if (!invoice) notFound();
+  return (
+    <InvoiceDocument
+      content={parseInvoiceContent(invoice.content)}
+      backHref={`/admin/bookings/${invoice.booking.id}`}
+    />
+  );
+}

@@ -12,7 +12,7 @@ export function SiteFooter() {
   const link = "text-inverse-muted hover:text-inverse-foreground transition-colors";
 
   return (
-    <footer className="bg-inverse text-inverse-muted">
+    <footer className="bg-inverse text-inverse-muted print:hidden">
       <div className="wrap grid gap-10 pt-16 pb-12 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,0.8fr))] md:gap-6 md:pt-24">
         <div className="space-y-4">
           {/* Transparent logo: the regular one has an opaque white background. */}

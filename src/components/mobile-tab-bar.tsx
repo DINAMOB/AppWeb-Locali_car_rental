@@ -49,7 +49,7 @@ export function MobileTabBar() {
       aria-label={t("home")}
       // inert: links slid off screen must not be reachable with the keyboard either.
       inert={hidden}
-      className={`bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 md:hidden ${hidden ? "translate-y-full" : "translate-y-0"}`}
+      className={`bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 md:hidden print:hidden ${hidden ? "translate-y-full" : "translate-y-0"}`}
     >
       {TABS.map((tab) => (
         <Link

@@ -194,7 +194,7 @@
     "bookings": "Bookings",
     "users": "Users",
     "verifications": "Verifications",
-    "payments": "Payments",
+    "payments": "Invoices",
     "stats": {
       "vehicles": "Active vehicles",
       "bookings": "Upcoming bookings",
@@ -681,8 +681,13 @@
       "tooManyPhotos": "{max} photos at most.",
       "invalidPhoto": "One of the photos is not a JPEG, PNG or WebP image, or is over 8 MB.",
       "storageUnavailable": "Photo storage is not available (S3_BUCKET). Try again later or tell the technical administrator.",
-      "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys."
-    }
+      "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
+      "licenseNotChecked": "Tick the original licence check box before handing over the keys."
+    },
+    "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
+    "licenseCheckedLabel": "Original licence",
+    "licenseCheckedYes": "Checked at key handover",
+    "licenseCheckedNo": "Not checked (report made before this check existed)"
   },
   "Reasons": {
     "cancel": {
@@ -793,5 +798,171 @@
       "text": "Your booking {reference} is recorded. It stays pending until the agency confirms it; a summary has been sent to you by email.",
       "next": "On the pick-up day, come to the counter with your original driving licence, an ID document and a bank card in your name: you pay the total there and the deposit is held on the card."
     }
+  },
+  "Antai": {
+    "title": "Drivers (ANTAI)",
+    "intro": "For a traffic fine notice: enter the registration, date and time of the offence to find the driver to designate on antai.gouv.fr, within 45 days. Actual key handover and return times take precedence over booked times.",
+    "plate": "Registration",
+    "date": "Date of the offence",
+    "time": "Time",
+    "search": "Search",
+    "invalid": "Invalid registration or date.",
+    "none": "No rental of this vehicle on that date (within a day).",
+    "atOffence": "Driver at the time of the offence",
+    "nearby": "Nearby rental (within a day)",
+    "booked": "Booked from {start} to {end}",
+    "pickedUp": "keys handed over on {date}",
+    "returned": "returned on {date}",
+    "driver": "Driver",
+    "birthDate": "Date of birth",
+    "address": "Address",
+    "licenseNumber": "Licence no.",
+    "noSnapshot": "Booking made before drivers were recorded: name and licence taken from the current account, to be checked."
+  },
+  "Invoice": {
+    "kind": {
+      "INVOICE": "Invoice",
+      "CREDIT_NOTE": "Credit note"
+    },
+    "number": "No. {number}",
+    "issuedOn": "Issued on {date}",
+    "seller": "Supplier",
+    "buyer": "Customer",
+    "sellerFields": {
+      "legalForm": "Legal form",
+      "registration": "Registration",
+      "vatNumber": "VAT number",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "companyName": "Company name",
+    "address": "Address",
+    "toComplete": "To be completed",
+    "booking": "Booking {reference}",
+    "credits": "Credit note cancelling invoice {number} of {date}.",
+    "columns": {
+      "description": "Description",
+      "quantity": "Quantity",
+      "unitNet": "Unit price excl. VAT",
+      "unitPrice": "Unit price incl. VAT",
+      "vatRate": "VAT",
+      "net": "Total excl. VAT",
+      "total": "Total incl. VAT"
+    },
+    "line": "Rental of vehicle {vehicle} ({plate}) from {start} to {end}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "totals": {
+      "net": "Total excl. VAT",
+      "vat": "VAT {rate}",
+      "total": "Total incl. VAT",
+      "totalCredit": "Total incl. VAT to deduct"
+    },
+    "paidAtCounter": "Paid at the counter on {date}.",
+    "mentions": {
+      "service": "Supply of services: vehicle rental without driver.",
+      "vat": "Prices include all taxes, VAT at {rate} (La Réunion)."
+    },
+    "print": "Print / Save as PDF",
+    "backToBooking": "Back to the booking",
+    "documents": "Billing",
+    "list": {
+      "empty": "No invoices yet.",
+      "intro": "An invoice is issued when the booking is confirmed (payment received); cancelling an invoiced booking issues a credit note.",
+      "columns": {
+        "number": "Number",
+        "kind": "Type",
+        "date": "Date",
+        "booking": "Booking",
+        "customer": "Customer",
+        "total": "Total incl. VAT"
+      },
+      "view": "View"
+    },
+    "export": {
+      "title": "Accounting export",
+      "from": "From",
+      "to": "To",
+      "submit": "Download CSV",
+      "hint": "CSV file (semicolon-separated) for Excel. Leave the dates empty to export everything."
+    },
+    "csv": {
+      "number": "Number",
+      "kind": "Type",
+      "date": "Date",
+      "booking": "Booking",
+      "customer": "Customer",
+      "net": "Amount excl. VAT",
+      "vatRate": "VAT rate",
+      "vat": "VAT",
+      "total": "Amount incl. VAT",
+      "credits": "Cancelled invoice"
+    }
+  },
+  "Contract": {
+    "title": "Rental contract",
+    "link": "Rental contract",
+    "back": "Back to the booking",
+    "print": "Print / Save as PDF",
+    "none": "No archived contract for this booking: it was made before contracts were archived. The accepted terms are those of the version shown on the booking.",
+    "intro": "Contract concluded online. This document reproduces exactly what you accepted when booking; Locali keeps it and it stays available in your account.",
+    "issuedOn": "Issued on {date}",
+    "toComplete": "To be completed",
+    "notProvided": "Not provided",
+    "parties": "Parties",
+    "seller": {
+      "title": "Lessor",
+      "companyName": "Company name",
+      "legalForm": "Legal form and share capital",
+      "address": "Registered office",
+      "registration": "Registration",
+      "vatNumber": "EU VAT number",
+      "email": "Email",
+      "phone": "Phone",
+      "mediator": "Consumer mediator"
+    },
+    "customer": {
+      "title": "Customer",
+      "name": "Name",
+      "email": "Email"
+    },
+    "vehicle": {
+      "title": "Vehicle",
+      "vehicle": "Model",
+      "year": "Year",
+      "plate": "Registration plate",
+      "category": "Category",
+      "fuel": "Fuel",
+      "transmission": "Gearbox",
+      "seats": "Seats"
+    },
+    "period": {
+      "title": "Rental period",
+      "start": "Pick-up",
+      "end": "Return",
+      "timeZone": "Agency times (Réunion).",
+      "daysBilled": "Days billed",
+      "days": "{days, plural, one {# day} other {# days}}"
+    },
+    "price": {
+      "title": "Price and payment",
+      "dailyRate": "Daily rate",
+      "total": "Total incl. taxes",
+      "payment": "Payment",
+      "deposit": "Deposit",
+      "cancellation": "Cancellation"
+    },
+    "driver": {
+      "title": "Driver",
+      "name": "Name",
+      "birthDate": "Date of birth",
+      "address": "Address",
+      "licenseNumber": "Licence number"
+    },
+    "acceptance": {
+      "title": "Acceptance",
+      "accepted": "Rental terms and conditions accepted (version {version}) on {date}.",
+      "missing": "Acceptance of the terms not recorded."
+    },
+    "termsVersion": "Version {version} of {date}"
   }
 }

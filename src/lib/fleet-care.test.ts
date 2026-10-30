@@ -31,26 +31,49 @@ describe("parseEurosToCents", () => {
 
 describe("parseInspectionForm", () => {
   it("accepts a reading, a fuel level and optional notes", () => {
-    expect(parseInspectionForm(form({ mileageKm: "45210", fuelEighths: "8", notes: " " }))).toEqual(
-      {
-        ok: true,
-        value: { mileageKm: 45210, fuelEighths: 8, notes: undefined },
-      },
-    );
+    expect(
+      parseInspectionForm(form({ mileageKm: "45210", fuelEighths: "8", notes: " " }), "RETURN"),
+    ).toEqual({
+      ok: true,
+      value: { mileageKm: 45210, fuelEighths: 8, notes: undefined, licenseChecked: false },
+    });
   });
   it("rejects a missing or impossible mileage", () => {
-    expect(parseInspectionForm(form({ mileageKm: "", fuelEighths: "4" }))).toEqual({
+    expect(parseInspectionForm(form({ mileageKm: "", fuelEighths: "4" }), "RETURN")).toEqual({
       ok: false,
       error: "invalidMileage",
     });
-    expect(parseInspectionForm(form({ mileageKm: "-1", fuelEighths: "4" })).ok).toBe(false);
-    expect(parseInspectionForm(form({ mileageKm: "12.5", fuelEighths: "4" })).ok).toBe(false);
+    expect(parseInspectionForm(form({ mileageKm: "-1", fuelEighths: "4" }), "RETURN").ok).toBe(
+      false,
+    );
+    expect(parseInspectionForm(form({ mileageKm: "12.5", fuelEighths: "4" }), "RETURN").ok).toBe(
+      false,
+    );
   });
   it("rejects a fuel level outside 0 to 8", () => {
-    expect(parseInspectionForm(form({ mileageKm: "10", fuelEighths: "9" }))).toEqual({
+    expect(parseInspectionForm(form({ mileageKm: "10", fuelEighths: "9" }), "RETURN")).toEqual({
       ok: false,
       error: "invalidForm",
     });
+  });
+});
+
+describe("parseInspectionForm at handover", () => {
+  it("needs the original licence checked", () => {
+    const reading = { mileageKm: "10", fuelEighths: "8" };
+    expect(parseInspectionForm(form(reading), "PICKUP")).toEqual({
+      ok: false,
+      error: "licenseNotChecked",
+    });
+    const checked = parseInspectionForm(form({ ...reading, licenseChecked: "on" }), "PICKUP");
+    expect(checked.ok && checked.value.licenseChecked).toBe(true);
+  });
+  it("ignores the box at return", () => {
+    const r = parseInspectionForm(
+      form({ mileageKm: "10", fuelEighths: "8", licenseChecked: "on" }),
+      "RETURN",
+    );
+    expect(r.ok && r.value.licenseChecked).toBe(false);
   });
 });
 

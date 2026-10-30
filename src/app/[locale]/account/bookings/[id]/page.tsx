@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ContractLink } from "@/components/contract-document";
 import { InspectionView } from "@/components/fleet-care/views";
+import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -67,7 +69,9 @@ async function BookingReports({
           {format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)} ·{" "}
           {ta(`status.${booking.status}`)}
         </p>
+        <InvoiceLinks bookingId={booking.id} customerId={user.id} />
         <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
+        <ContractLink href={`/account/bookings/${booking.id}/contract`} />
       </header>
 
       {booking.inspections.length === 0 ? (

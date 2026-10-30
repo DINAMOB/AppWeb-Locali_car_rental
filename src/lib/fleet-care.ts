@@ -25,6 +25,7 @@ export type FleetCareError =
   | "alreadyDone"
   | "pickupMissing"
   | "licenseNotVerified"
+  | "licenseNotChecked"
   | "tooManyPhotos"
   | "invalidPhoto"
   | "storageUnavailable";
@@ -61,10 +62,21 @@ const field = (formData: FormData, name: string) => {
   return typeof v === "string" ? v : undefined;
 };
 
-export type InspectionInput = { mileageKm: number; fuelEighths: number; notes?: string };
+export type InspectionInput = {
+  mileageKm: number;
+  fuelEighths: number;
+  notes?: string;
+  /** Staff saw the original licence of the driver: required at handover. */
+  licenseChecked: boolean;
+};
 
+/**
+ * At handover the original licence must be checked by staff (docs/legal.md section 5):
+ * the online verification does not replace it (expired since, withdrawn, someone else).
+ */
 export function parseInspectionForm(
   formData: FormData,
+  kind: InspectionKind,
 ): { ok: true; value: InspectionInput } | { ok: false; error: FleetCareError } {
   const mileageKm = mileage.safeParse(field(formData, "mileageKm"));
   if (!mileageKm.success) return { ok: false, error: "invalidMileage" };
@@ -75,7 +87,9 @@ export function parseInspectionForm(
     })
     .safeParse({ fuelEighths: field(formData, "fuelEighths"), notes: field(formData, "notes") });
   if (!rest.success) return { ok: false, error: "invalidForm" };
-  return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data } };
+  const licenseChecked = kind === "PICKUP" && formData.get("licenseChecked") === "on";
+  if (kind === "PICKUP" && !licenseChecked) return { ok: false, error: "licenseNotChecked" };
+  return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data, licenseChecked } };
 }
 
 export type DamageInput = { location: string; description: string; severity: DamageSeverity };

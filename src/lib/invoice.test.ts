@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+import {
+  agencyYear,
+  buildCreditNoteContent,
+  buildInvoiceContent,
+  formatCsvAmount,
+  formatCsvDate,
+  formatInvoiceNumber,
+  parseInvoiceContent,
+  splitVat,
+  toCsv,
+  VAT_RATE_BP,
+} from "./invoice";
+
+describe("splitVat", () => {
+  it("extracts 8.5 % VAT from an all-taxes-included total", () => {
+    // 108.50 TTC = 100.00 + 8.50
+    expect(splitVat(10_850, VAT_RATE_BP)).toEqual({ netCents: 10_000, vatCents: 850 });
+  });
+  it("rounds the net to the nearest cent and keeps net + vat === total", () => {
+    // 100.00 / 1.085 = 92.1658… -> 92.17, VAT 7.83
+    expect(splitVat(10_000, VAT_RATE_BP)).toEqual({ netCents: 9_217, vatCents: 783 });
+    // 1 cent: 0.92 -> 1 cent net, 0 VAT
+    expect(splitVat(1, VAT_RATE_BP)).toEqual({ netCents: 1, vatCents: 0 });
+    for (let total = 0; total < 5_000; total += 7) {
+      const { netCents, vatCents } = splitVat(total, VAT_RATE_BP);
+      expect(netCents + vatCents).toBe(total);
+      expect(Number.isInteger(netCents)).toBe(true);
+      expect(Math.abs(netCents - (total * 10_000) / 10_850)).toBeLessThanOrEqual(0.5);
+    }
+  });
+  it("rounds half up", () => {
+    // 3 cents at 20 %: exact net 2.5 -> 3
+    expect(splitVat(3, 2_000)).toEqual({ netCents: 3, vatCents: 0 });
+  });
+  it("is symmetric for negative totals (credit notes)", () => {
+    expect(splitVat(-10_000, VAT_RATE_BP)).toEqual({ netCents: -9_217, vatCents: -783 });
+    expect(splitVat(-3, 2_000)).toEqual({ netCents: -3, vatCents: 0 });
+    expect(splitVat(0, VAT_RATE_BP)).toEqual({ netCents: 0, vatCents: 0 });
+  });
+  it("refuses non-integer amounts", () => {
+    expect(() => splitVat(10.5, VAT_RATE_BP)).toThrow(RangeError);
+  });
+});
+
+describe("formatInvoiceNumber", () => {
+  it("pads to six digits, one series per year", () => {
+    expect(formatInvoiceNumber(2026, 1)).toBe("F-2026-000001");
+    expect(formatInvoiceNumber(2027, 123_456)).toBe("F-2027-123456");
+  });
+  it("refuses numbers outside the series", () => {
+    expect(() => formatInvoiceNumber(2026, 0)).toThrow(RangeError);
+    expect(() => formatInvoiceNumber(2026, 1_000_000)).toThrow(RangeError);
+  });
+});
+
+describe("agencyYear", () => {
+  it("uses Réunion time (UTC+4)", () => {
+    expect(agencyYear(new Date("2026-12-31T19:59:00Z"))).toBe(2026);
+    expect(agencyYear(new Date("2026-12-31T20:00:00Z"))).toBe(2027);
+  });
+});
+
+const source = {
+  number: "F-2026-000001",
+  issuedAt: new Date("2026-10-30T06:00:00Z"),
+  seller: {
+    name: null,
+    legalForm: null,
+    address: null,
+    registration: null,
+    vatNumber: null,
+    email: null,
+    phone: null,
+  },
+  buyer: {
+    name: "Marie Client",
+    email: "client@example.com",
+    address: "1 rue X, 97400 Saint-Denis",
+  },
+  booking: {
+    reference: "LOC-ABC123",
+    startAt: new Date("2026-11-01T05:00:00Z"),
+    endAt: new Date("2026-11-04T05:00:00Z"),
+  },
+  vehicle: { brand: "Renault", model: "Clio", plate: "AB-123-CD" },
+  days: 3,
+  dailyRateCents: 4_500,
+  totalCents: 13_500,
+};
+
+describe("buildInvoiceContent / buildCreditNoteContent", () => {
+  it("freezes amounts with the VAT split and payment at the counter", () => {
+    const c = buildInvoiceContent(source);
+    expect(c).toMatchObject({
+      schema: 1,
+      kind: "INVOICE",
+      totalCents: 13_500,
+      netCents: 12_442,
+      vatCents: 1_058,
+      vatRateBp: 850,
+      credits: null,
+      payment: { method: "COUNTER", paidAt: "2026-10-30T06:00:00.000Z" },
+    });
+    expect(c.lines).toEqual([
+      {
+        kind: "RENTAL",
+        quantity: 3,
+        unitPriceCents: 4_500,
+        unitNetCents: 4_147,
+        totalCents: 13_500,
+        netCents: 12_442,
+        vatCents: 1_058,
+      },
+    ]);
+    expect(parseInvoiceContent(JSON.parse(JSON.stringify(c)))).toEqual(c);
+  });
+  it("negates the amounts of the credit note and references the invoice", () => {
+    const invoice = buildInvoiceContent(source);
+    const credit = buildCreditNoteContent(
+      invoice,
+      "F-2026-000002",
+      new Date("2026-10-31T06:00:00Z"),
+    );
+    expect(credit).toMatchObject({
+      kind: "CREDIT_NOTE",
+      number: "F-2026-000002",
+      credits: { number: "F-2026-000001", issuedAt: invoice.issuedAt },
+      totalCents: -13_500,
+      netCents: -12_442,
+      vatCents: -1_058,
+      payment: null,
+    });
+    expect(credit.lines[0]).toMatchObject({
+      quantity: 3,
+      unitPriceCents: 4_500,
+      totalCents: -13_500,
+    });
+  });
+  it("rejects unknown content", () => {
+    expect(() => parseInvoiceContent({ schema: 2 })).toThrow();
+    expect(() => parseInvoiceContent(null)).toThrow();
+  });
+});
+
+describe("CSV export", () => {
+  it("formats euros with a decimal comma", () => {
+    expect(formatCsvAmount(123_450)).toBe("1234,50");
+    expect(formatCsvAmount(-5)).toBe("-0,05");
+    expect(formatCsvAmount(0)).toBe("0,00");
+  });
+  it("formats agency dates", () => {
+    expect(formatCsvDate(new Date("2026-12-31T21:00:00Z"))).toBe("2027-01-01");
+  });
+  it("starts with a BOM, separates with semicolons and quotes when needed", () => {
+    expect(
+      toCsv([
+        ["a", "b;c"],
+        ['say "hi"', "é"],
+      ]),
+    ).toBe('﻿a;"b;c"\r\n"say ""hi""";é\r\n');
+  });
+});

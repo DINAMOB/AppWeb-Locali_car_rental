@@ -17,8 +17,9 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 
 async function AdminShell({ children }: { children: ReactNode }) {
   await requireAdmin();
-  const [t, { Admin, Cars, Common, FleetCare }] = await Promise.all([
+  const [t, tantai, { Admin, Cars, Common, FleetCare }] = await Promise.all([
     getTranslations("Admin"),
+    getTranslations("Antai"),
     getMessages(),
   ]);
   return (
@@ -31,6 +32,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
           { href: "/admin/bookings", label: t("bookings") },
           { href: "/admin/users", label: t("users") },
           { href: "/admin/verifications", label: t("verifications") },
+          { href: "/admin/drivers", label: tantai("title") },
           { href: "/admin/payments", label: t("payments") },
         ]}
       />

@@ -128,6 +128,17 @@ export function InspectionForm({ bookingId, kind }: { bookingId: string; kind: I
       <Field label={t("notes")}>
         <textarea name="notes" rows={3} maxLength={2000} className={INPUT} />
       </Field>
+      {kind === "PICKUP" && (
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            name="licenseChecked"
+            required
+            className="accent-link mt-0.5 size-5 shrink-0"
+          />
+          <span>{t("licenseChecked")}</span>
+        </label>
+      )}
       {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
     </FleetCareForm>
   );

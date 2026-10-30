@@ -41,11 +41,15 @@ export async function createBookingAction(
   const terms = readTermsAcceptance(formData, now);
   if (!terms) return { error: "termsRequired" };
 
+  // The contract is frozen in the request language: the one the customer read the summary
+  // and the terms in when ticking the box (not the stored User.locale, which may differ).
+  const locale = await getLocale();
   const result = await createBooking(
     user.id,
     vehicleId,
     { start: search.start, end: search.end },
     terms,
+    locale,
     now,
   );
   if (!result.ok) return { error: result.error };
@@ -57,6 +61,6 @@ export async function createBookingAction(
   );
   return redirect({
     href: { pathname: `/account/bookings/${booking.id}`, query: { booked: "1" } },
-    locale: await getLocale(),
+    locale,
   });
 }

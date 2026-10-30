@@ -1,0 +1,35 @@
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { z } from "zod";
+import { ContractDocument } from "@/components/contract-document";
+import { Loading } from "@/components/loading";
+import { requireAdmin } from "@/server/auth";
+import { getContract } from "@/server/contracts";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Contract");
+  return { title: t("title") };
+}
+
+export default function AdminContractPage({
+  params,
+}: PageProps<"/[locale]/admin/bookings/[id]/contract">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <StaffContract params={params} />
+    </Suspense>
+  );
+}
+
+/** Staff copy of a booking's rental contract (printable). */
+async function StaffContract({
+  params,
+}: Pick<PageProps<"/[locale]/admin/bookings/[id]/contract">, "params">) {
+  await requireAdmin();
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
+  const file = await getContract(id);
+  if (!file) notFound();
+  return <ContractDocument file={file} backHref={`/admin/bookings/${file.id}`} />;
+}

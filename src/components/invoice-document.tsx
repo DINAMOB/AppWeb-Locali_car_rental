@@ -1,0 +1,173 @@
+import { getFormatter, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { PrintButton } from "@/components/print-button";
+import { ACTION_LINK, LABEL } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import type { InvoiceContent } from "@/lib/invoice";
+import { formatCents } from "@/lib/money";
+
+const DATE = { dateStyle: "long" } as const satisfies Intl.DateTimeFormatOptions;
+
+/**
+ * Printable invoice or credit note, rendered only from the content frozen at issue
+ * (Invoice.content), never from the current booking or vehicle. Shared by the customer and
+ * the staff pages, which check access before rendering it. "Print → Save as PDF" gives the
+ * PDF: `print:` classes drop the on-screen chrome.
+ */
+export async function InvoiceDocument({
+  content,
+  backHref,
+}: {
+  content: InvoiceContent;
+  backHref: string;
+}) {
+  const [t, format] = await Promise.all([getTranslations("Invoice"), getFormatter()]);
+  const money = (cents: number) => formatCents(format, cents);
+  const date = (iso: string) => format.dateTime(new Date(iso), DATE);
+  const rate = format.number(content.vatRateBp / 10_000, {
+    style: "percent",
+    maximumFractionDigits: 2,
+  });
+  const { seller, buyer, vehicle, booking } = content;
+  const credit = content.kind === "CREDIT_NOTE";
+
+  return (
+    <article className="max-w-3xl space-y-8 print:max-w-none print:text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <Link href={backHref} className={ACTION_LINK}>
+          <span aria-hidden="true">←</span>
+          {t("backToBooking")}
+        </Link>
+        <PrintButton label={t("print")} />
+      </div>
+
+      <header className="flex flex-wrap items-start justify-between gap-6">
+        <div className="space-y-1">
+          <h1 className="text-3xl">{t(`kind.${content.kind}`)}</h1>
+          <p className="font-mono">{t("number", { number: content.number })}</p>
+          <p>{t("issuedOn", { date: date(content.issuedAt) })}</p>
+          <p className="text-muted font-mono text-sm">
+            {t("booking", { reference: booking.reference })}
+          </p>
+        </div>
+        {content.credits && (
+          <p role="note" className="border-accent max-w-xs border-l-4 py-2 pl-4 text-sm">
+            {t("credits", { number: content.credits.number, date: date(content.credits.issuedAt) })}
+          </p>
+        )}
+      </header>
+
+      <div className="grid gap-8 sm:grid-cols-2 print:grid-cols-2">
+        <Party title={t("seller")}>
+          <Field label={t("companyName")} value={seller.name} empty={t("toComplete")} />
+          <Field
+            label={t("sellerFields.legalForm")}
+            value={seller.legalForm}
+            empty={t("toComplete")}
+          />
+          <Field label={t("address")} value={seller.address} empty={t("toComplete")} />
+          <Field
+            label={t("sellerFields.registration")}
+            value={seller.registration}
+            empty={t("toComplete")}
+          />
+          <Field
+            label={t("sellerFields.vatNumber")}
+            value={seller.vatNumber}
+            empty={t("toComplete")}
+          />
+          <Field label={t("sellerFields.email")} value={seller.email} empty={t("toComplete")} />
+          <Field label={t("sellerFields.phone")} value={seller.phone} empty={t("toComplete")} />
+        </Party>
+        <Party title={t("buyer")}>
+          <p className="font-semibold">{buyer.name}</p>
+          {buyer.address && <p className="whitespace-pre-line">{buyer.address}</p>}
+          <p>{buyer.email}</p>
+        </Party>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b">
+              <th className="py-2 pr-2 font-semibold">{t("columns.description")}</th>
+              <th className="px-2 py-2 text-right font-semibold">{t("columns.quantity")}</th>
+              <th className="px-2 py-2 text-right font-semibold">{t("columns.unitNet")}</th>
+              <th className="px-2 py-2 text-right font-semibold">{t("columns.unitPrice")}</th>
+              <th className="px-2 py-2 text-right font-semibold">{t("columns.vatRate")}</th>
+              <th className="px-2 py-2 text-right font-semibold">{t("columns.net")}</th>
+              <th className="py-2 pl-2 text-right font-semibold">{t("columns.total")}</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {content.lines.map((line, i) => (
+              <tr key={i} className="border-b align-top">
+                <td className="py-2 pr-2">
+                  {t("line", {
+                    vehicle: `${vehicle.brand} ${vehicle.model}`,
+                    plate: vehicle.plate,
+                    start: format.dateTime(new Date(booking.startAt), DATE_TIME_FORMAT),
+                    end: format.dateTime(new Date(booking.endAt), DATE_TIME_FORMAT),
+                  })}
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap">
+                  {t("days", { count: line.quantity })}
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap">
+                  {money(line.unitNetCents)}
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap">
+                  {money(line.unitPriceCents)}
+                </td>
+                <td className="px-2 py-2 text-right whitespace-nowrap">{rate}</td>
+                <td className="px-2 py-2 text-right whitespace-nowrap">{money(line.netCents)}</td>
+                <td className="py-2 pl-2 text-right whitespace-nowrap">{money(line.totalCents)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <dl className="ml-auto grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 tabular-nums">
+        <dt>{t("totals.net")}</dt>
+        <dd className="text-right">{money(content.netCents)}</dd>
+        <dt>{t("totals.vat", { rate })}</dt>
+        <dd className="text-right">{money(content.vatCents)}</dd>
+        <dt className="border-t pt-1 font-semibold">
+          {t(credit ? "totals.totalCredit" : "totals.total")}
+        </dt>
+        <dd className="border-t pt-1 text-right font-semibold">{money(content.totalCents)}</dd>
+      </dl>
+
+      <footer className="text-muted space-y-1 border-t pt-4 text-sm">
+        {content.payment && (
+          <p className="text-foreground">
+            {t("paidAtCounter", { date: date(content.payment.paidAt) })}
+          </p>
+        )}
+        <p>{t("mentions.service")}</p>
+        <p>{t("mentions.vat", { rate })}</p>
+      </footer>
+    </article>
+  );
+}
+
+function Party({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-1 text-sm">
+      <h2 className={`${LABEL} text-muted mb-2`}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A missing seller detail stays visible in red so it gets filled in before launch (like /legal). */
+function Field({ label, value, empty }: { label: string; value: string | null; empty: string }) {
+  return (
+    <p>
+      <span className="text-muted">{label} : </span>
+      <span className={value ? undefined : "text-danger"}>{value ?? empty}</span>
+    </p>
+  );
+}

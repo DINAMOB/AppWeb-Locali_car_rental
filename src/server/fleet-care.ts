@@ -32,6 +32,7 @@ const inspectionDetails = {
     mileageKm: true,
     fuelEighths: true,
     notes: true,
+    licenseChecked: true,
     createdAt: true,
     photos: photoIds,
     damages: {

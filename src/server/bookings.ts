@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
+import type { Locale } from "@/i18n/routing";
 import type { CANCEL_REASONS } from "@/lib/admin-action";
 import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
 import { generateBookingReference } from "@/lib/booking-reference";
@@ -13,6 +14,8 @@ import {
 } from "@/lib/driver";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
+import { createContract } from "./contracts";
+import { issueCreditNote, issueInvoice } from "./invoices";
 
 /**
  * How long an unpaid booking holds its slot once online payment exists (Stripe Checkout).
@@ -93,6 +96,8 @@ export async function createBooking(
   vehicleId: string,
   period: { start: Date; end: Date },
   terms: { termsVersion: string; termsAcceptedAt: Date },
+  /** Language of the frozen rental contract (RentalContract.locale). */
+  locale: Locale,
   now: Date,
   newReference: () => string = generateBookingReference,
 ): Promise<CreateBookingResult> {
@@ -135,9 +140,15 @@ export async function createBooking(
 
   for (let attempt = 1; ; attempt++) {
     try {
-      const booking = await prisma.booking.create({
-        data: { ...data, reference: newReference() },
-        select: bookingReceipt,
+      // One transaction: a booking never exists without its frozen contract. An error inside
+      // (23P01, duplicate reference) rolls back and is rethrown as is, caught below.
+      const booking = await prisma.$transaction(async (tx) => {
+        const created = await tx.booking.create({
+          data: { ...data, reference: newReference() },
+          select: bookingReceipt,
+        });
+        await createContract(tx, created.id, locale);
+        return created;
       });
       return { ok: true, booking };
     } catch (e) {
@@ -205,19 +216,33 @@ export async function setBookingStatus(
   );
   if (error) return { ok: false as const, error };
 
-  const { count } = await prisma.booking.updateMany({
-    where: {
-      id: bookingId,
-      status: { in: ALLOWED_FROM[target] },
-      // Re-checked here: the handover report may have been saved since the read.
-      ...(target === "CANCELLED" && { inspections: { none: { kind: "PICKUP" } } }),
-    },
-    data:
-      change.target === "CANCELLED"
-        ? { status: target, cancelledAt: now, cancelReason: change.reason, cancelNote: change.note }
-        : { status: target },
+  // Status change and invoicing commit together: a confirmed booking always has its invoice,
+  // a cancelled invoiced one its credit note, and a failed issue rolls the status back.
+  const changed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: { in: ALLOWED_FROM[target] },
+        // Re-checked here: the handover report may have been saved since the read.
+        ...(target === "CANCELLED" && { inspections: { none: { kind: "PICKUP" } } }),
+      },
+      data:
+        change.target === "CANCELLED"
+          ? {
+              status: target,
+              cancelledAt: now,
+              cancelReason: change.reason,
+              cancelNote: change.note,
+            }
+          : { status: target },
+    });
+    if (count !== 1) return false;
+    // Payment is taken at the counter before staff confirms: confirming = paid = invoiced.
+    if (target === "CONFIRMED") await issueInvoice(tx, bookingId, now);
+    else await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
+    return true;
   });
-  if (count !== 1) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  if (!changed) return { ok: false as const, error: "statusChanged" as BookingStatusError };
   const customer = await prisma.booking.findUniqueOrThrow({
     where: { id: bookingId },
     select: customerOf,

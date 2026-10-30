@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReasonForm } from "@/components/admin/reason-form";
+import { ContractLink } from "@/components/contract-document";
 import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
+import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -114,6 +116,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         )}
+        <ContractLink href={`/admin/bookings/${booking.id}/contract`} />
+        <InvoiceLinks bookingId={booking.id} />
       </header>
 
       {KINDS.map((kind) => {

@@ -1,0 +1,164 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import {
+  agencyYear,
+  buildCreditNoteContent,
+  buildInvoiceContent,
+  formatInvoiceNumber,
+  parseInvoiceContent,
+  type InvoiceContent,
+} from "@/lib/invoice";
+import { LEGAL_INFO } from "@/lib/legal-info";
+import { prisma } from "@/lib/prisma";
+import { rentalDays } from "@/lib/rental-search";
+
+type Tx = Prisma.TransactionClient;
+
+/**
+ * Next number of the agency year, gapless: the counter row is incremented in the caller's
+ * transaction, which holds its row lock until commit. A concurrent issuer waits on that lock
+ * and reads the committed value; if the transaction rolls back, so does the increment, so no
+ * number is ever lost or used twice. ON CONFLICT also covers two first invoices of a new year.
+ */
+async function nextInvoiceNumber(tx: Tx, now: Date): Promise<string> {
+  const year = agencyYear(now);
+  const [{ last }] = await tx.$queryRaw<{ last: number }[]>`
+    INSERT INTO "InvoiceCounter" ("year", "last") VALUES (${year}, 1)
+    ON CONFLICT ("year") DO UPDATE SET "last" = "InvoiceCounter"."last" + 1
+    RETURNING "last"`;
+  return formatInvoiceNumber(year, last);
+}
+
+function amounts(content: InvoiceContent) {
+  const { totalCents, netCents, vatCents, vatRateBp } = content;
+  return { totalCents, netCents, vatCents, vatRateBp };
+}
+
+/**
+ * Issues the invoice of a paid booking (staff confirmation for now, the Stripe webhook later),
+ * inside the caller's transaction. Idempotent: returns the existing invoice if there is one
+ * (the unique (bookingId, kind) index backs this up).
+ */
+export async function issueInvoice(tx: Tx, bookingId: string, now: Date) {
+  const existing = await tx.invoice.findUnique({
+    where: { bookingId_kind: { bookingId, kind: "INVOICE" } },
+  });
+  if (existing) return existing;
+
+  const booking = await tx.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      startAt: true,
+      endAt: true,
+      totalCents: true,
+      dailyRateCents: true,
+      driverName: true,
+      driverAddress: true,
+      vehicle: { select: { brand: true, model: true, plate: true } },
+      user: { select: { name: true, email: true } },
+    },
+  });
+  const number = await nextInvoiceNumber(tx, now);
+  const content = buildInvoiceContent({
+    number,
+    issuedAt: now,
+    seller: {
+      name: LEGAL_INFO.companyName,
+      legalForm: LEGAL_INFO.legalForm,
+      address: LEGAL_INFO.address,
+      registration: LEGAL_INFO.registration,
+      vatNumber: LEGAL_INFO.vatNumber,
+      email: LEGAL_INFO.email,
+      phone: LEGAL_INFO.phone,
+    },
+    // Driver snapshot taken at booking time: who rented, even if the profile changes later.
+    buyer: {
+      name: booking.driverName ?? booking.user.name,
+      email: booking.user.email,
+      address: booking.driverAddress,
+    },
+    booking: { reference: booking.reference, startAt: booking.startAt, endAt: booking.endAt },
+    vehicle: booking.vehicle,
+    days: rentalDays(booking.startAt, booking.endAt),
+    dailyRateCents: booking.dailyRateCents,
+    totalCents: booking.totalCents,
+  });
+  return tx.invoice.create({
+    data: { number, kind: "INVOICE", bookingId, issuedAt: now, content, ...amounts(content) },
+  });
+}
+
+/**
+ * Cancels the booking's invoice with a credit note (an issued invoice is never edited or
+ * deleted), inside the caller's transaction. Returns null when the booking was never invoiced
+ * (cancelled while PENDING); idempotent like issueInvoice.
+ */
+export async function issueCreditNote(tx: Tx, bookingId: string, now: Date) {
+  const invoice = await tx.invoice.findUnique({
+    where: { bookingId_kind: { bookingId, kind: "INVOICE" } },
+    include: { creditNote: true },
+  });
+  if (!invoice) return null;
+  if (invoice.creditNote) return invoice.creditNote;
+
+  const number = await nextInvoiceNumber(tx, now);
+  const content = buildCreditNoteContent(parseInvoiceContent(invoice.content), number, now);
+  return tx.invoice.create({
+    data: {
+      number,
+      kind: "CREDIT_NOTE",
+      bookingId,
+      creditedInvoiceId: invoice.id,
+      issuedAt: now,
+      content,
+      ...amounts(content),
+    },
+  });
+}
+
+const listed = {
+  id: true,
+  number: true,
+  kind: true,
+  issuedAt: true,
+  totalCents: true,
+  netCents: true,
+  vatCents: true,
+  vatRateBp: true,
+  content: true,
+  booking: { select: { id: true, reference: true } },
+} as const;
+
+/** Staff list and accounting export, newest first; `to` is exclusive. */
+export function listInvoices(period: { from?: Date; to?: Date } = {}, take?: number) {
+  return prisma.invoice.findMany({
+    where: { issuedAt: { gte: period.from, lt: period.to } },
+    select: listed,
+    // Numbers sort as text ("F-2026-000010" > "F-2026-000009"): the series order.
+    orderBy: { number: "desc" },
+    take,
+  });
+}
+
+/** One invoice, for staff (callers check requireAdmin()). */
+export function getInvoice(invoiceId: string) {
+  return prisma.invoice.findUnique({ where: { id: invoiceId }, select: listed });
+}
+
+/** One invoice of the user's own bookings; someone else's is null. userId from requireUser(). */
+export function getCustomerInvoice(userId: string, invoiceId: string) {
+  return prisma.invoice.findFirst({
+    where: { id: invoiceId, booking: { userId } },
+    select: listed,
+  });
+}
+
+/** Invoice and credit note of one booking, for links. Pass userId to restrict to the owner. */
+export function listBookingInvoices(bookingId: string, userId?: string) {
+  return prisma.invoice.findMany({
+    where: { bookingId, ...(userId !== undefined && { booking: { userId } }) },
+    select: { id: true, number: true, kind: true },
+    orderBy: { issuedAt: "asc" },
+  });
+}

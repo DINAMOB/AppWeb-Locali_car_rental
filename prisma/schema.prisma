@@ -213,10 +213,12 @@ model Booking {
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
-  vehicle     Vehicle      @relation(fields: [vehicleId], references: [id])
-  user        User         @relation(fields: [userId], references: [id])
+  vehicle     Vehicle         @relation(fields: [vehicleId], references: [id])
+  user        User            @relation(fields: [userId], references: [id])
   rating      Rating?
   inspections Inspection[]
+  contract    RentalContract?
+  invoices    Invoice[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -243,16 +245,18 @@ model Rating {
 /// Part of the rental contract file: kept 5 years after the rental (docs/legal.md section 4).
 /// fuelEighths 0..8 and mileageKm >= 0 enforced by CHECK constraints (hand-written in the migration).
 model Inspection {
-  id          String         @id @default(uuid()) @db.Uuid
-  bookingId   String         @db.Uuid
-  kind        InspectionKind
+  id             String         @id @default(uuid()) @db.Uuid
+  bookingId      String         @db.Uuid
+  kind           InspectionKind
   /// Odometer reading, whole kilometres.
-  mileageKm   Int
+  mileageKm      Int
   /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full.
-  fuelEighths Int
-  notes       String?
-  createdById String?        @db.Uuid
-  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  fuelEighths    Int
+  /// Handover only: staff saw the original licence of the driver (docs/legal.md section 5).
+  licenseChecked Boolean        @default(false)
+  notes          String?
+  createdById    String?        @db.Uuid
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
 
   booking   Booking  @relation(fields: [bookingId], references: [id])
   createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
@@ -333,4 +337,59 @@ model Photo {
   @@index([inspectionId])
   @@index([damageId])
   @@index([repairId])
+}
+
+/// The rental contract as the customer ordered it: booking facts, driver, prices and the full
+/// text of the accepted terms, frozen at order time. Never updated. Kept 10 years for an
+/// online contract of 120 EUR or more (C. conso L213-1, D213-1), readable by the customer.
+model RentalContract {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  /// Language the customer read the contract in.
+  locale    String
+  /// Snapshot, see src/lib/contract.ts (ContractContent). Rendered as a printable page.
+  content   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+}
+
+enum InvoiceKind {
+  INVOICE
+  CREDIT_NOTE // cancels an invoice (an issued invoice is never edited or deleted)
+}
+
+/// Invoice or credit note, issued when the booking is paid (staff confirmation for now).
+/// Frozen at issue: seller, buyer, lines and VAT are in `content` (src/lib/invoice.ts).
+/// Kept 10 years (Code de commerce L123-22).
+model Invoice {
+  id                String      @id @default(uuid()) @db.Uuid
+  /// Continuous number without gaps, per year: F-2026-000001 (InvoiceCounter).
+  number            String      @unique
+  kind              InvoiceKind @default(INVOICE)
+  bookingId         String      @db.Uuid
+  /// For a credit note: the invoice it cancels.
+  creditedInvoiceId String?     @unique @db.Uuid
+  issuedAt          DateTime    @db.Timestamptz(3)
+  /// Amounts in cents, negative on a credit note. total = net + vat.
+  totalCents        Int
+  netCents          Int
+  vatCents          Int
+  /// VAT rate in basis points: 850 = 8.5 % (Réunion rate).
+  vatRateBp         Int
+  content           Json
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+
+  booking         Booking  @relation(fields: [bookingId], references: [id])
+  creditedInvoice Invoice? @relation("CreditNote", fields: [creditedInvoiceId], references: [id])
+  creditNote      Invoice? @relation("CreditNote")
+
+  @@unique([bookingId, kind])
+}
+
+/// Last invoice number used per year. Incremented in the same transaction as the invoice
+/// insert, so numbers are continuous even with concurrent confirmations.
+model InvoiceCounter {
+  year Int @id
+  last Int
 }

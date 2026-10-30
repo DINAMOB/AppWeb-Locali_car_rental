@@ -98,6 +98,7 @@ export function InspectionView({
     mileageKm: number;
     fuelEighths: number;
     notes: string | null;
+    licenseChecked: boolean;
     createdAt: Date;
     photos: { id: string }[];
     damages: DamageView[];
@@ -128,6 +129,14 @@ export function InspectionView({
             <FuelGauge eighths={inspection.fuelEighths} />
           </dd>
         </div>
+        {inspection.kind === "PICKUP" && (
+          <div className="flex justify-between gap-5 border-b py-3">
+            <dt className={`${LABEL} text-muted`}>{t("licenseCheckedLabel")}</dt>
+            <dd className="text-sm">
+              {t(inspection.licenseChecked ? "licenseCheckedYes" : "licenseCheckedNo")}
+            </dd>
+          </div>
+        )}
       </dl>
       {inspection.notes && <p className="text-sm whitespace-pre-line">{inspection.notes}</p>}
       <PhotoGrid photos={inspection.photos} />

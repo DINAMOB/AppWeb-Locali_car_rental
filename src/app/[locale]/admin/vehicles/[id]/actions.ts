@@ -30,7 +30,7 @@ export async function recordInspectionAction(
 ): Promise<FleetCareState> {
   const { user } = await requireAdmin();
   if (!isId(bookingId) || (kind !== "PICKUP" && kind !== "RETURN")) return { error: "invalidForm" };
-  const input = parseInspectionForm(formData);
+  const input = parseInspectionForm(formData, kind);
   if (!input.ok) return { error: input.error };
 
   const result = await recordInspection(user.id, bookingId, kind, input.value, photosOf(formData));
