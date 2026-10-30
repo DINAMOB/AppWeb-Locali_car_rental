@@ -13,6 +13,7 @@ import {
   type DriverProfile,
 } from "@/lib/driver";
 import { prisma } from "@/lib/prisma";
+import { platePattern, type BookingFilter } from "@/lib/admin-filters";
 import { rentalDays } from "@/lib/rental-search";
 import { createContract } from "./contracts";
 import { issueCreditNote, issueInvoice } from "./invoices";
@@ -173,15 +174,39 @@ export function listUserBookings(userId: string) {
   });
 }
 
-export function listAllBookings() {
+/** Shown at most in the back office list; filters narrow it down. */
+export const BOOKING_LIST_LIMIT = 100;
+
+/**
+ * Back office list, newest first. `q` matches the reference, the customer (name, email),
+ * the vehicle (make, model, plate typed any way); from/to keep bookings overlapping the days.
+ */
+export function listAllBookings(filter: BookingFilter = {}) {
+  const { q, status, from, to } = filter;
+  const plate = q ? platePattern(q) : null;
   return prisma.booking.findMany({
+    where: {
+      status,
+      ...(from && { endAt: { gt: from } }),
+      ...(to && { startAt: { lt: to } }),
+      ...(q && {
+        OR: [
+          { reference: { contains: q, mode: "insensitive" } },
+          { user: { name: { contains: q, mode: "insensitive" } } },
+          { user: { email: { contains: q, mode: "insensitive" } } },
+          { vehicle: { brand: { contains: q, mode: "insensitive" } } },
+          { vehicle: { model: { contains: q, mode: "insensitive" } } },
+          ...(plate ? [{ vehicle: { plate: { contains: plate } } }] : []),
+        ],
+      }),
+    },
     include: {
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
       inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
-    take: 100,
+    take: BOOKING_LIST_LIMIT,
   });
 }
 

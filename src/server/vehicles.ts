@@ -4,6 +4,8 @@ import { Prisma } from "@/generated/prisma/client";
 import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
 import { expireStaleBookings } from "./bookings";
+import { platePattern } from "@/lib/admin-filters";
+import type { AdminVehicleFilter } from "@/lib/admin-vehicle-filter";
 import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
 
 /**
@@ -100,8 +102,27 @@ export async function getActiveVehicle(id: string) {
   return prisma.vehicle.findFirst({ where: { id, active: true } });
 }
 
-export function listAllVehicles() {
+/** Back office list, active or not, narrowed by the filters of the page (all by default). */
+export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
+  const { q, category, fuel, transmission, status = "all", damaged = false } = filter;
+  // "ab123cd", "AB 123" also find the stored "AB-123-CD".
+  const plate = q ? platePattern(q) : null;
   return prisma.vehicle.findMany({
+    where: {
+      category,
+      fuel,
+      transmission,
+      ...(status !== "all" && { active: status === "active" }),
+      ...(damaged && { damages: { some: { repairId: null } } }),
+      ...(q && {
+        OR: [
+          { brand: { contains: q, mode: "insensitive" } },
+          { model: { contains: q, mode: "insensitive" } },
+          { plate: { contains: q, mode: "insensitive" } },
+          ...(plate ? [{ plate: { contains: plate } }] : []),
+        ],
+      }),
+    },
     orderBy: [{ brand: "asc" }, { model: "asc" }],
     // Open damage (not linked to a repair yet), shown in the admin list.
     include: { _count: { select: { damages: { where: { repairId: null } } } } },

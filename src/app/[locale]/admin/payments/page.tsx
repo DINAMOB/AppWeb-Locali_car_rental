@@ -1,9 +1,23 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import {
+  DayRangeFields,
+  FilterForm,
+  ResultCount,
+  SearchField,
+  SelectField,
+} from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import {
+  dayValues,
+  INVOICE_KINDS,
+  isFiltered,
+  parseInvoiceFilter,
+  type Query,
+} from "@/lib/admin-filters";
 import { parseInvoiceContent } from "@/lib/invoice";
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
@@ -11,13 +25,15 @@ import { listInvoices } from "@/server/invoices";
 
 // Invoices and credit notes (issued on confirmation / cancellation, src/server/invoices.ts).
 // Stripe payments will be listed here too once online checkout exists.
-export default async function AdminPaymentsPage() {
+export default async function AdminPaymentsPage({
+  searchParams,
+}: PageProps<"/[locale]/admin/payments">) {
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">{t("payments")}</h1>
       <Suspense fallback={<Loading />}>
-        <Invoices />
+        <Invoices searchParams={searchParams} />
       </Suspense>
     </section>
   );
@@ -25,13 +41,20 @@ export default async function AdminPaymentsPage() {
 
 const SHOWN = 200;
 
-async function Invoices() {
+async function Invoices({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/admin/payments">["searchParams"];
+}) {
   await requireAdmin();
-  const [t, format, locale, invoices] = await Promise.all([
+  const query: Query = await searchParams;
+  const filter = parseInvoiceFilter(query);
+  const [t, ta, format, locale, invoices] = await Promise.all([
     getTranslations("Invoice"),
+    getTranslations("Admin"),
     getFormatter(),
     getLocale(),
-    listInvoices({}, SHOWN),
+    listInvoices(filter, SHOWN),
   ]);
   return (
     <>
@@ -67,8 +90,21 @@ async function Invoices() {
         <p className="text-muted w-full text-xs">{t("export.hint")}</p>
       </form>
 
+      <FilterForm resetHref="/admin/payments" filtered={isFiltered(filter)}>
+        <SearchField value={filter.q} placeholder={ta("filters.placeholders.invoices")} />
+        <SelectField
+          name="kind"
+          label={t("list.columns.kind")}
+          value={filter.kind}
+          options={INVOICE_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))}
+        />
+        <DayRangeFields {...dayValues(query)} />
+      </FilterForm>
+      <ResultCount count={invoices.length} capped={SHOWN} />
       {invoices.length === 0 ? (
-        <p className="text-muted text-sm">{t("list.empty")}</p>
+        <p className="text-muted text-sm">
+          {isFiltered(filter) ? ta("filters.empty") : t("list.empty")}
+        </p>
       ) : (
         <DataTable
           headers={[

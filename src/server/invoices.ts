@@ -1,5 +1,5 @@
 import "server-only";
-import type { Prisma } from "@/generated/prisma/client";
+import type { InvoiceKind, Prisma } from "@/generated/prisma/client";
 import {
   agencyYear,
   buildCreditNoteContent,
@@ -130,10 +130,30 @@ const listed = {
   booking: { select: { id: true, reference: true } },
 } as const;
 
-/** Staff list and accounting export, newest first; `to` is exclusive. */
-export function listInvoices(period: { from?: Date; to?: Date } = {}, take?: number) {
+/**
+ * Staff list and accounting export, newest first; `to` is exclusive. `q` matches the
+ * number, the booking reference and the customer (account name/email, driver name).
+ */
+export function listInvoices(
+  filter: { from?: Date; to?: Date; q?: string; kind?: InvoiceKind } = {},
+  take?: number,
+) {
+  const { from, to, q, kind } = filter;
+  const contains = { contains: q, mode: "insensitive" as const };
   return prisma.invoice.findMany({
-    where: { issuedAt: { gte: period.from, lt: period.to } },
+    where: {
+      issuedAt: { gte: from, lt: to },
+      kind,
+      ...(q && {
+        OR: [
+          { number: contains },
+          { booking: { reference: contains } },
+          { booking: { driverName: contains } },
+          { booking: { user: { name: contains } } },
+          { booking: { user: { email: contains } } },
+        ],
+      }),
+    },
     select: listed,
     // Numbers sort as text ("F-2026-000010" > "F-2026-000009"): the series order.
     orderBy: { number: "desc" },

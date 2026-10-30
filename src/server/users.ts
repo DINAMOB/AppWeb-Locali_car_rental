@@ -1,14 +1,26 @@
 import "server-only";
 import type { DriverInput } from "@/lib/driver-form";
+import type { UserFilter } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
 import { checkRoleChange, type Role, type RoleChangeError } from "./roles";
 
-export function listUsers() {
+/** Shown at most in the back office list; the search narrows it down. */
+export const USER_LIST_LIMIT = 100;
+
+const nameOrEmail = (q?: string) =>
+  q && {
+    OR: [
+      { name: { contains: q, mode: "insensitive" as const } },
+      { email: { contains: q, mode: "insensitive" as const } },
+    ],
+  };
+
+export function listUsers(filter: UserFilter = {}) {
   return prisma.user.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, role: filter.role, ...nameOrEmail(filter.q) },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: USER_LIST_LIMIT,
   });
 }
 
@@ -67,9 +79,14 @@ export async function saveDriverDetails(userId: string, input: DriverInput) {
 }
 
 /** Licences submitted but not yet verified by an admin. Oldest first: first come, first served. */
-export function listPendingLicenseVerifications() {
+export function listPendingLicenseVerifications(q?: string) {
   return prisma.user.findMany({
-    where: { licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
+    where: {
+      licenseNumber: { not: null },
+      licenseVerifiedAt: null,
+      deletedAt: null,
+      ...nameOrEmail(q),
+    },
     select: {
       id: true,
       name: true,

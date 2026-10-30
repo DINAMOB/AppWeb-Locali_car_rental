@@ -313,6 +313,35 @@
       "choose": "Choose a reason…",
       "note": "Note (optional)",
       "noteHint": "Sent as written to the customer by email. Required with “Other reason”."
+    },
+    "vehicleFilters": {
+      "searchPlaceholder": "Make, model or registration",
+      "status": "Status",
+      "statuses": {
+        "all": "All",
+        "active": "Active",
+        "inactive": "Hidden"
+      },
+      "damaged": "Only with open damage",
+      "type": "Type",
+      "empty": "No vehicle matches these filters."
+    },
+    "filters": {
+      "search": "Search",
+      "any": "All",
+      "apply": "Filter",
+      "reset": "Reset",
+      "from": "From",
+      "to": "To",
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "capped": "only the first {max} are shown, narrow the search",
+      "empty": "No results for these filters.",
+      "placeholders": {
+        "bookings": "Reference, customer, email, vehicle or registration",
+        "users": "Name or email",
+        "verifications": "Customer name or email",
+        "invoices": "Number, booking reference, customer"
+      }
     }
   },
   "NotFound": {
@@ -1135,5 +1164,38 @@
       "invalidCode": "Wrong code. Check your phone's clock and try again.",
       "failed": "The operation failed. Try again in a few minutes."
     }
+  },
+  "Planning": {
+    "title": "Planning",
+    "intro": "Fleet availability day by day, in agency time. A coloured cell may be booked for part of the day only: hover a booking to see the exact times.",
+    "range": "{from} to {to}",
+    "previous": "Previous period",
+    "next": "Next period",
+    "today": "Today",
+    "todayColumn": "(today)",
+    "days": "Period shown",
+    "daysOption": "{count} days",
+    "category": "Category",
+    "fuel": "Fuel",
+    "any": "All",
+    "showInactive": "Include deactivated vehicles",
+    "apply": "Show",
+    "vehicle": "Vehicle",
+    "inactive": "Deactivated",
+    "majorDamage": "{count, plural, one {# major damage} other {# major damages}}",
+    "majorDamageHint": "Must not go out before repair",
+    "count": "{count, plural, =0 {No vehicles} one {# vehicle} other {# vehicles}}",
+    "empty": "No vehicle matches these filters.",
+    "legend": "Legend",
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed"
+    },
+    "clippedHint": "Arrow: the booking starts before or ends after the period shown.",
+    "bar": "{reference} · {customer} · {status} · from {start} to {end}",
+    "startsBefore": "starts before the period",
+    "endsAfter": "ends after the period",
+    "openPlanning": "View planning"
   }
 }

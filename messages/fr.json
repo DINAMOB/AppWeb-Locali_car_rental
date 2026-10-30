@@ -313,6 +313,35 @@
       "choose": "Choisir un motif…",
       "note": "Précision (facultatif)",
       "noteHint": "Envoyée telle quelle au client par e-mail. Obligatoire avec « Autre motif »."
+    },
+    "vehicleFilters": {
+      "searchPlaceholder": "Marque, modèle ou immatriculation",
+      "status": "Statut",
+      "statuses": {
+        "all": "Tous",
+        "active": "Actifs",
+        "inactive": "Masqués"
+      },
+      "damaged": "Seulement avec des dégâts en cours",
+      "type": "Type",
+      "empty": "Aucun véhicule ne correspond à ces filtres."
+    },
+    "filters": {
+      "search": "Recherche",
+      "any": "Tous",
+      "apply": "Filtrer",
+      "reset": "Réinitialiser",
+      "from": "Du",
+      "to": "Au",
+      "count": "{count, plural, =0 {Aucun résultat} one {# résultat} other {# résultats}}",
+      "capped": "seuls les {max} premiers sont affichés, affinez la recherche",
+      "empty": "Aucun résultat pour ces filtres.",
+      "placeholders": {
+        "bookings": "Référence, client, e-mail, véhicule ou immatriculation",
+        "users": "Nom ou e-mail",
+        "verifications": "Nom ou e-mail du client",
+        "invoices": "Numéro, référence de réservation, client"
+      }
     }
   },
   "NotFound": {
@@ -1135,5 +1164,38 @@
       "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
       "failed": "L'opération a échoué. Réessayez dans quelques minutes."
     }
+  },
+  "Planning": {
+    "title": "Planning",
+    "intro": "Disponibilités de la flotte jour par jour, en heure de l'agence. Une case colorée peut n'être occupée qu'une partie de la journée : survolez une réservation pour voir les heures exactes.",
+    "range": "Du {from} au {to}",
+    "previous": "Période précédente",
+    "next": "Période suivante",
+    "today": "Aujourd'hui",
+    "todayColumn": "(aujourd'hui)",
+    "days": "Durée affichée",
+    "daysOption": "{count} jours",
+    "category": "Catégorie",
+    "fuel": "Énergie",
+    "any": "Toutes",
+    "showInactive": "Inclure les véhicules désactivés",
+    "apply": "Afficher",
+    "vehicle": "Véhicule",
+    "inactive": "Désactivé",
+    "majorDamage": "{count, plural, one {# dommage majeur} other {# dommages majeurs}}",
+    "majorDamageHint": "Ne doit pas sortir avant réparation",
+    "count": "{count, plural, =0 {Aucun véhicule} one {# véhicule} other {# véhicules}}",
+    "empty": "Aucun véhicule ne correspond à ces filtres.",
+    "legend": "Légende",
+    "status": {
+      "PENDING": "En attente",
+      "CONFIRMED": "Confirmée",
+      "COMPLETED": "Terminée"
+    },
+    "clippedHint": "Flèche : la réservation commence avant ou se termine après la période affichée.",
+    "bar": "{reference} · {customer} · {status} · du {start} au {end}",
+    "startsBefore": "commence avant la période",
+    "endsAfter": "se termine après la période",
+    "openPlanning": "Voir le planning"
   }
 }

@@ -30,9 +30,10 @@ async function VehicleFile({ params }: Pick<PageProps<"/[locale]/admin/vehicles/
   // A malformed id would make Postgres throw.
   if (!z.uuid().safeParse(id).success) notFound();
   await connection(); // "today" for the repair form
-  const [t, ta, format, vehicle] = await Promise.all([
+  const [t, ta, tp, format, vehicle] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
+    getTranslations("Planning"),
     getFormatter(),
     getVehicleFile(id),
   ]);
@@ -73,6 +74,9 @@ async function VehicleFile({ params }: Pick<PageProps<"/[locale]/admin/vehicles/
           </span>
           <Link href={`/admin/vehicles/${vehicle.id}/edit`} className="text-link underline">
             {ta("vehicleForm.edit")}
+          </Link>
+          <Link href="/admin/planning" className="text-link underline">
+            {tp("openPlanning")}
           </Link>
         </p>
         {!isStorageConfigured() && (
