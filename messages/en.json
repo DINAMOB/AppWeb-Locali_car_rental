@@ -1097,6 +1097,10 @@
       "invoice": {
         "view": "Invoice viewed",
         "export": "Invoice export (CSV)"
+      },
+      "appointment": {
+        "create": "Vehicle appointment added",
+        "delete": "Vehicle appointment deleted"
       }
     },
     "targets": {
@@ -1197,5 +1201,47 @@
     "startsBefore": "starts before the period",
     "endsAfter": "ends after the period",
     "openPlanning": "View planning"
+  },
+  "Appointments": {
+    "title": "Availability",
+    "intro": "Bookings and appointments of this vehicle. An appointment makes the vehicle unavailable for booking during that time.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "free": "Free",
+    "legend": {
+      "booking": "Booked",
+      "pending": "Pending",
+      "completed": "Completed",
+      "appointment": "Appointment"
+    },
+    "kind": {
+      "TECHNICAL_INSPECTION": "Technical inspection",
+      "INSURANCE": "Insurance",
+      "SERVICE": "Servicing",
+      "REPAIR": "Garage",
+      "OTHER": "Other"
+    },
+    "add": "Add an appointment",
+    "kindLabel": "Type",
+    "start": "Start",
+    "end": "End",
+    "date": "Date",
+    "time": "Time",
+    "notes": "Details (garage, address, contact)",
+    "save": "Save appointment",
+    "saving": "Saving…",
+    "saved": "Appointment saved.",
+    "upcoming": "Upcoming appointments",
+    "noUpcoming": "No upcoming appointments.",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this appointment? The slot will be bookable again.",
+    "createdBy": "added by {name}",
+    "period": "from {start} to {end}",
+    "errors": {
+      "invalidForm": "Check the form fields.",
+      "invalidDates": "Invalid dates: the end must be after the start.",
+      "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
+    }
   }
 }

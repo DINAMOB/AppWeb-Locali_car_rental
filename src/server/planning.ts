@@ -44,6 +44,12 @@ export async function getPlanning(filter: {
           user: { select: { name: true } },
         },
       },
+      // Staff appointments (technical inspection, garage…) block the car like a booking.
+      appointments: {
+        where: { startAt: { lt: to }, endAt: { gt: from } },
+        orderBy: { startAt: "asc" },
+        select: { id: true, kind: true, startAt: true, endAt: true },
+      },
       _count: { select: { damages: { where: { severity: "MAJOR", repairId: null } } } },
     },
   });

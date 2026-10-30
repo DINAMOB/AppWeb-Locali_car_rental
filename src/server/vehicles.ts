@@ -37,6 +37,8 @@ export async function listAvailableVehicles(filter: {
             endAt: { gt: period.start },
           },
         },
+        // Staff appointments (technical inspection, garage…) block the car as well.
+        appointments: { none: { startAt: { lt: period.end }, endAt: { gt: period.start } } },
       }),
     },
     orderBy: { dailyRateCents: "asc" },

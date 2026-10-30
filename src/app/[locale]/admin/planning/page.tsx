@@ -28,6 +28,9 @@ type ShownStatus = "PENDING" | "CONFIRMED" | "COMPLETED";
 
 /** Bar colours by status: confirmed = solid ink, pending = dashed orange outline (not paid
  *  yet, still blocks the slot), completed = quiet grey. Text colours paired with each. */
+/** Staff appointment (technical inspection, garage…): the car is not available. */
+const APPOINTMENT_BAR = "bg-background text-danger border-danger";
+
 const BAR: Record<ShownStatus, string> = {
   CONFIRMED: "bg-selected text-selected-foreground border-selected",
   PENDING: "bg-background text-foreground border-accent border-dashed",
@@ -61,8 +64,9 @@ async function Planning({
   const params = parsePlanningParams(query, now);
   const days = planningDays(params.start, params.days);
   const { from, to } = planningBounds(params.start, params.days);
-  const [t, format, vehicles] = await Promise.all([
+  const [t, tap, format, vehicles] = await Promise.all([
     getTranslations("Planning"),
+    getTranslations("Appointments"),
     getFormatter(),
     getPlanning({ from, to, ...params }),
   ]);
@@ -75,11 +79,26 @@ async function Planning({
   // Rows of the single grid: a header row, then each vehicle takes as many rows as it has
   // lanes (bookings handed over on the same day are stacked).
   const laidOut = vehicles.map((v) => {
-    const bars = v.bookings.flatMap((b) => {
+    const bookingBars = v.bookings.flatMap((b) => {
       const span = bookingSpan(params, b.startAt, b.endAt);
       return span ? [{ booking: b, span }] : [];
     });
-    return { vehicle: v, bars, ...assignLanes(bars.map((b) => b.span)) };
+    const appointmentBars = v.appointments.flatMap((a) => {
+      const span = bookingSpan(params, a.startAt, a.endAt);
+      return span ? [{ appointment: a, span }] : [];
+    });
+    // One lane layout for both kinds: an appointment never hides a booking.
+    const all = [...bookingBars, ...appointmentBars].sort((x, y) => x.span.first - y.span.first);
+    const { lanes, count } = assignLanes(all.map((b) => b.span));
+    const laneOf = new Map(all.map((b, k) => [b, lanes[k]]));
+    return {
+      vehicle: v,
+      bars: bookingBars,
+      appointmentBars,
+      lanes: bookingBars.map((b) => laneOf.get(b)!),
+      appointmentLanes: appointmentBars.map((a) => laneOf.get(a)!),
+      count,
+    };
   });
   const rows = laidOut.map((r, i) => ({
     ...r,
@@ -166,90 +185,112 @@ async function Planning({
               </div>
             ))}
 
-            {rows.map(({ vehicle: v, bars, lanes, row: r, count }) => (
-              <Fragment key={v.id}>
-                <div
-                  className={`bg-background sticky left-0 z-10 border-r border-b px-3 py-2 ${
-                    v._count.damages > 0 ? "border-l-danger border-l-4" : ""
-                  }`}
-                  style={{ gridRow: `${r} / span ${count}`, gridColumn: 1 }}
-                >
-                  <Link
-                    href={`/admin/vehicles/${v.id}`}
-                    className={`block truncate underline-offset-2 hover:underline ${v.active ? "" : "text-muted"}`}
+            {rows.map(
+              ({ vehicle: v, bars, lanes, appointmentBars, appointmentLanes, row: r, count }) => (
+                <Fragment key={v.id}>
+                  <div
+                    className={`bg-background sticky left-0 z-10 border-r border-b px-3 py-2 ${
+                      v._count.damages > 0 ? "border-l-danger border-l-4" : ""
+                    }`}
+                    style={{ gridRow: `${r} / span ${count}`, gridColumn: 1 }}
                   >
-                    {v.brand} {v.model}
-                  </Link>
-                  <span className="text-muted block font-mono text-xs">{v.plate}</span>
-                  {!v.active && (
-                    <span className={`${LABEL} text-muted block text-[0.625rem]`}>
-                      {t("inactive")}
-                    </span>
-                  )}
-                  {v._count.damages > 0 && (
                     <Link
                       href={`/admin/vehicles/${v.id}`}
-                      title={t("majorDamageHint")}
-                      className="text-danger block text-xs font-semibold underline"
+                      className={`block truncate underline-offset-2 hover:underline ${v.active ? "" : "text-muted"}`}
                     >
-                      <span aria-hidden="true">⚠ </span>
-                      {t("majorDamage", { count: v._count.damages })}
-                      <span className="sr-only"> · {t("majorDamageHint")}</span>
+                      {v.brand} {v.model}
                     </Link>
-                  )}
-                </div>
-                {days.map((day, i) => (
-                  <div
-                    key={day}
-                    aria-hidden="true"
-                    className={`border-b border-l ${dayCell(day)}`}
-                    style={{ gridRow: `${r} / span ${count}`, gridColumn: i + 2 }}
-                  />
-                ))}
-                {bars.map(({ booking: b, span }, k) => {
-                  const status = b.status as ShownStatus;
-                  const label = [
-                    t("bar", {
-                      reference: b.reference,
-                      customer: b.user.name,
-                      status: t(`status.${status}`),
-                      start: when(b.startAt),
-                      end: when(b.endAt),
-                    }),
-                    span.clippedStart && t("startsBefore"),
-                    span.clippedEnd && t("endsAfter"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-                  return (
-                    <Link
-                      key={b.id}
-                      href={`/admin/bookings/${b.id}`}
-                      title={label}
-                      aria-label={label}
-                      className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[status]} ${
-                        span.clippedStart ? "rounded-l-none" : "rounded-l-control"
-                      } ${span.clippedEnd ? "rounded-r-none" : "rounded-r-control"}`}
-                      style={{
-                        gridRow: r + lanes[k],
-                        gridColumn: `${span.first + 2} / span ${span.length}`,
-                      }}
-                    >
-                      {span.clippedStart && <span aria-hidden="true">◀</span>}
-                      <span className="truncate">
-                        <span className="font-mono">{b.reference}</span>
-                        {span.length >= 3 && ` · ${b.user.name}`}
+                    <span className="text-muted block font-mono text-xs">{v.plate}</span>
+                    {!v.active && (
+                      <span className={`${LABEL} text-muted block text-[0.625rem]`}>
+                        {t("inactive")}
                       </span>
-                      {span.clippedEnd && (
-                        <span aria-hidden="true" className="ml-auto">
-                          ▶
+                    )}
+                    {v._count.damages > 0 && (
+                      <Link
+                        href={`/admin/vehicles/${v.id}`}
+                        title={t("majorDamageHint")}
+                        className="text-danger block text-xs font-semibold underline"
+                      >
+                        <span aria-hidden="true">⚠ </span>
+                        {t("majorDamage", { count: v._count.damages })}
+                        <span className="sr-only"> · {t("majorDamageHint")}</span>
+                      </Link>
+                    )}
+                  </div>
+                  {days.map((day, i) => (
+                    <div
+                      key={day}
+                      aria-hidden="true"
+                      className={`border-b border-l ${dayCell(day)}`}
+                      style={{ gridRow: `${r} / span ${count}`, gridColumn: i + 2 }}
+                    />
+                  ))}
+                  {bars.map(({ booking: b, span }, k) => {
+                    const status = b.status as ShownStatus;
+                    const label = [
+                      t("bar", {
+                        reference: b.reference,
+                        customer: b.user.name,
+                        status: t(`status.${status}`),
+                        start: when(b.startAt),
+                        end: when(b.endAt),
+                      }),
+                      span.clippedStart && t("startsBefore"),
+                      span.clippedEnd && t("endsAfter"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ");
+                    return (
+                      <Link
+                        key={b.id}
+                        href={`/admin/bookings/${b.id}`}
+                        title={label}
+                        aria-label={label}
+                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[status]} ${
+                          span.clippedStart ? "rounded-l-none" : "rounded-l-control"
+                        } ${span.clippedEnd ? "rounded-r-none" : "rounded-r-control"}`}
+                        style={{
+                          gridRow: r + lanes[k],
+                          gridColumn: `${span.first + 2} / span ${span.length}`,
+                        }}
+                      >
+                        {span.clippedStart && <span aria-hidden="true">◀</span>}
+                        <span className="truncate">
+                          <span className="font-mono">{b.reference}</span>
+                          {span.length >= 3 && ` · ${b.user.name}`}
                         </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </Fragment>
-            ))}
+                        {span.clippedEnd && (
+                          <span aria-hidden="true" className="ml-auto">
+                            ▶
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                  {appointmentBars.map(({ appointment: a, span }, k) => {
+                    const label = `${tap(`kind.${a.kind}`)} · ${tap("period", { start: when(a.startAt), end: when(a.endAt) })}`;
+                    return (
+                      <Link
+                        key={a.id}
+                        href={`/admin/vehicles/${v.id}#calendar`}
+                        title={label}
+                        aria-label={label}
+                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${APPOINTMENT_BAR} ${
+                          span.clippedStart ? "rounded-l-none" : "rounded-l-control"
+                        } ${span.clippedEnd ? "rounded-r-none" : "rounded-r-control"}`}
+                        style={{
+                          gridRow: r + appointmentLanes[k],
+                          gridColumn: `${span.first + 2} / span ${span.length}`,
+                        }}
+                      >
+                        <span className="truncate">{tap(`kind.${a.kind}`)}</span>
+                      </Link>
+                    );
+                  })}
+                </Fragment>
+              ),
+            )}
           </div>
         </div>
       )}
@@ -258,7 +299,10 @@ async function Planning({
 }
 
 async function Legend() {
-  const t = await getTranslations("Planning");
+  const [t, tap] = await Promise.all([
+    getTranslations("Planning"),
+    getTranslations("Appointments"),
+  ]);
   return (
     <div className="space-y-1 text-xs">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -272,6 +316,13 @@ async function Legend() {
             {t(`status.${s}`)}
           </span>
         ))}
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className={`rounded-control inline-block h-3 w-6 border-2 ${APPOINTMENT_BAR}`}
+          />
+          {tap("legend.appointment")}
+        </span>
         <span className="text-danger inline-flex items-center gap-1 font-semibold">
           <span aria-hidden="true">⚠</span>
           {t("majorDamageHint")}

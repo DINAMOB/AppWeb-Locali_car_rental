@@ -1097,6 +1097,10 @@
       "invoice": {
         "view": "Facture consultée",
         "export": "Export des factures (CSV)"
+      },
+      "appointment": {
+        "create": "Rendez-vous véhicule ajouté",
+        "delete": "Rendez-vous véhicule supprimé"
       }
     },
     "targets": {
@@ -1197,5 +1201,47 @@
     "startsBefore": "commence avant la période",
     "endsAfter": "se termine après la période",
     "openPlanning": "Voir le planning"
+  },
+  "Appointments": {
+    "title": "Disponibilités",
+    "intro": "Réservations et rendez-vous du véhicule. Un rendez-vous rend le véhicule indisponible à la réservation sur ce créneau.",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "today": "Aujourd'hui",
+    "free": "Libre",
+    "legend": {
+      "booking": "Réservé",
+      "pending": "En attente",
+      "completed": "Terminé",
+      "appointment": "Rendez-vous"
+    },
+    "kind": {
+      "TECHNICAL_INSPECTION": "Contrôle technique",
+      "INSURANCE": "Assurance",
+      "SERVICE": "Entretien",
+      "REPAIR": "Garage",
+      "OTHER": "Autre"
+    },
+    "add": "Ajouter un rendez-vous",
+    "kindLabel": "Type",
+    "start": "Début",
+    "end": "Fin",
+    "date": "Date",
+    "time": "Heure",
+    "notes": "Précisions (garage, adresse, contact)",
+    "save": "Enregistrer le rendez-vous",
+    "saving": "Enregistrement…",
+    "saved": "Rendez-vous enregistré.",
+    "upcoming": "Rendez-vous à venir",
+    "noUpcoming": "Aucun rendez-vous à venir.",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer ce rendez-vous ? Le créneau redeviendra réservable.",
+    "createdBy": "ajouté par {name}",
+    "period": "du {start} au {end}",
+    "errors": {
+      "invalidForm": "Vérifiez les champs du formulaire.",
+      "invalidDates": "Dates invalides : la fin doit être après le début.",
+      "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
+    }
   }
 }

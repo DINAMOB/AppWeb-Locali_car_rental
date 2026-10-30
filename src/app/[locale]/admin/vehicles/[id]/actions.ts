@@ -9,6 +9,10 @@ import {
   type FleetCareError,
   type InspectionKind,
 } from "@/lib/fleet-care";
+import { parseAppointmentForm, type AppointmentError } from "@/lib/appointments";
+import { createAppointment, deleteAppointment } from "@/server/appointments";
+import { logAudit } from "@/server/audit";
+import type { AdminActionState } from "@/lib/admin-action";
 import { requireAdmin } from "@/server/auth";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
 
@@ -80,4 +84,46 @@ export async function logRepairAction(
   if (!result.ok) return { error: result.error };
   refresh();
   return { saved: true };
+}
+
+export type AppointmentState = { error?: AppointmentError; references?: string[]; saved?: boolean };
+
+/** Bound to the vehicle in the page. Refused over a PENDING/CONFIRMED booking (references listed). */
+export async function createAppointmentAction(
+  vehicleId: string,
+  _prev: AppointmentState,
+  formData: FormData,
+): Promise<AppointmentState> {
+  const { user } = await requireAdmin();
+  if (!isId(vehicleId)) return { error: "invalidForm" };
+  const input = parseAppointmentForm(formData);
+  if (!input.ok) return { error: input.error };
+
+  const result = await createAppointment(user.id, vehicleId, input.value, new Date());
+  if (!result.ok) return { error: result.error, references: result.references };
+  await logAudit(user, {
+    action: "appointment.create",
+    targetType: "vehicle",
+    targetId: vehicleId,
+    details: { kind: input.value.kind, startAt: input.value.startAt.toISOString() },
+  });
+  refresh();
+  return { saved: true };
+}
+
+/** Bound to one appointment in the page. */
+export async function deleteAppointmentAction(appointmentId: string): Promise<AdminActionState> {
+  const { user } = await requireAdmin();
+  if (!isId(appointmentId)) return { error: "invalidForm" };
+  const deleted = await deleteAppointment(appointmentId);
+  if (deleted) {
+    await logAudit(user, {
+      action: "appointment.delete",
+      targetType: "vehicle",
+      targetId: deleted.vehicleId,
+      details: { kind: deleted.kind, startAt: deleted.startAt.toISOString() },
+    });
+  }
+  refresh();
+  return {};
 }

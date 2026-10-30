@@ -99,10 +99,11 @@ model User {
   licensesVerified  User[] @relation("LicenseVerification")
 
   // Staff authorship of the vehicle file (fleet care). Kept as null if the account goes.
-  inspectionsDone Inspection[]
-  damagesReported Damage[]
-  repairsLogged   Repair[]
-  photosUploaded  Photo[]
+  inspectionsDone     Inspection[]
+  damagesReported     Damage[]
+  repairsLogged       Repair[]
+  appointmentsCreated VehicleAppointment[]
+  photosUploaded      Photo[]
 }
 
 model Session {
@@ -170,10 +171,11 @@ model Vehicle {
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
 
-  bookings Booking[]
-  ratings  Rating[]
-  damages  Damage[]
-  repairs  Repair[]
+  bookings     Booking[]
+  ratings      Rating[]
+  damages      Damage[]
+  repairs      Repair[]
+  appointments VehicleAppointment[]
 
   @@index([category])
   @@index([fuel])
@@ -435,4 +437,34 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([targetType, targetId])
+}
+
+// Labels live in messages/*.json (Appointments.kind).
+enum AppointmentKind {
+  TECHNICAL_INSPECTION // contrôle technique
+  INSURANCE // assessor, claim, insurance appointment
+  SERVICE // servicing, tyres
+  REPAIR // garage
+  OTHER
+}
+
+/// Time the vehicle is away for staff reasons. Blocks bookings like a booking does: the
+/// availability search excludes it, and createBooking / createAppointment check each other
+/// under a lock on the vehicle row (two tables: no single exclusion constraint can do it).
+/// endAt > startAt enforced by CHECK VehicleAppointment_endAt_after_startAt (hand-written).
+model VehicleAppointment {
+  id          String          @id @default(uuid()) @db.Uuid
+  vehicleId   String          @db.Uuid
+  kind        AppointmentKind
+  startAt     DateTime        @db.Timestamptz(3)
+  endAt       DateTime        @db.Timestamptz(3)
+  /// Garage, address, contact: staff wording.
+  notes       String?
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
+  createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, startAt])
 }

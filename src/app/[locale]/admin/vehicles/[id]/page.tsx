@@ -3,41 +3,60 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ActionButton } from "@/components/admin/action-button";
+import { AppointmentForm } from "@/components/admin/appointment-form";
+import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
 import { DamageItem, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
+import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
+import { deleteAppointmentAction } from "./actions";
 
-export default function AdminVehiclePage({ params }: PageProps<"/[locale]/admin/vehicles/[id]">) {
+export default function AdminVehiclePage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/admin/vehicles/[id]">) {
   return (
     <Suspense fallback={<Loading />}>
-      <VehicleFile params={params} />
+      <VehicleFile params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 const DAY = { dateStyle: "medium" } as const;
 
-async function VehicleFile({ params }: Pick<PageProps<"/[locale]/admin/vehicles/[id]">, "params">) {
+async function VehicleFile({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[locale]/admin/vehicles/[id]">, "params" | "searchParams">) {
   await requireAdmin();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   // A malformed id would make Postgres throw.
   if (!z.uuid().safeParse(id).success) notFound();
-  await connection(); // "today" for the repair form
-  const [t, ta, tp, format, vehicle] = await Promise.all([
+  await connection(); // "today" for the repair form and the calendar
+  const now = new Date();
+  const month = parseMonth(query.month) ?? agencyMonth(now);
+  const grid = monthGrid(month);
+  const [t, ta, tp, tap, format, vehicle, calendar] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Planning"),
+    getTranslations("Appointments"),
     getFormatter(),
     getVehicleFile(id),
+    getVehicleCalendar(id, grid.from, grid.to, now),
   ]);
   if (!vehicle) notFound();
+  const today = agencyToday(now);
+  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
 
   const open = vehicle.damages.filter((d) => !d.repair);
   const fixed = vehicle.damages.filter((d) => d.repair);
@@ -86,6 +105,55 @@ async function VehicleFile({ params }: Pick<PageProps<"/[locale]/admin/vehicles/
         )}
       </header>
 
+      <section id="calendar" className="scroll-mt-20 space-y-6">
+        <div className="space-y-2">
+          <h2 className="text-2xl">{tap("title")}</h2>
+          <p className="text-muted max-w-prose text-sm">{tap("intro")}</p>
+        </div>
+        <VehicleCalendar
+          vehicleId={vehicle.id}
+          month={month}
+          today={today}
+          bookings={calendar.bookings}
+          appointments={calendar.appointments}
+        />
+        <div className="space-y-3">
+          <h3 className="text-xl">{tap("upcoming")}</h3>
+          {calendar.upcoming.length === 0 ? (
+            <p className="text-muted text-sm">{tap("noUpcoming")}</p>
+          ) : (
+            <ul className="divide-y border-y">
+              {calendar.upcoming.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
+                  <span className="text-danger font-medium">{tap(`kind.${a.kind}`)}</span>
+                  <span>{tap("period", { start: when(a.startAt), end: when(a.endAt) })}</span>
+                  {a.notes && <span className="text-muted">{a.notes}</span>}
+                  {a.createdBy && (
+                    <span className="text-muted text-xs">
+                      {tap("createdBy", { name: a.createdBy.name })}
+                    </span>
+                  )}
+                  <span className="ml-auto">
+                    <ActionButton
+                      variant="danger"
+                      label={tap("delete")}
+                      confirm={tap("deleteConfirm")}
+                      action={deleteAppointmentAction.bind(null, a.id)}
+                    />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <details className="group">
+          <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{tap("add")}</summary>
+          <div className="mt-4">
+            <AppointmentForm vehicleId={vehicle.id} today={today} />
+          </div>
+        </details>
+      </section>
+
       <section className="space-y-6">
         <h2 className="text-2xl">
           {t("openDamages")} <span className="text-muted tabular-nums">({open.length})</span>
@@ -110,7 +178,7 @@ async function VehicleFile({ params }: Pick<PageProps<"/[locale]/admin/vehicles/
           <div className="mt-4">
             <RepairForm
               vehicleId={vehicle.id}
-              today={agencyToday(new Date())}
+              today={today}
               openDamages={open.map((d) => ({
                 id: d.id,
                 label: `${d.location} — ${d.description}`,

@@ -1,4 +1,5 @@
 import "server-only";
+import { hasAppointmentOverlap, lockVehicle } from "./appointments";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
@@ -144,6 +145,10 @@ export async function createBooking(
       // One transaction: a booking never exists without its frozen contract. An error inside
       // (23P01, duplicate reference) rolls back and is rethrown as is, caught below.
       const booking = await prisma.$transaction(async (tx) => {
+        // Appointments (technical inspection, garage…) block the car too, from another table:
+        // lock the vehicle row so a concurrent createAppointment cannot slip in between.
+        await lockVehicle(tx, vehicle.id);
+        if (await hasAppointmentOverlap(tx, vehicle.id, start, end)) return null;
         const created = await tx.booking.create({
           data: { ...data, reference: newReference() },
           select: bookingReceipt,
@@ -151,6 +156,7 @@ export async function createBooking(
         await createContract(tx, created.id, locale);
         return created;
       });
+      if (!booking) return { ok: false, error: "unavailable" };
       return { ok: true, booking };
     } catch (e) {
       if (isBookingOverlap(e)) return { ok: false, error: "unavailable" };

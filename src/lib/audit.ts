@@ -9,6 +9,8 @@ import { agencyDateTime } from "./rental-search";
 export const AUDIT_ACTIONS = [
   "vehicle.create",
   "vehicle.update",
+  "appointment.create",
+  "appointment.delete",
   "booking.confirm",
   "booking.cancel",
   "license.verify",

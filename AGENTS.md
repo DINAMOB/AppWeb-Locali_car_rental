@@ -139,6 +139,10 @@ Conséquences :
   n'aboutit pas.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
   la même règle que la contrainte : la modifier aux deux endroits ensemble.
+- Les rendez-vous véhicule (`VehicleAppointment` : contrôle technique, garage…) bloquent aussi
+  le créneau. Aucune contrainte ne couvre deux tables : `createBooking` et `createAppointment`
+  (`src/server/appointments.ts`) verrouillent la ligne du véhicule (`lockVehicle`) puis vérifient
+  l'autre table. La recherche de disponibilité et le planning les excluent aussi.
 - Heures saisies = heure de l'agence (La Réunion, UTC+4 sans heure d'été) :
   `agencyDateTime()` dans `src/lib/rental-search.ts`. Jours facturés : `rentalDays()`,
   toute tranche de 24 h entamée compte pour un jour.
