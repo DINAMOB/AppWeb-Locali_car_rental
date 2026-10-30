@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <!-- Placeholder home background: Réunion peaks over the ocean, in the brand palette.
+       Replace with a photo: see HOME_BACKGROUND in src/components/home-background.tsx. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf1e4"/>
+      <stop offset="1" stop-color="#fbdbbd"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6f93a6"/>
+      <stop offset="1" stop-color="#4b6878"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#sky)"/>
+  <circle cx="1210" cy="290" r="120" fill="#f4a75d"/>
+  <!-- Far range (Piton des Neiges) -->
+  <path fill="#dca383" d="M0 640 L170 520 L300 560 L470 380 L560 430 L690 300 L800 400 L920 360 L1060 470 L1200 430 L1350 520 L1600 470 V1000 H0Z"/>
+  <!-- Middle range -->
+  <path fill="#b8704d" d="M0 720 L140 650 L260 690 L400 560 L520 640 L640 590 L760 680 L900 620 L1040 700 L1180 650 L1330 720 L1470 680 L1600 730 V1000 H0Z"/>
+  <!-- Ocean on the right, coast on the left -->
+  <path fill="url(#sea)" d="M720 800 C900 780 1250 775 1600 790 V1000 H720Z"/>
+  <path fill="#404d56" d="M0 790 C180 760 380 770 560 800 C660 818 760 860 820 1000 H0Z"/>
+  <path fill="#835c45" d="M0 870 C150 850 330 860 480 900 C560 922 620 960 650 1000 H0Z"/>
+</svg>

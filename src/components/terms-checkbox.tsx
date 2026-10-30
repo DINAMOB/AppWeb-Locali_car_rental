@@ -16,7 +16,7 @@ export function TermsCheckbox() {
         name={TERMS_FIELD}
         value={TERMS.version}
         required
-        className="accent-primary mt-1 size-5 shrink-0"
+        className="accent-link mt-1 size-5 shrink-0"
       />
       <span>{t.rich("accept", { ...legalTags, version: TERMS.version })}</span>
     </label>

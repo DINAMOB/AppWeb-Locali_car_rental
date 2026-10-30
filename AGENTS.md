@@ -91,18 +91,18 @@ d'équivalents (NextAuth, multer…) sans le demander.
 
 ## Couleurs (charte)
 
-Palette et rôles définis dans `src/app/globals.css`, expliqués (avec la typographie) dans
-`docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
+Palette et rôles définis dans `src/app/globals.css`, expliqués (avec la typographie et les
+formes) dans `docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
 (`text-muted`, `bg-primary`, `text-link`, `bg-surface`, `border-field`, `text-danger`,
-`bg-selected`, `border-accent`…), pas les couleurs `brand-*` ni des hex en dur.
+`bg-selected`, `border-accent`, `bg-inverse`…), pas les couleurs `brand-*` ni des hex en dur.
+Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV_LINK`,
+`ACTION_LINK`) ; composants `SectionHead` et `VehicleCard`.
 
-- **Jamais de texte clair sur l'orange** (#F4A75D) : blanc sur orange = 2:1, illisible.
-  Ne pas écrire `text-white` : passer par `text-primary-foreground` / `text-selected-foreground`,
-  qui valent blanc en clair et foncé en sombre (où le bouton devient orange).
+- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
+  via `text-primary-foreground`. Ne pas écrire `text-white`.
+- **Mangue** (#FBB117) : sur fond sombre uniquement (`text-inverse-accent`), illisible sur blanc.
 - **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).
   Ne jamais utiliser `dark:` dans les composants ni `bg-white` / couleurs en dur.
-- Texte secondaire : `text-muted` sur fond blanc uniquement ; sur fond pêche (`bg-surface`),
-  garder `text-foreground`.
 - Pas d'`opacity-*` pour éclaircir du texte : ça casse le contraste.
 
 ## Règles d'architecture

@@ -3,3 +3,5 @@ node_modules
 src/generated
 prisma/migrations
 package-lock.json
+# Reference copy of the former Apps Script app (design source), not project code
+appscripthtml

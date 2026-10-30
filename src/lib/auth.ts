@@ -4,6 +4,21 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { sendEmailAfterResponse } from "@/server/email";
+import {
+  emailLocale,
+  passwordChangedEmail,
+  resetPasswordEmail,
+  verifyEmail,
+} from "@/server/email-templates";
+
+const NO_OAUTH_TOKENS = {
+  accessToken: null,
+  refreshToken: null,
+  idToken: null,
+  accessTokenExpiresAt: null,
+  refreshTokenExpiresAt: null,
+};
 
 export const isGoogleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
 
@@ -11,7 +26,27 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   database: prismaAdapter(prisma, { provider: "postgresql" }),
-  emailAndPassword: { enabled: true },
+  emailAndPassword: {
+    enabled: true,
+    // Link valid 1 h (Better Auth default). Templates: src/server/email-templates.ts.
+    sendResetPassword: async ({ user, url }) => {
+      sendEmailAfterResponse(resetPasswordEmail(user.email, localeOf(user), user.name, url));
+    },
+    // A reset password logs out every other device (stolen session, shared computer).
+    revokeSessionsOnPasswordReset: true,
+    onPasswordReset: async ({ user }) => {
+      sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
+    },
+  },
+  // Sent at sign-up. Not required to sign in (no friction before a first booking), but a
+  // verified email is what lets a Google login join an existing account (see below).
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      sendEmailAfterResponse(verifyEmail(user.email, localeOf(user), user.name, url));
+    },
+  },
   // Setup: docs/google-sign-in.md. Account linking keeps Better Auth defaults on purpose:
   // a Google login only joins an existing account whose email is already verified
   // (requireLocalEmailVerified), which blocks pre-registration account takeover.
@@ -32,6 +67,14 @@ export const auth = betterAuth({
       locale: { type: "string", required: false, defaultValue: "fr" },
     },
   },
+  // Google access, refresh and id tokens are only needed during sign-in: the app never calls
+  // Google APIs afterwards, so they are not kept (minimisation, docs/legal.md section 3).
+  databaseHooks: {
+    account: {
+      create: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
+      update: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
+    },
+  },
   advanced: {
     // Ids must be UUIDs: every table uses @db.Uuid.
     database: { generateId: "uuid" },
@@ -40,3 +83,8 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+/** Language of a user's emails: the `locale` additional field, set at sign-up. */
+function localeOf(user: object) {
+  return emailLocale((user as { locale?: unknown }).locale);
+}

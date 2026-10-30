@@ -1,27 +1,164 @@
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
+import { FleetCarousel } from "@/components/fleet-carousel";
+import { HomeBackground } from "@/components/home-background";
+import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm } from "@/components/rental-search-form";
-import { listFleetOptions } from "@/server/vehicles";
+import { SectionHead } from "@/components/section-head";
+import { ACTION_LINK, LABEL } from "@/components/ui";
+import { VehicleCard } from "@/components/vehicle-card";
+import { Link } from "@/i18n/navigation";
+import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { getRatingSummaries } from "@/server/ratings";
+import { listShowcase } from "@/server/vehicles";
 
 export default function HomePage() {
   const t = useTranslations("Home");
+  const em = (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>;
+
   return (
-    <section className="space-y-8 py-8 text-center sm:py-12">
-      <div className="space-y-4">
-        <h1 className="text-4xl font-bold">{t("title")}</h1>
-        <p className="text-muted text-lg">{t("subtitle")}</p>
-      </div>
-      {/* Fallback keeps the panel's height so the page does not jump. */}
-      <Suspense fallback={<div className="mx-auto h-80 max-w-xl rounded-lg border" />}>
-        <QuickBooking />
-      </Suspense>
-    </section>
+    <>
+      {/* Full width, right under the header: out of <main>'s column and its top padding.
+          Desktop: one screen tall, the booking panel at its centre. Phones: it hugs its
+          content, so the search button shows without scrolling. */}
+      <section className="bg-inverse text-inverse-foreground relative mx-[calc(50%-50vw)] -mt-8 grid min-h-[30rem] overflow-hidden md:min-h-[calc(100svh-3.75rem)]">
+        <HomeBackground />
+        <div className="wrap relative z-10 flex flex-col items-center justify-center gap-4 py-6 md:py-12">
+          <p className={`${LABEL} bg-inverse self-start px-4 py-2 md:mb-2 md:self-center`}>
+            {t("tag")}
+          </p>
+          <h1 className="max-w-[20ch] text-center text-2xl md:pb-6 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
+            {t.rich("title", { em })}
+          </h1>
+          <RentalSearchForm variant="express" />
+          <p className="text-inverse-muted max-w-[46ch] text-center text-sm md:mt-3 md:text-xl">
+            {t("subtitle")}
+          </p>
+        </div>
+        {/* Naming the place: the shortest way to say "we are from here". */}
+        <p
+          className={`${LABEL} text-inverse-muted absolute right-[clamp(1.25rem,6vw,5rem)] bottom-4 z-10 max-md:hidden`}
+        >
+          {t("photoPlace")}
+        </p>
+      </section>
+
+      <Facts />
+
+      <section className="pt-16 md:pt-24">
+        {/* Fallback keeps roughly the carousel's height so the page does not jump. */}
+        <Suspense fallback={<div className="h-[34rem]" />}>
+          <Fleet />
+        </Suspense>
+      </section>
+    </>
   );
 }
 
-async function QuickBooking() {
-  await connection(); // fleet fuels and categories come from the DB at request time
-  const options = await listFleetOptions();
-  return <RentalSearchForm variant="express" options={options} />;
+/** Key rental terms. Values come from RENTAL_POLICY, the same rules as the CGL. */
+function Facts() {
+  const t = useTranslations("Home.facts");
+  const format = useFormatter();
+  const facts = [
+    { value: t("online.value"), label: t("online.label") },
+    { value: formatCents(format, RENTAL_POLICY.bookingFeeCents), label: t("fees.label") },
+    { value: t("mileage.value"), label: t("mileage.label") },
+    {
+      value: t("age.value", { age: RENTAL_POLICY.minDriverAge }),
+      label: t("age.label", { years: RENTAL_POLICY.minLicenseYears }),
+    },
+  ];
+  // Rules instead of boxes: vertical between columns, horizontal between the two rows on
+  // phones (same cut, turned a quarter).
+  return (
+    <dl className="grid grid-cols-2 border-y md:grid-cols-4">
+      {facts.map((f) => (
+        <div
+          key={f.label}
+          className="flex flex-col gap-2 py-4 pr-3 max-md:even:border-l max-md:even:pl-4 max-md:nth-[-n+2]:border-b md:py-8 md:not-first:border-l md:not-first:pl-6"
+        >
+          {/* Value first visually, label first for screen readers (dt before dd). */}
+          <dt className="text-muted order-2 text-xs">{f.label}</dt>
+          <dd className="order-1 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)] leading-none tracking-tight tabular-nums">
+            {f.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** What is free in the next 24 h; a card opens the vehicle page. */
+async function Fleet() {
+  await connection(); // availability and "now" are read at request time
+  const now = new Date();
+  const period = { start: now, end: new Date(now.getTime() + 86_400_000) };
+  const [t, tc, format, free] = await Promise.all([
+    getTranslations("Home"),
+    getTranslations("Cars"),
+    getFormatter(),
+    listShowcase(period),
+  ]);
+
+  const header = (
+    <SectionHead
+      ruled={false}
+      label={t("fleet.label")}
+      title={t("carouselTitle")}
+      intro={t("fleet.intro")}
+    />
+  );
+  const seeAll = (
+    <p className="mt-8">
+      <Link href="/cars" className={ACTION_LINK}>
+        {t("fleet.seeAll")}
+        <span aria-hidden="true">→</span>
+      </Link>
+    </p>
+  );
+
+  if (free.length === 0) {
+    return (
+      <>
+        <div className="border-foreground border-t pt-4">{header}</div>
+        <p className="mt-8 text-lg">{t("noneToday")}</p>
+        {seeAll}
+      </>
+    );
+  }
+
+  const ratings = await getRatingSummaries(free.map((v) => v.id));
+
+  return (
+    <>
+      <FleetCarousel
+        header={header}
+        labels={{ previous: t("fleet.previous"), next: t("fleet.next") }}
+      >
+        {free.map((v) => (
+          <VehicleCard
+            key={v.id}
+            href={`/cars/${v.id}`}
+            name={`${v.brand} ${v.model}`}
+            category={tc(`category.${v.category}`)}
+            imageUrl={v.imageUrl}
+            sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 85vw"
+            specs={[
+              tc("seats", { count: v.seats }),
+              tc(`transmission.${v.transmission}`),
+              tc(`fuel.${v.fuel}`),
+            ]}
+            price={formatCents(format, v.dailyRateCents)}
+            priceNote={tc("dayUnit")}
+          >
+            <RatingSummaryView summary={ratings.get(v.id)} />
+          </VehicleCard>
+        ))}
+      </FleetCarousel>
+      {seeAll}
+    </>
+  );
 }

@@ -1,0 +1,21 @@
+import Image from "next/image";
+
+/**
+ * Home hero photo: Réunion coast road seen from a drone (Unsplash licence: free use, no
+ * credit required). To change it: put a landscape photo (~2000 px wide, JPEG or WebP) in
+ * public/brand/ and point this constant at it; Next resizes it for each screen.
+ */
+const HOME_BACKGROUND = "/brand/home-hero.jpg";
+
+/**
+ * Photo filling the hero, under an ink veil calibrated for the worst case (an all-white
+ * photo): white text stays above 12:1. Decorative: the caption names the place.
+ */
+export function HomeBackground() {
+  return (
+    <div aria-hidden="true" className="absolute inset-0">
+      <Image src={HOME_BACKGROUND} alt="" fill priority sizes="100vw" className="object-cover" />
+      <div className="from-inverse/60 via-inverse/85 to-inverse/85 absolute inset-0 bg-linear-to-b via-20%" />
+    </div>
+  );
+}

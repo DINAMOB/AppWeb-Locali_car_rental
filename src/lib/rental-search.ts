@@ -6,6 +6,12 @@ export type VehicleCategory = (typeof VEHICLE_CATEGORIES)[number];
 export const FUEL_TYPES = ["ELECTRIC", "PETROL", "DIESEL"] as const;
 export type FuelType = (typeof FUEL_TYPES)[number];
 
+export const TRANSMISSIONS = ["MANUAL", "AUTOMATIC"] as const;
+export type Transmission = (typeof TRANSMISSIONS)[number];
+
+/** One combination present in the active fleet (listFleetOptions): drives which filters are offered. */
+export type FleetOption = { fuel: FuelType; category: VehicleCategory; transmission: Transmission };
+
 /**
  * The agency is in Réunion: UTC+4 all year round, no daylight saving time.
  * Customers type agency local times; they are stored in UTC.
@@ -14,6 +20,12 @@ export const AGENCY_UTC_OFFSET = "+04:00";
 
 export const DEFAULT_PICKUP_TIME = "09:00";
 export const DEFAULT_RETURN_TIME = "09:00";
+
+/** Times offered in the search form, 24-hour clock: "00:00", "00:15" … "23:45". */
+export const TIME_SLOTS: readonly string[] = Array.from({ length: 96 }, (_, i) => {
+  const minutes = i * 15;
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+});
 
 /** "2026-10-20" + "09:30" (agency time) -> Date, or null if invalid. */
 export function agencyDateTime(date: string, time: string): Date | null {
@@ -34,16 +46,17 @@ const raw = z.object({
   endTime: z.string().optional(),
   fuel: z.enum(FUEL_TYPES).optional().catch(undefined),
   category: z.enum(VEHICLE_CATEGORIES).optional().catch(undefined),
+  transmission: z.enum(TRANSMISSIONS).optional().catch(undefined),
 });
 
-type VehicleFilter = { fuel?: FuelType; category?: VehicleCategory };
+type VehicleFilter = { fuel?: FuelType; category?: VehicleCategory; transmission?: Transmission };
 
 export type RentalSearch =
   | ({ kind: "none" } & VehicleFilter) // no dates: show the whole fleet
   | ({ kind: "valid"; start: Date; end: Date; days: number } & VehicleFilter)
   | { kind: "invalid"; error: "invalidDates" | "endBeforeStart" | "startInPast" };
 
-/** Reads ?start=&startTime=&end=&endTime=&fuel=&category= from the URL. */
+/** Reads ?start=&startTime=&end=&endTime=&fuel=&category=&transmission= from the URL. */
 export function parseRentalSearch(
   params: Record<string, string | string[] | undefined>,
   now: Date,
@@ -56,8 +69,9 @@ export function parseRentalSearch(
     endTime: first(params.endTime),
     fuel: first(params.fuel),
     category: first(params.category),
+    transmission: first(params.transmission),
   });
-  const filter = { fuel: p.fuel, category: p.category };
+  const filter = { fuel: p.fuel, category: p.category, transmission: p.transmission };
 
   if (!p.start && !p.end) return { kind: "none", ...filter };
   if (!p.start || !p.end) return { kind: "invalid", error: "invalidDates" };

@@ -1,0 +1,66 @@
+"use client";
+
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
+import type { TestAccount } from "@/lib/test-accounts";
+
+/** One-click sign-in as a seeded account. Rendered by the sign-in page in development only. */
+export function TestAccounts({
+  accounts,
+  password,
+}: {
+  accounts: readonly TestAccount[];
+  password: string;
+}) {
+  const t = useTranslations("Auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const [pending, setPending] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function signInAs(account: TestAccount) {
+    setPending(account.email);
+    setFailed(false);
+    const { error } = await authClient.signIn.email({ email: account.email, password });
+    setPending(null);
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    // Plain next/navigation: the path already carries its locale prefix.
+    router.push(`/${locale}${account.home}`);
+    router.refresh();
+  }
+
+  return (
+    <aside className="border-accent bg-surface max-w-sm space-y-3 rounded border border-dashed p-4">
+      <h2 className="font-semibold">{t("testAccountsTitle")}</h2>
+      <p className="text-muted text-sm">{t("testAccountsHint", { password })}</p>
+      <ul className="space-y-2">
+        {accounts.map((account) => (
+          <li key={account.email}>
+            <button
+              type="button"
+              disabled={pending !== null}
+              onClick={() => signInAs(account)}
+              className="border-field bg-field-background flex min-h-12 w-full flex-col items-start rounded border px-3 py-2 text-left"
+            >
+              <span>
+                {t(account.role === "ADMIN" ? "testAccountAdmin" : "testAccountClient")} —{" "}
+                {account.name}
+              </span>
+              <span className="text-muted text-sm">{account.email}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {failed && (
+        <p role="alert" className="text-danger text-sm">
+          {t("testAccountsFailed")}
+        </p>
+      )}
+    </aside>
+  );
+}

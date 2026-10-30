@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
 import { SectionNav } from "@/components/section-nav";
@@ -16,7 +17,10 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 
 async function AdminShell({ children }: { children: ReactNode }) {
   await requireAdmin();
-  const t = await getTranslations("Admin");
+  const [t, { Admin, Cars, Common, FleetCare }] = await Promise.all([
+    getTranslations("Admin"),
+    getMessages(),
+  ]);
   return (
     <div className="flex flex-col gap-8 md:flex-row">
       <SectionNav
@@ -30,7 +34,12 @@ async function AdminShell({ children }: { children: ReactNode }) {
           { href: "/admin/payments", label: t("payments") },
         ]}
       />
-      <div className="min-w-0 flex-1">{children}</div>
+      {/* Back office Client Components (forms, action buttons) need these namespaces; kept out
+          of the root layout so public pages do not ship admin texts. A nested provider replaces
+          the parent messages, hence FleetCare and Common again. */}
+      <NextIntlClientProvider messages={{ Admin, Cars, Common, FleetCare }}>
+        <div className="min-w-0 flex-1">{children}</div>
+      </NextIntlClientProvider>
     </div>
   );
 }

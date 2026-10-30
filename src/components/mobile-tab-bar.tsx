@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 
 // Three entries max: beyond that labels truncate and targets get too small for a thumb.
@@ -18,24 +19,44 @@ const TABS = [
   },
 ] as const;
 
-/** Bottom navigation, phones only (hidden from md up, where the header suffices). */
+/** Scroll distance (px) after which the bar shows on the home page. */
+const HOME_REVEAL_AFTER = 80;
+
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+/**
+ * Bottom navigation, phones only (hidden from md up, where the header suffices).
+ * On the home page it stays out of the way of the hero and the booking panel until the
+ * visitor scrolls down; elsewhere it is always shown.
+ */
 export function MobileTabBar() {
   const t = useTranslations("Tabs");
   const pathname = usePathname();
+  const scrolled = useSyncExternalStore(
+    subscribeScroll,
+    () => window.scrollY > HOME_REVEAL_AFTER,
+    () => false, // server render: top of the page
+  );
+  const hidden = pathname === "/" && !scrolled;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <nav
       aria-label={t("home")}
-      className="bg-background fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+      // inert: links slid off screen must not be reachable with the keyboard either.
+      inert={hidden}
+      className={`bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 md:hidden ${hidden ? "translate-y-full" : "translate-y-0"}`}
     >
       {TABS.map((tab) => (
         <Link
           key={tab.key}
           href={tab.href}
           aria-current={isActive(tab.href) ? "page" : undefined}
-          className="text-muted aria-[current=page]:border-accent aria-[current=page]:text-selected flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs aria-[current=page]:font-semibold"
+          className="text-muted aria-[current=page]:border-accent aria-[current=page]:text-link flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-medium tracking-[0.04em] uppercase aria-[current=page]:font-semibold"
         >
           <svg
             viewBox="0 0 24 24"

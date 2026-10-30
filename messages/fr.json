@@ -22,17 +22,42 @@
     "themeLabel": "Thème : {mode} (changer)"
   },
   "Home": {
-    "title": "Louez une voiture en quelques clics",
+    "title": "Louez une voiture <em>en quelques clics</em>",
     "subtitle": "Choisissez vos dates, réservez et payez en ligne.",
-    "cta": "Voir les voitures"
+    "carouselTitle": "Disponibles aujourd'hui",
+    "noneToday": "Aucun véhicule libre aujourd'hui : essayez d'autres dates.",
+    "facts": {
+      "online": {
+        "value": "7j/7",
+        "label": "Réservation en ligne, à toute heure"
+      },
+      "fees": {
+        "label": "Frais de dossier"
+      },
+      "mileage": {
+        "value": "Illimité",
+        "label": "Kilométrage, sur toutes les locations"
+      },
+      "age": {
+        "value": "{age} ans",
+        "label": "Âge minimum, permis depuis {years} ans"
+      }
+    },
+    "tag": "Location de véhicules · La Réunion",
+    "photoPlace": "Boucan Canot, Saint-Gilles-les-Bains",
+    "fleet": {
+      "label": "La flotte",
+      "intro": "Libres dans les prochaines 24 heures. Choisissez vos dates pour voir le prix total.",
+      "previous": "Véhicules précédents",
+      "next": "Véhicules suivants",
+      "seeAll": "Voir toute la flotte"
+    }
   },
   "Cars": {
     "title": "Nos voitures",
     "empty": "Aucune voiture disponible pour le moment.",
     "perDay": "{price} / jour",
     "seats": "{count, plural, one {# place} other {# places}}",
-    "deposit": "Caution : {amount}",
-    "year": "Année {year}",
     "transmission": {
       "MANUAL": "Manuelle",
       "AUTOMATIC": "Automatique"
@@ -50,6 +75,20 @@
       "ELECTRIC": "Électrique",
       "PETROL": "Essence",
       "DIESEL": "Diesel"
+    },
+    "rating": {
+      "label": "Note moyenne : {average} sur 5, {count, plural, one {# note} other {# notes}}",
+      "none": "Pas encore de note.",
+      "verified": "Notes vérifiées : seuls les clients qui ont loué ce véhicule peuvent le noter, une fois la location terminée."
+    },
+    "label": "La flotte",
+    "dayUnit": "par jour",
+    "spec": {
+      "year": "Année",
+      "seats": "Places",
+      "transmission": "Boîte",
+      "fuel": "Énergie",
+      "deposit": "Caution"
     }
   },
   "Auth": {
@@ -74,7 +113,25 @@
     "googleAccountNotLinked": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre e-mail et votre mot de passe.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "privacyNotice": "Vos données sont traitées selon notre <privacy>politique de confidentialité</privacy>."
+    "privacyNotice": "Vos données sont traitées selon notre <privacy>politique de confidentialité</privacy>.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "forgotTitle": "Mot de passe oublié",
+    "forgotIntro": "Indiquez l'adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "forgotSubmit": "Envoyer le lien",
+    "forgotSent": "Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. Pensez à regarder dans les indésirables.",
+    "resetTitle": "Choisir un nouveau mot de passe",
+    "newPassword": "Nouveau mot de passe",
+    "resetSubmit": "Enregistrer le mot de passe",
+    "resetInvalid": "Ce lien n'est plus valable : il a expiré ou a déjà servi. Faites une nouvelle demande.",
+    "resetAgain": "Demander un nouveau lien",
+    "resetDone": "Votre mot de passe a été modifié. Vous pouvez vous connecter.",
+    "requestFailed": "La demande n'a pas abouti. Réessayez dans quelques minutes.",
+    "backToSignIn": "Retour à la connexion",
+    "testAccountsTitle": "Comptes de test (développement)",
+    "testAccountsHint": "Connexion en un clic avec les comptes du seed. Mot de passe : {password}",
+    "testAccountAdmin": "Administrateur",
+    "testAccountClient": "Client",
+    "testAccountsFailed": "Connexion impossible. La base a-t-elle été remplie (npm run db:seed) ?"
   },
   "Account": {
     "title": "Mon compte",
@@ -86,7 +143,7 @@
     "noBookings": "Vous n'avez pas encore de réservation.",
     "period": "Du {start} au {end}",
     "status": {
-      "PENDING": "En attente de paiement",
+      "PENDING": "En attente de confirmation",
       "CONFIRMED": "Confirmée",
       "CANCELLED": "Annulée",
       "COMPLETED": "Terminée"
@@ -111,7 +168,24 @@
       "doneTitle": "Compte supprimé",
       "doneText": "Votre compte a bien été supprimé. Merci d'avoir utilisé Locali.",
       "backHome": "Retour à l'accueil"
-    }
+    },
+    "emailStatus": "Adresse e-mail",
+    "emailVerified": "Vérifiée",
+    "emailNotVerified": "Non vérifiée",
+    "resendVerification": "Renvoyer l'e-mail de confirmation",
+    "verificationSent": "E-mail envoyé. Le lien est valable une heure.",
+    "verificationFailed": "L'envoi n'a pas abouti. Réessayez dans quelques minutes.",
+    "verifyLinkInvalid": "Ce lien de confirmation n'est plus valable. Demandez-en un nouveau ci-dessous.",
+    "verifyDone": "Votre adresse e-mail est confirmée.",
+    "rating": {
+      "prompt": "Notez ce véhicule",
+      "yours": "Votre note (vous pouvez la changer)",
+      "give": "{n, plural, one {Donner # étoile} other {Donner # étoiles}} sur 5",
+      "thanks": "Merci, votre note est enregistrée.",
+      "notRateable": "Ce véhicule ne peut être noté qu'une fois la location terminée."
+    },
+    "inspectionLink": "Voir les états des lieux",
+    "bookingLink": "Voir la réservation"
   },
   "Admin": {
     "title": "Administration",
@@ -143,11 +217,88 @@
       "email": "E-mail",
       "role": "Rôle",
       "licenseNumber": "N° de permis",
-      "reference": "Référence"
+      "reference": "Référence",
+      "openDamages": "Dégâts en cours",
+      "inspections": "États des lieux",
+      "verifiedAt": "Vérifié le",
+      "verifiedBy": "Vérifié par"
     },
     "yes": "Oui",
     "no": "Non",
-    "noPendingVerifications": "Aucun permis en attente de vérification."
+    "noPendingVerifications": "Aucun permis en attente de vérification.",
+    "errors": {
+      "invalidForm": "Demande invalide. Rechargez la page.",
+      "statusChanged": "Le statut a changé entre-temps. Rechargez la page.",
+      "alreadyPickedUp": "Les clés ont déjà été remises (état des lieux de départ enregistré) : annulation impossible.",
+      "notPending": "Ce permis n'est plus en attente. Rechargez la page.",
+      "self": "Vous ne pouvez pas changer votre propre rôle.",
+      "unknownUser": "Compte introuvable ou supprimé.",
+      "noteRequired": "Précisez le motif dans le champ « Précision »."
+    },
+    "bookingActions": {
+      "confirm": "Confirmer la réservation",
+      "cancel": "Annuler la réservation",
+      "cancelSubmit": "Annuler et prévenir le client",
+      "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
+      "cancelledOn": "Annulée le {date} : {reason}."
+    },
+    "licenseCheck": {
+      "intro": "Vérifiez l'original du permis (validité, catégorie B, date d'expiration) avant de le valider. Votre nom et la date sont enregistrés comme preuve de la vérification. Un permis refusé est effacé et le client reçoit le motif par e-mail.",
+      "verify": "Valider",
+      "verifyConfirm": "Confirmer que vous avez vérifié le permis de {name} ?",
+      "reject": "Refuser",
+      "recent": "Dernières vérifications",
+      "rejectSubmit": "Refuser et prévenir le client"
+    },
+    "roleChange": {
+      "you": "Vous",
+      "makeAdmin": "Rendre administrateur",
+      "makeClient": "Retirer l'accès admin",
+      "makeAdminConfirm": "Donner l'accès complet à l'administration à {name} ?",
+      "makeClientConfirm": "Retirer l'accès à l'administration à {name} ?"
+    },
+    "vehicleForm": {
+      "newTitle": "Ajouter un véhicule",
+      "editTitle": "Modifier le véhicule",
+      "edit": "Modifier",
+      "perDay": "/ jour",
+      "isActive": "Visible par les clients",
+      "isInactive": "Masqué (désactivé)",
+      "brand": "Marque",
+      "model": "Modèle",
+      "year": "Année",
+      "plate": "Immatriculation",
+      "plateHint": "Format AB-123-CD, les tirets sont ajoutés automatiquement.",
+      "category": "Catégorie",
+      "seats": "Places",
+      "fuel": "Énergie",
+      "transmission": "Boîte",
+      "dailyRate": "Tarif par jour (€)",
+      "deposit": "Caution (€)",
+      "imageUrl": "Photo (facultatif)",
+      "imageUrlHint": "Fichier placé dans public/vehicles/, par exemple /vehicles/clio.jpg. L'envoi de photos viendra plus tard.",
+      "active": "Véhicule actif",
+      "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
+      "saving": "Enregistrement…",
+      "save": "Enregistrer",
+      "create": "Ajouter le véhicule",
+      "errors": {
+        "invalidForm": "Vérifiez les champs du formulaire.",
+        "invalidYear": "Année invalide.",
+        "invalidPlate": "Immatriculation invalide : par exemple AB-123-CD.",
+        "invalidSeats": "Nombre de places entre 1 et 9.",
+        "invalidRate": "Tarif invalide : par exemple 45 ou 39,90.",
+        "invalidDeposit": "Caution invalide : par exemple 800 ou 0.",
+        "invalidImage": "La photo doit être un fichier de /vehicles/ (jpg, png, webp ou avif).",
+        "plateTaken": "Un véhicule porte déjà cette immatriculation."
+      }
+    },
+    "reasonForm": {
+      "reason": "Motif",
+      "choose": "Choisir un motif…",
+      "note": "Précision (facultatif)",
+      "noteHint": "Envoyée telle quelle au client par e-mail. Obligatoire avec « Autre motif »."
+    }
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -172,7 +323,11 @@
       "invalidDates": "Indiquez une date de départ et une date de retour.",
       "endBeforeStart": "Le retour doit être après le départ.",
       "startInPast": "Le départ ne peut pas être dans le passé."
-    }
+    },
+    "filters": "Votre recherche",
+    "transmission": "Boîte de vitesses",
+    "headline": "Vos dates, et c'est parti",
+    "forDays": "pour {days, plural, one {# jour} other {# jours}}"
   },
   "Tabs": {
     "home": "Accueil",
@@ -190,7 +345,8 @@
     "region": "Location de véhicules — La Réunion",
     "legal": "Mentions légales",
     "terms": "Conditions de location",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "place": "La Réunion"
   },
   "Legal": {
     "title": "Mentions légales",
@@ -352,6 +508,12 @@
         "purpose": "Retrouver votre paiement",
         "basis": "Contrat",
         "duration": "Avec la réservation"
+      },
+      "ratings": {
+        "data": "Notes données aux véhicules",
+        "purpose": "Afficher la note moyenne de chaque véhicule (votre nom n'est jamais affiché)",
+        "basis": "Intérêt légitime",
+        "duration": "Avec la réservation notée"
       }
     },
     "sections": {
@@ -391,6 +553,245 @@
         "title": "Suppression du compte",
         "p1": "Vous pouvez supprimer votre compte vous-même depuis <profile>Mon profil</profile>. Vos moyens de connexion et vos coordonnées sont effacés. Si vous avez déjà loué chez nous, votre nom, votre numéro de permis et vos réservations passées sont conservés pendant les durées légales ci-dessus, puis supprimés."
       }
+    }
+  },
+  "Email": {
+    "footer": "Locali · Location de véhicules à La Réunion. Cet e-mail a été envoyé automatiquement, merci de ne pas y répondre.",
+    "test": {
+      "subject": "Test d'envoi d'e-mail",
+      "title": "L'envoi d'e-mails fonctionne",
+      "body": "Si vous lisez ce message, la configuration SMTP de Locali est correcte."
+    },
+    "verifyEmail": {
+      "subject": "Confirmez votre adresse e-mail",
+      "title": "Bienvenue sur Locali, {name}",
+      "body": "Pour finaliser votre inscription, confirmez votre adresse e-mail en cliquant sur le bouton ci-dessous. Le lien est valable une heure.",
+      "note": "Si vous n'avez pas créé de compte sur Locali, ignorez cet e-mail.",
+      "button": "Confirmer mon adresse"
+    },
+    "resetPassword": {
+      "subject": "Réinitialisation de votre mot de passe",
+      "title": "Nouveau mot de passe",
+      "body": "Bonjour {name}, vous avez demandé à changer votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau. Le lien est valable une heure.",
+      "note": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe actuel reste valable.",
+      "button": "Choisir un nouveau mot de passe"
+    },
+    "passwordChanged": {
+      "subject": "Votre mot de passe a été modifié",
+      "title": "Mot de passe modifié",
+      "body": "Bonjour {name}, le mot de passe de votre compte Locali vient d'être modifié.",
+      "note": "Si vous n'êtes pas à l'origine de ce changement, utilisez « Mot de passe oublié » sur la page de connexion pour reprendre la main sur votre compte."
+    },
+    "accountDeleted": {
+      "subject": "Votre compte Locali a été supprimé",
+      "title": "Compte supprimé",
+      "body": "Bonjour {name}, votre compte Locali a bien été supprimé, comme vous l'avez demandé.",
+      "note": "Si vous avez déjà loué chez nous, vos réservations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part."
+    },
+    "reasonLine": "Motif : {reason}.",
+    "noteLine": "Précision de l'agence : {note}",
+    "bookingCancelled": {
+      "subject": "Votre réservation {reference} est annulée",
+      "title": "Réservation annulée",
+      "body": "Bonjour {name}, votre réservation {reference} a été annulée par l'agence.",
+      "note": "Si un paiement a été effectué, son remboursement suit les conditions générales de location ; l'agence vous recontacte si besoin. Pour toute question, indiquez la référence {reference}."
+    },
+    "licenseRejected": {
+      "subject": "Votre permis de conduire n'a pas pu être validé",
+      "title": "Permis non validé",
+      "body": "Bonjour {name}, l'agence n'a pas pu valider le permis de conduire enregistré sur votre compte. Il a été effacé de votre compte.",
+      "note": "Vous pourrez l'enregistrer à nouveau depuis votre espace client. Sans permis validé, le véhicule ne peut pas vous être remis."
+    },
+    "bookingReceived": {
+      "subject": "Réservation {reference} reçue",
+      "title": "Votre réservation est enregistrée",
+      "body": "Bonjour {name}, nous avons bien reçu votre réservation {reference}. Voici son récapitulatif, à conserver.",
+      "vehicle": "Véhicule : {vehicle}.",
+      "dates": "Du {start} au {end} (heure de La Réunion), {days, plural, one {# jour facturé} other {# jours facturés}}.",
+      "total": "Total TTC : {total}, à régler au comptoir de l'agence. Kilométrage illimité, sans frais de réservation.",
+      "deposit": "Caution : {deposit}, non débitée, bloquée par empreinte sur votre carte bancaire au comptoir, à la remise des clés.",
+      "status": "Statut : en attente. L'agence confirme votre réservation ; vous serez prévenu par e-mail en cas d'annulation.",
+      "terms": "Vous avez accepté les conditions générales de location, version {version} : {url}",
+      "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
+      "button": "Voir ma réservation",
+      "note": "Pour toute question, indiquez la référence {reference}."
+    }
+  },
+  "FleetCare": {
+    "kind": {
+      "PICKUP": "État des lieux de départ",
+      "RETURN": "État des lieux de retour"
+    },
+    "severityLabel": "Gravité",
+    "severity": {
+      "MINOR": "Léger",
+      "MODERATE": "À réparer",
+      "MAJOR": "Immobilisant"
+    },
+    "mileage": "Kilométrage",
+    "mileageOptional": "Kilométrage (facultatif)",
+    "km": "{km} km",
+    "fuel": "Carburant / batterie",
+    "fuelLevel": "{n}/{max}",
+    "notes": "Remarques",
+    "photos": "Photos (jusqu'à {max})",
+    "photoAlt": "Photo {n}",
+    "location": "Emplacement",
+    "locationExample": "Pare-choc arrière gauche",
+    "description": "Description",
+    "performedOn": "Date des travaux",
+    "cost": "Coût (€)",
+    "work": "Travaux effectués",
+    "garage": "Garage ou intervenant",
+    "fixedDamages": "Dégâts réparés par ces travaux",
+    "savePickup": "Enregistrer le départ",
+    "saveReturn": "Enregistrer le retour",
+    "saveDamage": "Enregistrer le dégât",
+    "saveRepair": "Enregistrer la réparation",
+    "saving": "Enregistrement…",
+    "preparingPhotos": "Préparation des photos…",
+    "saved": "Enregistré.",
+    "returnCloses": "Enregistrer le retour clôt la réservation (statut « Terminée ») et libère le véhicule.",
+    "openDamages": "Dégâts en cours",
+    "noOpenDamage": "Aucun dégât en cours.",
+    "addDamage": "Signaler un dégât",
+    "addDamageFound": "Signaler un dégât constaté au retour",
+    "damagesFound": "Dégâts constatés",
+    "repairs": "Réparations et entretien",
+    "noRepair": "Aucune réparation enregistrée.",
+    "addRepair": "Ajouter une réparation",
+    "fixed": "Répare :",
+    "loggedBy": "Saisi par {name}",
+    "damageHistory": "Historique des dégâts réparés",
+    "inspections": "États des lieux",
+    "noInspection": "Aucun état des lieux pour ce véhicule.",
+    "reportedOn": "Signalé le {date}",
+    "repairedOn": "réparé le {date}",
+    "foundAt": "{kind}, {reference}",
+    "customerIntro": "Les états des lieux enregistrés par l'agence à la remise des clés et au retour du véhicule, avec leurs photos. Conservez-les : ils font foi en cas de désaccord sur un dégât.",
+    "noReportYet": "Aucun état des lieux n'a encore été enregistré pour cette réservation.",
+    "errors": {
+      "invalidForm": "Vérifiez les champs du formulaire.",
+      "invalidMileage": "Indiquez le kilométrage en chiffres, sans espace.",
+      "mileageBelowPickup": "Le kilométrage de retour est inférieur à celui du départ.",
+      "invalidCost": "Montant invalide : par exemple 120 ou 89,90.",
+      "notInspectable": "Possible uniquement pour une réservation confirmée.",
+      "alreadyDone": "Cet état des lieux est déjà enregistré.",
+      "pickupMissing": "Enregistrez d'abord l'état des lieux de départ.",
+      "tooManyPhotos": "{max} photos au maximum.",
+      "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
+      "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
+      "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés."
+    }
+  },
+  "Reasons": {
+    "cancel": {
+      "customerRequest": "Annulation demandée par le client",
+      "paymentMissing": "Paiement non reçu",
+      "vehicleUnavailable": "Véhicule indisponible (panne, accident, immobilisation)",
+      "licenseInvalid": "Permis de conduire non valable",
+      "other": "Autre motif"
+    },
+    "license": {
+      "unreadable": "Informations illisibles ou incomplètes",
+      "expired": "Permis expiré",
+      "wrongCategory": "Catégorie de permis insuffisante (B requis)",
+      "tooRecent": "Ancienneté du permis insuffisante",
+      "nameMismatch": "Le nom ne correspond pas au compte",
+      "other": "Autre motif"
+    }
+  },
+  "Driver": {
+    "intro": "Ces informations figurent sur le contrat de location. Elles doivent correspondre à votre permis.",
+    "conditions": "Pour louer, il faut avoir au moins {age} ans et le permis depuis au moins {years} ans.",
+    "licenseMissing": "Non renseigné",
+    "requiredToBook": "Ces informations sont nécessaires pour réserver.",
+    "contact": "Coordonnées",
+    "phone": "Téléphone",
+    "birthDate": "Date de naissance",
+    "addressLine": "Adresse",
+    "postalCode": "Code postal",
+    "city": "Ville",
+    "country": "Pays",
+    "license": "Permis de conduire",
+    "licenseNumber": "Numéro de permis",
+    "licenseNumberHint": "Tel qu'il est écrit sur le permis (case 5).",
+    "licenseIssuedOn": "Date d'obtention",
+    "licenseIssuedOnHint": "Date d'obtention du permis B (case 10).",
+    "licenseExpiresOn": "Date d'expiration",
+    "licenseExpiresOnHint": "À laisser vide si votre permis n'en a pas (ancien permis rose).",
+    "licenseChangeNote": "Si vous modifiez votre permis, l'agence devra le vérifier à nouveau.",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Informations enregistrées.",
+    "errors": {
+      "invalidPhone": "Numéro de téléphone invalide.",
+      "invalidBirthDate": "Date de naissance invalide.",
+      "invalidAddress": "Indiquez votre adresse.",
+      "invalidPostalCode": "Indiquez votre code postal.",
+      "invalidCity": "Indiquez votre ville.",
+      "invalidCountry": "Indiquez votre pays.",
+      "invalidLicenseNumber": "Numéro de permis invalide : 6 à 20 lettres ou chiffres.",
+      "invalidIssueDate": "Date d'obtention du permis invalide.",
+      "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
+      "profileIncomplete": "Complétez vos informations de conducteur pour réserver.",
+      "tooYoung": "Vous n'avez pas l'âge minimum pour louer.",
+      "licenseTooRecent": "Votre permis est trop récent pour louer.",
+      "licenseExpired": "Votre permis expire avant la fin de la location."
+    },
+    "admin": {
+      "birthDate": "Date de naissance",
+      "issuedOn": "Obtenu le",
+      "expiresOn": "Expire le",
+      "noExpiry": "Sans expiration"
+    }
+  },
+  "Booking": {
+    "title": "Votre réservation",
+    "intro": "Vérifiez le récapitulatif ci-dessous avant de commander. Rien n'est payé en ligne.",
+    "back": "Retour au véhicule",
+    "summary": "Récapitulatif",
+    "vehicle": "Véhicule",
+    "pickup": "Départ",
+    "return": "Retour",
+    "timeZone": "Heures de l'agence (La Réunion).",
+    "daysBilled": "Jours facturés",
+    "days": "{days, plural, one {# jour} other {# jours}}",
+    "daysRule": "Toute tranche de 24 h entamée compte pour un jour.",
+    "dailyRate": "Tarif par jour",
+    "total": "Total TTC",
+    "totalNote": "Toutes taxes comprises. Kilométrage illimité, sans frais de réservation ni frais cachés.",
+    "deposit": "Caution",
+    "depositNote": "Non débitée : bloquée par empreinte sur votre carte bancaire, au comptoir, à la remise des clés.",
+    "payment": "Paiement",
+    "paymentNote": "Le total TTC se règle au comptoir de l'agence. Aucun paiement en ligne.",
+    "cancellation": "Annulation",
+    "cancellationNote": "Les conditions d'annulation sont celles des <terms>conditions générales de location</terms>.",
+    "noWithdrawal": "Pas de droit de rétractation : la location de voiture à des dates déterminées est exclue du délai de rétractation de 14 jours (article L221-28, 12° du code de la consommation). Les conditions d'annulation ci-dessus s'appliquent.",
+    "driver": "Conducteur",
+    "driverOk": "Vos informations de conducteur sont complètes. Présentez votre permis original à la remise des clés.",
+    "driverFix": "Compléter mes informations de conducteur",
+    "submit": "Commander avec obligation de paiement",
+    "submitting": "Envoi…",
+    "afterSubmit": "Votre réservation sera en attente jusqu'à sa confirmation par l'agence. Vous recevrez un récapitulatif par e-mail.",
+    "chooseDates": "Choisissez vos dates de départ et de retour pour réserver ce véhicule.",
+    "chooseDatesLink": "Choisir mes dates",
+    "errors": {
+      "invalidForm": "Le formulaire est incomplet. Rechargez la page et réessayez.",
+      "termsRequired": "Cochez la case pour accepter les conditions générales de location (elles ont peut-être changé : rechargez la page).",
+      "vehicleNotFound": "Ce véhicule n'est plus proposé à la location.",
+      "invalidDates": "Les dates de location ne sont pas valides.",
+      "startInPast": "Le départ ne peut pas être dans le passé.",
+      "unavailable": "Ce véhicule n'est plus disponible sur ces dates. Choisissez d'autres dates ou un autre véhicule.",
+      "profileIncomplete": "Vos informations de conducteur sont incomplètes (téléphone, date de naissance, adresse, permis).",
+      "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
+      "licenseTooRecent": "Le permis doit avoir au moins {years} ans le jour du départ.",
+      "licenseExpired": "Votre permis expire avant la fin de la location."
+    },
+    "booked": {
+      "title": "Réservation reçue",
+      "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'à sa confirmation par l'agence ; un récapitulatif vous a été envoyé par e-mail.",
+      "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et une carte bancaire à votre nom : vous y réglez le total et la caution est bloquée par empreinte."
     }
   }
 }

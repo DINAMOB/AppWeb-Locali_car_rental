@@ -4,19 +4,38 @@ import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeSwitcher } from "./theme-switcher";
+import { NAV_LINK } from "./ui";
 import { UserMenu } from "./user-menu";
 
 export function SiteHeader() {
   const t = useTranslations("Nav");
   return (
-    <header className="border-t-accent border-t-4 border-b">
-      <nav className="mx-auto flex w-full max-w-5xl items-center gap-6 px-4 py-3">
-        {/* White pill: the logo has an opaque white background (no dark version yet). */}
-        <Link href="/" className="shrink-0 rounded-md bg-white p-1">
-          <Image src="/brand/logo.png" alt={t("logoAlt")} width={47} height={40} priority />
+    // Sticky with an opaque background: content scrolling under it must not show through.
+    <header className="bg-background sticky top-0 z-40 border-b">
+      <nav className="wrap flex min-h-15 items-center gap-6 py-2">
+        {/* Both logos are rendered; globals.css shows the one that suits the theme. */}
+        <Link href="/" className="shrink-0 transition-opacity hover:opacity-75">
+          <Image
+            src="/brand/logo.png"
+            alt={t("logoAlt")}
+            width={47}
+            height={40}
+            priority
+            className="logo-on-light"
+          />
+          <Image
+            src="/brand/logo-dark.png"
+            alt={t("logoAlt")}
+            width={47}
+            height={40}
+            priority
+            className="logo-on-dark"
+          />
         </Link>
-        <Link href="/cars">{t("cars")}</Link>
-        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <Link href="/cars" className={`${NAV_LINK} max-md:hidden`}>
+          {t("cars")}
+        </Link>
+        <div className="ml-auto flex items-center gap-2 sm:gap-5">
           {/* Session and current URL are request data: they stream in after the static shell. */}
           <Suspense fallback={null}>
             <UserMenu />

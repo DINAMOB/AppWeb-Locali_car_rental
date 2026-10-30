@@ -11,6 +11,10 @@ services:
       DIRECT_URL: postgresql://locali:locali@db:5432/locali
       BETTER_AUTH_SECRET: local-devcontainer-secret-not-for-production
       BETTER_AUTH_URL: http://localhost:3000
+      # Mailpit service of ../docker-compose.yml (inbox forwarded to http://localhost:8025)
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      MAIL_FROM: Locali <no-reply@locali.test>
     volumes:
       - ..:/workspaces/locali:cached
       # Linux node_modules kept apart from a Windows/macOS host's node_modules.

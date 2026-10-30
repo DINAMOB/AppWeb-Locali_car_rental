@@ -2,66 +2,74 @@
 
 Référence pour toute personne qui touche à l'interface (développeur, designer, assistant IA).
 Les valeurs font foi dans [`src/app/globals.css`](../src/app/globals.css) ; ce document explique
-**quoi utiliser et pourquoi**.
+**quoi utiliser et pourquoi**. Les formes récurrentes (bouton principal, étiquette, lien du
+menu) sont dans [`src/components/ui.ts`](../src/components/ui.ts).
+
+Système repris de l'ancienne application Apps Script (et du site vitrine) : blanc franc, encre,
+un seul orange. Filets plutôt que boîtes, peu d'arrondis, ombres douces.
 
 ## 1. Couleurs
 
 ### Palette
 
-| Nom        | Hex       |
-| ---------- | --------- |
-| Ardoise    | `#404D56` |
-| Brun       | `#835C45` |
-| Orange     | `#F4A75D` |
-| Pêche      | `#FBDBBD` |
-| Terracotta | `#B8704D` |
+| Nom          | Hex                    | Usage                                                  |
+| ------------ | ---------------------- | ------------------------------------------------------ |
+| Encre        | `#1E2A36`              | Texte, sélection, bandes sombres (hero, pied de page)  |
+| Crème        | `#F3F0E8`              | Surfaces douces (tuiles, fond des photos)              |
+| Orange       | `#F2641E`              | Signature : boutons (texte encre), filets, focus       |
+| Orange dense | `#B84C17`              | Liens et texte orange sur blanc ou crème               |
+| Mangue       | `#FBB117`              | Fonds sombres uniquement (titres du pied, mot du hero) |
+| Dégradé      | orange → mangue (105°) | Boutons d'action principaux, barre de progression      |
 
-Deux teintes techniques complètent la palette, pour la lisibilité uniquement :
-`#5B6670` (texte secondaire) et `#B91C1C` (erreurs).
+Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
 
 ### Rôles et jetons
 
 Dans le code, on utilise **toujours le jeton sémantique**, jamais le hex ni `brand-*` :
 changer une teinte se fait alors à un seul endroit.
 
-| Rôle                                | Jeton Tailwind                       | Couleur              |
-| ----------------------------------- | ------------------------------------ | -------------------- |
-| Texte principal                     | `text-foreground` (par défaut)       | Ardoise              |
-| Texte secondaire                    | `text-muted`                         | `#5B6670`            |
-| Bouton principal                    | `bg-primary text-primary-foreground` | Ardoise, texte blanc |
-| Lien                                | `text-link`                          | Brun                 |
-| Élément sélectionné                 | `bg-selected text-white`             | Brun, texte blanc    |
-| Accent (bandeaux, indicateur actif) | `border-accent`, `bg-accent`         | Orange               |
-| Surface douce (panneaux, survol)    | `bg-surface`                         | Pêche                |
-| Séparateurs                         | bordure par défaut (`border-line`)   | Pêche                |
-| Contour de champ de saisie          | `border-field`                       | Terracotta           |
-| Erreur                              | `text-danger`                        | `#B91C1C`            |
+| Rôle                                  | Jeton Tailwind                              | Clair                |
+| ------------------------------------- | ------------------------------------------- | -------------------- |
+| Texte principal                       | `text-foreground` (par défaut)              | Encre                |
+| Texte secondaire                      | `text-muted`                                | `#5D666E`            |
+| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Dégradé, texte encre |
+| Lien, étiquette d'accent              | `text-link`                                 | Orange dense         |
+| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc   |
+| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange               |
+| Surface douce                         | `bg-surface`                                | Crème                |
+| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %         |
+| Contour de champ de saisie            | `border-field`                              | `#7D858D`            |
+| Erreur                                | `text-danger`                               | `#A3231A`            |
+| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc   |
+| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue    |
 
 ### Contrastes mesurés (WCAG)
 
 Seuils : **4,5:1** pour le texte courant, **3:1** pour les gros titres et les contours d'éléments.
 
-| Combinaison          | Contraste | Verdict                           |
-| -------------------- | --------- | --------------------------------- |
-| Ardoise sur blanc    | 8,7:1     | Tout texte                        |
-| Blanc sur ardoise    | 8,7:1     | Tout texte                        |
-| Ardoise sur pêche    | 6,6:1     | Tout texte                        |
-| Brun sur blanc       | 5,9:1     | Tout texte (liens)                |
-| `#5B6670` sur blanc  | 5,9:1     | Texte secondaire                  |
-| `#5B6670` sur pêche  | 4,46:1    | Juste sous le seuil : éviter      |
-| Terracotta sur blanc | 3,8:1     | Contours uniquement, pas de texte |
-| Ardoise sur orange   | 4,4:1     | Gros titres uniquement            |
-| **Blanc sur orange** | **2,0:1** | **Interdit**                      |
+| Combinaison                 | Contraste | Verdict                           |
+| --------------------------- | --------- | --------------------------------- |
+| Encre sur blanc             | 14,6:1    | Tout texte                        |
+| Encre sur crème             | 12,8:1    | Tout texte                        |
+| `#5D666E` sur blanc / crème | 5,9 / 5,1 | Texte secondaire                  |
+| Orange dense sur blanc      | 5,1:1     | Tout texte (liens)                |
+| Orange dense sur crème      | 4,5:1     | Tout texte, de justesse           |
+| Encre sur orange            | 4,6:1     | Tout texte (boutons)              |
+| Encre sur mangue            | 7,9:1     | Tout texte                        |
+| Mangue sur encre            | 7,9:1     | Tout texte                        |
+| `#7D858D` sur blanc         | 3,7:1     | Contours uniquement, pas de texte |
+| **Blanc sur orange**        | **3,2:1** | **Interdit** (sauf texte > 32 px) |
+| **Mangue sur blanc**        | **1,8:1** | **Interdit**                      |
 
 ### Règles
 
-- ✅ L'orange est la **signature** : bandeau de 4 px en haut de l'en-tête, du pied de page et
-  du panneau de réservation, onglet actif, halo de focus.
-- ❌ **Jamais de texte sur fond orange.** Les boutons sont en ardoise.
+- ✅ Les boutons portent du texte **encre** (`text-primary-foreground`), jamais blanc.
+- ✅ Le dégradé est réservé aux actions principales (rechercher, réserver, s'inscrire) et aux
+  éléments décoratifs sans texte. Le reste de l'interface est en aplats.
+- ❌ La mangue ne s'emploie que sur fond sombre (`text-inverse-accent`).
 - ❌ Pas d'`opacity-*` pour éclaircir un texte : utiliser `text-muted`.
-- ✅ Sur fond pêche, le texte reste en ardoise (`text-foreground`), même le texte secondaire.
-- ✅ Les états (sélectionné, actif) ne reposent jamais sur la couleur seule : graisse, bordure
-  ou icône en plus, pour les daltoniens.
+- ✅ Les états (sélectionné, actif) ne reposent jamais sur la couleur seule : aplat plein,
+  graisse, bordure ou icône en plus, pour les daltoniens.
 
 ### Mode sombre
 
@@ -69,67 +77,85 @@ Trois choix pour le visiteur, via le bouton de l'en-tête : **automatique** (sui
 téléphone ou l'ordinateur, par défaut), **clair**, **sombre**. Le choix est gardé dans le
 navigateur (`localStorage`). Les jetons sont les mêmes ; seules leurs valeurs changent
 (`[data-theme="dark"]` dans `globals.css`) : un composant n'a jamais à prévoir deux couleurs.
+L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres à Locali.
 
-| Rôle               | Clair                | Sombre                  | Contraste (sombre) |
-| ------------------ | -------------------- | ----------------------- | ------------------ |
-| Fond               | blanc                | `#232B31`               | —                  |
-| Texte              | ardoise              | `#FAF3EC` (crème)       | 13:1               |
-| Texte secondaire   | `#5B6670`            | `#B9B2AA`               | 6,9:1              |
-| Bouton principal   | ardoise, texte blanc | orange, texte `#232B31` | 7,2:1              |
-| Lien, sélection    | brun                 | orange                  | 7,2:1              |
-| Surface (panneaux) | pêche                | ardoise                 | texte 7,9:1        |
-| Erreur             | `#B91C1C`            | `#F87171`               | 5,2:1              |
-
-En sombre, l'orange peut porter du texte **foncé** (7,2:1) : c'est la seule situation où il
-sert de fond de bouton. Le blanc sur orange reste interdit dans les deux thèmes.
+| Rôle             | Clair              | Sombre             | Contraste (sombre) |
+| ---------------- | ------------------ | ------------------ | ------------------ |
+| Fond             | blanc              | `#141C24`          | —                  |
+| Texte            | encre              | crème `#F3F0E8`    | 15:1               |
+| Texte secondaire | `#5D666E`          | `#B3B6B8`          | 8,4:1              |
+| Bouton principal | dégradé, encre     | dégradé, `#141C24` | 5,4:1              |
+| Lien             | orange dense       | mangue             | 9,3:1              |
+| Sélection        | encre, texte blanc | crème, texte encre | 12,8:1             |
+| Surface          | crème              | encre              | texte 12,8:1       |
+| Erreur           | `#A3231A`          | `#F28B82`          | 7,2:1              |
 
 ## 2. Typographie
 
 ### Polices
 
-| Usage                        | Police         | Chargement                        |
-| ---------------------------- | -------------- | --------------------------------- |
-| Texte et titres              | **Geist**      | `next/font/google`, auto-hébergée |
-| Références, chiffres alignés | **Geist Mono** | `next/font/google`, auto-hébergée |
+| Usage                                     | Police                           | Chargement                        |
+| ----------------------------------------- | -------------------------------- | --------------------------------- |
+| Tout le texte (titres, texte, étiquettes) | **Poppins** (400, 500, 600, 700) | `next/font/google`, auto-hébergée |
+| Références `LOC-XXXXXX`, immatriculations | **Geist Mono**                   | `next/font/google`, auto-hébergée |
 
-`next/font` télécharge les polices au build et les sert depuis le site : aucune requête vers
-Google côté visiteur (pas de cookie, rien à déclarer dans la politique de confidentialité).
+Poppins est la police libre la plus proche du tracé du logo. `next/font` télécharge les
+polices au build et les sert depuis le site : aucune requête vers Google côté visiteur (pas de
+cookie, rien à déclarer dans la politique de confidentialité).
 
 ### Échelle
 
-| Élément                                  | Classes                                           |
-| ---------------------------------------- | ------------------------------------------------- |
-| Titre d'accueil (une seule fois)         | `text-4xl font-bold`                              |
-| Titre d'une fiche véhicule               | `text-3xl font-semibold`                          |
-| Titre de page                            | `text-2xl font-semibold`                          |
-| Titre de bloc, mise en avant             | `text-lg font-semibold`                           |
-| Texte courant                            | taille par défaut (16 px)                         |
-| Texte d'appoint, tableaux                | `text-sm`                                         |
-| Étiquette (catégorie, intitulé de champ) | `text-xs font-semibold uppercase tracking-widest` |
-| Référence `LOC-XXXXXX`, immatriculation  | `font-mono`                                       |
-| Prix et heures dans une liste            | `tabular-nums` (chiffres de même largeur)         |
+| Élément                                  | Classes                                                       |
+| ---------------------------------------- | ------------------------------------------------------------- |
+| Titre du hero (une seule fois)           | `text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]`                   |
+| Titre de section, fiche véhicule         | `SectionHead` ou `text-[clamp(2rem,1.4rem+2.6vw,3.375rem)]`   |
+| Titre de page de résultats               | `SectionHead compact`                                         |
+| Titre de carte                           | `text-xl`                                                     |
+| Prix                                     | `text-3xl` (carte) à `text-5xl` (fiche), `tabular-nums`       |
+| Texte courant                            | taille par défaut (16 px)                                     |
+| Texte d'appoint, tableaux                | `text-sm`                                                     |
+| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, interlettrage large |
+
+Les titres sont en graisse 600, légèrement resserrés (réglé dans `globals.css`).
 
 ### Règles
 
 - Une seule taille de titre par niveau : ne pas inventer de `text-[22px]`.
-- Texte courant jamais sous 14 px (`text-sm`) ; `text-xs` réservé aux étiquettes en majuscules.
+- Texte courant jamais sous 14 px (`text-sm`) ; `text-xs` réservé aux étiquettes en capitales
+  et aux mentions sous un prix.
 - Montants, dates et heures passent par le formateur next-intl (`formatCents`, `format.dateTime`),
   jamais construits à la main.
 
-## 3. Logo
+## 3. Formes
 
-| Fichier                                                     | Usage                  | État                      |
-| ----------------------------------------------------------- | ---------------------- | ------------------------- |
-| [`public/brand/logo.png`](../public/brand/logo.png) (94×80) | Fonds clairs (en-tête) | ✅ En place               |
-| Version pour fond sombre                                    | Pied de page ardoise   | ⏳ À fournir (PNG ou SVG) |
+| Jeton             | Valeur | Usage                                  |
+| ----------------- | ------ | -------------------------------------- |
+| `rounded-control` | 8 px   | Boutons, petits éléments               |
+| `rounded-card`    | 14 px  | Champs, photos, cartes, tuiles         |
+| `rounded-panel`   | 22 px  | Panneaux (recherche du hero), fenêtres |
+| `rounded-full`    | —      | Pastilles de filtre                    |
+| `shadow-card`     | douce  | Carte survolée, bouton principal       |
+| `shadow-raised`   | forte  | Panneau posé sur une photo             |
+
+- **Ouverture de section** (`SectionHead`) : filet encre pleine largeur, étiquette orange,
+  titre, chapô.
+- **Carte véhicule** (`VehicleCard`) : photo avec la catégorie en étiquette encre dans le coin,
+  nom, caractéristiques séparées par des points médians, prix en grand sous un filet qui passe
+  à l'orange au survol. Toute la carte est cliquable.
+- **Lien d'action** (`ACTION_LINK`) : souligné, le trait se retire au survol.
+- Les animations (soulèvement des cartes, défilement) sont coupées pour qui a demandé moins de
+  mouvement (`motion-safe:`).
+- Colonne de page : utilitaire `wrap` (88rem maximum, gouttière qui grandit avec l'écran).
+
+## 4. Logo et images
+
+| Fichier                                                       | Usage                            |
+| ------------------------------------------------------------- | -------------------------------- |
+| [`public/brand/logo.png`](../public/brand/logo.png) (94×80)   | Fonds clairs                     |
+| [`public/brand/logo-dark.png`](../public/brand/logo-dark.png) | Fonds sombres (fond transparent) |
+| [`public/brand/home-hero.jpg`](../public/brand/home-hero.jpg) | Photo du hero (licence Unsplash) |
 
 - Toujours avec un texte alternatif traduit (`Nav.logoAlt`).
-- Une version **SVG** serait préférable : nette à toutes les tailles, plus légère.
-
-## 4. Questions ouvertes
-
-- **Police de marque ?** L'ancien site utilisait une police à empattements (serif) pour les
-  titres et une chasse fixe pour les étiquettes. Si une police de titres fait partie de la
-  charte, l'ajouter via `next/font` et compléter la section 2.
-- **Logo pour fond sombre ?** En attendant, le logo est posé sur une pastille blanche en mode
-  sombre.
+- L'en-tête affiche les deux logos ; `globals.css` (`.logo-on-light`, `.logo-on-dark`) montre
+  celui qui convient au thème, dès le premier affichage.
+- Une version **SVG** du logo serait préférable : nette à toutes les tailles, plus légère.

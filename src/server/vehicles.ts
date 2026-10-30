@@ -1,24 +1,32 @@
 import "server-only";
 import { z } from "zod";
-import type { FuelType, VehicleCategory } from "@/lib/rental-search";
+import { Prisma } from "@/generated/prisma/client";
+import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
+import { expireStaleBookings } from "./bookings";
+import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
 
 /**
- * Active vehicles, optionally limited to one fuel, one category and to those free on a
+ * Active vehicles, optionally limited to one fuel, category and gearbox, and to those free on a
  * period. "Free" mirrors the DB constraint Booking_no_overlap: no PENDING or
- * CONFIRMED booking intersecting [start, end).
+ * CONFIRMED booking intersecting [start, end). Expired unpaid bookings are released first
+ * (expireStaleBookings), so they do not hide a vehicle. Callers run at request time
+ * (after connection()), which makes "now" below the real current time.
  */
-export function listAvailableVehicles(filter: {
+export async function listAvailableVehicles(filter: {
   fuel?: FuelType;
   category?: VehicleCategory;
+  transmission?: Transmission;
   period?: { start: Date; end: Date };
 }) {
-  const { fuel, category, period } = filter;
+  const { fuel, category, transmission, period } = filter;
+  if (period) await expireStaleBookings(new Date());
   return prisma.vehicle.findMany({
     where: {
       active: true,
       fuel,
       category,
+      transmission,
       ...(period && {
         bookings: {
           none: {
@@ -33,13 +41,57 @@ export function listAvailableVehicles(filter: {
   });
 }
 
-/** Fuel/category pairs that actually exist in the active fleet: an empty filter is never offered. */
-export function listFleetOptions(): Promise<{ fuel: FuelType; category: VehicleCategory }[]> {
+/** Combinations that actually exist in the active fleet: an empty filter is never offered. */
+export function listFleetOptions(): Promise<FleetOption[]> {
   return prisma.vehicle.findMany({
     where: { active: true },
-    distinct: ["fuel", "category"],
-    select: { fuel: true, category: true },
+    distinct: ["fuel", "category", "transmission"],
+    select: { fuel: true, category: true, transmission: true },
   });
+}
+
+/** Vehicles shown in the home carousel. */
+const SHOWCASE_LIMIT = 12;
+
+export type ShowcaseVehicle = {
+  id: string;
+  brand: string;
+  model: string;
+  imageUrl: string | null;
+  dailyRateCents: number;
+  category: VehicleCategory;
+  fuel: FuelType;
+  transmission: Transmission;
+  seats: number;
+};
+
+/**
+ * Home carousel: vehicles free on `period`, categories taken in turn (cheapest first in
+ * each) so that one cheap category does not fill the whole carousel. Same availability rule
+ * as the search.
+ */
+export async function listShowcase(period: { start: Date; end: Date }): Promise<ShowcaseVehicle[]> {
+  const free = await listAvailableVehicles({ period }); // sorted by price
+  const byCategory = new Map<VehicleCategory, typeof free>();
+  for (const v of free) byCategory.set(v.category, [...(byCategory.get(v.category) ?? []), v]);
+  const queues = [...byCategory.values()];
+  const picked: typeof free = [];
+  for (let round = 0; picked.length < SHOWCASE_LIMIT && picked.length < free.length; round++) {
+    for (const q of queues) if (q[round] && picked.length < SHOWCASE_LIMIT) picked.push(q[round]);
+  }
+  return picked.map(
+    ({ id, brand, model, imageUrl, dailyRateCents, category, fuel, transmission, seats }) => ({
+      id,
+      brand,
+      model,
+      imageUrl,
+      dailyRateCents,
+      category,
+      fuel,
+      transmission,
+      seats,
+    }),
+  );
 }
 
 /** Returns null for unknown or malformed ids (a non-UUID would make Postgres throw). */
@@ -49,5 +101,38 @@ export async function getActiveVehicle(id: string) {
 }
 
 export function listAllVehicles() {
-  return prisma.vehicle.findMany({ orderBy: [{ brand: "asc" }, { model: "asc" }] });
+  return prisma.vehicle.findMany({
+    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    // Open damage (not linked to a repair yet), shown in the admin list.
+    include: { _count: { select: { damages: { where: { repairId: null } } } } },
+  });
+}
+
+/** Any vehicle, active or not, for the back office edit form. Null for unknown or malformed ids. */
+export async function getVehicle(id: string) {
+  if (!z.uuid().safeParse(id).success) return null;
+  return prisma.vehicle.findUnique({ where: { id } });
+}
+
+export type SaveVehicleResult = { ok: true; id: string } | { ok: false; error: VehicleFormError };
+
+const isPlateTaken = (e: unknown) =>
+  e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+/**
+ * Creates a vehicle, or updates it when `id` is given. No delete: bookings and the vehicle
+ * file point to it, so a vehicle leaving the fleet is deactivated (hidden from customers).
+ * Existing bookings of a deactivated vehicle stay as they are.
+ */
+export async function saveVehicle(input: VehicleInput, id?: string): Promise<SaveVehicleResult> {
+  try {
+    const vehicle = id
+      ? await prisma.vehicle.update({ where: { id }, data: input, select: { id: true } })
+      : await prisma.vehicle.create({ data: input, select: { id: true } });
+    return { ok: true, id: vehicle.id };
+  } catch (e) {
+    // The unique index decides: no read-then-write race between two admins.
+    if (isPlateTaken(e)) return { ok: false, error: "plateTaken" };
+    throw e;
+  }
 }

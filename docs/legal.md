@@ -73,7 +73,7 @@ La conservation d'une copie du permis est discutée : certains avocats estiment 
 - **Politique de confidentialité** distincte des CGL : responsable du traitement, finalités, bases légales, destinataires, durées, droits, réclamation CNIL.
 - **Registre des traitements** (art. 30 RGPD) : une fiche par traitement (comptes clients, réservations, permis, paiements, prospection).
 - **AIPD (analyse d'impact)** : la location de véhicules n'est pas sur la liste obligatoire de la CNIL. Elle devient obligatoire si deux critères sur neuf sont réunis ; le permis en remplit un. Une AIPD courte est **recommandée** pour documenter les choix.
-- **Sous-traitants** : contrat de traitement (DPA) avec l'hébergeur, Stripe, le service d'e-mail. Préférer un hébergement en région européenne ; documenter les transferts hors UE.
+- **Sous-traitants** : contrat de traitement (DPA) avec l'hébergeur, Stripe, le service d'e-mail, le stockage S3 des photos (`docs/storage.md`). Préférer un hébergement en région européenne ; documenter les transferts hors UE.
 - **Droits des personnes** : accès, rectification, effacement, opposition, portabilité. Réponse sous un mois. Prévoir une adresse de contact dédiée et la suppression de compte dans l'app.
 - **Violation de données** : notification à la CNIL sous 72 h ; information des clients si le risque est élevé (une fuite de permis l'est).
 
@@ -81,16 +81,16 @@ La conservation d'une copie du permis est discutée : certains avocats estiment 
 
 Chaque donnée a une date de fin ; l'app doit la supprimer ou l'anonymiser automatiquement (tâche planifiée). Les durées marquées « proposition » sont à valider avec le juriste.
 
-| Donnée                                              | Durée                                                                                      | Fondement                                                                                   |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| Scan / photo du permis                              | Jusqu'à la vérification, quelques jours au plus                                            | Minimisation (proposition)                                                                  |
-| Numéro, catégorie, dates du permis                  | Fin de la location + 1 an                                                                  | Délai pour recevoir et traiter un avis de contravention (proposition)                       |
-| Compte client                                       | Tant que le compte est actif ; suppression après 3 ans sans activité                       | Référentiel CNIL gestion commerciale (proposition)                                          |
-| Contrats de location, états des lieux               | 5 ans après la fin de la location, en archive                                              | Prescription des litiges commerciaux                                                        |
-| Factures et pièces comptables                       | 10 ans                                                                                     | Code de commerce, art. L123-22                                                              |
-| Données de carte bancaire                           | Jamais stockées par Locali (Stripe) ; preuve 13 mois après débit, 15 mois en débit différé | [CNIL, paiement à distance](https://www.cnil.fr/fr/le-paiement-distance-par-carte-bancaire) |
-| Prospects (newsletter, devis non signés)            | 3 ans après le dernier contact                                                             | Référentiel CNIL gestion commerciale                                                        |
-| Journaux de connexion et de consultation des permis | 6 mois à 1 an                                                                              | Recommandation CNIL sur la journalisation                                                   |
+| Donnée                                              | Durée                                                                                          | Fondement                                                                                   |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Scan / photo du permis                              | Jusqu'à la vérification, quelques jours au plus                                                | Minimisation (proposition)                                                                  |
+| Numéro, catégorie, dates du permis                  | Fin de la location + 1 an                                                                      | Délai pour recevoir et traiter un avis de contravention (proposition)                       |
+| Compte client                                       | Tant que le compte est actif ; suppression après 3 ans sans activité                           | Référentiel CNIL gestion commerciale (proposition)                                          |
+| Contrats de location, états des lieux               | 10 ans pour un contrat conclu en ligne de 120 € ou plus (C. conso L213-1, D213-1), 5 ans sinon | Prescription des litiges commerciaux                                                        |
+| Factures et pièces comptables                       | 10 ans                                                                                         | Code de commerce, art. L123-22                                                              |
+| Données de carte bancaire                           | Jamais stockées par Locali (Stripe) ; preuve 13 mois après débit, 15 mois en débit différé     | [CNIL, paiement à distance](https://www.cnil.fr/fr/le-paiement-distance-par-carte-bancaire) |
+| Prospects (newsletter, devis non signés)            | 3 ans après le dernier contact                                                                 | Référentiel CNIL gestion commerciale                                                        |
+| Journaux de connexion et de consultation des permis | 6 mois à 1 an                                                                                  | Recommandation CNIL sur la journalisation                                                   |
 
 Côté carte bancaire, Locali ne conserve que les identifiants Stripe (paiement, client). Le cryptogramme n'est jamais conservé, et garder une carte pour les prochaines locations exige une case à cocher explicite.
 
@@ -142,7 +142,7 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 - [ ] Faire relire la politique de confidentialité par un juriste
 - [ ] Trancher : conserver un scan du permis ou seulement ses informations ?
 - [ ] Valider les durées de conservation marquées « proposition » (section 4)
-- [ ] Signer les contrats de traitement (DPA) : hébergeur, Stripe, service d'e-mail
+- [ ] Signer les contrats de traitement (DPA) : hébergeur, Stripe, service d'e-mail, stockage S3 des photos
 - [ ] Rédiger le registre des traitements
 - [ ] Rédiger une AIPD courte sur le traitement des permis
 - [ ] Confirmer avec l'expert-comptable : mentions de facture, numérotation, e-reporting
@@ -151,21 +151,29 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 - [ ] Page Mentions légales (`/legal`), en FR et EN
 - [ ] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation
-- [ ] Case « J'accepte les CGL » non pré-cochée avant paiement
+- [x] Case « J'accepte les CGL » non pré-cochée avant la commande (`/book/<véhicule>`), avec le
+      récapitulatif précontractuel et le bouton « Commander avec obligation de paiement » (L221-14)
 - [ ] Page Politique de confidentialité (`/privacy`) et page Cookies ; y mentionner la
       connexion avec Google (données reçues : nom, e-mail, photo de profil)
 - [ ] Liens vers ces pages dans le pied de page de toutes les pages
 - [ ] Envoi du permis : bucket privé UE, URL signées courtes, accès ADMIN seulement
 - [ ] Journal des consultations de permis
 - [ ] Suppression automatique du scan après vérification
-- [ ] Statut « permis vérifié » requis avant la remise des clés
+- [ ] Statut « permis vérifié » requis avant la remise des clés. Fait : état des lieux de départ
+      refusé tant qu'un admin n'a pas validé le permis (date et auteur enregistrés). Reste : catégorie
+      et date d'expiration, remise à zéro si le numéro change, contrôle de l'original à chaque remise
 - [ ] Export « qui conduisait quel véhicule à telle date » pour la désignation ANTAI
 - [ ] Suppression de compte par le client, et e-mail de contact pour les demandes RGPD
 - [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
+- [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
+      consultables par le client dans son espace (`/account/bookings/<id>`). Reste à faire :
+      signature du client et PDF du contrat. Consigne : photographier le véhicule, pas les
+      personnes ni l'intérieur personnel du client
 
 ### Après le lancement
 
-- [ ] Tâche planifiée de purge selon les durées de conservation
+- [ ] Tâche planifiée de purge selon les durées de conservation, photos d'états des lieux comprises
+      (5 ans après la location : supprimer l'objet du bucket, pas seulement la ligne `Photo`)
 - [ ] Procédure écrite en cas de fuite de données (notification CNIL sous 72 h)
 - [ ] Autorisation étendue Stripe pour les cautions des locations de plus de 7 jours
 - [ ] Bandeau cookies si ajout d'un outil d'audience ou de publicité

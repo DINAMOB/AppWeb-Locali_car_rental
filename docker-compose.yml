@@ -1,4 +1,4 @@
-# Dev:            docker compose up -d                       -> Postgres only, app runs with `npm run dev`
+# Dev:            docker compose up -d                       -> Postgres + Mailpit + S3Mock, app runs with `npm run dev`
 # With cache:     docker compose --profile cache up -d       -> + Redis
 # Full stack:     docker compose --profile app up -d --build -> + the app built from the Dockerfile
 services:
@@ -20,6 +20,30 @@ services:
       timeout: 3s
       retries: 10
 
+  # Dev mail catcher: every email the app sends lands here, nothing leaves the machine.
+  # Inbox: http://localhost:8025 . App side: SMTP_HOST=localhost, SMTP_PORT=1025 (.env.example).
+  mail:
+    image: axllent/mailpit:v1.31.2
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  # Dev S3 bucket for photos: same API as a real provider, nothing leaves the machine.
+  # App side: S3_ENDPOINT=http://localhost:9090, S3_FORCE_PATH_STYLE=true (.env.example).
+  # Any key pair is accepted. Files persist in the storage-data volume.
+  storage:
+    image: adobe/s3mock:4.7.0
+    restart: unless-stopped
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: locali-photos
+      COM_ADOBE_TESTING_S3MOCK_STORE_ROOT: /s3mockroot
+      COM_ADOBE_TESTING_S3MOCK_STORE_RETAIN_FILES_ON_EXIT: "true"
+    ports:
+      - "9090:9090"
+    volumes:
+      - storage-data:/s3mockroot
+
   cache:
     image: redis:8-alpine
     profiles: ["cache"]
@@ -39,8 +63,17 @@ services:
       # Local-only value. Real deployments inject their own secret.
       BETTER_AUTH_SECRET: local-compose-secret-not-for-production-use
       BETTER_AUTH_URL: http://localhost:3000
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      MAIL_FROM: Locali <no-reply@locali.test>
+      S3_BUCKET: locali-photos
+      S3_ENDPOINT: http://storage:9090
+      S3_ACCESS_KEY_ID: locali
+      S3_SECRET_ACCESS_KEY: locali-local-secret
+      S3_FORCE_PATH_STYLE: "true"
     ports:
       - "3000:3000"
 
 volumes:
   db-data:
+  storage-data:

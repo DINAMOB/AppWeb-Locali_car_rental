@@ -33,6 +33,19 @@ enum FuelType {
   ELECTRIC
 }
 
+// Vehicle condition reports, at key handover and at return.
+enum InspectionKind {
+  PICKUP
+  RETURN
+}
+
+// Labels live in messages/*.json (FleetCare.severity).
+enum DamageSeverity {
+  MINOR // scratch, small dent: cosmetic
+  MODERATE // to repair, the car can still be rented
+  MAJOR // the car should not go out before repair
+}
+
 enum BookingStatus {
   PENDING // created, waiting for payment; still blocks the slot
   CONFIRMED
@@ -43,25 +56,49 @@ enum BookingStatus {
 // User, Session, Account, Verification: fields required by Better Auth
 // (see node_modules/@better-auth/core/dist/db/get-tables.mjs). Keep names as-is.
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
-  name              String
-  email             String    @unique
-  emailVerified     Boolean   @default(false)
-  image             String?
-  role              Role      @default(CLIENT)
-  locale            String    @default("fr")
-  phone             String?
-  licenseNumber     String?
-  licenseVerifiedAt DateTime? @db.Timestamptz(3)
+  id                    String    @id @default(uuid()) @db.Uuid
+  name                  String
+  email                 String    @unique
+  emailVerified         Boolean   @default(false)
+  image                 String?
+  role                  Role      @default(CLIENT)
+  locale                String    @default("fr")
+  phone                 String?
+  /// Driver details entered by the customer before booking (src/lib/driver.ts checks them).
+  /// Calendar days, not instants: @db.Date (no time zone to get wrong).
+  birthDate             DateTime? @db.Date
+  addressLine           String?
+  postalCode            String?
+  city                  String?
+  country               String?
+  licenseNumber         String?
+  /// Issue date of the category B licence (seniority rule, RENTAL_POLICY.minLicenseYears).
+  licenseIssuedOn       DateTime? @db.Date
+  /// Null for old French licences without an expiry date.
+  licenseExpiresOn      DateTime? @db.Date
+  licenseVerifiedAt     DateTime? @db.Timestamptz(3)
+  /// Admin who checked the licence: proof the check happened (docs/legal.md section 3).
+  licenseVerifiedById   String?   @db.Uuid
+  /// Copy of the verifier's name: the proof survives if that staff account is deleted later.
+  licenseVerifiedByName String?
   /// Set when the customer deleted an account that has bookings: sign-in and contact data are
   /// erased, the rest is kept for legal retention (docs/legal.md section 4) until purged.
-  deletedAt         DateTime? @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime? @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
 
   sessions Session[]
   accounts Account[]
   bookings Booking[]
+
+  licenseVerifiedBy User?  @relation("LicenseVerification", fields: [licenseVerifiedById], references: [id], onDelete: SetNull)
+  licensesVerified  User[] @relation("LicenseVerification")
+
+  // Staff authorship of the vehicle file (fleet care). Kept as null if the account goes.
+  inspectionsDone Inspection[]
+  damagesReported Damage[]
+  repairsLogged   Repair[]
+  photosUploaded  Photo[]
 }
 
 model Session {
@@ -122,11 +159,17 @@ model Vehicle {
   transmission   Transmission
   dailyRateCents Int
   depositCents   Int
+  /// Photo shown on the fleet pages: a path under public/vehicles/ for now ("/vehicles/clio.jpg"),
+  /// a storage URL once uploads exist. Null shows a drawn placeholder.
+  imageUrl       String?
   active         Boolean         @default(true)
   createdAt      DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
 
   bookings Booking[]
+  ratings  Rating[]
+  damages  Damage[]
+  repairs  Repair[]
 
   @@index([category])
   @@index([fuel])
@@ -144,17 +187,150 @@ model Booking {
   endAt                   DateTime      @db.Timestamptz(3)
   status                  BookingStatus @default(PENDING)
   totalCents              Int
+  /// Vehicle rate and deposit when the booking was made: editing the vehicle later must not
+  /// change what the customer agreed to.
+  dailyRateCents          Int
+  depositCents            Int
+  /// Set when staff cancels: reason key (src/lib/admin-action.ts, CANCEL_REASONS) and optional note,
+  /// also sent to the customer.
+  cancelledAt             DateTime?     @db.Timestamptz(3)
+  cancelReason            String?
+  cancelNote              String?
   stripeCheckoutSessionId String?       @unique
   /// Version of the rental terms (CGL) the customer accepted, see src/lib/terms.ts.
   /// Null only for bookings created before acceptance was recorded.
+  /// Driver at booking time, copied from the customer profile: who drove the car on those
+  /// dates (ANTAI designation, docs/legal.md section 5) even if the profile changes later.
+  driverName              String?
+  driverBirthDate         DateTime?     @db.Date
+  driverAddress           String?
+  driverLicenseNumber     String?
+  /// Unpaid booking released after this instant (src/server/bookings.ts, expireStaleBookings).
+  /// Null: no automatic expiry (payment at the counter, confirmed by staff).
+  expiresAt               DateTime?     @db.Timestamptz(3)
   termsVersion            String?
   termsAcceptedAt         DateTime?     @db.Timestamptz(3)
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
+  vehicle     Vehicle      @relation(fields: [vehicleId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+  rating      Rating?
+  inspections Inspection[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
+}
+
+/// Star rating of a finished rental: one per booking, only by its customer (verified rating).
+/// 1 to 5 enforced by the CHECK constraint Rating_stars_1_to_5 (hand-written in the migration).
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  /// Copy of booking.vehicleId, set by the server: lets averages be computed per vehicle.
+  vehicleId String   @db.Uuid
+  stars     Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([vehicleId])
+}
+
+/// Condition report at handover (PICKUP) or return (RETURN): one of each per booking.
+/// Part of the rental contract file: kept 5 years after the rental (docs/legal.md section 4).
+/// fuelEighths 0..8 and mileageKm >= 0 enforced by CHECK constraints (hand-written in the migration).
+model Inspection {
+  id          String         @id @default(uuid()) @db.Uuid
+  bookingId   String         @db.Uuid
+  kind        InspectionKind
+  /// Odometer reading, whole kilometres.
+  mileageKm   Int
+  /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full.
+  fuelEighths Int
+  notes       String?
+  createdById String?        @db.Uuid
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos    Photo[]
+  /// Damage found during this inspection (usually at return).
+  damages   Damage[]
+
+  @@unique([bookingId, kind])
+}
+
+/// Bodywork or mechanical problem on a vehicle. Open while repairId is null; the repair that
+/// fixed it closes it, which keeps the full history (found when, fixed when, by whom).
+model Damage {
+  id           String         @id @default(uuid()) @db.Uuid
+  vehicleId    String         @db.Uuid
+  /// Where on the car ("rear bumper, left"): free text, staff wording.
+  location     String
+  description  String
+  severity     DamageSeverity
+  /// Inspection where it was noticed; null when reported outside a rental (garage, washing…).
+  inspectionId String?        @db.Uuid
+  repairId     String?        @db.Uuid
+  reportedById String?        @db.Uuid
+  reportedAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  vehicle    Vehicle     @relation(fields: [vehicleId], references: [id])
+  inspection Inspection? @relation(fields: [inspectionId], references: [id])
+  repair     Repair?     @relation(fields: [repairId], references: [id])
+  reportedBy User?       @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+  photos     Photo[]
+
+  @@index([vehicleId, reportedAt])
+}
+
+/// Work done on a vehicle (repair, servicing, tyres…). costCents >= 0 enforced by CHECK.
+model Repair {
+  id          String   @id @default(uuid()) @db.Uuid
+  vehicleId   String   @db.Uuid
+  /// Day the work was done (agency time, stored as UTC like every date).
+  performedAt DateTime @db.Timestamptz(3)
+  description String
+  /// Garage or person who did the work.
+  garage      String?
+  costCents   Int?
+  mileageKm   Int?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  /// Damage this work fixed.
+  damages   Damage[]
+  photos    Photo[]
+
+  @@index([vehicleId, performedAt])
+}
+
+/// Photo stored in the private S3 bucket (src/server/storage.ts), served by
+/// /api/photos/[id] after an access check. Belongs to exactly one of inspection, damage or
+/// repair: CHECK constraint Photo_exactly_one_owner (hand-written in the migration).
+model Photo {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Object key in the bucket.
+  storageKey   String   @unique
+  contentType  String
+  sizeBytes    Int
+  inspectionId String?  @db.Uuid
+  damageId     String?  @db.Uuid
+  repairId     String?  @db.Uuid
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  inspection Inspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  damage     Damage?     @relation(fields: [damageId], references: [id], onDelete: Cascade)
+  repair     Repair?     @relation(fields: [repairId], references: [id], onDelete: Cascade)
+  uploadedBy User?       @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([inspectionId])
+  @@index([damageId])
+  @@index([repairId])
 }

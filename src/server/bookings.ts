@@ -1,11 +1,163 @@
 import "server-only";
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import type { CANCEL_REASONS } from "@/lib/admin-action";
+import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
+import { generateBookingReference } from "@/lib/booking-reference";
+import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
+import {
+  checkDriverEligibility,
+  formatAddress,
+  type DriverError,
+  type DriverProfile,
+} from "@/lib/driver";
 import { prisma } from "@/lib/prisma";
+import { rentalDays } from "@/lib/rental-search";
+
+/**
+ * How long an unpaid booking holds its slot once online payment exists (Stripe Checkout).
+ * Not used yet: with payment at the counter, bookings are created with expiresAt null and
+ * staff confirms or cancels them by hand.
+ */
+export const PENDING_PAYMENT_MINUTES = 30;
+
+/**
+ * Releases unpaid bookings whose payment window is over (expiresAt in the past): CANCELLED
+ * with reason "paymentMissing", which frees the slot for Booking_no_overlap. Called before
+ * every availability search and booking insert, so an expired PENDING never blocks a slot.
+ * Returns how many bookings were released.
+ */
+export async function expireStaleBookings(now: Date): Promise<number> {
+  const { count } = await prisma.booking.updateMany({
+    where: { status: "PENDING", expiresAt: { lt: now } },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: now,
+      cancelReason: "paymentMissing" satisfies (typeof CANCEL_REASONS)[number],
+    },
+  });
+  return count;
+}
+
+const driverProfileFields = {
+  name: true,
+  phone: true,
+  birthDate: true,
+  addressLine: true,
+  postalCode: true,
+  city: true,
+  country: true,
+  licenseNumber: true,
+  licenseIssuedOn: true,
+  licenseExpiresOn: true,
+} as const satisfies Record<keyof DriverProfile, true>;
+
+/** Driver details of one user (id from requireUser()), as checkDriverEligibility() needs them. */
+export function getDriverProfile(userId: string): Promise<DriverProfile> {
+  return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: driverProfileFields });
+}
+
+/** Error values are translation keys (messages/*.json, Booking.errors). */
+export type BookingError =
+  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | DriverError;
+
+/** What the confirmation email and the redirect need. */
+const bookingReceipt = {
+  id: true,
+  reference: true,
+  startAt: true,
+  endAt: true,
+  totalCents: true,
+  depositCents: true,
+  termsVersion: true,
+  vehicle: { select: { brand: true, model: true } },
+  user: { select: { email: true, name: true, locale: true } },
+} as const;
+
+export type CreateBookingResult =
+  | { ok: true; booking: Prisma.BookingGetPayload<{ select: typeof bookingReceipt }> }
+  | { ok: false; error: BookingError };
+
+const MAX_REFERENCE_ATTEMPTS = 3;
+
+/**
+ * A customer books a vehicle: PENDING until paid. Payment is taken at the counter for now and
+ * staff confirms the booking in the back office (setBookingStatus).
+ * Everything that matters is decided here, never by the browser: price (rentalDays × the
+ * vehicle's current rate), driver eligibility, and availability, which the database decides
+ * (Booking_no_overlap, error 23P01): no read-then-insert race between two customers.
+ * `newReference` is only replaced by tests (reference collision).
+ */
+export async function createBooking(
+  userId: string,
+  vehicleId: string,
+  period: { start: Date; end: Date },
+  terms: { termsVersion: string; termsAcceptedAt: Date },
+  now: Date,
+  newReference: () => string = generateBookingReference,
+): Promise<CreateBookingResult> {
+  const { start, end } = period;
+  if (!(end > start)) return { ok: false, error: "invalidDates" };
+  if (start < now) return { ok: false, error: "startInPast" };
+  if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
+
+  await expireStaleBookings(now);
+  const [vehicle, driver] = await Promise.all([
+    prisma.vehicle.findFirst({
+      where: { id: vehicleId, active: true },
+      select: { id: true, dailyRateCents: true, depositCents: true },
+    }),
+    getDriverProfile(userId),
+  ]);
+  if (!vehicle) return { ok: false, error: "vehicleNotFound" };
+  const driverError = checkDriverEligibility(driver, period);
+  if (driverError) return { ok: false, error: driverError };
+
+  const data = {
+    vehicleId: vehicle.id,
+    userId,
+    startAt: start,
+    endAt: end,
+    status: "PENDING" as const,
+    totalCents: rentalDays(start, end) * vehicle.dailyRateCents,
+    dailyRateCents: vehicle.dailyRateCents,
+    depositCents: vehicle.depositCents,
+    driverName: driver.name,
+    driverBirthDate: driver.birthDate,
+    driverAddress: formatAddress(driver),
+    driverLicenseNumber: driver.licenseNumber,
+    ...terms,
+    // Payment at the counter: no automatic expiry. When online payment (Stripe Checkout) is
+    // enabled, set expiresAt: new Date(now.getTime() + PENDING_PAYMENT_MINUTES * 60_000)
+    // here, and confirm the booking from the payment webhook.
+    expiresAt: null,
+  };
+
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const booking = await prisma.booking.create({
+        data: { ...data, reference: newReference() },
+        select: bookingReceipt,
+      });
+      return { ok: true, booking };
+    } catch (e) {
+      if (isBookingOverlap(e)) return { ok: false, error: "unavailable" };
+      // References are random: a collision is rare, another draw fixes it.
+      if (isReferenceTaken(e) && attempt < MAX_REFERENCE_ATTEMPTS) continue;
+      throw e;
+    }
+  }
+}
 
 /** Bookings of one user. Callers pass the id from requireUser(), never from user input. */
 export function listUserBookings(userId: string) {
   return prisma.booking.findMany({
     where: { userId },
-    include: { vehicle: { select: { brand: true, model: true } } },
+    include: {
+      vehicle: { select: { brand: true, model: true } },
+      rating: { select: { stars: true } },
+      _count: { select: { inspections: true } },
+    },
     orderBy: { startAt: "desc" },
   });
 }
@@ -15,8 +167,60 @@ export function listAllBookings() {
     include: {
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
+      inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
     take: 100,
   });
+}
+
+export type Cancellation = { reason: string; note: string | null };
+
+/** Who to tell about a status change: the customer, in their language. */
+const customerOf = {
+  reference: true,
+  user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+} as const;
+
+/**
+ * Staff confirms or cancels a booking (a cancellation always carries a reason). The update is
+ * conditional on the status read, so a concurrent change (another admin, the handover report)
+ * makes it fail instead of overwriting. Cancelling frees the slot: Booking_no_overlap only
+ * covers PENDING and CONFIRMED. Returns the customer to notify.
+ */
+export async function setBookingStatus(
+  bookingId: string,
+  change: { target: "CONFIRMED" } | ({ target: "CANCELLED" } & Cancellation),
+  now: Date,
+) {
+  const { target } = change;
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { status: true, inspections: { where: { kind: "PICKUP" }, select: { id: true } } },
+  });
+  if (!booking) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  const error = checkAdminTransition(
+    { status: booking.status, pickedUp: booking.inspections.length > 0 },
+    target,
+  );
+  if (error) return { ok: false as const, error };
+
+  const { count } = await prisma.booking.updateMany({
+    where: {
+      id: bookingId,
+      status: { in: ALLOWED_FROM[target] },
+      // Re-checked here: the handover report may have been saved since the read.
+      ...(target === "CANCELLED" && { inspections: { none: { kind: "PICKUP" } } }),
+    },
+    data:
+      change.target === "CANCELLED"
+        ? { status: target, cancelledAt: now, cancelReason: change.reason, cancelNote: change.note }
+        : { status: target },
+  });
+  if (count !== 1) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  const customer = await prisma.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    select: customerOf,
+  });
+  return { ok: true as const, booking: customer };
 }

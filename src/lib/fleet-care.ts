@@ -1,0 +1,163 @@
+// Rules of the vehicle file: condition reports (inspections), damage and repairs.
+// Pure functions: usable in Server Actions and tests. Error values are translation keys
+// (messages/*.json, FleetCare.errors).
+
+import { z } from "zod";
+import { agencyDateTime } from "./rental-search";
+
+/** Fuel gauge in eighths: 0 = empty, 8 = full. Same scale for an electric car's battery. */
+export const FUEL_EIGHTHS_MAX = 8;
+
+/** Beyond this an odometer reading is a typo (an extra zero). */
+const MAX_MILEAGE_KM = 2_000_000;
+
+export const DAMAGE_SEVERITIES = ["MINOR", "MODERATE", "MAJOR"] as const;
+export type DamageSeverity = (typeof DAMAGE_SEVERITIES)[number];
+
+export type InspectionKind = "PICKUP" | "RETURN";
+
+export type FleetCareError =
+  | "invalidForm"
+  | "invalidMileage"
+  | "mileageBelowPickup"
+  | "invalidCost"
+  | "notInspectable"
+  | "alreadyDone"
+  | "pickupMissing"
+  | "licenseNotVerified"
+  | "tooManyPhotos"
+  | "invalidPhoto"
+  | "storageUnavailable";
+
+/**
+ * Euro amount typed by staff ("120", "120,5", "1 234,56", "89.90") to cents.
+ * Null for anything else, negative amounts or more than two decimals.
+ */
+export function parseEurosToCents(input: string): number | null {
+  const s = input.replace(/[\s  €]/g, "").replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
+  const [whole, fraction = ""] = s.split(".");
+  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+}
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => v || undefined);
+// Digits only: z.coerce would read "" as 0 km.
+const mileage = z
+  .string()
+  .trim()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(z.number().max(MAX_MILEAGE_KM));
+
+const field = (formData: FormData, name: string) => {
+  const v = formData.get(name);
+  return typeof v === "string" ? v : undefined;
+};
+
+export type InspectionInput = { mileageKm: number; fuelEighths: number; notes?: string };
+
+export function parseInspectionForm(
+  formData: FormData,
+): { ok: true; value: InspectionInput } | { ok: false; error: FleetCareError } {
+  const mileageKm = mileage.safeParse(field(formData, "mileageKm"));
+  if (!mileageKm.success) return { ok: false, error: "invalidMileage" };
+  const rest = z
+    .object({
+      fuelEighths: z.coerce.number().int().min(0).max(FUEL_EIGHTHS_MAX),
+      notes: optionalText(2000),
+    })
+    .safeParse({ fuelEighths: field(formData, "fuelEighths"), notes: field(formData, "notes") });
+  if (!rest.success) return { ok: false, error: "invalidForm" };
+  return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data } };
+}
+
+export type DamageInput = { location: string; description: string; severity: DamageSeverity };
+
+export function parseDamageForm(
+  formData: FormData,
+): { ok: true; value: DamageInput } | { ok: false; error: FleetCareError } {
+  const parsed = z
+    .object({ location: text(120), description: text(2000), severity: z.enum(DAMAGE_SEVERITIES) })
+    .safeParse({
+      location: field(formData, "location"),
+      description: field(formData, "description"),
+      severity: field(formData, "severity"),
+    });
+  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: "invalidForm" };
+}
+
+export type RepairInput = {
+  performedAt: Date;
+  description: string;
+  garage?: string;
+  costCents?: number;
+  mileageKm?: number;
+  /** Open damage this work fixed. */
+  damageIds: string[];
+};
+
+export function parseRepairForm(
+  formData: FormData,
+): { ok: true; value: RepairInput } | { ok: false; error: FleetCareError } {
+  // A day, read at noon agency time: stays on the same calendar day in every time zone shown.
+  const performedAt = agencyDateTime(field(formData, "performedOn") ?? "", "12:00");
+  const base = z
+    .object({ description: text(2000), garage: optionalText(120) })
+    .safeParse({ description: field(formData, "description"), garage: field(formData, "garage") });
+  const damageIds = z.array(z.uuid()).safeParse(formData.getAll("damageIds"));
+  if (!performedAt || !base.success || !damageIds.success)
+    return { ok: false, error: "invalidForm" };
+
+  const costText = field(formData, "cost")?.trim();
+  const costCents = costText ? parseEurosToCents(costText) : undefined;
+  if (costCents === null) return { ok: false, error: "invalidCost" };
+
+  const mileageText = field(formData, "mileageKm")?.trim();
+  const mileageKm = mileageText ? mileage.safeParse(mileageText) : undefined;
+  if (mileageKm && !mileageKm.success) return { ok: false, error: "invalidMileage" };
+
+  return {
+    ok: true,
+    value: {
+      performedAt,
+      ...base.data,
+      costCents,
+      mileageKm: mileageKm?.data,
+      damageIds: damageIds.data,
+    },
+  };
+}
+
+/**
+ * Whether a condition report of this kind can be recorded now. Handover: a confirmed
+ * booking without one yet, whose customer has a verified licence (docs/legal.md section 5).
+ * Return: after the handover report, once per booking.
+ */
+export function checkInspectable(
+  booking: { status: string; licenseVerified: boolean; inspections: { kind: InspectionKind }[] },
+  kind: InspectionKind,
+): FleetCareError | null {
+  const done = new Set(booking.inspections.map((i) => i.kind));
+  if (done.has(kind)) return "alreadyDone";
+  if (booking.status !== "CONFIRMED") return "notInspectable";
+  if (kind === "RETURN" && !done.has("PICKUP")) return "pickupMissing";
+  if (kind === "PICKUP" && !booking.licenseVerified) return "licenseNotVerified";
+  return null;
+}
+
+/** Calendar day at the agency (UTC+4, no daylight saving) as YYYY-MM-DD, for date inputs. */
+export function agencyToday(now: Date): string {
+  return new Date(now.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
+}
+
+/** The odometer cannot go backwards during a rental. */
+export function checkReturnMileage(pickupKm: number, returnKm: number): FleetCareError | null {
+  return returnKm < pickupKm ? "mileageBelowPickup" : null;
+}

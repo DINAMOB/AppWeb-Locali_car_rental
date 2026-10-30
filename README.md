@@ -7,6 +7,7 @@ Plateforme de location de voitures — Next.js 16, Prisma 7, PostgreSQL 18.
 Rôle de chaque fichier, classé par catégorie : [docs/structure.md](docs/structure.md).
 Obligations légales et données de permis (RGPD) : [docs/legal.md](docs/legal.md).
 Activer la connexion avec Google : [docs/google-sign-in.md](docs/google-sign-in.md).
+Envoi d'e-mails (SMTP, Mailpit en local) : [docs/email.md](docs/email.md).
 Couleurs, typographie et logo : [docs/charte-graphique.md](docs/charte-graphique.md).
 
 ## Démarrer en 2 minutes

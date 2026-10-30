@@ -3,10 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { PasswordField } from "@/components/auth/password-field";
 import { legalTags } from "@/components/legal-page";
+import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
@@ -36,8 +38,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
   const googleError = googleErrorKey(searchParams.get("error"));
   const [serverError, setServerError] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const passwordId = useId();
+  // Set by the reset-password page once the new password is saved.
+  const passwordReset = mode === "sign-in" && searchParams.get("reset") === "done";
 
   const isSignUp = mode === "sign-up";
   const {
@@ -52,7 +54,12 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   async function onSubmit(values: Values) {
     setServerError(null);
     const { error } = isSignUp
-      ? await authClient.signUp.email({ ...values, locale })
+      ? await authClient.signUp.email({
+          ...values,
+          locale,
+          // Where the confirmation link of the welcome email lands (signed in, see auth.ts).
+          callbackURL: `/${locale}/account/profile`,
+        })
       : await authClient.signIn.email({ email: values.email, password: values.password });
 
     if (error) {
@@ -80,6 +87,11 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
 
   return (
     <div className="max-w-sm space-y-6">
+      {passwordReset && (
+        <p role="status" className="bg-surface rounded p-3">
+          {t("resetDone")}
+        </p>
+      )}
       {googleError && (
         <p role="alert" className="text-danger text-sm">
           {t(googleError)}
@@ -124,42 +136,27 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           />
           {fieldError(errors.email?.message)}
         </label>
-        {/* Not wrapped in <label>: the show/hide button may not live inside one. */}
-        <div className="space-y-1">
-          <label htmlFor={passwordId} className="block">
-            {t("password")}
-          </label>
-          <div className="relative">
-            <input
-              {...register("password")}
-              id={passwordId}
-              type={showPassword ? "text" : "password"}
-              autoComplete={isSignUp ? "new-password" : "current-password"}
-              className="border-field bg-field-background w-full rounded border py-2 pr-12 pl-3"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-pressed={showPassword}
-              aria-label={t(showPassword ? "hidePassword" : "showPassword")}
-              title={t(showPassword ? "hidePassword" : "showPassword")}
-              className="text-muted hover:text-foreground focus-visible:ring-accent absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded focus-visible:ring-4 focus-visible:outline-none"
-            >
-              <EyeIcon crossed={showPassword} />
-            </button>
-          </div>
-          {isSignUp && <p className="text-muted text-sm">{t("passwordHint")}</p>}
-          {fieldError(errors.password?.message)}
-        </div>
+        <PasswordField
+          {...register("password")}
+          label={t("password")}
+          autoComplete={isSignUp ? "new-password" : "current-password"}
+          below={
+            <>
+              {isSignUp && <p className="text-muted text-sm">{t("passwordHint")}</p>}
+              {fieldError(errors.password?.message)}
+              {!isSignUp && (
+                <Link href="/forgot-password" className="text-link block text-sm underline">
+                  {t("forgotPassword")}
+                </Link>
+              )}
+            </>
+          }
+        />
 
         {serverError && <p className="text-danger text-sm">{serverError}</p>}
         {isSignUp && <p className="text-muted text-sm">{t.rich("privacyNotice", legalTags)}</p>}
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="bg-primary text-primary-foreground w-full rounded px-4 py-2 disabled:opacity-50"
-        >
+        <button type="submit" disabled={isSubmitting} className={`${BUTTON_PRIMARY} w-full`}>
           {t(isSignUp ? "submitSignUp" : "submitSignIn")}
         </button>
 
@@ -171,26 +168,6 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         </p>
       </form>
     </div>
-  );
-}
-
-/** Eye (password hidden, click to show) or crossed eye (shown, click to hide). */
-function EyeIcon({ crossed }: { crossed: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-      <circle cx="12" cy="12" r="3" />
-      {crossed && <path d="M3 3l18 18" />}
-    </svg>
   );
 }
 

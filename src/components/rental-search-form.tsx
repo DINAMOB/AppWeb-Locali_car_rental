@@ -2,12 +2,17 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { PickerInput } from "@/components/picker-input";
 import { getPathname } from "@/i18n/navigation";
 import { VehicleFilters } from "@/components/vehicle-filters";
+import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import {
   DEFAULT_PICKUP_TIME,
   DEFAULT_RETURN_TIME,
+  TIME_SLOTS,
   FUEL_TYPES,
+  TRANSMISSIONS,
   VEHICLE_CATEGORIES,
+  type FleetOption,
   type FuelType,
+  type Transmission,
   type VehicleCategory,
 } from "@/lib/rental-search";
 
@@ -18,96 +23,158 @@ export type SearchValues = {
   endTime?: string;
   fuel?: string;
   category?: string;
+  transmission?: string;
 };
 
 /**
  * Plain GET form to /cars: works without JavaScript and produces a shareable
- * URL. Used as the home "quick booking" panel and as the fleet filter bar.
+ * URL. Used as the home "quick booking" panel (dates only) and as the fleet filter bar.
+ * Dates are optional: none = whole fleet (filters only); only one = error shown by
+ * parseRentalSearch ("invalidDates").
  */
 export async function RentalSearchForm({
   options,
   values = {},
   variant,
 }: {
-  options: { fuel: FuelType; category: VehicleCategory }[];
+  /** Filters offered in the sidebar; the home panel has dates only. */
+  options?: FleetOption[];
   values?: SearchValues;
-  variant: "express" | "bar";
+  /** express: home panel. sidebar: /cars, a column on the left from lg, stacked above below. */
+  variant: "express" | "sidebar";
 }) {
   const [t, tc, locale] = await Promise.all([
     getTranslations("Search"),
     getTranslations("Cars"),
     getLocale(),
   ]);
-  const input =
-    "w-full rounded border border-field bg-field-background px-3 py-2 font-mono tabular-nums";
+  const sidebar = variant === "sidebar";
 
-  const moment = (prefix: "start" | "end", label: string, defaultTime: string) => (
-    <fieldset className="grid min-w-0 grid-cols-2 gap-2">
-      <legend className="mb-1 text-xs font-semibold tracking-widest uppercase">{label}</legend>
-      <label className="min-w-0">
-        <span className="sr-only">{t("date")}</span>
-        <PickerInput
-          type="date"
-          name={prefix}
-          defaultValue={values[prefix]}
-          required
-          className={input}
-        />
-      </label>
-      <label className="min-w-0">
-        <span className="sr-only">{t("time")}</span>
-        <PickerInput
-          type="time"
-          name={`${prefix}Time`}
-          step={900}
-          defaultValue={values[`${prefix}Time`] ?? defaultTime}
-          className={input}
-        />
-      </label>
-    </fieldset>
+  // A time typed in the URL that is not a quarter hour stays selectable instead of
+  // being silently replaced by the first slot.
+  const slotsFor = (time: string) =>
+    TIME_SLOTS.includes(time) ? TIME_SLOTS : [...TIME_SLOTS, time].sort();
+
+  // Time: a list, not <input type="time">: that one follows the browser language and
+  // shows AM/PM in English. Slots are 24-hour, every 15 minutes.
+  const timeSelect = (prefix: "start" | "end", time: string, className: string) => (
+    <label className="min-w-0">
+      <span className="sr-only">{t("time")}</span>
+      <select name={`${prefix}Time`} defaultValue={time} className={`${className} cursor-pointer`}>
+        {slotsFor(time).map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 
-  return (
-    <form
-      action={getPathname({ href: "/cars", locale })}
-      method="get"
-      className={
-        variant === "express"
-          ? "bg-surface border-accent mx-auto w-full max-w-xl space-y-4 rounded-lg border-t-4 p-5 text-left"
-          : "space-y-4 border-b pb-6"
-      }
-    >
-      {variant === "express" && <h2 className="text-lg font-semibold">{t("title")}</h2>}
+  /** Home: a cream tile per moment, date on top and time underneath, split by a rule. */
+  const tile = (prefix: "start" | "end", label: string, defaultTime: string) => {
+    const field =
+      // Phones: two tiles side by side leave ~120 px for "jj/mm/aaaa" and its icon.
+      "w-full min-w-0 bg-transparent font-medium tabular-nums text-sm sm:text-lg py-1";
+    return (
+      <fieldset className="bg-surface rounded-card focus-within:border-accent flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
+        {/* float: a legend otherwise sits on the fieldset border. */}
+        <legend className={`${LABEL} float-left w-full`}>{label}</legend>
+        <label className="min-w-0">
+          <span className="sr-only">{t("date")}</span>
+          <PickerInput type="date" name={prefix} defaultValue={values[prefix]} className={field} />
+        </label>
+        <div className="border-t pt-2">
+          {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, field)}
+        </div>
+      </fieldset>
+    );
+  };
 
-      <div className="grid gap-4 sm:grid-cols-2">
+  /** /cars sidebar: in the narrow column (lg+), date and time stack. */
+  const moment = (prefix: "start" | "end", label: string, defaultTime: string) => {
+    const input =
+      "w-full rounded-control border border-field bg-field-background px-3 py-2 tabular-nums lg:py-1.5 lg:text-sm";
+    return (
+      <fieldset
+        // Date takes the free width, time a fixed one ("23:45" + arrow): an even split
+        // clipped the date ("jj/mm/aaaa" + calendar icon needs ~150 px).
+        className="grid min-w-0 grid-cols-[minmax(0,1fr)_7rem] gap-2 lg:grid-cols-1 lg:gap-1.5"
+      >
+        <legend className={`${LABEL} text-muted mb-1`}>{label}</legend>
+        <label className="min-w-0">
+          <span className="sr-only">{t("date")}</span>
+          <PickerInput type="date" name={prefix} defaultValue={values[prefix]} className={input} />
+        </label>
+        {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, input)}
+      </fieldset>
+    );
+  };
+
+  const action = getPathname({ href: "/cars", locale });
+
+  if (!sidebar) {
+    return (
+      <form
+        action={action}
+        method="get"
+        // Opaque panel: readability must not depend on the photo behind it.
+        className="bg-background text-foreground rounded-panel shadow-raised w-full max-w-[38.75rem] p-5 text-left sm:p-8"
+      >
+        <p className={`${LABEL} text-link`}>{t("title")}</p>
+        {/* Phones: the label above already says it, and the button must stay on screen. */}
+        <h2 className="mt-3 text-2xl tracking-tight max-sm:sr-only sm:text-3xl">{t("headline")}</h2>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          {tile("start", t("pickup"), DEFAULT_PICKUP_TIME)}
+          <span aria-hidden="true" className="text-muted self-center text-xl max-sm:hidden">
+            →
+          </span>
+          {tile("end", t("return"), DEFAULT_RETURN_TIME)}
+        </div>
+        <button type="submit" className={`${BUTTON_PRIMARY} mt-5 w-full`}>
+          {t("submit")}
+        </button>
+      </form>
+    );
+  }
+
+  return (
+    <form action={action} method="get" className="space-y-5 border-b pb-6 lg:border-b-0 lg:pb-0">
+      <h2 className={`${LABEL} text-link max-lg:sr-only`}>{t("filters")}</h2>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3">
         {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}
         {moment("end", t("return"), DEFAULT_RETURN_TIME)}
       </div>
 
-      {/* Only fuels and categories present in the fleet are offered (see listFleetOptions). */}
-      <VehicleFilters
-        options={options}
-        defaultFuel={values.fuel}
-        defaultCategory={values.category}
-        labels={{
-          fuel: t("fuel"),
-          category: t("category"),
-          all: t("all"),
-          fuels: Object.fromEntries(FUEL_TYPES.map((f) => [f, tc(`fuel.${f}`)])) as Record<
-            FuelType,
-            string
-          >,
-          categories: Object.fromEntries(
-            VEHICLE_CATEGORIES.map((c) => [c, tc(`category.${c}`)]),
-          ) as Record<VehicleCategory, string>,
-        }}
-      />
+      {/* Only values present in the fleet are offered (see listFleetOptions). */}
+      {options && (
+        <VehicleFilters
+          options={options}
+          compact
+          defaultFuel={values.fuel}
+          defaultCategory={values.category}
+          defaultTransmission={values.transmission}
+          labels={{
+            fuel: t("fuel"),
+            category: t("category"),
+            transmission: t("transmission"),
+            all: t("all"),
+            fuels: Object.fromEntries(FUEL_TYPES.map((f) => [f, tc(`fuel.${f}`)])) as Record<
+              FuelType,
+              string
+            >,
+            categories: Object.fromEntries(
+              VEHICLE_CATEGORIES.map((c) => [c, tc(`category.${c}`)]),
+            ) as Record<VehicleCategory, string>,
+            transmissions: Object.fromEntries(
+              TRANSMISSIONS.map((tr) => [tr, tc(`transmission.${tr}`)]),
+            ) as Record<Transmission, string>,
+          }}
+        />
+      )}
 
-      <button
-        type="submit"
-        className="bg-primary text-primary-foreground min-h-12 w-full rounded px-4"
-      >
-        {variant === "express" ? t("submit") : t("update")}
+      <button type="submit" className={`${BUTTON_PRIMARY} w-full lg:min-h-10`}>
+        {t("update")}
       </button>
     </form>
   );

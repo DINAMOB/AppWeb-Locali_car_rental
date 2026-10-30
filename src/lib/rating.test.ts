@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { isRateable, parseStars } from "./rating";
+
+const NOW = new Date("2026-10-09T06:00:00Z");
+const past = new Date("2026-10-01T06:00:00Z");
+const future = new Date("2026-10-20T06:00:00Z");
+
+describe("isRateable", () => {
+  it("accepts a finished rental", () => {
+    expect(isRateable({ status: "CONFIRMED", endAt: past }, NOW)).toBe(true);
+    expect(isRateable({ status: "COMPLETED", endAt: past }, NOW)).toBe(true);
+  });
+  it("refuses a rental not over yet", () => {
+    expect(isRateable({ status: "CONFIRMED", endAt: future }, NOW)).toBe(false);
+  });
+  it("refuses pending and cancelled bookings", () => {
+    expect(isRateable({ status: "PENDING", endAt: past }, NOW)).toBe(false);
+    expect(isRateable({ status: "CANCELLED", endAt: past }, NOW)).toBe(false);
+  });
+});
+
+describe("parseStars", () => {
+  it("accepts 1 to 5", () => {
+    expect(parseStars("1")).toBe(1);
+    expect(parseStars("5")).toBe(5);
+  });
+  it("rejects anything else", () => {
+    for (const v of ["0", "6", "3.5", "", "abc", null]) expect(parseStars(v)).toBeNull();
+  });
+});

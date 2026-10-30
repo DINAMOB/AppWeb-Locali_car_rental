@@ -19,9 +19,41 @@ const schema = z
     LEGAL_HOST_NAME: optional,
     LEGAL_HOST_ADDRESS: optional,
     LEGAL_HOST_PHONE: optional,
+    // Outgoing email (src/server/email.ts). No SMTP_HOST: emails are only logged, in dev.
+    SMTP_HOST: optional,
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_USER: optional,
+    SMTP_PASSWORD: optional,
+    MAIL_FROM: optional, // "Locali <no-reply@example.com>"
+    // Private S3-compatible bucket for photos (inspections, damage, repairs), see
+    // src/server/storage.ts. No S3_BUCKET: photo uploads are refused with a message.
+    // S3_ENDPOINT only for non-AWS providers (Scaleway, OVH, local S3Mock…).
+    S3_BUCKET: optional,
+    S3_REGION: z.string().trim().default("eu-west-3"),
+    S3_ENDPOINT: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.url().optional(),
+    ),
+    S3_ACCESS_KEY_ID: optional,
+    S3_SECRET_ACCESS_KEY: optional,
+    // "true" for providers that only serve https://endpoint/bucket/key (S3Mock, some others).
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false", ""])
+      .optional()
+      .transform((v) => v === "true"),
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither.",
+  })
+  .refine((e) => Boolean(e.SMTP_USER) === Boolean(e.SMTP_PASSWORD), {
+    message: "Set both SMTP_USER and SMTP_PASSWORD, or neither.",
+  })
+  .refine((e) => !e.SMTP_HOST || e.MAIL_FROM, {
+    message: "MAIL_FROM is required when SMTP_HOST is set.",
+  })
+  .refine((e) => Boolean(e.S3_ACCESS_KEY_ID) === Boolean(e.S3_SECRET_ACCESS_KEY), {
+    message: "Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither.",
   });
 
 export const env = schema.parse(process.env);

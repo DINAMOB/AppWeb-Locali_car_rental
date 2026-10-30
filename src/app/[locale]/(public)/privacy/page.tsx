@@ -21,6 +21,7 @@ const ROWS = [
   "license",
   "bookings",
   "payment",
+  "ratings",
 ] as const;
 const COLUMNS = ["data", "purpose", "basis", "duration"] as const;
 

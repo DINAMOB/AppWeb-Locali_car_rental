@@ -2,10 +2,14 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
+import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
-import { Link } from "@/i18n/navigation";
+import { SectionHead } from "@/components/section-head";
+import { LABEL } from "@/components/ui";
+import { VehicleCard } from "@/components/vehicle-card";
 import { formatCents } from "@/lib/money";
 import { parseRentalSearch } from "@/lib/rental-search";
+import { getRatingSummaries } from "@/server/ratings";
 import { listAvailableVehicles, listFleetOptions } from "@/server/vehicles";
 
 export async function generateMetadata() {
@@ -16,8 +20,8 @@ export async function generateMetadata() {
 export default async function CarsPage({ searchParams }: PageProps<"/[locale]/cars">) {
   const t = await getTranslations("Cars");
   return (
-    <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+    <section className="space-y-8">
+      <SectionHead as="h1" compact label={t("label")} title={t("title")} />
       <Suspense fallback={<Loading />}>
         <SearchResults searchParams={searchParams} />
       </Suspense>
@@ -34,70 +38,80 @@ async function SearchResults({
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(params, new Date());
   const period = search.kind === "valid" ? { start: search.start, end: search.end } : undefined;
-  const { fuel, category } = search.kind === "invalid" ? {} : search;
+  const { fuel, category, transmission } = search.kind === "invalid" ? {} : search;
 
   const [t, ts, format, options, vehicles] = await Promise.all([
     getTranslations("Cars"),
     getTranslations("Search"),
     getFormatter(),
     listFleetOptions(),
-    listAvailableVehicles({ fuel, category, period }),
+    listAvailableVehicles({ fuel, category, transmission, period }),
   ]);
+
+  const ratings = await getRatingSummaries(vehicles.map((v) => v.id));
 
   // Carry the dates to the detail page so it can show the same total.
   const query = new URLSearchParams(
     Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && v ? [[k, v]] : [])),
   ).toString();
 
+  // From lg: search and filters in a sticky column on the left, results on the right.
   return (
-    <>
-      <RentalSearchForm variant="bar" options={options} values={params as SearchValues} />
+    <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+      {/* Sticky under the sticky header (3.75rem). */}
+      <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:pr-6">
+        <RentalSearchForm variant="sidebar" options={options} values={params as SearchValues} />
+      </aside>
 
-      {search.kind === "invalid" && (
-        <p role="alert" className="text-danger text-sm">
-          {ts(`errors.${search.error}`)}
+      <div className="min-w-0 space-y-4">
+        {search.kind === "invalid" && (
+          <p role="alert" className="text-danger text-sm">
+            {ts(`errors.${search.error}`)}
+          </p>
+        )}
+
+        <p role="status" className={`${LABEL} text-muted`}>
+          {search.kind === "valid"
+            ? ts("results", { count: vehicles.length })
+            : ts("fleetCount", { count: vehicles.length })}
         </p>
-      )}
 
-      <p role="status" className="text-muted text-sm tracking-widest uppercase">
-        {search.kind === "valid"
-          ? ts("results", { count: vehicles.length })
-          : ts("fleetCount", { count: vehicles.length })}
-      </p>
-
-      {vehicles.length === 0 ? (
-        <p>{search.kind === "valid" ? ts("noneOnDates") : t("empty")}</p>
-      ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {vehicles.map((v) => (
-            <li key={v.id} className="hover:bg-surface rounded border p-4 transition-colors">
-              <Link
-                href={query ? `/cars/${v.id}?${query}` : `/cars/${v.id}`}
-                className="block space-y-1"
-              >
-                <p className="text-muted text-xs tracking-widest uppercase">
-                  {t(`category.${v.category}`)} · {t(`fuel.${v.fuel}`)}
-                </p>
-                <p className="font-semibold">
-                  {v.brand} {v.model}
-                </p>
-                <p className="text-muted text-sm">
-                  {t("seats", { count: v.seats })} · {t(`transmission.${v.transmission}`)}
-                </p>
-                <p>{t("perDay", { price: formatCents(format, v.dailyRateCents) })}</p>
-                {search.kind === "valid" && (
-                  <p className="font-semibold">
-                    {ts("total", {
-                      price: formatCents(format, v.dailyRateCents * search.days),
-                      days: search.days,
-                    })}
-                  </p>
-                )}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+        {vehicles.length === 0 ? (
+          <p>{search.kind === "valid" ? ts("noneOnDates") : t("empty")}</p>
+        ) : (
+          // Auto-fill: as many 17rem columns as fit, whatever the screen.
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-10">
+            {vehicles.map((v) => (
+              <li key={v.id}>
+                <VehicleCard
+                  href={query ? `/cars/${v.id}?${query}` : `/cars/${v.id}`}
+                  name={`${v.brand} ${v.model}`}
+                  category={t(`category.${v.category}`)}
+                  imageUrl={v.imageUrl}
+                  sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
+                  specs={[
+                    t("seats", { count: v.seats }),
+                    t(`transmission.${v.transmission}`),
+                    t(`fuel.${v.fuel}`),
+                  ]}
+                  // Dates chosen: the total is what matters; the daily rate goes underneath.
+                  price={formatCents(
+                    format,
+                    search.kind === "valid" ? v.dailyRateCents * search.days : v.dailyRateCents,
+                  )}
+                  priceNote={
+                    search.kind === "valid"
+                      ? `${ts("forDays", { days: search.days })} · ${t("perDay", { price: formatCents(format, v.dailyRateCents) })}`
+                      : t("dayUnit")
+                  }
+                >
+                  <RatingSummaryView summary={ratings.get(v.id)} />
+                </VehicleCard>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
   );
 }

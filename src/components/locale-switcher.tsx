@@ -17,7 +17,7 @@ export function LocaleSwitcher() {
   const href = query ? `${pathname}?${query}` : pathname;
 
   return (
-    <div role="group" aria-label={t("language")} className="flex text-sm">
+    <div role="group" aria-label={t("language")} className="flex text-xs font-medium">
       {routing.locales.map((locale) => (
         <Link
           key={locale}
@@ -26,7 +26,7 @@ export function LocaleSwitcher() {
           hrefLang={locale}
           lang={locale}
           aria-current={locale === current ? "true" : undefined}
-          className="aria-[current=true]:bg-surface rounded px-2 py-1 aria-[current=true]:font-semibold"
+          className="aria-[current=true]:bg-surface rounded-control px-2 py-1 tracking-[0.1em] aria-[current=true]:font-semibold"
         >
           {locale.toUpperCase()}
         </Link>

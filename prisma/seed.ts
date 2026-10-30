@@ -5,7 +5,14 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { generateBookingReference } from "../src/lib/booking-reference";
 import { TERMS } from "../src/lib/terms";
-import { PrismaClient, type Role } from "../src/generated/prisma/client";
+import { TEST_ACCOUNTS, TEST_PASSWORD } from "../src/lib/test-accounts";
+import {
+  PrismaClient,
+  type FuelType,
+  type Role,
+  type Transmission,
+  type VehicleCategory,
+} from "../src/generated/prisma/client";
 
 if (process.env.NODE_ENV === "production") {
   throw new Error("Refusing to seed with NODE_ENV=production");
@@ -14,8 +21,6 @@ if (process.env.NODE_ENV === "production") {
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
-
-const DEV_PASSWORD = "password123";
 
 const vehicles = [
   {
@@ -68,12 +73,105 @@ const vehicles = [
   },
 ] as const;
 
+type Row = [
+  brand: string,
+  model: string,
+  year: number,
+  plate: string,
+  category: VehicleCategory,
+  fuel: FuelType,
+  seats: number,
+  transmission: Transmission,
+  dailyRateCents: number,
+  depositCents: number,
+];
+
+// Rest of the demo fleet: every category, fuel and gearbox, so the filters have something to show.
+const moreVehicles: Row[] = [
+  ["Renault", "Twingo", 2022, "GE-101-AE", "CITY", "PETROL", 4, "MANUAL", 2900, 70000],
+  ["Peugeot", "108", 2021, "GE-102-AE", "CITY", "PETROL", 4, "MANUAL", 2800, 70000],
+  ["Kia", "Picanto", 2023, "GE-103-AE", "CITY", "PETROL", 4, "AUTOMATIC", 3200, 70000],
+  ["Toyota", "Aygo X", 2024, "GE-104-AE", "CITY", "PETROL", 4, "AUTOMATIC", 3300, 75000],
+  ["Fiat", "500", 2023, "GE-105-AE", "CITY", "PETROL", 4, "MANUAL", 3100, 75000],
+  ["Hyundai", "i10", 2023, "GE-106-AE", "CITY", "PETROL", 5, "MANUAL", 3000, 70000],
+  ["Renault", "Zoe", 2022, "GE-107-AE", "CITY", "ELECTRIC", 5, "AUTOMATIC", 3900, 90000],
+  ["Dacia", "Spring", 2024, "GE-108-AE", "CITY", "ELECTRIC", 4, "AUTOMATIC", 3400, 80000],
+  ["Fiat", "500e", 2024, "GE-109-AE", "CITY", "ELECTRIC", 4, "AUTOMATIC", 4200, 90000],
+  ["Volkswagen", "Polo", 2023, "GE-110-AE", "COMPACT", "PETROL", 5, "MANUAL", 3800, 85000],
+  ["Seat", "Ibiza", 2022, "GE-111-AE", "COMPACT", "PETROL", 5, "MANUAL", 3600, 85000],
+  ["Toyota", "Yaris", 2024, "GE-112-AE", "COMPACT", "PETROL", 5, "AUTOMATIC", 4100, 90000],
+  ["Citroën", "C3", 2023, "GE-113-AE", "COMPACT", "DIESEL", 5, "MANUAL", 3700, 85000],
+  ["Volkswagen", "Golf", 2023, "GE-114-AE", "COMPACT", "DIESEL", 5, "AUTOMATIC", 5200, 110000],
+  ["Peugeot", "308", 2024, "GE-115-AE", "COMPACT", "DIESEL", 5, "AUTOMATIC", 5300, 110000],
+  ["MG", "MG4", 2024, "GE-116-AE", "COMPACT", "ELECTRIC", 5, "AUTOMATIC", 5500, 120000],
+  [
+    "Renault",
+    "Mégane E-Tech",
+    2023,
+    "GE-117-AE",
+    "COMPACT",
+    "ELECTRIC",
+    5,
+    "AUTOMATIC",
+    5900,
+    130000,
+  ],
+  ["Peugeot", "2008", 2024, "GE-118-AE", "SUV", "PETROL", 5, "AUTOMATIC", 5600, 120000],
+  ["Renault", "Captur", 2023, "GE-119-AE", "SUV", "PETROL", 5, "MANUAL", 5200, 115000],
+  ["Suzuki", "Jimny", 2022, "GE-120-AE", "SUV", "PETROL", 4, "MANUAL", 6200, 130000],
+  ["Toyota", "RAV4", 2023, "GE-121-AE", "SUV", "PETROL", 5, "AUTOMATIC", 7500, 150000],
+  ["Dacia", "Duster", 2024, "GE-122-AE", "SUV", "DIESEL", 5, "MANUAL", 5000, 110000],
+  ["Hyundai", "Tucson", 2023, "GE-123-AE", "SUV", "DIESEL", 5, "AUTOMATIC", 7200, 150000],
+  ["Kia", "Niro EV", 2023, "GE-124-AE", "SUV", "ELECTRIC", 5, "AUTOMATIC", 6900, 150000],
+  ["Tesla", "Model Y", 2024, "GE-125-AE", "SUV", "ELECTRIC", 5, "AUTOMATIC", 9500, 200000],
+  ["Dacia", "Jogger", 2024, "GE-126-AE", "MINIVAN", "PETROL", 7, "MANUAL", 6500, 130000],
+  ["Citroën", "Berlingo XL", 2023, "GE-127-AE", "MINIVAN", "DIESEL", 7, "MANUAL", 6800, 130000],
+  ["Volkswagen", "Touran", 2022, "GE-128-AE", "MINIVAN", "DIESEL", 7, "AUTOMATIC", 7900, 150000],
+  ["Renault", "Kangoo E-Tech", 2024, "GE-129-AE", "VAN", "ELECTRIC", 2, "AUTOMATIC", 6500, 130000],
+  ["Renault", "Trafic", 2023, "GE-130-AE", "VAN", "DIESEL", 3, "MANUAL", 8500, 160000],
+];
+
+const fleet = [
+  ...vehicles,
+  ...moreVehicles.map(
+    ([
+      brand,
+      model,
+      year,
+      plate,
+      category,
+      fuel,
+      seats,
+      transmission,
+      dailyRateCents,
+      depositCents,
+    ]) => ({
+      brand,
+      model,
+      year,
+      plate,
+      category,
+      fuel,
+      seats,
+      transmission,
+      dailyRateCents,
+      depositCents,
+    }),
+  ),
+];
+
 /** Creates a user with an email/password account, the way Better Auth stores it. */
-async function upsertUser(email: string, name: string, role: Role, extra: object = {}) {
+async function upsertUser(
+  email: string,
+  name: string,
+  role: Role,
+  extra: object = {},
+  update: object = {},
+) {
   const user = await prisma.user.upsert({
     where: { email },
-    update: {},
-    create: { email, name, role, emailVerified: true, ...extra },
+    update,
+    create: { email, name, role, emailVerified: true, ...extra, ...update },
   });
   const hasPassword = await prisma.account.count({
     where: { userId: user.id, providerId: "credential" },
@@ -84,7 +182,7 @@ async function upsertUser(email: string, name: string, role: Role, extra: object
         userId: user.id,
         accountId: user.id,
         providerId: "credential",
-        password: await hashPassword(DEV_PASSWORD),
+        password: await hashPassword(TEST_PASSWORD),
       },
     });
   }
@@ -92,15 +190,39 @@ async function upsertUser(email: string, name: string, role: Role, extra: object
 }
 
 async function main() {
-  for (const v of vehicles) {
+  for (const v of fleet) {
     await prisma.vehicle.upsert({ where: { plate: v.plate }, update: v, create: v });
   }
 
-  await upsertUser("admin@example.com", "Admin Locali", "ADMIN");
-  const client = await upsertUser("client@example.com", "Camille Test", "CLIENT", {
-    phone: "+262 692 00 00 00",
-    licenseNumber: "123456789012", // pending verification, shows in /admin/verifications
-  });
+  const [admin, customer] = TEST_ACCOUNTS;
+  await upsertUser(admin.email, admin.name, admin.role);
+  const client = await upsertUser(
+    customer.email,
+    customer.name,
+    customer.role,
+    {
+      phone: "+262 692 00 00 00",
+      licenseNumber: "123456789012", // pending verification, shows in /admin/verifications
+    },
+    // Complete and eligible driver details (src/lib/driver.ts), so the client can book.
+    // Also written on existing databases; the licence itself is left as it is.
+    {
+      birthDate: new Date("1990-05-10T00:00:00Z"),
+      addressLine: "12 rue de Paris",
+      postalCode: "97400",
+      city: "Saint-Denis",
+      country: "France",
+      licenseIssuedOn: new Date("2012-06-01T00:00:00Z"),
+      licenseExpiresOn: null,
+    },
+  );
+
+  // Optional personal test account (EMAIL_TEST_TO in .env): emails really reach its owner
+  // once a real SMTP is configured. Left unverified to try the confirmation email.
+  const testEmail = process.env.EMAIL_TEST_TO?.trim();
+  const testUser = testEmail
+    ? await upsertUser(testEmail, "Compte de test", "CLIENT", { emailVerified: false })
+    : null;
 
   const clio = await prisma.vehicle.findUniqueOrThrow({ where: { plate: "GA-123-AA" } });
   if ((await prisma.booking.count({ where: { userId: client.id } })) === 0) {
@@ -118,14 +240,58 @@ async function main() {
         endAt: end,
         status: "CONFIRMED",
         totalCents: 3 * clio.dailyRateCents,
+        dailyRateCents: clio.dailyRateCents,
+        depositCents: clio.depositCents,
         termsVersion: TERMS.version,
         termsAcceptedAt: new Date(),
       },
     });
   }
 
+  // Finished rentals, so vehicles show star ratings and the rating stars can be tried
+  // (null = left unrated on purpose). Created once: skipped when they already exist.
+  const past: [userId: string, plate: string, daysAgo: number, stars: number | null][] = [
+    [client.id, "GA-123-AA", 60, 5],
+    [client.id, "GA-123-AA", 30, 4],
+    [client.id, "GC-789-CC", 45, 4],
+    [client.id, "GB-456-BB", 20, 5],
+    [client.id, "GE-101-AE", 15, 3],
+    [client.id, "GE-120-AE", 8, null],
+    ...(testUser ? [[testUser.id, "GE-107-AE", 10, null] as [string, string, number, null]] : []),
+  ];
+  for (const [userId, plate, daysAgo, stars] of past) {
+    const vehicle = await prisma.vehicle.findUniqueOrThrow({ where: { plate } });
+    const startAt = new Date();
+    startAt.setUTCDate(startAt.getUTCDate() - daysAgo);
+    startAt.setUTCHours(6, 0, 0, 0); // 10:00 in Réunion
+    const endAt = new Date(startAt);
+    endAt.setUTCDate(endAt.getUTCDate() + 3);
+    const exists = await prisma.booking.count({
+      where: { userId, vehicleId: vehicle.id, status: "COMPLETED", endAt: { lt: new Date() } },
+    });
+    if (exists >= past.filter((p) => p[0] === userId && p[1] === plate).length) continue;
+    const booking = await prisma.booking.create({
+      data: {
+        reference: generateBookingReference(),
+        vehicleId: vehicle.id,
+        userId,
+        startAt,
+        endAt,
+        status: "COMPLETED",
+        totalCents: 3 * vehicle.dailyRateCents,
+        dailyRateCents: vehicle.dailyRateCents,
+        depositCents: vehicle.depositCents,
+        termsVersion: TERMS.version,
+        termsAcceptedAt: startAt,
+      },
+    });
+    if (stars) {
+      await prisma.rating.create({ data: { bookingId: booking.id, vehicleId: vehicle.id, stars } });
+    }
+  }
+
   console.log(
-    `Seed OK: ${vehicles.length} vehicles, admin@example.com + client@example.com (password: ${DEV_PASSWORD})`,
+    `Seed OK: ${fleet.length} vehicles, admin@example.com + client@example.com (password: ${TEST_PASSWORD})`,
   );
 }
 
