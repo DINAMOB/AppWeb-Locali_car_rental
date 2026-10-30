@@ -161,6 +161,8 @@ Conséquences :
 ## Repères
 
 - Structure et rôle de chaque fichier : `docs/structure.md`. Démarrage : `README.md`.
+- Routes par profil (visiteur, client, admin, API) et liste des fonctionnalités : `docs/routes.md`.
+  À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
 - Données de test : `prisma/seed.ts` — 3 véhicules, `admin@example.com` (ADMIN) et

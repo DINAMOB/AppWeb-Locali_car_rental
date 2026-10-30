@@ -1,0 +1,176 @@
+# Routes et droits par rôle
+
+Ce document recense toutes les pages et routes API de Locali. Il indique qui peut les ouvrir et ce que chaque rôle peut faire. Il décrit l'application telle qu'elle est le 30 octobre 2026. À tenir à jour à chaque nouvelle page ou action.
+
+Toutes les pages commencent par la langue : `/fr/...` ou `/en/...`. Elle est notée `/{langue}` ci-dessous et omise dans les tableaux.
+
+## Les trois rôles
+
+| Rôle         | Qui                                       | Comment on l'obtient                                                                         |
+| ------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Visiteur** | Personne non connectée                    | —                                                                                            |
+| **Client**   | Compte connecté, rôle `CLIENT`            | Inscription (`/sign-up`) ou connexion Google                                                 |
+| **Admin**    | Compte connecté, rôle `ADMIN` (personnel) | Donné par un autre admin (`/admin/users`) ou par le seed. Impossible à s'attribuer soi-même. |
+
+Un admin est aussi un utilisateur connecté : il a accès à tout l'espace client (`/account`) en plus du back-office.
+
+## Comment l'accès est contrôlé
+
+- **Visiteur sur `/account` ou `/admin`** : redirigé vers `/sign-in?next=<page demandée>`, puis renvoyé vers cette page après connexion.
+- **Client sur `/admin`** : la page « introuvable » s'affiche. Le back-office reste invisible ; un client ne peut même pas savoir qu'il existe.
+- **Admin sans double authentification, en production** : redirigé vers `/account/security?required=1` jusqu'à ce qu'il l'active.
+- **Adresse inconnue** (par exemple `/fr/nimporte-quoi`) : page « introuvable » traduite.
+- **Pages qui reçoivent un identifiant** (réservation, facture, contrat) : un client n'ouvre que **les siens**. Avec l'identifiant d'un autre client, il obtient la page « introuvable ».
+
+La redirection rapide est faite par `src/proxy.ts`. Le vrai contrôle est `requireUser()` / `requireAdmin()` (`src/server/auth.ts`), appelé par chaque page et chaque action.
+
+## 1. Routes visiteur (sans compte)
+
+Ces pages sont ouvertes à tous, connectés ou non.
+
+| Route                             | Contenu                                                                                                        |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `/`                               | Accueil : recherche rapide par dates, carrousel de la flotte, conditions de location                           |
+| `/cars`                           | Flotte : filtres par dates, énergie, catégorie, boîte. Avec des dates, seules les voitures libres sont listées |
+| `/cars/{id}`                      | Fiche d'une voiture : caractéristiques, notes, choix des dates, prix, disponibilité, bouton Réserver           |
+| `/legal`                          | Mentions légales                                                                                               |
+| `/terms`                          | Conditions générales de location (version en vigueur)                                                          |
+| `/privacy`                        | Politique de confidentialité                                                                                   |
+| `/account-deleted`                | Confirmation affichée après suppression d'un compte                                                            |
+| `/sign-in`                        | Connexion (e-mail et mot de passe, ou Google). En développement : comptes de test en un clic                   |
+| `/sign-up`                        | Création de compte                                                                                             |
+| `/forgot-password`                | Demande de lien pour changer de mot de passe                                                                   |
+| `/reset-password`                 | Choix d'un nouveau mot de passe (lien reçu par e-mail)                                                         |
+| `/two-factor`                     | Deuxième étape de connexion : code d'appli ou code de secours (comptes avec double authentification)           |
+| `/book/{vehicleId}?start=…&end=…` | Récapitulatif avant commande. **Visiteur : redirigé vers la connexion**, puis ramené ici avec ses dates        |
+
+## 2. Routes client (connecté)
+
+Ces pages demandent d'être connecté. Elles ne montrent que les données du client connecté.
+
+| Route                             | Contenu                                                                                                                                                              |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, paiement au comptoir, annulation, pas de rétractation), vérification du conducteur, case CGL, bouton « Commander » |
+| `/account`                        | Accueil de l'espace client                                                                                                                                           |
+| `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                     |
+| `/account/bookings/{id}`          | Détail d'une réservation : états des lieux et leurs photos, liens vers le contrat et la facture                                                                      |
+| `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                      |
+| `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                         |
+| `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                   |
+| `/account/profile`                | Nom, e-mail, confirmation de l'adresse e-mail, suppression du compte                                                                                                 |
+| `/account/security`               | Double authentification : activer, désactiver, régénérer les codes de secours                                                                                        |
+
+## 3. Routes admin (personnel)
+
+Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles et chaque modification est inscrite dans le journal d'audit.
+
+| Route                           | Contenu                                                                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin`                        | Tableau de bord : véhicules actifs, réservations à venir, nombre de clients                                                           |
+| `/admin/vehicles`               | Liste des véhicules, avec filtres (recherche, catégorie, énergie, boîte, actif/masqué, dégâts en cours)                               |
+| `/admin/vehicles/new`           | Ajouter un véhicule                                                                                                                   |
+| `/admin/vehicles/{id}`          | Fiche véhicule : calendrier du mois (réservations et rendez-vous), rendez-vous, dégâts, réparations, états des lieux                  |
+| `/admin/vehicles/{id}/edit`     | Modifier un véhicule (prix, caution, photo, actif/masqué…)                                                                            |
+| `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours                                                                                     |
+| `/admin/bookings`               | Liste des réservations, avec filtres (recherche, statut, période)                                                                     |
+| `/admin/bookings/{id}`          | Détail d'une réservation : confirmer, annuler avec motif, états des lieux de départ et de retour, dégâts au retour, contrat, factures |
+| `/admin/bookings/{id}/contract` | Contrat figé de la réservation                                                                                                        |
+| `/admin/users`                  | Utilisateurs, avec filtres (recherche, rôle) : donner ou retirer le rôle admin                                                        |
+| `/admin/verifications`          | Permis en attente : valider, refuser avec motif. Dernières vérifications                                                              |
+| `/admin/drivers`                | Recherche ANTAI : qui conduisait tel véhicule à telle date et heure                                                                   |
+| `/admin/payments`               | Factures et avoirs, avec filtres. Export CSV pour le comptable                                                                        |
+| `/admin/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                          |
+| `/admin/audit`                  | Journal d'audit : qui a fait ou consulté quoi, avec filtres (dates, action, auteur)                                                   |
+
+## 4. Routes API
+
+Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur ou un service externe.
+
+| Route                 | Qui                                              | Rôle                                                                                               |
+| --------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`         | Tout le monde                                    | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
+| `/api/photos/{id}`    | Admin, ou client propriétaire de la réservation  | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
+| `/api/admin/invoices` | Admin (sinon 401 ou 404)                         | Export CSV des factures (`?from=&to=`)                                                             |
+| `/api/cron/purge`     | Planificateur de l'hébergeur, avec `CRON_SECRET` | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
+
+## 5. Ce que chaque rôle peut faire
+
+### Visiteur
+
+- Parcourir la flotte et filtrer par énergie, catégorie, boîte.
+- Choisir des dates (accueil, liste ou fiche d'une voiture) et voir les voitures libres, le prix total et la disponibilité d'une voiture.
+- Lire les mentions légales, les CGL et la politique de confidentialité.
+- Changer de langue (FR/EN) et de thème (clair/sombre).
+- Créer un compte, se connecter (e-mail ou Google), demander un nouveau mot de passe.
+- **Ne peut pas** réserver : le bouton Réserver passe par la connexion.
+
+### Client
+
+Le client peut tout ce que peut le visiteur, plus :
+
+**Réserver**
+
+- Commander une voiture libre : récapitulatif, case CGL, bouton « Commander avec obligation de paiement ».
+- Recevoir l'e-mail de confirmation.
+- La réservation reste « en attente de confirmation » jusqu'au paiement au comptoir, confirmé par l'agence.
+- Refus automatique si :
+  - le créneau est pris (réservation ou rendez-vous) ;
+  - la fiche conducteur est incomplète ;
+  - le conducteur a moins de 22 ans ou moins de 3 ans de permis ;
+  - le permis expire avant le retour.
+
+**Suivre ses locations**
+
+- Voir ses réservations et leur statut.
+- Consulter et imprimer le contrat et la facture (ou l'avoir) de chacune.
+- Voir les états des lieux de départ et de retour, avec leurs photos.
+- Noter le véhicule (1 à 5 étoiles) une fois la location terminée.
+
+**Gérer son compte**
+
+- Remplir sa fiche conducteur et son permis. Changer de permis remet la vérification de l'agence à zéro.
+- Confirmer son adresse e-mail, renvoyer l'e-mail de confirmation.
+- Activer la double authentification (facultative pour un client).
+- Supprimer son compte. C'est refusé s'il a une réservation en cours ou à venir. Avec des locations passées, le compte est anonymisé et les documents légaux sont conservés.
+
+**Ce qu'il reçoit par e-mail**
+
+Confirmation d'inscription, réservation reçue, réservation annulée par l'agence (avec le motif), permis refusé (avec le motif), changement de mot de passe, compte supprimé.
+
+### Admin
+
+L'admin peut tout ce que peut le client, plus :
+
+**Flotte**
+
+- Ajouter, modifier, masquer un véhicule (masquer remplace la suppression : l'historique est gardé).
+- Poser ou supprimer des rendez-vous : contrôle technique, assurance, entretien, garage, autre. Un rendez-vous bloque la réservation du véhicule. Il est refusé s'il tombe sur une réservation existante.
+- Voir le calendrier d'un véhicule et le planning de toute la flotte.
+- Signaler un dégât, enregistrer une réparation (avec les dégâts qu'elle répare), avec photos.
+
+**Réservations**
+
+- Confirmer une réservation : cela vaut paiement reçu et émet la facture.
+- Annuler une réservation, avec un motif obligatoire et un e-mail au client. Si elle était facturée, un avoir est émis. L'annulation est impossible une fois les clés remises.
+- Faire l'état des lieux de départ : kilométrage, carburant, photos, case « original du permis contrôlé » obligatoire. Il est refusé si le permis du client n'est pas validé.
+- Faire l'état des lieux de retour, ce qui clôt la location, et signaler les dégâts constatés.
+
+**Clients et personnel**
+
+- Valider un permis (la date et l'auteur sont enregistrés) ou le refuser avec un motif (le numéro est effacé et le client prévenu).
+- Donner ou retirer le rôle admin à un autre compte, jamais à soi-même.
+- Retrouver le conducteur d'un véhicule à une date donnée, pour la désignation ANTAI.
+
+**Comptabilité et contrôle**
+
+- Consulter et imprimer les factures et avoirs, les exporter en CSV.
+- Consulter le journal d'audit.
+
+**Obligatoire en production** : la double authentification. Un admin qui l'a activée ne peut pas se connecter avec Google.
+
+### Hors application
+
+Ces opérations ne passent par aucune page :
+
+- **Purge des données** : `npm run purge` (ou `npm run purge:dry` pour simuler), ou un appel quotidien à `/api/cron/purge` par l'hébergeur.
+- **Premier admin** : créé par le seed en développement. En production, il faut le créer une fois en base, puis les admins suivants sont nommés depuis `/admin/users`.
