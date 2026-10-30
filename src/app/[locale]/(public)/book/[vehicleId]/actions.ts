@@ -1,7 +1,7 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
@@ -15,12 +15,13 @@ export type BookingFormError = BookingError | "invalidForm" | "termsRequired";
 export type BookingFormState = { error?: BookingFormError };
 
 /**
- * The customer orders (PENDING, total paid at the counter). Bound to the vehicle id in the
- * page. Everything is re-read here: the user comes from the session, the period from the
+ * The customer orders (PENDING, total paid at the counter). Bound to the vehicle id and the
+ * page locale. Everything is re-read here: the user comes from the session, the period from the
  * form is parsed again, the price is computed by createBooking from the database.
  */
 export async function createBookingAction(
   vehicleId: string,
+  pageLocale: string,
   _prev: BookingFormState,
   formData: FormData,
 ): Promise<BookingFormState> {
@@ -43,7 +44,7 @@ export async function createBookingAction(
 
   // The contract is frozen in the request language: the one the customer read the summary
   // and the terms in when ticking the box (not the stored User.locale, which may differ).
-  const locale = await getLocale();
+  const locale = toLocale(pageLocale);
   const result = await createBooking(
     user.id,
     vehicleId,

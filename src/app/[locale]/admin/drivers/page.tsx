@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
 import { normalizePlate } from "@/lib/vehicle-form";
+import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { findDriversAt } from "@/server/driver-lookup";
 
@@ -33,7 +34,7 @@ async function Lookup({
 }: {
   searchParams: PageProps<"/[locale]/admin/drivers">["searchParams"];
 }) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const [t, format, query] = await Promise.all([
     getTranslations("Antai"),
     getFormatter(),
@@ -45,6 +46,19 @@ async function Lookup({
   // No time given: midday, the "nearby" bookings of that day show anyway.
   const instant = agencyDateTime(values.date, values.time || "12:00");
   const results = plate && instant ? await findDriversAt(plate, instant) : null;
+  if (results) {
+    // Who looked up which car and day, and whose bookings it showed (not their details).
+    logAuditAfterResponse(user, {
+      action: "driver.lookup",
+      targetType: "vehicle",
+      details: {
+        plate,
+        date: values.date,
+        time: values.time || null,
+        bookings: results.map((b) => b.id),
+      },
+    });
+  }
   const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   // @db.Date values: midnight UTC, formatted in UTC so the day does not shift.
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });

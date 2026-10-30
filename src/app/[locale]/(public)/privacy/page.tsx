@@ -8,11 +8,12 @@ export async function generateMetadata() {
 }
 
 /** Date of this text; change it with the text. */
-const PRIVACY_DATE = "2026-10-09";
+const PRIVACY_DATE = "2026-10-30";
 /** Provisional until validated by a lawyer (docs/legal.md, section 3). */
 const PRIVACY_DRAFT = true;
 
 // What the database stores today (prisma/schema.prisma). Add a row with every new kind of data.
+// Durations must match what the purge does (src/lib/retention.ts, src/server/retention.ts).
 const ROWS = [
   "identity",
   "password",
@@ -20,8 +21,12 @@ const ROWS = [
   "sessions",
   "license",
   "bookings",
+  "contract",
+  "invoices",
+  "inspections",
   "payment",
   "ratings",
+  "staffLog",
 ] as const;
 const COLUMNS = ["data", "purpose", "basis", "duration"] as const;
 
@@ -45,6 +50,7 @@ export default function PrivacyPage() {
 
       <LegalSection title={t("sections.data.title")}>
         {p("data.p1")}
+        {p("data.p2")}
         <div className="overflow-x-auto rounded border">
           <table className="w-full text-left text-sm">
             <thead>
@@ -75,10 +81,22 @@ export default function PrivacyPage() {
       <LegalSection title={t("sections.license.title")}>
         {p("license.p1")}
         {p("license.p2")}
+        {p("license.p3")}
+        {p("license.p4")}
+      </LegalSection>
+      <LegalSection title={t("sections.photos.title")}>
+        {p("photos.p1")}
+        {p("photos.p2")}
       </LegalSection>
       <LegalSection title={t("sections.recipients.title")}>
         {p("recipients.p1")}
         {p("recipients.p2")}
+        {p("recipients.p3")}
+        {p("recipients.p4")}
+      </LegalSection>
+      <LegalSection title={t("sections.staff.title")}>
+        {p("staff.p1")}
+        {p("staff.p2")}
       </LegalSection>
       <LegalSection title={t("sections.cookies.title")}>{p("cookies.p1")}</LegalSection>
       <LegalSection title={t("sections.rights.title")}>
@@ -86,7 +104,10 @@ export default function PrivacyPage() {
         {p("rights.p2")}
         {p("rights.p3")}
       </LegalSection>
-      <LegalSection title={t("sections.deletion.title")}>{p("deletion.p1")}</LegalSection>
+      <LegalSection title={t("sections.deletion.title")}>
+        {p("deletion.p1")}
+        {p("deletion.p2")}
+      </LegalSection>
     </article>
   );
 }

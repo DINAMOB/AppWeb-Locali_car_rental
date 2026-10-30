@@ -41,6 +41,12 @@ const schema = z
       .enum(["true", "false", ""])
       .optional()
       .transform((v) => v === "true"),
+    // Shared secret of the scheduled data purge (POST /api/cron/purge, Authorization: Bearer).
+    // Not set: the route refuses every call; `npm run purge` still works from a shell.
+    CRON_SECRET: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(32).optional(),
+    ),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {

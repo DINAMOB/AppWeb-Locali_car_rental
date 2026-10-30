@@ -5,6 +5,7 @@ import { z } from "zod";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { Loading } from "@/components/loading";
 import { parseInvoiceContent } from "@/lib/invoice";
+import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getInvoice } from "@/server/invoices";
 
@@ -24,11 +25,17 @@ export default function AdminInvoicePage({ params }: PageProps<"/[locale]/admin/
 async function StaffInvoice({
   params,
 }: Pick<PageProps<"/[locale]/admin/invoices/[id]">, "params">) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const invoice = await getInvoice(id);
   if (!invoice) notFound();
+  logAuditAfterResponse(user, {
+    action: "invoice.view",
+    targetType: "invoice",
+    targetId: id,
+    details: { booking: invoice.booking.id },
+  });
   return (
     <InvoiceDocument
       content={parseInvoiceContent(invoice.content)}

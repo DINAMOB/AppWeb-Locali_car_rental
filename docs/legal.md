@@ -163,7 +163,11 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
       connexion avec Google (données reçues : nom, e-mail, photo de profil)
 - [ ] Liens vers ces pages dans le pied de page de toutes les pages
 - [ ] Envoi du permis : bucket privé UE, URL signées courtes, accès ADMIN seulement
-- [ ] Journal des consultations de permis
+- [x] Journal des actions et consultations du personnel (`/admin/audit`, conservé 1 an) : rôles,
+      permis, réservations, véhicules, recherches ANTAI, contrats, factures, export CSV ; jamais de
+      numéro de permis dans le journal
+- [x] Double authentification (appli TOTP) obligatoire pour les admins en production
+      (`/account/security`) ; la connexion Google est refusée aux comptes qui l'ont activée
 - [ ] Suppression automatique du scan après vérification
 - [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
       (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
@@ -181,8 +185,11 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 ### Après le lancement
 
-- [ ] Tâche planifiée de purge selon les durées de conservation, photos d'états des lieux comprises
-      (5 ans après la location : supprimer l'objet du bucket, pas seulement la ligne `Photo`)
+- [x] Purge selon les durées de conservation (`src/lib/retention.ts`), photos d'états des lieux
+      comprises (objet du bucket supprimé avant la ligne) : `POST /api/cron/purge` avec `CRON_SECRET`,
+      ou `npm run purge`. **Reste à brancher un déclencheur quotidien chez l'hébergeur.** À trancher
+      avec le juriste : le contrat figé garde le numéro de permis 10 ans, la règle permis dit 1 an ;
+      prévenir le client avant la suppression d'un compte inactif (recommandation CNIL)
 - [ ] Procédure écrite en cas de fuite de données (notification CNIL sous 72 h)
 - [ ] Autorisation étendue Stripe pour les cautions des locations de plus de 7 jours
 - [ ] Bandeau cookies si ajout d'un outil d'audience ou de publicité

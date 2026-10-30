@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import {
   deleteAccountAction,
@@ -11,7 +11,11 @@ import {
 export function DeleteAccount() {
   const t = useTranslations("Account.deleteAccount");
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<DeleteAccountState>(deleteAccountAction, {});
+  const locale = useLocale();
+  const [state, formAction, pending] = useActionState<DeleteAccountState>(
+    deleteAccountAction.bind(null, locale),
+    {},
+  );
 
   return (
     <section className="space-y-3 border-t pt-6">

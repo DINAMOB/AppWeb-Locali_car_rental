@@ -10,7 +10,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { legalTags } from "@/components/legal-page";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { authClient } from "@/lib/auth-client";
+import { authClient, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Mode = "sign-in" | "sign-up";
@@ -53,7 +53,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
 
   async function onSubmit(values: Values) {
     setServerError(null);
-    const { error } = isSignUp
+    const { data, error } = isSignUp
       ? await authClient.signUp.email({
           ...values,
           locale,
@@ -66,6 +66,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       setServerError(t(isSignUp ? "signUpFailed" : "invalidCredentials"));
       return;
     }
+    // Two-factor account: password accepted, the code is asked on the next page.
+    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, destination));
     // `destination` already carries its locale prefix, so plain next/navigation is used here.
     router.push(destination);
     router.refresh();

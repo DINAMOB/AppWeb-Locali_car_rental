@@ -1,8 +1,8 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
+import { toLocale } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
 import { requireUser } from "@/server/auth";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -11,7 +11,8 @@ import { deleteUserAccount } from "@/server/users";
 
 export type DeleteAccountState = { error?: "activeBooking" | "admin" };
 
-export async function deleteAccountAction(): Promise<DeleteAccountState> {
+/** Bound to the page locale by the form (Server Actions cannot read it themselves). */
+export async function deleteAccountAction(pageLocale: string): Promise<DeleteAccountState> {
   // The id comes from the session, never from the form.
   const { user } = await requireUser();
   const result = await deleteUserAccount(user.id, new Date());
@@ -22,5 +23,5 @@ export async function deleteAccountAction(): Promise<DeleteAccountState> {
 
   // The session rows are already gone; this clears the browser cookie.
   await auth.api.signOut({ headers: await headers() });
-  return redirect({ href: "/account-deleted", locale: await getLocale() });
+  return redirect({ href: "/account-deleted", locale: toLocale(pageLocale) });
 }

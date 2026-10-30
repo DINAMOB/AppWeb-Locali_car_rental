@@ -6,6 +6,7 @@ import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { LICENSE_REJECT_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
 import { rejectLicenseAction, verifyLicenseAction } from "./actions";
@@ -25,7 +26,7 @@ export default async function AdminVerificationsPage() {
 }
 
 async function PendingList() {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const [t, tr, td, format, pending] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Reasons"),
@@ -37,6 +38,12 @@ async function PendingList() {
   const day = (date: Date | null) =>
     date ? format.dateTime(date, { dateStyle: "medium", timeZone: "UTC" }) : "—";
   if (pending.length === 0) return <p>{t("noPendingVerifications")}</p>;
+  // Consultation of licence data: one line per page view, the count only (never the numbers).
+  logAuditAfterResponse(user, {
+    action: "license.view",
+    targetType: "licenses",
+    details: { count: pending.length },
+  });
   // Licence scans (upload, signed URLs) come later: for now staff check the original document.
   return (
     <DataTable

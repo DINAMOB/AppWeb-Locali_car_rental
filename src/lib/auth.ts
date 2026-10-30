@@ -2,6 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -74,12 +75,32 @@ export const auth = betterAuth({
       create: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
       update: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
     },
+    // The twoFactor plugin only asks for the code on email/password sign-in: a Google sign-in
+    // would open a full session without it. Accounts with 2FA on must use their password.
+    session: {
+      create: {
+        before: async (session, context) => {
+          if (!context?.path.startsWith("/callback/")) return;
+          const user = await prisma.user.findUnique({
+            where: { id: session.userId },
+            select: { twoFactorEnabled: true },
+          });
+          if (user?.twoFactorEnabled) return false;
+        },
+      },
+    },
   },
   advanced: {
     // Ids must be UUIDs: every table uses @db.Uuid.
     database: { generateId: "uuid" },
   },
-  plugins: [nextCookies()], // must stay last
+  plugins: [
+    // TOTP (authenticator app) + backup codes, table "TwoFactor" and User.twoFactorEnabled.
+    // Required for admins in production (requireAdmin, src/server/auth.ts), optional for
+    // customers. Secret and backup codes are stored encrypted with BETTER_AUTH_SECRET.
+    twoFactor({ issuer: "Locali" }),
+    nextCookies(), // must stay last
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;

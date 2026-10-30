@@ -71,6 +71,8 @@ services:
       S3_ACCESS_KEY_ID: locali
       S3_SECRET_ACCESS_KEY: locali-local-secret
       S3_FORCE_PATH_STYLE: "true"
+      # Purge route disabled locally (no scheduler); run `npm run purge` by hand.
+      CRON_SECRET: ""
     ports:
       - "3000:3000"
 

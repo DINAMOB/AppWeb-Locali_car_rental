@@ -131,7 +131,22 @@
     "testAccountsHint": "One-click sign-in with the seeded accounts. Password: {password}",
     "testAccountAdmin": "Administrator",
     "testAccountClient": "Customer",
-    "testAccountsFailed": "Sign-in failed. Has the database been seeded (npm run db:seed)?"
+    "testAccountsFailed": "Sign-in failed. Has the database been seeded (npm run db:seed)?",
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorIntro": "Enter the 6-digit code shown by your authenticator app.",
+    "twoFactorBackupIntro": "Enter one of your backup codes. Each code works only once.",
+    "twoFactorCode": "6-digit code",
+    "twoFactorBackupCode": "Backup code",
+    "twoFactorSubmit": "Verify",
+    "useBackupCode": "Use a backup code",
+    "useAuthenticator": "Use the authenticator app",
+    "trustDevice": "Trust this device",
+    "trustDeviceHint": "The code will not be asked again on this device for 30 days. Avoid on a shared computer.",
+    "invalidCode": "Wrong code. Check your phone's clock and try again.",
+    "invalidBackupCode": "Wrong or already used backup code.",
+    "challengeExpired": "The verification expired or too many attempts failed. Sign in again.",
+    "accountLocked": "Too many wrong attempts: the account is locked for 15 minutes.",
+    "twoFactorFailed": "Verification failed. Try again in a few minutes."
   },
   "Account": {
     "title": "My account",
@@ -464,14 +479,14 @@
       "data": "Data",
       "purpose": "Why",
       "basis": "Legal basis",
-      "duration": "Retention"
+      "duration": "Retention period"
     },
     "rows": {
       "identity": {
-        "data": "Name, email, phone, language",
-        "purpose": "Manage your account and contact you about your bookings",
+        "data": "Account: name, email, phone, language, driver's address and date of birth, date of last activity",
+        "purpose": "Manage your account, contact you about your bookings, check that you can rent",
         "basis": "Contract",
-        "duration": "While the account is active; deleted after 3 years of inactivity"
+        "duration": "While the account is active. Deleted after 3 years without sign-in or booking (see “Deleting your account”)"
       },
       "password": {
         "data": "Password (hashed, unreadable to us)",
@@ -486,34 +501,58 @@
         "duration": "Until the account is deleted"
       },
       "sessions": {
-        "data": "Sessions: IP address, browser",
+        "data": "Sign-in sessions: IP address, browser",
         "purpose": "Keep your account secure",
         "basis": "Legitimate interest",
-        "duration": "Length of the session"
+        "duration": "Deleted automatically when they expire; only the date of last activity stays on the account"
       },
       "license": {
-        "data": "Licence number, verification date",
-        "purpose": "Check that you can drive; name the driver for traffic fines",
+        "data": "Driving licence: number, issue and expiry dates, date and author of the check",
+        "purpose": "Check that you can drive; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
-        "duration": "End of rental + 1 year"
+        "duration": "1 year after the end of your last rental, if no booking is in progress or upcoming (see “Driving licence”)"
       },
       "bookings": {
-        "data": "Bookings: dates, vehicle, amount, accepted terms",
-        "purpose": "Carry out the rental, keep the accounts",
+        "data": "Bookings: dates, vehicle, amount, accepted terms, driver (name, address, date of birth, licence number)",
+        "purpose": "Perform the rental; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
-        "duration": "5 years (contracts), 10 years (invoices)"
+        "duration": "Driver's licence number and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Deleting your account”"
+      },
+      "contract": {
+        "data": "Rental contract: frozen copy of the booking, the driver (including the licence number), the prices and the accepted terms",
+        "purpose": "Prove what was agreed; you can read it in your account",
+        "basis": "Legal obligation (French Consumer Code, L213-1)",
+        "duration": "10 years after the end of the rental"
+      },
+      "invoices": {
+        "data": "Invoices and credit notes: name, email, address, vehicle, dates, amounts",
+        "purpose": "Keep the accounts",
+        "basis": "Legal obligation (French Commercial Code, L123-22)",
+        "duration": "10 years after the close of the financial year (end of the year of issue)"
+      },
+      "inspections": {
+        "data": "Condition reports: mileage, fuel, damage found, photos of the vehicle, licence check at key handover",
+        "purpose": "Record the condition of the vehicle at pickup and return; settle a disagreement about damage",
+        "basis": "Contract; legitimate interest",
+        "duration": "5 years after the end of the rental"
       },
       "payment": {
-        "data": "Stripe payment ID",
+        "data": "Stripe payment identifier",
         "purpose": "Find your payment",
         "basis": "Contract",
         "duration": "With the booking"
       },
       "ratings": {
-        "data": "Ratings given to cars",
-        "purpose": "Show each car's average rating (your name is never shown)",
+        "data": "Ratings given to vehicles",
+        "purpose": "Show each vehicle's average rating (your name is never shown)",
         "basis": "Legitimate interest",
         "duration": "With the rated booking"
+      },
+      "staffLog": {
+        "data": "Staff action log: who viewed or changed which data, and when (e.g. a licence check, a driver lookup)",
+        "purpose": "Detect and prove misuse of your data",
+        "basis": "Legitimate interest; data security",
+        "duration": "1 year"
       }
     },
     "sections": {
@@ -523,7 +562,8 @@
       },
       "data": {
         "title": "Data collected, purposes and retention",
-        "p1": "We only collect the data needed for the rental. <todo>Retention periods to be validated with the lawyer.</todo>"
+        "p1": "We only collect the data needed for the rental. <todo>Retention periods to be validated with the lawyer.</todo>",
+        "p2": "These periods are enforced by an automatic task, run regularly, that deletes or anonymises data once its period has ended."
       },
       "card": {
         "title": "Payment",
@@ -531,13 +571,27 @@
       },
       "license": {
         "title": "Driving licence",
-        "p1": "We keep your licence details (number, verification date), not an image of it.",
-        "p2": "<todo>To be decided: uploading a photo of the licence before the rental, deleted once checked.</todo>"
+        "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check), not its image.",
+        "p2": "They are used to name the driver if a traffic fine arrives after the rental. That is why they are erased from your account 1 year after the end of your last rental, if you have no other booking in progress or upcoming, and from each booking 1 year after it ends. If you have never rented yet, they stay on your account while it is active, for your next bookings.",
+        "p3": "The rental contract, kept 10 years, contains a copy of the driver's licence number and date of birth. <todo>To be confirmed with the lawyer: keep these details in the contract for 10 years, or erase them after 1 year.</todo>",
+        "p4": "<todo>To be decided: sending a photo of the licence before the rental, and deleting it as soon as it has been checked.</todo>"
+      },
+      "photos": {
+        "title": "Condition report photos",
+        "p1": "At key handover and at return, our staff photograph the vehicle (bodywork, odometer, damage). These photos record its condition and help settle any disagreement about damage. They show the vehicle, not people.",
+        "p2": "You can see the condition reports and photos of your rentals in your account. They are kept for 5 years after the end of the rental, in private storage, then deleted. Damage not yet repaired by then stays in the vehicle's history, no longer linked to your rental."
       },
       "recipients": {
         "title": "Recipients",
-        "p1": "Your data is available to the Locali staff who need it, and to our processors: the site's hosting provider, Stripe (payment) and Google (if you use Google sign-in).",
-        "p2": "<todo>To be completed: email service, transfers outside the European Union and related safeguards.</todo>"
+        "p1": "Within Locali, only the staff who need it can access your data. Their viewing and changes of personal data are recorded in a log kept for 1 year.",
+        "p2": "Our providers process your data on our behalf and on our instructions: the hosting provider of the site and database, the email sending service (SMTP), the photo storage service (private S3-compatible storage) and Stripe for payment.",
+        "p3": "If you sign in with Google, Google acts as an independent controller for its own processing. Your data may then be transferred to the United States, under the EU–US Data Privacy Framework.",
+        "p4": "<todo>To be completed: name and hosting country of each provider once chosen.</todo>"
+      },
+      "staff": {
+        "title": "Data about our staff",
+        "p1": "The name of the staff member who made a condition report, reported damage, logged a repair, added a photo or checked a licence is kept with that record, for the same period. It proves who did the check.",
+        "p2": "The log of their actions on personal data is kept for 1 year. Staff accounts are not subject to the automatic deletion for inactivity."
       },
       "cookies": {
         "title": "Cookies",
@@ -551,7 +605,8 @@
       },
       "deletion": {
         "title": "Deleting your account",
-        "p1": "You can delete your account yourself from <profile>My profile</profile>. Your sign-in methods and contact details are erased. If you have rented from us before, your name, licence number and past bookings are kept for the legal periods above, then deleted."
+        "p1": "You can delete your account yourself from <profile>My profile</profile>. An account without sign-in or booking for 3 years is deleted automatically, in the same way.",
+        "p2": "If you have never booked, the account is erased entirely. Otherwise your sign-in methods, email and phone are erased straight away; your name, bookings, contracts, invoices and condition reports are kept for the periods above. Once no contract or invoice is kept any more, and at the earliest 10 years after your last rental, your name, address and date of birth are erased too."
       }
     }
   },
@@ -964,5 +1019,121 @@
       "missing": "Acceptance of the terms not recorded."
     },
     "termsVersion": "Version {version} of {date}"
+  },
+  "Audit": {
+    "title": "Audit log",
+    "intro": "Staff actions and consultations of personal data (licences, drivers, contracts, invoices). Kept for one year at most. No licence number is ever stored here.",
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "action": "Action",
+      "actor": "Staff member",
+      "all": "All",
+      "submit": "Filter",
+      "reset": "Reset"
+    },
+    "columns": {
+      "time": "Date",
+      "actor": "By",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    },
+    "empty": "No entries for these filters.",
+    "next": "Older entries",
+    "newest": "Back to the newest",
+    "actions": {
+      "vehicle": {
+        "create": "Vehicle added",
+        "update": "Vehicle edited"
+      },
+      "booking": {
+        "confirm": "Booking confirmed",
+        "cancel": "Booking cancelled"
+      },
+      "license": {
+        "verify": "Licence verified",
+        "reject": "Licence refused",
+        "view": "Licences viewed"
+      },
+      "user": {
+        "role": "Role changed"
+      },
+      "driver": {
+        "lookup": "Driver lookup (ANTAI)"
+      },
+      "contract": {
+        "view": "Contract viewed"
+      },
+      "invoice": {
+        "view": "Invoice viewed",
+        "export": "Invoice export (CSV)"
+      }
+    },
+    "targets": {
+      "licenses": "Pending licences",
+      "invoices": "Invoices",
+      "deleted": "Deleted"
+    },
+    "detail": {
+      "plate": "Plate",
+      "fields": "Fields",
+      "reference": "Reference",
+      "reason": "Reason",
+      "from": "From",
+      "to": "To",
+      "count": "Count",
+      "date": "Date",
+      "time": "Time",
+      "bookings": "Bookings found",
+      "booking": "Booking"
+    },
+    "fields": {
+      "brand": "brand",
+      "model": "model",
+      "year": "year",
+      "plate": "plate",
+      "category": "category",
+      "fuel": "fuel",
+      "transmission": "gearbox",
+      "seats": "seats",
+      "dailyRateCents": "daily rate",
+      "depositCents": "deposit",
+      "imageUrl": "photo",
+      "active": "active"
+    },
+    "none": "none"
+  },
+  "Security": {
+    "title": "Security",
+    "navLabel": "Security",
+    "intro": "Two-step verification protects your account even if your password is found out: each time you sign in, you are asked for a 6-digit code generated by an app on your phone.",
+    "requiredNotice": "Administrator accounts must turn on two-step verification before accessing the back office. Turn it on below.",
+    "status": "Two-step verification",
+    "enabled": "On",
+    "disabled": "Off",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "regenerate": "Generate new backup codes",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "confirmPassword": "Confirm your password to start.",
+    "addKey": "Add this key to your authenticator app:",
+    "appsHint": "The key can be typed into Google Authenticator, Microsoft Authenticator or any other TOTP app (choose “Enter a setup key”).",
+    "keyDetails": "Type: time-based, 6 digits, 30 seconds. Spaces are optional.",
+    "openInApp": "Or open it directly in the app (on this phone)",
+    "firstCode": "Enter the 6-digit code shown by the app",
+    "activate": "Turn on verification",
+    "backupCodesTitle": "Your backup codes",
+    "backupCodesHint": "Keep these codes somewhere safe (password manager, paper): they let you sign in if you lose your phone. Each code works only once and they will not be shown again.",
+    "codesSaved": "I have saved my codes",
+    "toAdmin": "Go to the back office",
+    "disableHint": "Confirm your password to turn off two-step verification.",
+    "regenerateHint": "Your previous backup codes will stop working. Confirm your password.",
+    "errors": {
+      "wrongPassword": "Wrong password.",
+      "invalidCode": "Wrong code. Check your phone's clock and try again.",
+      "failed": "The operation failed. Try again in a few minutes."
+    }
   }
 }

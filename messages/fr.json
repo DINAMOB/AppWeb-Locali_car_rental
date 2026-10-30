@@ -131,7 +131,22 @@
     "testAccountsHint": "Connexion en un clic avec les comptes du seed. Mot de passe : {password}",
     "testAccountAdmin": "Administrateur",
     "testAccountClient": "Client",
-    "testAccountsFailed": "Connexion impossible. La base a-t-elle été remplie (npm run db:seed) ?"
+    "testAccountsFailed": "Connexion impossible. La base a-t-elle été remplie (npm run db:seed) ?",
+    "twoFactorTitle": "Vérification en deux étapes",
+    "twoFactorIntro": "Saisissez le code à 6 chiffres affiché par votre application d'authentification.",
+    "twoFactorBackupIntro": "Saisissez l'un de vos codes de secours. Chaque code ne sert qu'une fois.",
+    "twoFactorCode": "Code à 6 chiffres",
+    "twoFactorBackupCode": "Code de secours",
+    "twoFactorSubmit": "Vérifier",
+    "useBackupCode": "Utiliser un code de secours",
+    "useAuthenticator": "Utiliser l'application d'authentification",
+    "trustDevice": "Faire confiance à cet appareil",
+    "trustDeviceHint": "Le code ne sera plus demandé sur cet appareil pendant 30 jours. À éviter sur un ordinateur partagé.",
+    "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
+    "invalidBackupCode": "Code de secours incorrect ou déjà utilisé.",
+    "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
+    "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
+    "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes."
   },
   "Account": {
     "title": "Mon compte",
@@ -468,10 +483,10 @@
     },
     "rows": {
       "identity": {
-        "data": "Nom, e-mail, téléphone, langue",
-        "purpose": "Gérer votre compte et vous contacter au sujet de vos réservations",
+        "data": "Compte : nom, e-mail, téléphone, langue, adresse et date de naissance du conducteur, date de dernière activité",
+        "purpose": "Gérer votre compte, vous contacter au sujet de vos réservations, vérifier que vous pouvez louer",
         "basis": "Contrat",
-        "duration": "Tant que le compte est actif ; suppression après 3 ans sans activité"
+        "duration": "Tant que le compte est actif. Supprimé après 3 ans sans connexion ni réservation (voir « Suppression du compte »)"
       },
       "password": {
         "data": "Mot de passe (chiffré, illisible pour nous)",
@@ -486,22 +501,40 @@
         "duration": "Jusqu'à la suppression du compte"
       },
       "sessions": {
-        "data": "Sessions : adresse IP, navigateur",
+        "data": "Sessions de connexion : adresse IP, navigateur",
         "purpose": "Sécuriser votre compte",
         "basis": "Intérêt légitime",
-        "duration": "Durée de la session"
+        "duration": "Supprimées automatiquement à leur expiration ; seule la date de dernière activité reste sur le compte"
       },
       "license": {
-        "data": "Numéro de permis, date de vérification",
+        "data": "Permis : numéro, dates de délivrance et d'expiration, date et auteur de la vérification",
         "purpose": "Vérifier que vous pouvez conduire ; désigner le conducteur en cas d'amende",
         "basis": "Contrat ; obligation légale",
-        "duration": "Fin de la location + 1 an"
+        "duration": "1 an après la fin de votre dernière location, si aucune réservation n'est en cours ou à venir (voir « Permis de conduire »)"
       },
       "bookings": {
-        "data": "Réservations : dates, véhicule, montant, conditions acceptées",
-        "purpose": "Exécuter la location, tenir la comptabilité",
+        "data": "Réservations : dates, véhicule, montant, conditions acceptées, conducteur (nom, adresse, date de naissance, numéro de permis)",
+        "purpose": "Exécuter la location ; désigner le conducteur en cas d'amende",
         "basis": "Contrat ; obligation légale",
-        "duration": "5 ans (contrats), 10 ans (factures)"
+        "duration": "Numéro de permis et date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
+      },
+      "contract": {
+        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont son numéro de permis), des prix et des conditions acceptées",
+        "purpose": "Prouver ce qui a été convenu ; vous pouvez le consulter dans votre compte",
+        "basis": "Obligation légale (Code de la consommation, L213-1)",
+        "duration": "10 ans après la fin de la location"
+      },
+      "invoices": {
+        "data": "Factures et avoirs : nom, e-mail, adresse, véhicule, dates, montants",
+        "purpose": "Tenir la comptabilité",
+        "basis": "Obligation légale (Code de commerce, L123-22)",
+        "duration": "10 ans après la clôture de l'exercice comptable (fin de l'année d'émission)"
+      },
+      "inspections": {
+        "data": "États des lieux : kilométrage, carburant, dommages constatés, photos du véhicule, vérification du permis à la remise des clés",
+        "purpose": "Constater l'état du véhicule au départ et au retour ; régler un désaccord sur un dommage",
+        "basis": "Contrat ; intérêt légitime",
+        "duration": "5 ans après la fin de la location"
       },
       "payment": {
         "data": "Identifiant de paiement Stripe",
@@ -514,6 +547,12 @@
         "purpose": "Afficher la note moyenne de chaque véhicule (votre nom n'est jamais affiché)",
         "basis": "Intérêt légitime",
         "duration": "Avec la réservation notée"
+      },
+      "staffLog": {
+        "data": "Journal des actions du personnel : qui a consulté ou modifié quelles données, et quand (ex. vérification d'un permis, recherche d'un conducteur)",
+        "purpose": "Détecter et prouver un accès abusif à vos données",
+        "basis": "Intérêt légitime ; sécurité des données",
+        "duration": "1 an"
       }
     },
     "sections": {
@@ -523,7 +562,8 @@
       },
       "data": {
         "title": "Données collectées, finalités et durées",
-        "p1": "Nous collectons uniquement les données nécessaires à la location. <todo>Durées à valider avec le juriste.</todo>"
+        "p1": "Nous collectons uniquement les données nécessaires à la location. <todo>Durées à valider avec le juriste.</todo>",
+        "p2": "Ces durées sont appliquées par une tâche automatique, exécutée régulièrement, qui supprime ou anonymise les données arrivées à échéance."
       },
       "card": {
         "title": "Paiement",
@@ -531,13 +571,27 @@
       },
       "license": {
         "title": "Permis de conduire",
-        "p1": "Nous conservons les informations de votre permis (numéro, date de vérification), pas son image.",
-        "p2": "<todo>À décider : envoi d'une photo du permis avant la location, et sa suppression dès la vérification faite.</todo>"
+        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification), pas son image.",
+        "p2": "Elles servent à désigner le conducteur si un avis de contravention arrive après la location. C'est pourquoi elles sont effacées de votre compte 1 an après la fin de votre dernière location, si vous n'avez pas d'autre réservation en cours ou à venir, et de chaque réservation 1 an après sa fin. Si vous n'avez encore jamais loué, elles restent sur votre compte tant qu'il est actif, pour vos prochaines réservations.",
+        "p3": "Le contrat de location, conservé 10 ans, contient une copie du numéro de permis et de la date de naissance du conducteur. <todo>À valider avec le juriste : conserver ces informations dans le contrat pendant 10 ans, ou les effacer après 1 an.</todo>",
+        "p4": "<todo>À décider : envoi d'une photo du permis avant la location, et sa suppression dès la vérification faite.</todo>"
+      },
+      "photos": {
+        "title": "Photos des états des lieux",
+        "p1": "À la remise des clés et au retour, notre personnel photographie le véhicule (carrosserie, compteur, dommages). Ces photos servent à constater son état et à régler un éventuel désaccord sur un dommage. Elles montrent le véhicule, pas les personnes.",
+        "p2": "Vous pouvez voir les états des lieux et les photos de vos locations dans votre compte. Ils sont conservés 5 ans après la fin de la location, dans un espace de stockage privé, puis supprimés. Un dommage qui n'est pas encore réparé à cette date reste dans l'historique du véhicule, sans lien avec votre location."
       },
       "recipients": {
         "title": "Destinataires",
-        "p1": "Vos données sont accessibles au personnel de Locali qui en a besoin, et à nos sous-traitants : l'hébergeur du site, Stripe (paiement) et Google (si vous utilisez la connexion Google).",
-        "p2": "<todo>À compléter : service d'envoi d'e-mails, transferts hors Union européenne et garanties associées.</todo>"
+        "p1": "Au sein de Locali, seul le personnel qui en a besoin accède à vos données. Ses consultations et modifications de données personnelles sont enregistrées dans un journal conservé 1 an.",
+        "p2": "Nos prestataires traitent vos données pour notre compte et selon nos instructions : l'hébergeur du site et de la base de données, le service d'envoi d'e-mails (SMTP), le service de stockage des photos (stockage privé compatible S3) et Stripe pour le paiement.",
+        "p3": "Si vous vous connectez avec Google, Google agit comme responsable de traitement indépendant pour ses propres traitements. Vos données peuvent alors être transférées aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis.",
+        "p4": "<todo>À compléter : nom et pays d'hébergement de chaque prestataire une fois choisis.</todo>"
+      },
+      "staff": {
+        "title": "Données concernant notre personnel",
+        "p1": "Le nom du membre du personnel qui a réalisé un état des lieux, signalé un dommage, enregistré une réparation, ajouté une photo ou vérifié un permis est conservé avec cet enregistrement, pour la même durée. Il sert à prouver qui a fait la vérification.",
+        "p2": "Le journal de ses actions sur les données personnelles est conservé 1 an. Les comptes du personnel ne sont pas concernés par la suppression automatique pour inactivité."
       },
       "cookies": {
         "title": "Cookies",
@@ -551,7 +605,8 @@
       },
       "deletion": {
         "title": "Suppression du compte",
-        "p1": "Vous pouvez supprimer votre compte vous-même depuis <profile>Mon profil</profile>. Vos moyens de connexion et vos coordonnées sont effacés. Si vous avez déjà loué chez nous, votre nom, votre numéro de permis et vos réservations passées sont conservés pendant les durées légales ci-dessus, puis supprimés."
+        "p1": "Vous pouvez supprimer votre compte vous-même depuis <profile>Mon profil</profile>. Un compte sans connexion ni réservation pendant 3 ans est supprimé automatiquement, de la même façon.",
+        "p2": "Si vous n'avez jamais réservé, le compte est entièrement effacé. Sinon, vos moyens de connexion, votre e-mail et votre téléphone sont effacés tout de suite ; votre nom, vos réservations, contrats, factures et états des lieux sont conservés pour les durées indiquées ci-dessus. Quand plus aucun contrat ni facture n'est conservé, et au plus tôt 10 ans après votre dernière location, votre nom, votre adresse et votre date de naissance sont effacés à leur tour."
       }
     }
   },
@@ -964,5 +1019,121 @@
       "missing": "Acceptation des conditions non enregistrée."
     },
     "termsVersion": "Version {version} du {date}"
+  },
+  "Audit": {
+    "title": "Journal d'audit",
+    "intro": "Actions du personnel et consultations de données personnelles (permis, conducteurs, contrats, factures). Conservé un an au plus. Aucun numéro de permis n'y figure.",
+    "filters": {
+      "from": "Du",
+      "to": "Au",
+      "action": "Action",
+      "actor": "Membre du personnel",
+      "all": "Toutes",
+      "submit": "Filtrer",
+      "reset": "Réinitialiser"
+    },
+    "columns": {
+      "time": "Date",
+      "actor": "Auteur",
+      "action": "Action",
+      "target": "Objet",
+      "details": "Détails"
+    },
+    "empty": "Aucune ligne pour ces filtres.",
+    "next": "Lignes plus anciennes",
+    "newest": "Revenir aux plus récentes",
+    "actions": {
+      "vehicle": {
+        "create": "Véhicule ajouté",
+        "update": "Véhicule modifié"
+      },
+      "booking": {
+        "confirm": "Réservation confirmée",
+        "cancel": "Réservation annulée"
+      },
+      "license": {
+        "verify": "Permis vérifié",
+        "reject": "Permis refusé",
+        "view": "Permis consultés"
+      },
+      "user": {
+        "role": "Rôle modifié"
+      },
+      "driver": {
+        "lookup": "Recherche de conducteur (ANTAI)"
+      },
+      "contract": {
+        "view": "Contrat consulté"
+      },
+      "invoice": {
+        "view": "Facture consultée",
+        "export": "Export des factures (CSV)"
+      }
+    },
+    "targets": {
+      "licenses": "Permis en attente",
+      "invoices": "Factures",
+      "deleted": "Supprimé"
+    },
+    "detail": {
+      "plate": "Immatriculation",
+      "fields": "Champs",
+      "reference": "Référence",
+      "reason": "Motif",
+      "from": "De",
+      "to": "À",
+      "count": "Nombre",
+      "date": "Date",
+      "time": "Heure",
+      "bookings": "Réservations trouvées",
+      "booking": "Réservation"
+    },
+    "fields": {
+      "brand": "marque",
+      "model": "modèle",
+      "year": "année",
+      "plate": "immatriculation",
+      "category": "catégorie",
+      "fuel": "énergie",
+      "transmission": "boîte",
+      "seats": "places",
+      "dailyRateCents": "tarif journalier",
+      "depositCents": "caution",
+      "imageUrl": "photo",
+      "active": "actif"
+    },
+    "none": "aucun"
+  },
+  "Security": {
+    "title": "Sécurité",
+    "navLabel": "Sécurité",
+    "intro": "La vérification en deux étapes protège votre compte même si votre mot de passe est découvert : à chaque connexion, un code à 6 chiffres généré par une application sur votre téléphone vous est demandé.",
+    "requiredNotice": "Les comptes administrateurs doivent activer la vérification en deux étapes avant d'accéder au back-office. Activez-la ci-dessous.",
+    "status": "Vérification en deux étapes",
+    "enabled": "Activée",
+    "disabled": "Désactivée",
+    "enable": "Activer",
+    "disable": "Désactiver",
+    "regenerate": "Générer de nouveaux codes de secours",
+    "cancel": "Annuler",
+    "continue": "Continuer",
+    "confirmPassword": "Confirmez votre mot de passe pour commencer.",
+    "addKey": "Ajoutez cette clé dans votre application d'authentification :",
+    "appsHint": "La clé peut être saisie à la main dans Google Authenticator, Microsoft Authenticator ou toute autre application TOTP (choisir « Saisir une clé de configuration »).",
+    "keyDetails": "Type : basée sur l'heure, 6 chiffres, 30 secondes. Les espaces sont facultatifs.",
+    "openInApp": "Ou ouvrir directement dans l'application (sur ce téléphone)",
+    "firstCode": "Saisissez le code à 6 chiffres affiché par l'application",
+    "activate": "Activer la vérification",
+    "backupCodesTitle": "Vos codes de secours",
+    "backupCodesHint": "Conservez ces codes en lieu sûr (gestionnaire de mots de passe, papier) : ils permettent de vous connecter si vous perdez votre téléphone. Chaque code ne sert qu'une fois et ils ne seront plus affichés.",
+    "codesSaved": "J'ai conservé mes codes",
+    "toAdmin": "Aller au back-office",
+    "disableHint": "Confirmez votre mot de passe pour désactiver la vérification en deux étapes.",
+    "regenerateHint": "Les anciens codes de secours ne fonctionneront plus. Confirmez votre mot de passe.",
+    "errors": {
+      "wrongPassword": "Mot de passe incorrect.",
+      "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
+      "failed": "L'opération a échoué. Réessayez dans quelques minutes."
+    }
   }
 }

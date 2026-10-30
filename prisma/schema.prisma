@@ -62,6 +62,8 @@ model User {
   emailVerified         Boolean   @default(false)
   image                 String?
   role                  Role      @default(CLIENT)
+  /// Better Auth twoFactor plugin; required for admins in production (src/server/auth.ts).
+  twoFactorEnabled      Boolean   @default(false)
   locale                String    @default("fr")
   phone                 String?
   /// Driver details entered by the customer before booking (src/lib/driver.ts checks them).
@@ -87,9 +89,11 @@ model User {
   createdAt             DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
 
-  sessions Session[]
-  accounts Account[]
-  bookings Booking[]
+  sessions   Session[]
+  twoFactors TwoFactor[]
+  auditLogs  AuditLog[]
+  accounts   Account[]
+  bookings   Booking[]
 
   licenseVerifiedBy User?  @relation("LicenseVerification", fields: [licenseVerifiedById], references: [id], onDelete: SetNull)
   licensesVerified  User[] @relation("LicenseVerification")
@@ -392,4 +396,43 @@ model Invoice {
 model InvoiceCounter {
   year Int @id
   last Int
+}
+
+/// TOTP secret and backup codes of the Better Auth twoFactor plugin (fields required by
+/// node_modules/better-auth/dist/plugins/two-factor/schema.mjs). Keep names as-is.
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  secret                  String
+  backupCodes             String
+  userId                  String    @db.Uuid
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// What staff did or looked at with personal data: role changes, licence checks, booking
+/// status changes, vehicle edits, driver lookups (docs/legal.md sections 3 and 4).
+/// Append-only; purged after 1 year (src/server/retention.ts).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// Null once the staff account is deleted; actorName keeps who it was.
+  actorId    String?  @db.Uuid
+  actorName  String
+  /// Dotted action key, e.g. "user.role", "license.verify", "booking.cancel", "driver.lookup".
+  action     String
+  targetType String
+  targetId   String?
+  /// Small JSON of what changed or was searched. Never a licence number or other sensitive value.
+  details    Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
 }

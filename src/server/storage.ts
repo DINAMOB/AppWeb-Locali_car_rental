@@ -69,6 +69,27 @@ export async function getObject(
   }
 }
 
+/**
+ * Deletes for good (data retention): throws if the request fails or if S3 reports any key it
+ * could not delete, so the caller keeps its database rows and retries on the next run instead
+ * of leaving orphan photos in the bucket. At most 1000 keys per call (S3 limit).
+ */
+export async function deleteObjectsOrThrow(keys: string[]) {
+  if (keys.length === 0) return;
+  const { s3, bucket } = getClient();
+  const { Errors } = await s3.send(
+    new DeleteObjectsCommand({
+      Bucket: bucket,
+      Delete: { Objects: keys.map((Key) => ({ Key })) },
+    }),
+  );
+  if (Errors?.length) {
+    throw new Error(
+      `[storage] ${Errors.length} of ${keys.length} objects not deleted (${Errors[0].Code})`,
+    );
+  }
+}
+
 /** Best effort: used to clean up after a failed save. Errors are logged, not thrown. */
 export async function deleteObjects(keys: string[]) {
   if (keys.length === 0) return;

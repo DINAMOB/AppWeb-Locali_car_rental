@@ -4,6 +4,7 @@ import { routing } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
 import { formatCsvAmount, formatCsvDate, parseInvoiceContent, toCsv } from "@/lib/invoice";
 import { agencyDateTime } from "@/lib/rental-search";
+import { logAuditAfterResponse } from "@/server/audit";
 import { listInvoices } from "@/server/invoices";
 import { isAdmin } from "@/server/roles";
 import en from "../../../../../messages/en.json";
@@ -33,6 +34,16 @@ export async function GET(request: NextRequest) {
 
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Invoice" });
   const invoices = await listInvoices({ from, to });
+  // Buyer names leave the app in this file: who exported which period.
+  logAuditAfterResponse(session.user, {
+    action: "invoice.export",
+    targetType: "invoices",
+    details: {
+      from: params.get("from") || null,
+      to: params.get("to") || null,
+      count: invoices.length,
+    },
+  });
   const rows = [
     [
       t("csv.number"),

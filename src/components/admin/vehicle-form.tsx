@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { startTransition, useActionState, type ReactNode } from "react";
 import { saveVehicleAction, type VehicleFormState } from "@/app/[locale]/admin/vehicles/actions";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
@@ -47,8 +47,9 @@ export function VehicleForm({
 }) {
   const t = useTranslations("Admin.vehicleForm");
   const tc = useTranslations("Cars");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<VehicleFormState, FormData>(
-    saveVehicleAction.bind(null, vehicleId),
+    saveVehicleAction.bind(null, vehicleId, locale),
     {},
   );
 

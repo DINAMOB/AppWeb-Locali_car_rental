@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { CANCEL_REASONS, parseReason, type AdminActionState } from "@/lib/admin-action";
+import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { setBookingStatus } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -15,10 +16,16 @@ const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
 /** Bound to a booking in the page: payment received at the counter, until Stripe exists. */
 export async function confirmBookingAction(bookingId: string): Promise<AdminActionState> {
-  await requireAdmin();
+  const { user: admin } = await requireAdmin();
   if (!isId(bookingId)) return { error: "invalidForm" };
   const result = await setBookingStatus(bookingId, { target: "CONFIRMED" }, new Date());
   if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "booking.confirm",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { reference: result.booking.reference },
+  });
   refresh();
   return {};
 }
@@ -29,7 +36,7 @@ export async function cancelBookingAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  await requireAdmin();
+  const { user: admin } = await requireAdmin();
   if (!isId(bookingId)) return { error: "invalidForm" };
   const why = parseReason(formData, CANCEL_REASONS);
   if (!why.ok) return { error: why.error };
@@ -41,6 +48,13 @@ export async function cancelBookingAction(
   );
   if (!result.ok) return { error: result.error };
   const { reference, user } = result.booking;
+  // The reason key only: the free-text note may hold personal details.
+  await logAudit(admin, {
+    action: "booking.cancel",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { reference, reason: why.reason },
+  });
   // Archived accounts have no address left (deleted-…@deleted.invalid).
   if (!user.deletedAt) {
     sendEmailAfterResponse(

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { authClient } from "@/lib/auth-client";
+import { authClient, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
 import type { TestAccount } from "@/lib/test-accounts";
 
 /** One-click sign-in as a seeded account. Rendered by the sign-in page in development only. */
@@ -23,14 +23,17 @@ export function TestAccounts({
   async function signInAs(account: TestAccount) {
     setPending(account.email);
     setFailed(false);
-    const { error } = await authClient.signIn.email({ email: account.email, password });
+    const { data, error } = await authClient.signIn.email({ email: account.email, password });
     setPending(null);
     if (error) {
       setFailed(true);
       return;
     }
-    // Plain next/navigation: the path already carries its locale prefix.
-    router.push(`/${locale}${account.home}`);
+    // Plain next/navigation: the paths already carry their locale prefix.
+    const home = `/${locale}${account.home}`;
+    // Account with 2FA enabled: password accepted, the code is asked on the next page.
+    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, home));
+    router.push(home);
     router.refresh();
   }
 

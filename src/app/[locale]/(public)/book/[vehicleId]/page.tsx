@@ -176,7 +176,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           <>
             <p className="text-sm">{t("driverOk")}</p>
             <BookingForm
-              action={createBookingAction.bind(null, vehicle.id)}
+              action={createBookingAction.bind(null, vehicle.id, locale)}
               period={period}
               labels={{ submit: t("submit"), submitting: t("submitting") }}
               errors={

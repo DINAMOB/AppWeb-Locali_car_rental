@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
+import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getContract } from "@/server/contracts";
 
@@ -26,10 +27,15 @@ export default function AdminContractPage({
 async function StaffContract({
   params,
 }: Pick<PageProps<"/[locale]/admin/bookings/[id]/contract">, "params">) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const file = await getContract(id);
   if (!file) notFound();
+  logAuditAfterResponse(user, {
+    action: "contract.view",
+    targetType: "booking",
+    targetId: file.id,
+  });
   return <ContractDocument file={file} backHref={`/admin/bookings/${file.id}`} />;
 }

@@ -1,0 +1,235 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { PasswordField } from "@/components/auth/password-field";
+import { BUTTON_PRIMARY } from "@/components/ui";
+import { Link, useRouter } from "@/i18n/navigation";
+import { authClient } from "@/lib/auth-client";
+
+type Step =
+  | { name: "idle" }
+  | { name: "enablePassword" }
+  | { name: "enableVerify"; totpURI: string; backupCodes: string[] }
+  | { name: "showCodes"; backupCodes: string[] }
+  | { name: "disable" }
+  | { name: "regenerate" };
+
+type ErrorKey = "wrongPassword" | "invalidCode" | "failed";
+
+/** Better Auth error codes -> keys of Security.errors. */
+const errorKey = (code: string | undefined): ErrorKey =>
+  code === "INVALID_PASSWORD"
+    ? "wrongPassword"
+    : code === "INVALID_CODE"
+      ? "invalidCode"
+      : "failed";
+
+/** "JBSWY3DPEHPK3PXP" -> "JBSW Y3DP EHPK 3PXP": easier to type into an app by hand. */
+const groupBy4 = (secret: string) => secret.match(/.{1,4}/g)?.join(" ") ?? secret;
+
+const secretOf = (totpURI: string) => new URL(totpURI).searchParams.get("secret") ?? "";
+
+const passwordOf = (e: React.FormEvent<HTMLFormElement>) =>
+  String(new FormData(e.currentTarget).get("password") ?? "");
+
+/** Two-factor authentication (TOTP app + backup codes) of the signed-in user. */
+export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: boolean }) {
+  const t = useTranslations("Security");
+  const ta = useTranslations("Auth");
+  const router = useRouter();
+  const [isEnabled, setIsEnabled] = useState(enabled);
+  const [step, setStep] = useState<Step>({ name: "idle" });
+  const [error, setError] = useState<ErrorKey | null>(null);
+  const [sending, setSending] = useState(false);
+
+  function go(next: Step) {
+    setError(null);
+    setStep(next);
+  }
+
+  /** Runs a Better Auth call; returns its data, or null after showing the error. */
+  async function run<T>(call: Promise<{ data: T | null; error: { code?: string } | null }>) {
+    setError(null);
+    setSending(true);
+    const { data, error: failure } = await call;
+    setSending(false);
+    if (failure || !data) {
+      setError(errorKey(failure?.code));
+      return null;
+    }
+    return data;
+  }
+
+  async function startEnable(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = await run(authClient.twoFactor.enable({ password: passwordOf(e) }));
+    if (data && "totpURI" in data) {
+      go({ name: "enableVerify", totpURI: data.totpURI, backupCodes: data.backupCodes });
+    }
+  }
+
+  async function verify(e: React.FormEvent<HTMLFormElement>, backupCodes: string[]) {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, "");
+    if (!code) return setError("invalidCode");
+    if (!(await run(authClient.twoFactor.verifyTotp({ code })))) return;
+    setIsEnabled(true);
+    go({ name: "showCodes", backupCodes });
+    router.refresh();
+  }
+
+  async function disable(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!(await run(authClient.twoFactor.disable({ password: passwordOf(e) })))) return;
+    setIsEnabled(false);
+    go({ name: "idle" });
+    router.refresh();
+  }
+
+  async function regenerate(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = await run(authClient.twoFactor.generateBackupCodes({ password: passwordOf(e) }));
+    if (data) go({ name: "showCodes", backupCodes: data.backupCodes });
+  }
+
+  const errorLine = error && (
+    <p role="alert" className="text-danger text-sm">
+      {t(`errors.${error}`)}
+    </p>
+  );
+  const cancel = (
+    <button type="button" onClick={() => go({ name: "idle" })} className="text-link underline">
+      {t("cancel")}
+    </button>
+  );
+  const passwordForm = (
+    onSubmit: (e: React.FormEvent<HTMLFormElement>) => void,
+    submit: string,
+    hint: string,
+  ) => (
+    <form onSubmit={onSubmit} className="max-w-sm space-y-4" noValidate>
+      <p>{hint}</p>
+      <PasswordField name="password" label={ta("password")} autoComplete="current-password" />
+      {errorLine}
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={sending} className={BUTTON_PRIMARY}>
+          {submit}
+        </button>
+        {cancel}
+      </div>
+    </form>
+  );
+
+  return (
+    <div className="space-y-6">
+      <dl>
+        <dt className="text-muted text-sm">{t("status")}</dt>
+        <dd className="font-medium">{t(isEnabled ? "enabled" : "disabled")}</dd>
+      </dl>
+
+      {step.name === "idle" && (
+        <div className="flex flex-wrap gap-4">
+          {isEnabled ? (
+            <>
+              <button
+                type="button"
+                onClick={() => go({ name: "regenerate" })}
+                className="text-link underline"
+              >
+                {t("regenerate")}
+              </button>
+              <button
+                type="button"
+                onClick={() => go({ name: "disable" })}
+                className="text-danger underline"
+              >
+                {t("disable")}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => go({ name: "enablePassword" })}
+              className={BUTTON_PRIMARY}
+            >
+              {t("enable")}
+            </button>
+          )}
+        </div>
+      )}
+
+      {step.name === "enablePassword" &&
+        passwordForm(startEnable, t("continue"), t("confirmPassword"))}
+
+      {step.name === "enableVerify" && (
+        <form
+          onSubmit={(e) => verify(e, step.backupCodes)}
+          className="max-w-xl space-y-4"
+          noValidate
+        >
+          <ol className="list-decimal space-y-4 pl-5">
+            <li className="space-y-2">
+              <p>{t("addKey")}</p>
+              <p className="text-muted text-sm">{t("appsHint")}</p>
+              <p className="bg-surface rounded p-3 font-mono text-lg tracking-wider break-all">
+                {groupBy4(secretOf(step.totpURI))}
+              </p>
+              <p className="text-muted text-sm">{t("keyDetails")}</p>
+              <a href={step.totpURI} className="text-link text-sm underline">
+                {t("openInApp")}
+              </a>
+            </li>
+            <li className="space-y-2">
+              <label className="block space-y-1">
+                <span>{t("firstCode")}</span>
+                <input
+                  name="code"
+                  required
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9 ]*"
+                  maxLength={7}
+                  className="border-field bg-field-background w-full max-w-48 rounded border px-3 py-2 font-mono tracking-widest"
+                />
+              </label>
+            </li>
+          </ol>
+          {errorLine}
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" disabled={sending} className={BUTTON_PRIMARY}>
+              {t("activate")}
+            </button>
+            {cancel}
+          </div>
+        </form>
+      )}
+
+      {step.name === "showCodes" && (
+        <div className="max-w-xl space-y-4">
+          <h2 className="text-lg font-semibold">{t("backupCodesTitle")}</h2>
+          <p>{t("backupCodesHint")}</p>
+          <ul className="bg-surface grid grid-cols-2 gap-2 rounded p-3 font-mono">
+            {step.backupCodes.map((code) => (
+              <li key={code}>{code}</li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="button" onClick={() => go({ name: "idle" })} className={BUTTON_PRIMARY}>
+              {t("codesSaved")}
+            </button>
+            {admin && (
+              <Link href="/admin" className="text-link underline">
+                {t("toAdmin")}
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
+      {step.name === "disable" && passwordForm(disable, t("disable"), t("disableHint"))}
+
+      {step.name === "regenerate" && passwordForm(regenerate, t("regenerate"), t("regenerateHint"))}
+    </div>
+  );
+}
