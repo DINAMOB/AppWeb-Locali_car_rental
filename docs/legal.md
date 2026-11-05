@@ -188,8 +188,8 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 - [ ] Assurance par véhicule : n° de contrat et franchise (section 5), aucun champ pour l'instant
 - [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
-      consultables par le client dans son espace (`/account/bookings/<id>`). Reste à faire :
-      signature du client et PDF du contrat. Consigne : photographier le véhicule, pas les
+      consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom, date, IP, empreinte
+      du document). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les
       personnes ni l'intérieur personnel du client
 
 ### Après le lancement

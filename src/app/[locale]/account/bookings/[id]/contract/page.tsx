@@ -4,8 +4,10 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
+import { SignContractForm } from "@/components/sign-contract-form";
 import { requireUser } from "@/server/auth";
 import { getCustomerContract } from "@/server/contracts";
+import { signContractAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contract");
@@ -32,5 +34,24 @@ async function CustomerContract({
   // Filtered by the session's user id: someone else's booking is a 404.
   const file = await getCustomerContract(user.id, id);
   if (!file) notFound();
-  return <ContractDocument file={file} backHref={`/account/bookings/${file.id}`} />;
+  const t = await getTranslations("Contract.signature");
+  return (
+    <ContractDocument
+      file={file}
+      backHref={`/account/bookings/${file.id}`}
+      signing={
+        file.canSign && !file.signatures.customer ? (
+          <SignContractForm
+            action={signContractAction.bind(null, file.id)}
+            labels={{
+              name: t("name"),
+              consent: t("consent"),
+              submit: t("submit"),
+              error: t("error"),
+            }}
+          />
+        ) : undefined
+      }
+    />
+  );
 }

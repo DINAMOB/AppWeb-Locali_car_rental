@@ -2,11 +2,13 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ActionButton } from "@/components/admin/action-button";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getContract } from "@/server/contracts";
+import { signContractForAgencyAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contract");
@@ -37,5 +39,22 @@ async function StaffContract({
     targetType: "booking",
     targetId: file.id,
   });
-  return <ContractDocument file={file} backHref={`/admin/bookings/${file.id}`} />;
+  const t = await getTranslations("Contract.signature");
+  return (
+    <ContractDocument
+      file={file}
+      backHref={`/admin/bookings/${file.id}`}
+      signing={
+        file.canSign && !file.signatures.agency ? (
+          <div className="print:hidden">
+            <ActionButton
+              variant="primary"
+              label={t("signForAgency")}
+              action={signContractForAgencyAction.bind(null, file.id)}
+            />
+          </div>
+        ) : undefined
+      }
+    />
+  );
 }

@@ -6,7 +6,17 @@ import { z } from "zod";
 import type { BookingStatusError } from "./booking-status";
 
 export type AdminActionError =
-  "invalidForm" | BookingStatusError | "notPending" | "self" | "unknownUser" | "noteRequired";
+  | "invalidForm"
+  | BookingStatusError
+  | "notPending"
+  | "self"
+  | "unknownUser"
+  | "noteRequired"
+  | "paymentNotDue"
+  | "depositNotHeld"
+  | "depositUnavailable"
+  | "depositVehicleOut"
+  | "invalidAmount";
 
 export type AdminActionState = { error?: AdminActionError };
 

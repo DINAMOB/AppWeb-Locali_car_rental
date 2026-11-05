@@ -53,10 +53,16 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Online deposits (src/server/stripe.ts). Not set: only the counter, if staff allows it.
+    STRIPE_SECRET_KEY: optional,
+    STRIPE_WEBHOOK_SECRET: optional,
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither.",
+  })
+  .refine((e) => Boolean(e.STRIPE_SECRET_KEY) === Boolean(e.STRIPE_WEBHOOK_SECRET), {
+    message: "Set both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or neither.",
   })
   .refine((e) => Boolean(e.SMTP_USER) === Boolean(e.SMTP_PASSWORD), {
     message: "Set both SMTP_USER and SMTP_PASSWORD, or neither.",

@@ -248,7 +248,12 @@
       "self": "Vous ne pouvez pas changer votre propre rôle.",
       "unknownUser": "Compte introuvable ou supprimé.",
       "noteRequired": "Précisez le motif dans le champ « Précision ».",
-      "discountRequestPending": "Le client a demandé une remise : répondez à sa demande avant de confirmer (onglet Remises)."
+      "discountRequestPending": "Le client a demandé une remise : répondez à sa demande avant de confirmer (onglet Remises).",
+      "paymentNotDue": "Ce paiement n'est pas ou plus attendu. Rechargez la page.",
+      "depositNotHeld": "Aucune caution bloquée sur cette réservation. Rechargez la page.",
+      "depositUnavailable": "Stripe n'a pas pu traiter la demande. Réessayez dans un instant.",
+      "depositVehicleOut": "Le véhicule est sorti : la caution reste bloquée jusqu'à son retour.",
+      "invalidAmount": "Le montant doit être supérieur à zéro et ne pas dépasser la caution."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -312,7 +317,8 @@
         "photoUnavailable": "Le stockage des photos n'est pas disponible. Réessayez, ou enregistrez sans photo.",
         "invalidInspectionDate": "La date du contrôle technique n'est pas valide.",
         "invalidServiceInterval": "L'intervalle de révision doit être un nombre entier de 1 000 à 100 000 km.",
-        "invalidServiceKm": "Le kilométrage de la dernière révision doit être un nombre entier positif."
+        "invalidServiceKm": "Le kilométrage de la dernière révision doit être un nombre entier positif.",
+        "invalidYoungDeposit": "La caution jeune conducteur doit être au moins égale à la caution normale."
       },
       "removePhoto": "Retirer la photo actuelle",
       "suggestedRate": "Prix conseillé : {price} ({category}, {age, plural, =0 {neuf} one {# an} other {# ans}}). Indicatif : c'est vous qui décidez.",
@@ -321,7 +327,9 @@
       "technicalInspectionHint": "À reprendre du dernier procès-verbal.",
       "serviceIntervalKm": "Révision tous les (km)",
       "lastServiceKm": "Dernière révision à (km)",
-      "lastServiceHint": "Vide : aucune encore (véhicule neuf). À mettre à jour après chaque révision."
+      "lastServiceHint": "Vide : aucune encore (véhicule neuf). À mettre à jour après chaque révision.",
+      "youngDriverDeposit": "Caution jeune conducteur (€)",
+      "youngDriverDepositHint": "Vide : jeunes conducteurs refusés sur ce véhicule."
     },
     "reasonForm": {
       "reason": "Motif",
@@ -362,7 +370,7 @@
     "payment": {
       "methodLabel": "Payé par",
       "choose": "Choisir",
-      "submit": "Encaisser {total} et confirmer",
+      "submit": "Encaisser {total} (récupération du véhicule)",
       "recorded": "Payé sur place le {date} : {amount}, {method}. Enregistré par {name}.",
       "method": {
         "CARD": "Carte bancaire",
@@ -370,7 +378,27 @@
         "CHECK": "Chèque",
         "TRANSFER": "Virement"
       }
-    }
+    },
+    "deposit": {
+      "status": {
+        "NONE": "Caution de {amount} : pas encore déposée.",
+        "ON_SITE": "Caution de {amount} : au comptoir, à la récupération.",
+        "HELD": "Caution de {amount} : bloquée en ligne sur la carte du client.",
+        "RELEASED": "Caution de {amount} : libérée.",
+        "CAPTURED": "Caution de {amount} : {kept} retenus, le reste libéré."
+      },
+      "youngDriver": "Caution majorée : jeune conducteur.",
+      "holdEnds": "Empreinte valable jusqu'au {date}.",
+      "holdEndsEarly": "Attention : l'empreinte prend fin le {date}, avant le retour prévu.",
+      "allowOnSite": "Autoriser la caution sur place",
+      "allowOnSiteConfirm": "Le client déposera sa caution au comptoir, et la réservation passe en confirmée. Continuer ?",
+      "release": "Libérer la caution",
+      "releaseConfirm": "Libérer définitivement la caution bloquée sur la carte ?",
+      "capture": "Retenir ce montant",
+      "captureAmount": "Montant à retenir (€)",
+      "captureConfirm": "Retenir ce montant sur la carte du client ? Le reste sera libéré, sans retour possible."
+    },
+    "contractNotSigned": "Le client n'a pas encore signé le contrat."
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -626,6 +654,12 @@
         "purpose": "Vous envoyer les nouvelles remises de l'agence",
         "basis": "Consentement",
         "duration": "Jusqu'à votre désabonnement ou la suppression du compte"
+      },
+      "signatures": {
+        "data": "Signature du contrat : nom saisi, date, adresse IP, navigateur",
+        "purpose": "Prouver la signature du contrat de location",
+        "basis": "Contrat ; intérêt légitime",
+        "duration": "Comme le contrat"
       }
     },
     "sections": {
@@ -736,9 +770,9 @@
       "body": "Bonjour {name}, nous avons bien reçu votre réservation {reference}. Voici son récapitulatif, à conserver.",
       "vehicle": "Véhicule : {vehicle}.",
       "dates": "Du {start} au {end} (heure de La Réunion), {days, plural, one {# jour facturé} other {# jours facturés}}.",
-      "total": "Total TTC : {total}, à régler au comptoir de l'agence. Kilométrage illimité, sans frais de réservation.",
-      "deposit": "Caution : {deposit}, non débitée, bloquée par empreinte sur votre carte bancaire au comptoir, à la remise des clés.",
-      "status": "Statut : en attente. L'agence confirme votre réservation ; vous serez prévenu par e-mail en cas d'annulation.",
+      "total": "Total TTC : {total}, à régler au comptoir de l'agence à la récupération du véhicule. Kilométrage illimité, sans frais de réservation.",
+      "deposit": "Caution : {deposit}, non débitée, à bloquer sur votre carte depuis votre espace client quelques jours avant le départ, ou au comptoir si l'agence l'accepte.",
+      "status": "Statut : en attente de la caution. Vous serez prévenu par e-mail en cas d'annulation.",
       "terms": "Vous avez accepté les conditions générales de location, version {version} : {url}",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
@@ -748,8 +782,8 @@
     "bookingConfirmed": {
       "subject": "Votre réservation {reference} est confirmée",
       "title": "Réservation confirmée",
-      "body": "Bonjour {name}, l'agence a confirmé votre réservation {reference}. Votre facture est disponible dans votre espace client.",
-      "note": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original et la carte bancaire qui servira à l'empreinte de la caution.",
+      "body": "Bonjour {name}, votre réservation {reference} est confirmée, votre caution est enregistrée.",
+      "note": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original : le total se règle à la récupération du véhicule, votre facture sera ensuite dans votre espace client.",
       "button": "Voir ma réservation"
     },
     "discountRequestApproved": {
@@ -844,7 +878,9 @@
       "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
       "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
       "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
-      "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés."
+      "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés.",
+      "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
+      "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises."
     },
     "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
@@ -870,7 +906,7 @@
   },
   "Driver": {
     "intro": "Ces informations figurent sur le contrat de location. Elles doivent correspondre à votre permis.",
-    "conditions": "Pour louer, il faut avoir au moins {age} ans et le permis depuis au moins {years} ans.",
+    "conditions": "Pour louer, il faut avoir au moins {age} ans et le permis depuis au moins {years} ans. En dessous, certains véhicules restent possibles avec une caution plus élevée.",
     "licenseMissing": "Non renseigné",
     "requiredToBook": "Ces informations sont nécessaires pour réserver.",
     "contact": "Coordonnées",
@@ -929,9 +965,9 @@
     "total": "Total TTC",
     "totalNote": "Toutes taxes comprises. Kilométrage illimité, sans frais de réservation ni frais cachés.",
     "deposit": "Caution",
-    "depositNote": "Non débitée : bloquée par empreinte sur votre carte bancaire, au comptoir, à la remise des clés.",
+    "depositNote": "Non débitée : bloquée sur votre carte bancaire quelques jours avant le départ, en ligne, ou au comptoir si l'agence l'accepte.",
     "payment": "Paiement",
-    "paymentNote": "Le total TTC se règle au comptoir de l'agence. Aucun paiement en ligne.",
+    "paymentNote": "Le total TTC se règle au comptoir de l'agence, à la récupération du véhicule.",
     "cancellation": "Annulation",
     "cancellationNote": "Les conditions d'annulation sont celles des <terms>conditions générales de location</terms>.",
     "noWithdrawal": "Pas de droit de rétractation : la location de voiture à des dates déterminées est exclue du délai de rétractation de 14 jours (article L221-28, 12° du code de la consommation). Les conditions d'annulation ci-dessus s'appliquent.",
@@ -940,7 +976,7 @@
     "driverFix": "Compléter mes informations de conducteur",
     "submit": "Commander avec obligation de paiement",
     "submitting": "Envoi…",
-    "afterSubmit": "Votre réservation sera en attente jusqu'à sa confirmation par l'agence. Vous recevrez un récapitulatif par e-mail.",
+    "afterSubmit": "Votre réservation sera en attente jusqu'au blocage de la caution. Vous recevrez un récapitulatif par e-mail.",
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "errors": {
       "invalidForm": "Le formulaire est incomplet. Rechargez la page et réessayez.",
@@ -957,8 +993,8 @@
     },
     "booked": {
       "title": "Réservation reçue",
-      "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'à sa confirmation par l'agence ; un récapitulatif vous a été envoyé par e-mail.",
-      "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et une carte bancaire à votre nom : vous y réglez le total et la caution est bloquée par empreinte."
+      "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'au blocage de la caution ; un récapitulatif vous a été envoyé par e-mail.",
+      "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et votre carte bancaire : le total se règle à la récupération du véhicule."
     },
     "chooseDatesLink": "Choisir mes dates",
     "discount": "Remise {percent} %",
@@ -970,6 +1006,21 @@
       "pending": "Votre demande de remise de {percent} % ({total} au lieu de {previous}) est en cours d'étude par l'agence.",
       "approved": "L'agence a accepté votre demande : remise de {percent} %, nouveau total {total} au lieu de {previous}.",
       "rejected": "L'agence n'a pas accepté votre demande de remise de {percent} %. Votre réservation reste valable au prix de {previous}."
+    },
+    "contractToSign": "Votre contrat est à signer.",
+    "depositHold": {
+      "title": "Caution : {amount}",
+      "explain": "Le montant est bloqué sur votre carte, pas débité. Il est libéré après le retour du véhicule.",
+      "submit": "Bloquer ma caution",
+      "later": "Vous pourrez bloquer votre caution en ligne à partir du {date} : une empreinte ne dure que quelques jours.",
+      "counterOnly": "L'agence vous indiquera comment déposer votre caution.",
+      "processing": "Merci, votre caution est en cours d'enregistrement. Rechargez la page dans un instant.",
+      "failed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou contactez l'agence.",
+      "held": "Votre caution est bloquée sur votre carte, non débitée. Votre réservation est confirmée.",
+      "onSite": "L'agence a accepté que vous déposiez votre caution au comptoir, à la récupération du véhicule.",
+      "captured": "L'agence a retenu {amount} sur votre caution. Le reste a été libéré.",
+      "released": "Votre caution a été libérée.",
+      "stripeLabel": "Caution, réservation {reference}"
     }
   },
   "Antai": {
@@ -1132,7 +1183,8 @@
       "payment": "Paiement",
       "deposit": "Caution",
       "cancellation": "Annulation",
-      "discount": "Remise {percent} %"
+      "discount": "Remise {percent} %",
+      "youngDriver": "Caution majorée : jeune conducteur."
     },
     "driver": {
       "title": "Conducteur",
@@ -1148,7 +1200,20 @@
       "acceptedAtAgency": "Conditions générales de location acceptées (version {version}) le {date}, acceptation recueillie par l'agence."
     },
     "termsVersion": "Version {version} du {date}",
-    "amendment": "Avenant du {date} : remise de {percent} % accordée à la demande du client. Nouveau total TTC : {total}, au lieu de {previous}. Le prix indiqué plus bas est celui de la commande."
+    "amendment": "Avenant du {date} : remise de {percent} % accordée à la demande du client. Nouveau total TTC : {total}, au lieu de {previous}. Le prix indiqué plus bas est celui de la commande.",
+    "signature": {
+      "title": "Signatures",
+      "customer": "Client",
+      "agency": "Agence",
+      "signed": "Signé par {name} le {date}",
+      "missing": "À signer",
+      "note": "Signature électronique : le nom, la date, l'adresse IP et une empreinte du document sont conservés avec le contrat. Tout avenant demande une nouvelle signature.",
+      "name": "Votre nom et prénom",
+      "consent": "J'ai lu ce contrat et les conditions générales, et je le signe électroniquement. Cette signature m'engage comme une signature manuscrite.",
+      "submit": "Signer le contrat",
+      "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
+      "signForAgency": "Signer pour l'agence"
+    }
   },
   "Audit": {
     "title": "Journal d'audit",
@@ -1180,7 +1245,11 @@
       "booking": {
         "confirm": "Réservation confirmée",
         "cancel": "Réservation annulée",
-        "create": "Réservation créée par l'agence"
+        "create": "Réservation créée par l'agence",
+        "payment": "Paiement encaissé",
+        "depositOnSite": "Caution sur place autorisée",
+        "depositRelease": "Caution libérée",
+        "depositCapture": "Caution retenue"
       },
       "license": {
         "verify": "Permis vérifié",
@@ -1196,7 +1265,8 @@
         "update": "Fiche conducteur modifiée par l'agence"
       },
       "contract": {
-        "view": "Contrat consulté"
+        "view": "Contrat consulté",
+        "sign": "Contrat signé pour l'agence"
       },
       "invoice": {
         "view": "Facture consultée",
@@ -1238,7 +1308,8 @@
       "personal": "Remise personnelle",
       "recipients": "Destinataires",
       "licenseChanged": "Permis modifié",
-      "method": "Payé par"
+      "method": "Payé par",
+      "amount": "Montant"
     },
     "fields": {
       "brand": "marque",
@@ -1381,8 +1452,8 @@
     "total": "Total TTC",
     "vat": "dont TVA {rate} : {amount}",
     "deposit": "Caution",
-    "depositNote": "Non débitée : empreinte bancaire à la remise des clés.",
-    "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence.",
+    "depositNote": "Non débitée : empreinte bancaire avant le départ, ou au comptoir si l'agence l'accepte.",
+    "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence, à la récupération du véhicule.",
     "checking": "Vérification de la disponibilité…",
     "available": "Disponible sur ces dates.",
     "unavailable": "Cette voiture n'est pas disponible sur ces dates.",
@@ -1404,7 +1475,8 @@
       "upTo": " jusqu'à {max, plural, one {# jour} other {# jours}}",
       "exact": " pour {min, plural, one {# jour} other {# jours}}",
       "between": " de {min} à {max} jours"
-    }
+    },
+    "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}."
   },
   "Discounts": {
     "title": "Remises",
@@ -1527,7 +1599,7 @@
     "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
     "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
     "submit": "Créer la réservation",
-    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Confirmez-la une fois le paiement reçu."
+    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Autorisez la caution sur place, ou laissez-le la bloquer en ligne."
   },
   "Agenda": {
     "late": "En retard",

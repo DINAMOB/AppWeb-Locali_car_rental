@@ -54,6 +54,21 @@ enum PaymentMethod {
   TRANSFER
 }
 
+// NONE: to secure. ON_SITE: staff takes it at the counter. HELD: card hold online (Stripe).
+// RELEASED: hold given back or lapsed. CAPTURED: staff kept part of the hold.
+enum DepositStatus {
+  NONE
+  ON_SITE
+  HELD
+  RELEASED
+  CAPTURED
+}
+
+enum SignatureRole {
+  CUSTOMER
+  AGENCY
+}
+
 enum BookingStatus {
   PENDING // created, waiting for payment; still blocks the slot
   CONFIRMED
@@ -116,6 +131,7 @@ model User {
   appointmentsCreated VehicleAppointment[]
   photosUploaded      Photo[]
   paymentsRecorded    Payment[]
+  contractSignatures  ContractSignature[]
   discountsCreated    Discount[]           @relation("DiscountCreator")
   /// Discounts reserved for this customer.
   personalDiscounts   Discount[]           @relation("DiscountCustomer")
@@ -190,6 +206,8 @@ model Vehicle {
   serviceIntervalKm        Int             @default(10000)
   /// Odometer at the last servicing. Null: none yet, counted from 0 km (new car).
   lastServiceKm            Int?
+  /// Deposit for a young driver (RENTAL_POLICY). Null: young drivers are refused on this car.
+  youngDriverDepositCents  Int?
   createdAt                DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 
@@ -220,6 +238,14 @@ model Booking {
   /// change what the customer agreed to.
   dailyRateCents          Int
   depositCents            Int
+  /// The deposit was raised because the driver is young (RENTAL_POLICY).
+  youngDriver             Boolean       @default(false)
+  depositStatus           DepositStatus @default(NONE)
+  /// Stripe PaymentIntent of the card hold, and how long Stripe keeps it.
+  depositIntentId         String?       @unique
+  depositHeldAt           DateTime?     @db.Timestamptz(3)
+  depositHeldUntil        DateTime?     @db.Timestamptz(3)
+  depositCapturedCents    Int?
   /// Discount applied at booking time, already taken off totalCents (days × rate − discount).
   discountCents           Int           @default(0)
   discountPercent         Int?
@@ -391,7 +417,8 @@ model RentalContract {
   content   Json
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  booking Booking @relation(fields: [bookingId], references: [id])
+  booking    Booking             @relation(fields: [bookingId], references: [id])
+  signatures ContractSignature[]
 }
 
 enum InvoiceKind {
@@ -590,4 +617,25 @@ model Payment {
   recordedBy User?   @relation(fields: [recordedById], references: [id], onDelete: SetNull)
 
   @@index([bookingId])
+}
+
+/// Electronic signature of a contract: who, when, from where, and a digest of exactly what was
+/// signed. Never updated: an amendment after signing asks for a new signature, the old one stays.
+model ContractSignature {
+  id         String        @id @default(uuid()) @db.Uuid
+  contractId String        @db.Uuid
+  role       SignatureRole
+  signerId   String?       @db.Uuid
+  /// Name typed by the customer, or staff name.
+  signerName String
+  signedAt   DateTime      @db.Timestamptz(3)
+  ipAddress  String?
+  userAgent  String?
+  /// SHA-256 of the contract content and its amendments (src/server/contracts.ts).
+  digest     String
+
+  contract RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  signer   User?          @relation(fields: [signerId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
 }

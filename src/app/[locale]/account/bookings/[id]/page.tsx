@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ContractLink } from "@/components/contract-document";
@@ -11,10 +11,13 @@ import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
+import { canHoldDepositOnline, depositHoldOpensAt, needsDeposit } from "@/lib/deposit";
 import { requireUser } from "@/server/auth";
+import { getCustomerContract } from "@/server/contracts";
+import { isStripeConfigured } from "@/server/stripe";
 import { getBookingOfferState } from "@/server/discount-requests";
 import { getCustomerBookingFile } from "@/server/fleet-care";
-import { requestDiscountAction } from "./actions";
+import { holdDepositAction, requestDiscountAction } from "./actions";
 
 export default function AccountBookingPage({
   params,
@@ -46,6 +49,9 @@ async function BookingReports({
     getBookingOfferState(user.id, id, new Date()),
   ]);
   if (!booking) notFound();
+  const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
+  const now = new Date();
+  const depositAmount = formatCents(format, booking.depositCents);
   // Set by the booking Server Action right after the order.
   const justBooked = query.booked === "1" && booking.status === "PENDING";
   const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
@@ -83,7 +89,53 @@ async function BookingReports({
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
         <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
         <ContractLink href={`/account/bookings/${booking.id}/contract`} />
+        {contract?.canSign && !contract.signatures.customer && (
+          <p className="text-danger text-sm">{tb("contractToSign")}</p>
+        )}
       </header>
+
+      <section className="bg-surface rounded-card space-y-3 p-4">
+        <h2 className="font-semibold">{tb("depositHold.title", { amount: depositAmount })}</h2>
+        {query.deposit === "done" && booking.depositStatus !== "HELD" && (
+          <p role="status">{tb("depositHold.processing")}</p>
+        )}
+        {query.deposit === "error" && (
+          <p role="alert" className="text-danger">
+            {tb("depositHold.failed")}
+          </p>
+        )}
+        {booking.depositStatus === "HELD" && <p>{tb("depositHold.held")}</p>}
+        {booking.depositStatus === "ON_SITE" && <p>{tb("depositHold.onSite")}</p>}
+        {booking.depositStatus === "CAPTURED" && (
+          <p>
+            {tb("depositHold.captured", {
+              amount: formatCents(format, booking.depositCapturedCents ?? 0),
+            })}
+          </p>
+        )}
+        {booking.depositStatus === "RELEASED" && !needsDeposit(booking) && (
+          <p>{tb("depositHold.released")}</p>
+        )}
+        {needsDeposit(booking) &&
+          (!isStripeConfigured() ? (
+            <p>{tb("depositHold.counterOnly")}</p>
+          ) : canHoldDepositOnline(booking, now) ? (
+            <>
+              <p className="text-sm">{tb("depositHold.explain")}</p>
+              <form action={holdDepositAction.bind(null, booking.id, locale)}>
+                <button type="submit" className={BUTTON_PRIMARY}>
+                  {tb("depositHold.submit")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <p>
+              {tb("depositHold.later", {
+                date: format.dateTime(depositHoldOpensAt(booking), DATE_TIME_FORMAT),
+              })}
+            </p>
+          ))}
+      </section>
 
       {offers?.offer && (
         <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">

@@ -7,7 +7,7 @@ export type BookingStatusError = "statusChanged" | "alreadyPickedUp" | "discount
 
 /**
  * Whether staff may move a booking to `target`:
- * - confirm a PENDING one (paid at the counter, until online payment exists);
+ * - confirm a PENDING one (its deposit is secured, src/server/deposits.ts);
  * - cancel a PENDING or CONFIRMED one, as long as the keys have not been handed over.
  * A cancelled booking is never reopened: its slot may have been rebooked since.
  */

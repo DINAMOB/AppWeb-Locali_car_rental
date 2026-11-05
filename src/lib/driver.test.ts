@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   agencyDay,
-  checkDriverEligibility,
+  checkDriverEligibility as eligibility,
+  driverDepositCents,
+  isYoungDriver,
   fullYears,
   parseCalendarDay,
   type DriverProfile,
@@ -25,6 +27,10 @@ const rental = (start: string, end: string) => ({
   start: new Date(`${start}T05:00:00Z`),
   end: new Date(`${end}T05:00:00Z`),
 });
+
+const NORMAL_CAR = { youngDriverDepositCents: null };
+const checkDriverEligibility = (p: DriverProfile, r: { start: Date; end: Date }) =>
+  eligibility(p, r, NORMAL_CAR);
 
 describe("calendar helpers", () => {
   it("reads only real YYYY-MM-DD days", () => {
@@ -70,5 +76,47 @@ describe("checkDriverEligibility", () => {
     expect(checkDriverEligibility(expiring, rental("2026-12-01", "2026-12-05"))).toBe(
       "licenseExpired",
     );
+  });
+});
+
+describe("young drivers", () => {
+  const start = new Date("2026-12-01T05:00:00Z");
+  const end = new Date("2026-12-05T05:00:00Z");
+  const base = {
+    name: "Camille",
+    phone: "0692000000",
+    birthDate: new Date("1990-01-01T00:00:00Z"),
+    addressLine: "1 rue",
+    postalCode: "97400",
+    city: "Saint-Denis",
+    country: "FR",
+    licenseNumber: "123456789012",
+    licenseIssuedOn: new Date("2015-01-01T00:00:00Z"),
+    licenseExpiresOn: null,
+  };
+  const young = { ...base, birthDate: new Date("2005-06-01T00:00:00Z") }; // 21
+  const recent = { ...base, licenseIssuedOn: new Date("2025-06-01T00:00:00Z") }; // 1 year
+  const car = { depositCents: 70_000, youngDriverDepositCents: 120_000 };
+
+  it("counts age or licence, either one is enough", () => {
+    expect(isYoungDriver(base, start)).toBe(false);
+    expect(isYoungDriver(young, start)).toBe(true);
+    expect(isYoungDriver(recent, start)).toBe(true);
+  });
+  it("refuses them on a car without a young driver deposit", () => {
+    expect(eligibility(young, { start, end }, NORMAL_CAR)).toBe("tooYoung");
+    expect(eligibility(recent, { start, end }, NORMAL_CAR)).toBe("licenseTooRecent");
+  });
+  it("accepts them on a car with one, at the raised deposit", () => {
+    expect(eligibility(young, { start, end }, car)).toBeNull();
+    expect(eligibility(recent, { start, end }, car)).toBeNull();
+    expect(driverDepositCents(car, young, start)).toBe(120_000);
+    expect(driverDepositCents(car, base, start)).toBe(70_000);
+  });
+  it("still refuses below the absolute limits", () => {
+    const tooYoung = { ...base, birthDate: new Date("2006-06-01T00:00:00Z") }; // 20
+    const tooRecent = { ...base, licenseIssuedOn: new Date("2026-06-01T00:00:00Z") }; // 0 year
+    expect(eligibility(tooYoung, { start, end }, car)).toBe("tooYoung");
+    expect(eligibility(tooRecent, { start, end }, car)).toBe("licenseTooRecent");
   });
 });

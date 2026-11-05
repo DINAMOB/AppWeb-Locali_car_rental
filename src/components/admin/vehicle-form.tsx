@@ -44,6 +44,7 @@ export type VehicleFormValues = {
   seats: number;
   dailyRateCents: number;
   depositCents: number;
+  youngDriverDepositCents: number | null;
   imageUrl: string | null;
   active: boolean;
   technicalInspectionDueOn: Date | null;
@@ -227,6 +228,17 @@ export function VehicleForm({
           />
         </Field>
       </div>
+      <Field label={t("youngDriverDeposit")} hint={t("youngDriverDepositHint")}>
+        <input
+          name="youngDriverDeposit"
+          inputMode="decimal"
+          placeholder="0,00"
+          defaultValue={
+            values?.youngDriverDepositCents != null ? euros(values.youngDriverDepositCents) : ""
+          }
+          className={`${INPUT} tabular-nums sm:max-w-xs`}
+        />
+      </Field>
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
         <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>

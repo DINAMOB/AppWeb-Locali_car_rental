@@ -14,6 +14,7 @@ export type VehicleFormError =
   | "invalidSeats"
   | "invalidRate"
   | "invalidDeposit"
+  | "invalidYoungDeposit"
   | "invalidImage"
   | "invalidInspectionDate"
   | "invalidServiceInterval"
@@ -32,6 +33,7 @@ export type VehicleInput = {
   seats: number;
   dailyRateCents: number;
   depositCents: number;
+  youngDriverDepositCents: number | null;
   imageUrl: string | null;
   active: boolean;
   technicalInspectionDueOn: Date | null;
@@ -105,6 +107,13 @@ export function parseVehicleForm(
   const depositCents = parseEurosToCents(field(formData, "deposit"));
   if (depositCents === null) return { ok: false, error: "invalidDeposit" };
 
+  // Empty: young drivers are refused on this car. Otherwise a raised deposit, by definition.
+  const youngText = field(formData, "youngDriverDeposit").trim();
+  const youngDriverDepositCents = youngText ? parseEurosToCents(youngText) : null;
+  if (youngText && (youngDriverDepositCents === null || youngDriverDepositCents < depositCents)) {
+    return { ok: false, error: "invalidYoungDeposit" };
+  }
+
   const image = field(formData, "imageUrl").trim();
   if (image && !IMAGE_PATH.test(image)) return { ok: false, error: "invalidImage" };
 
@@ -143,6 +152,7 @@ export function parseVehicleForm(
       seats,
       dailyRateCents,
       depositCents,
+      youngDriverDepositCents,
       imageUrl: image || null,
       active: formData.get("active") === "on",
     },

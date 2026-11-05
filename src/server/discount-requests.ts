@@ -87,7 +87,10 @@ const requestView = {
 /** Requests waiting for staff (caller has run requireAdmin()), on bookings still open to them. */
 export function listPendingDiscountRequests() {
   return prisma.discountRequest.findMany({
-    where: { status: "PENDING", booking: { status: "PENDING" } },
+    where: {
+      status: "PENDING",
+      booking: { status: { in: ["PENDING", "CONFIRMED"] }, invoices: { none: {} } },
+    },
     select: requestView,
     orderBy: { createdAt: "asc" },
   });
@@ -121,7 +124,9 @@ export async function decideDiscountRequest(
       const { count } = await tx.booking.updateMany({
         where: {
           id: request.bookingId,
-          status: "PENDING",
+          // Confirmed only means the deposit is secured: the price can change until the invoice.
+          status: { in: ["PENDING", "CONFIRMED"] },
+          invoices: { none: {} },
           totalCents: request.previousTotalCents,
         },
         data: {

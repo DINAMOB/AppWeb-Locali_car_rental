@@ -24,8 +24,8 @@ export function offerRequestDeadline(booking: { startAt: Date }): Date {
 }
 
 /**
- * The better price this booking could get, or null. PENDING only: a confirmed booking is paid
- * and invoiced, changing its price would be a refund. The booking's frozen rate is the base,
+ * The better price this booking could get, or null. PENDING only: a request is asked well before
+ * the deposit, which opens later. The booking's frozen rate is the base,
  * so a rate change since the order does not count. `rules` are those of this vehicle and
  * customer (listVehicleDiscounts), an offer they already asked for left out.
  */

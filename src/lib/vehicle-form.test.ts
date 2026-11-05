@@ -50,6 +50,7 @@ describe("parseVehicleForm", () => {
         seats: 5,
         dailyRateCents: 3990,
         depositCents: 80000,
+        youngDriverDepositCents: null,
         imageUrl: null,
         active: true,
         technicalInspectionDueOn: null,
@@ -82,6 +83,13 @@ describe("parseVehicleForm", () => {
     expect(error({ technicalInspectionDueOn: "2027-02-31" })).toBe("invalidInspectionDate");
     expect(error({ serviceIntervalKm: "10" })).toBe("invalidServiceInterval");
     expect(error({ lastServiceKm: "-1" })).toBe("invalidServiceKm");
+  });
+  it("takes a young driver deposit only if higher than the normal one", () => {
+    const parse = (youngDriverDeposit: string) =>
+      parseVehicleForm(form({ ...ok, youngDriverDeposit }), 2026);
+    const r = parse("1200");
+    expect(r.ok && r.value.youngDriverDepositCents).toBe(120_000);
+    expect(parse("500")).toEqual({ ok: false, error: "invalidYoungDeposit" });
   });
   it("reads an unticked box as inactive", () => {
     const fd = form(ok);

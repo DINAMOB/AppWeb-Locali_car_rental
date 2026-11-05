@@ -9,7 +9,9 @@ import { generateBookingReference } from "@/lib/booking-reference";
 import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
 import {
   checkDriverEligibility,
+  driverDepositCents,
   formatAddress,
+  isYoungDriver,
   type DriverError,
   type DriverProfile,
 } from "@/lib/driver";
@@ -118,12 +120,18 @@ export async function createBooking(
   const [vehicle, driver] = await Promise.all([
     prisma.vehicle.findFirst({
       where: { id: vehicleId, active: true },
-      select: { id: true, category: true, dailyRateCents: true, depositCents: true },
+      select: {
+        id: true,
+        category: true,
+        dailyRateCents: true,
+        depositCents: true,
+        youngDriverDepositCents: true,
+      },
     }),
     getDriverProfile(userId),
   ]);
   if (!vehicle) return { ok: false, error: "vehicleNotFound" };
-  const driverError = checkDriverEligibility(driver, period);
+  const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
   const quote = quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now));
@@ -139,7 +147,8 @@ export async function createBooking(
     status: "PENDING" as const,
     totalCents: quote.totalCents,
     dailyRateCents: vehicle.dailyRateCents,
-    depositCents: vehicle.depositCents,
+    depositCents: driverDepositCents(vehicle, driver, start),
+    youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,
     discountPercent: quote.discount?.percent ?? null,
     discountId: quote.discount?.id ?? null,
@@ -148,9 +157,7 @@ export async function createBooking(
     driverAddress: formatAddress(driver),
     driverLicenseNumber: driver.licenseNumber,
     ...terms,
-    // Payment at the counter: no automatic expiry. When online payment (Stripe Checkout) is
-    // enabled, set expiresAt: new Date(now.getTime() + PENDING_PAYMENT_MINUTES * 60_000)
-    // here, and confirm the booking from the payment webhook.
+    // No automatic expiry: the deposit is held closer to the pick-up, staff confirms or cancels.
     expiresAt: null,
   };
 
@@ -246,78 +253,42 @@ const customerOf = {
 } as const;
 
 /**
- * Staff confirms or cancels a booking (a cancellation always carries a reason). The update is
- * conditional on the status read, so a concurrent change (another admin, the handover report)
- * makes it fail instead of overwriting. Cancelling frees the slot: Booking_no_overlap only
- * covers PENDING and CONFIRMED. Returns the customer to notify.
+ * Staff cancels a booking, always with a reason. The update is conditional on the status read, so
+ * a concurrent change (another admin, the handover report) makes it fail instead of overwriting.
+ * Cancelling frees the slot: Booking_no_overlap only covers PENDING and CONFIRMED. Returns the
+ * customer to notify.
  */
-export async function setBookingStatus(
-  bookingId: string,
-  change:
-    { target: "CONFIRMED"; payment: CounterPayment } | ({ target: "CANCELLED" } & Cancellation),
-  now: Date,
-) {
-  const { target } = change;
+export async function cancelBooking(bookingId: string, why: Cancellation, now: Date) {
+  const target = "CANCELLED";
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    select: {
-      status: true,
-      inspections: { where: { kind: "PICKUP" }, select: { id: true } },
-      discountRequests: { where: { status: "PENDING" }, select: { id: true } },
-    },
+    select: { status: true, inspections: { where: { kind: "PICKUP" }, select: { id: true } } },
   });
   if (!booking) return { ok: false as const, error: "statusChanged" as BookingStatusError };
-  // Confirming means paid and invoiced: answer the customer first, or they pay the old price.
-  if (target === "CONFIRMED" && booking.discountRequests.length > 0) {
-    return { ok: false as const, error: "discountRequestPending" as BookingStatusError };
-  }
   const error = checkAdminTransition(
     { status: booking.status, pickedUp: booking.inspections.length > 0 },
     target,
   );
   if (error) return { ok: false as const, error };
 
-  // Status change and invoicing commit together: a confirmed booking always has its invoice,
-  // a cancelled invoiced one its credit note, and a failed issue rolls the status back.
+  // Status change and credit note commit together: a cancelled invoiced booking always has one.
   const changed = await prisma.$transaction(async (tx) => {
     const { count } = await tx.booking.updateMany({
       where: {
         id: bookingId,
         status: { in: ALLOWED_FROM[target] },
         // Re-checked here: the handover report may have been saved since the read.
-        ...(target === "CANCELLED" && { inspections: { none: { kind: "PICKUP" } } }),
-        ...(target === "CONFIRMED" && { discountRequests: { none: { status: "PENDING" } } }),
+        inspections: { none: { kind: "PICKUP" } },
       },
-      data:
-        change.target === "CANCELLED"
-          ? {
-              status: target,
-              cancelledAt: now,
-              cancelReason: change.reason,
-              cancelNote: change.note,
-            }
-          : { status: target },
+      data: { status: target, cancelledAt: now, cancelReason: why.reason, cancelNote: why.note },
     });
     if (count !== 1) return false;
-    // Payment is taken at the counter before staff confirms: confirming = paid = invoiced.
-    if (change.target === "CONFIRMED") {
-      // Read here: an accepted discount request may have changed the total since the page loaded.
-      const { totalCents } = await tx.booking.findUniqueOrThrow({
-        where: { id: bookingId },
-        select: { totalCents: true },
-      });
-      await tx.payment.create({
-        data: { ...change.payment, bookingId, amountCents: totalCents, paidAt: now },
-      });
-      await issueInvoice(tx, bookingId, now, change.payment.method);
-    } else {
-      await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
-      // Nothing left to answer on a cancelled booking.
-      await tx.discountRequest.updateMany({
-        where: { bookingId, status: "PENDING" },
-        data: { status: "REJECTED", decidedAt: now },
-      });
-    }
+    await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
+    // Nothing left to answer on a cancelled booking.
+    await tx.discountRequest.updateMany({
+      where: { bookingId, status: "PENDING" },
+      data: { status: "REJECTED", decidedAt: now },
+    });
     return true;
   });
   if (!changed) return { ok: false as const, error: "statusChanged" as BookingStatusError };
@@ -326,4 +297,43 @@ export async function setBookingStatus(
     select: customerOf,
   });
   return { ok: true as const, booking: customer };
+}
+
+export type RecordPaymentError = BookingStatusError | "paymentNotDue";
+
+/**
+ * Staff took the full amount when the customer collects the car: payment, then invoice, in one
+ * transaction. The row lock makes a double click wait, then find the invoice and stop. The
+ * amount is read here: an accepted discount request may have changed it since the page loaded.
+ */
+export async function recordCounterPayment(
+  bookingId: string,
+  payment: CounterPayment,
+  now: Date,
+): Promise<{ ok: true; reference: string } | { ok: false; error: RecordPaymentError }> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        status: true,
+        reference: true,
+        totalCents: true,
+        invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+        discountRequests: { where: { status: "PENDING" }, select: { id: true } },
+      },
+    });
+    if (!booking || booking.status !== "CONFIRMED" || booking.invoices.length > 0) {
+      return { ok: false as const, error: "paymentNotDue" as const };
+    }
+    // Answer the customer first, or they pay the old price.
+    if (booking.discountRequests.length > 0) {
+      return { ok: false as const, error: "discountRequestPending" as const };
+    }
+    await tx.payment.create({
+      data: { ...payment, bookingId, amountCents: booking.totalCents, paidAt: now },
+    });
+    await issueInvoice(tx, bookingId, now, payment.method);
+    return { ok: true as const, reference: booking.reference };
+  });
 }

@@ -26,6 +26,8 @@ export type FleetCareError =
   | "pickupMissing"
   | "licenseNotVerified"
   | "licenseNotChecked"
+  | "depositMissing"
+  | "paymentMissing"
   | "tooManyPhotos"
   | "invalidPhoto"
   | "storageUnavailable";
@@ -151,11 +153,18 @@ export function parseRepairForm(
 
 /**
  * Whether a condition report of this kind can be recorded now. Handover: a confirmed
- * booking without one yet, whose customer has a verified licence (docs/legal.md section 5).
+ * booking without one yet, whose customer has a verified licence (docs/legal.md section 5), with
+ * the deposit secured and the full amount paid: the keys go out last.
  * Return: after the handover report, once per booking.
  */
 export function checkInspectable(
-  booking: { status: string; licenseVerified: boolean; inspections: { kind: InspectionKind }[] },
+  booking: {
+    status: string;
+    licenseVerified: boolean;
+    depositSecured: boolean;
+    paid: boolean;
+    inspections: { kind: InspectionKind }[];
+  },
   kind: InspectionKind,
 ): FleetCareError | null {
   const done = new Set(booking.inspections.map((i) => i.kind));
@@ -163,6 +172,8 @@ export function checkInspectable(
   if (booking.status !== "CONFIRMED") return "notInspectable";
   if (kind === "RETURN" && !done.has("PICKUP")) return "pickupMissing";
   if (kind === "PICKUP" && !booking.licenseVerified) return "licenseNotVerified";
+  if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
+  if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
   return null;
 }
 

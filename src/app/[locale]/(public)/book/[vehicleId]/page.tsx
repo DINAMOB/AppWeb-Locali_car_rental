@@ -10,9 +10,8 @@ import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link, redirect } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { checkDriverEligibility } from "@/lib/driver";
+import { checkDriverEligibility, driverDepositCents, driverLimits } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
-import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession, requireUser } from "@/server/auth";
@@ -102,9 +101,11 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   const discounts = await listVehicleDiscounts(vehicle, user.id, new Date());
   const quote = quoteRental(vehicle, search, discounts);
-  const driverError = checkDriverEligibility(await getDriverProfile(user.id), search);
+  const driver = await getDriverProfile(user.id);
+  const driverError = checkDriverEligibility(driver, search, vehicle);
+  const depositCents = driverDepositCents(vehicle, driver, search.start);
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
-  const errorParams = { age: RENTAL_POLICY.minDriverAge, years: RENTAL_POLICY.minLicenseYears };
+  const errorParams = driverLimits(vehicle);
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
 
   const rows = [
@@ -154,7 +155,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
         <dl className="space-y-4 text-sm">
           <div>
             <dt className="font-semibold">
-              {t("deposit")} · {formatCents(format, vehicle.depositCents)}
+              {t("deposit")} · {formatCents(format, depositCents)}
             </dt>
             <dd>{t("depositNote")}</dd>
           </div>

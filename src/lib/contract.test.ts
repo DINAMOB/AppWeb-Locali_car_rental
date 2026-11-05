@@ -44,7 +44,7 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(3);
+    expect(c.schema).toBe(4);
     expect(c.acceptance.recordedByStaff).toBe(false);
     expect(c.price.discount).toBeNull();
     expect(c.reference).toBe("LOC-ABC123");
@@ -60,7 +60,8 @@ describe("buildContractContent", () => {
       totalCents: 13500,
       payment: "AT_COUNTER",
       depositCents: 80000,
-      depositMethod: "CARD_HOLD_AT_HANDOVER",
+      youngDriverDeposit: false,
+      depositMethod: "CARD_HOLD_BEFORE_PICKUP",
     });
     expect(c.driver.birthDate).toBe("1990-05-17");
     expect(c.acceptance).toEqual({

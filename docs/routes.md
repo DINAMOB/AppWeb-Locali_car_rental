@@ -98,6 +98,7 @@ Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur
 | `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
 | `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                             |
 | `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                    |
+| `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                    |
 | `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
 
 ## 5. Ce que chaque rôle peut faire
@@ -134,6 +135,11 @@ Le client peut tout ce que peut le visiteur, plus :
 **Newsletter des offres**
 
 - S'abonner ou se désabonner depuis `/account/profile`. Jamais d'abonnement automatique : c'est l'action du client qui vaut accord, sa date est conservée. Réservé aux comptes, envoi aux adresses confirmées uniquement.
+
+**Caution et contrat**
+
+- Bloquer sa caution en ligne, à partir de 5 jours avant le départ.
+- Signer son contrat en ligne (`/account/bookings/{id}/contract`).
 
 **Suivre ses locations**
 
@@ -176,7 +182,9 @@ L'admin peut tout ce que peut le client, plus :
 **Réservations**
 
 - Prendre une réservation pour un client, au comptoir ou au téléphone. Sans compte, l'agence le crée et le client choisit son mot de passe par e-mail. L'acceptation des CGL est déclarée au nom de la personne de l'agence, et le contrat le mentionne.
-- Encaisser sur place (carte, espèces, chèque, virement) : cela confirme la réservation, enregistre le paiement, émet la facture et prévient le client par e-mail.
+- Autoriser la caution sur place, libérer ou retenir une caution bloquée en ligne.
+- Encaisser le total à la récupération du véhicule (carte, espèces, chèque, virement) : cela enregistre le paiement et émet la facture. Pas de remise des clés avant.
+- Signer le contrat pour l'agence (`/admin/bookings/{id}/contract`).
 - Annuler une réservation, avec un motif obligatoire et un e-mail au client. Si elle était facturée, un avoir est émis. L'annulation est impossible une fois les clés remises.
 - Faire l'état des lieux de départ : kilométrage, carburant, photos, case « original du permis contrôlé » obligatoire. Il est refusé si le permis du client n'est pas validé.
 - Faire l'état des lieux de retour, ce qui clôt la location, et signaler les dégâts constatés.

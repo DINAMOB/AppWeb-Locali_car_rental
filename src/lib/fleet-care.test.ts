@@ -128,16 +128,40 @@ describe("parseRepairForm", () => {
 describe("checkInspectable", () => {
   it("allows the handover report on a confirmed booking", () => {
     expect(
-      checkInspectable({ status: "CONFIRMED", licenseVerified: true, inspections: [] }, "PICKUP"),
+      checkInspectable(
+        {
+          status: "CONFIRMED",
+          licenseVerified: true,
+          depositSecured: true,
+          paid: true,
+          inspections: [],
+        },
+        "PICKUP",
+      ),
     ).toBeNull();
   });
   it("needs the handover report before the return one", () => {
     expect(
-      checkInspectable({ status: "CONFIRMED", licenseVerified: true, inspections: [] }, "RETURN"),
+      checkInspectable(
+        {
+          status: "CONFIRMED",
+          licenseVerified: true,
+          depositSecured: true,
+          paid: true,
+          inspections: [],
+        },
+        "RETURN",
+      ),
     ).toBe("pickupMissing");
     expect(
       checkInspectable(
-        { status: "CONFIRMED", licenseVerified: true, inspections: [{ kind: "PICKUP" }] },
+        {
+          status: "CONFIRMED",
+          licenseVerified: true,
+          depositSecured: true,
+          paid: true,
+          inspections: [{ kind: "PICKUP" }],
+        },
         "RETURN",
       ),
     ).toBeNull();
@@ -145,12 +169,27 @@ describe("checkInspectable", () => {
   it("refuses a second report of the same kind and unconfirmed bookings", () => {
     expect(
       checkInspectable(
-        { status: "CONFIRMED", licenseVerified: true, inspections: [{ kind: "PICKUP" }] },
+        {
+          status: "CONFIRMED",
+          licenseVerified: true,
+          depositSecured: true,
+          paid: true,
+          inspections: [{ kind: "PICKUP" }],
+        },
         "PICKUP",
       ),
     ).toBe("alreadyDone");
     expect(
-      checkInspectable({ status: "PENDING", licenseVerified: true, inspections: [] }, "PICKUP"),
+      checkInspectable(
+        {
+          status: "PENDING",
+          licenseVerified: true,
+          depositSecured: true,
+          paid: true,
+          inspections: [],
+        },
+        "PICKUP",
+      ),
     ).toBe("notInspectable");
   });
 });
@@ -158,11 +197,26 @@ describe("checkInspectable", () => {
 describe("checkInspectable licence rule", () => {
   it("refuses the handover while the licence is not verified, not the return", () => {
     expect(
-      checkInspectable({ status: "CONFIRMED", licenseVerified: false, inspections: [] }, "PICKUP"),
+      checkInspectable(
+        {
+          status: "CONFIRMED",
+          licenseVerified: false,
+          depositSecured: true,
+          paid: true,
+          inspections: [],
+        },
+        "PICKUP",
+      ),
     ).toBe("licenseNotVerified");
     expect(
       checkInspectable(
-        { status: "CONFIRMED", licenseVerified: false, inspections: [{ kind: "PICKUP" }] },
+        {
+          status: "CONFIRMED",
+          licenseVerified: false,
+          depositSecured: true,
+          paid: true,
+          inspections: [{ kind: "PICKUP" }],
+        },
         "RETURN",
       ),
     ).toBeNull();
@@ -181,5 +235,20 @@ describe("checkReturnMileage", () => {
     expect(checkReturnMileage(45000, 45320)).toBeNull();
     expect(checkReturnMileage(45000, 45000)).toBeNull();
     expect(checkReturnMileage(45000, 44999)).toBe("mileageBelowPickup");
+  });
+});
+
+describe("checkInspectable deposit and payment", () => {
+  const ready = {
+    status: "CONFIRMED",
+    licenseVerified: true,
+    depositSecured: true,
+    paid: true,
+    inspections: [],
+  };
+  it("hands the keys over only with the deposit secured and the full amount paid", () => {
+    expect(checkInspectable(ready, "PICKUP")).toBeNull();
+    expect(checkInspectable({ ...ready, depositSecured: false }, "PICKUP")).toBe("depositMissing");
+    expect(checkInspectable({ ...ready, paid: false }, "PICKUP")).toBe("paymentMissing");
   });
 });

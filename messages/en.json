@@ -248,7 +248,12 @@
       "self": "You cannot change your own role.",
       "unknownUser": "Account not found or deleted.",
       "noteRequired": "Explain the reason in the “Note” field.",
-      "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab)."
+      "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab).",
+      "paymentNotDue": "This payment is not or no longer expected. Reload the page.",
+      "depositNotHeld": "No deposit is held on this booking. Reload the page.",
+      "depositUnavailable": "Stripe could not process the request. Try again in a moment.",
+      "depositVehicleOut": "The vehicle is out: the deposit stays held until it is back.",
+      "invalidAmount": "The amount must be above zero and not exceed the deposit."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -312,7 +317,8 @@
         "photoUnavailable": "Photo storage is not available. Try again, or save without a photo.",
         "invalidInspectionDate": "The technical inspection date is not valid.",
         "invalidServiceInterval": "The servicing interval must be a whole number from 1,000 to 100,000 km.",
-        "invalidServiceKm": "The last servicing mileage must be a positive whole number."
+        "invalidServiceKm": "The last servicing mileage must be a positive whole number.",
+        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit."
       },
       "removePhoto": "Remove the current photo",
       "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
@@ -321,7 +327,9 @@
       "technicalInspectionHint": "Taken from the last inspection report.",
       "serviceIntervalKm": "Servicing every (km)",
       "lastServiceKm": "Last servicing at (km)",
-      "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing."
+      "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing.",
+      "youngDriverDeposit": "Young driver deposit (€)",
+      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle."
     },
     "reasonForm": {
       "reason": "Reason",
@@ -362,7 +370,7 @@
     "payment": {
       "methodLabel": "Paid by",
       "choose": "Choose",
-      "submit": "Take {total} and confirm",
+      "submit": "Take {total} (vehicle collection)",
       "recorded": "Paid on site on {date}: {amount}, {method}. Recorded by {name}.",
       "method": {
         "CARD": "Bank card",
@@ -370,7 +378,27 @@
         "CHECK": "Cheque",
         "TRANSFER": "Bank transfer"
       }
-    }
+    },
+    "deposit": {
+      "status": {
+        "NONE": "{amount} deposit: not left yet.",
+        "ON_SITE": "{amount} deposit: at the counter, at collection.",
+        "HELD": "{amount} deposit: held online on the customer's card.",
+        "RELEASED": "{amount} deposit: released.",
+        "CAPTURED": "{amount} deposit: {kept} kept, the rest released."
+      },
+      "youngDriver": "Raised deposit: young driver.",
+      "holdEnds": "Card hold valid until {date}.",
+      "holdEndsEarly": "Warning: the card hold ends on {date}, before the planned return.",
+      "allowOnSite": "Allow the deposit on site",
+      "allowOnSiteConfirm": "The customer will leave the deposit at the counter, and the booking becomes confirmed. Continue?",
+      "release": "Release the deposit",
+      "releaseConfirm": "Release the deposit held on the card for good?",
+      "capture": "Keep this amount",
+      "captureAmount": "Amount to keep (€)",
+      "captureConfirm": "Keep this amount on the customer's card? The rest is released, with no way back."
+    },
+    "contractNotSigned": "The customer has not signed the contract yet."
   },
   "NotFound": {
     "title": "Page not found",
@@ -626,6 +654,12 @@
         "purpose": "Send you the agency's new discounts",
         "basis": "Consent",
         "duration": "Until you unsubscribe or delete your account"
+      },
+      "signatures": {
+        "data": "Contract signature: typed name, date, IP address, browser",
+        "purpose": "Prove that the rental contract was signed",
+        "basis": "Contract; legitimate interest",
+        "duration": "Same as the contract"
       }
     },
     "sections": {
@@ -736,9 +770,9 @@
       "body": "Hello {name}, we have received your booking {reference}. Here is its summary, keep it for your records.",
       "vehicle": "Vehicle: {vehicle}.",
       "dates": "From {start} to {end} (Réunion time), {days, plural, one {# day billed} other {# days billed}}.",
-      "total": "Total incl. taxes: {total}, to be paid at the agency counter. Unlimited mileage, no booking fee.",
-      "deposit": "Deposit: {deposit}, not charged, held on your bank card at the counter when the keys are handed over.",
-      "status": "Status: pending. The agency confirms your booking; you will be told by email if it is cancelled.",
+      "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
+      "deposit": "Deposit: {deposit}, not charged, to hold on your card from your account a few days before pick-up, or at the counter if the agency agrees.",
+      "status": "Status: waiting for the deposit. You will be told by email if it is cancelled.",
       "terms": "You accepted the rental terms and conditions, version {version}: {url}",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
@@ -748,8 +782,8 @@
     "bookingConfirmed": {
       "subject": "Your booking {reference} is confirmed",
       "title": "Booking confirmed",
-      "body": "Hello {name}, the agency has confirmed your booking {reference}. Your invoice is available in your account.",
-      "note": "On the pick-up day, come to the counter with your original driving licence and the bank card that will be used for the deposit hold.",
+      "body": "Hello {name}, your booking {reference} is confirmed, your deposit is recorded.",
+      "note": "On the day of pick-up, come to the counter with your original driving licence: the total is paid when you collect the vehicle, your invoice will then be in your account.",
       "button": "See my booking"
     },
     "discountRequestApproved": {
@@ -844,7 +878,9 @@
       "invalidPhoto": "One of the photos is not a JPEG, PNG or WebP image, or is over 8 MB.",
       "storageUnavailable": "Photo storage is not available (S3_BUCKET). Try again later or tell the technical administrator.",
       "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
-      "licenseNotChecked": "Tick the original licence check box before handing over the keys."
+      "licenseNotChecked": "Tick the original licence check box before handing over the keys.",
+      "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
+      "paymentMissing": "The total has not been taken: the keys cannot be handed over."
     },
     "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
@@ -870,7 +906,7 @@
   },
   "Driver": {
     "intro": "These details appear on the rental agreement. They must match your driving licence.",
-    "conditions": "To rent, you must be at least {age} and have held your licence for at least {years} years.",
+    "conditions": "To rent, you must be at least {age} and have held your licence for at least {years} years. Below that, some vehicles remain possible with a higher deposit.",
     "licenseMissing": "Not entered",
     "requiredToBook": "These details are required to book.",
     "contact": "Contact details",
@@ -929,9 +965,9 @@
     "total": "Total incl. taxes",
     "totalNote": "All taxes included. Unlimited mileage, no booking fee and no hidden fees.",
     "deposit": "Deposit",
-    "depositNote": "Not charged: held on your bank card at the counter, when the keys are handed over.",
+    "depositNote": "Not charged: held on your bank card a few days before pick-up, online, or at the counter if the agency agrees.",
     "payment": "Payment",
-    "paymentNote": "The total is paid at the agency counter. No online payment.",
+    "paymentNote": "The total is paid at the agency counter, when you collect the vehicle.",
     "cancellation": "Cancellation",
     "cancellationNote": "Cancellation conditions are those of the <terms>rental terms and conditions</terms>.",
     "noWithdrawal": "No right of withdrawal: car rental on fixed dates is excluded from the 14-day withdrawal period (article L221-28, 12° of the French Consumer Code). The cancellation conditions above apply.",
@@ -940,7 +976,7 @@
     "driverFix": "Complete my driver details",
     "submit": "Order with obligation to pay",
     "submitting": "Sending…",
-    "afterSubmit": "Your booking will be pending until the agency confirms it. You will receive a summary by email.",
+    "afterSubmit": "Your booking stays pending until the deposit is held. You will receive a summary by email.",
     "chooseDates": "Choose your pick-up and return dates to see the price and book.",
     "errors": {
       "invalidForm": "The form is incomplete. Reload the page and try again.",
@@ -957,8 +993,8 @@
     },
     "booked": {
       "title": "Booking received",
-      "text": "Your booking {reference} is recorded. It stays pending until the agency confirms it; a summary has been sent to you by email.",
-      "next": "On the pick-up day, come to the counter with your original driving licence, an ID document and a bank card in your name: you pay the total there and the deposit is held on the card."
+      "text": "Your booking {reference} is recorded. It stays pending until the deposit is held; a summary has been sent to you by email.",
+      "next": "On the day of pick-up, come to the counter with your original driving licence, an ID and your bank card: the total is paid when you collect the vehicle."
     },
     "chooseDatesLink": "Choose my dates",
     "discount": "{percent}% discount",
@@ -970,6 +1006,21 @@
       "pending": "Your request for a {percent}% discount ({total} instead of {previous}) is being reviewed by the agency.",
       "approved": "The agency accepted your request: {percent}% discount, new total {total} instead of {previous}.",
       "rejected": "The agency did not accept your request for a {percent}% discount. Your booking stays valid at {previous}."
+    },
+    "contractToSign": "Your contract is waiting for your signature.",
+    "depositHold": {
+      "title": "Deposit: {amount}",
+      "explain": "The amount is held on your card, not charged. It is released after the vehicle is returned.",
+      "submit": "Hold my deposit",
+      "later": "You can hold your deposit online from {date}: a card hold only lasts a few days.",
+      "counterOnly": "The agency will tell you how to leave your deposit.",
+      "processing": "Thank you, your deposit is being recorded. Reload the page in a moment.",
+      "failed": "The secure payment page could not open. Try again in a moment or contact the agency.",
+      "held": "Your deposit is held on your card, not charged. Your booking is confirmed.",
+      "onSite": "The agency agreed that you leave your deposit at the counter, when you collect the vehicle.",
+      "captured": "The agency kept {amount} of your deposit. The rest has been released.",
+      "released": "Your deposit has been released.",
+      "stripeLabel": "Deposit, booking {reference}"
     }
   },
   "Antai": {
@@ -1132,7 +1183,8 @@
       "payment": "Payment",
       "deposit": "Deposit",
       "cancellation": "Cancellation",
-      "discount": "{percent}% discount"
+      "discount": "{percent}% discount",
+      "youngDriver": "Raised deposit: young driver."
     },
     "driver": {
       "title": "Driver",
@@ -1148,7 +1200,20 @@
       "acceptedAtAgency": "Rental terms accepted (version {version}) on {date}, acceptance recorded by the agency."
     },
     "termsVersion": "Version {version} of {date}",
-    "amendment": "Amendment of {date}: {percent}% discount granted at the customer's request. New total incl. taxes: {total}, instead of {previous}. The price shown below is the one of the order."
+    "amendment": "Amendment of {date}: {percent}% discount granted at the customer's request. New total incl. taxes: {total}, instead of {previous}. The price shown below is the one of the order.",
+    "signature": {
+      "title": "Signatures",
+      "customer": "Customer",
+      "agency": "Agency",
+      "signed": "Signed by {name} on {date}",
+      "missing": "To be signed",
+      "note": "Electronic signature: the name, date, IP address and a digest of the document are kept with the contract. Any amendment asks for a new signature.",
+      "name": "Your first and last name",
+      "consent": "I have read this contract and the terms, and I sign it electronically. This signature binds me like a handwritten one.",
+      "submit": "Sign the contract",
+      "error": "The signature could not be recorded. Check the form and try again.",
+      "signForAgency": "Sign for the agency"
+    }
   },
   "Audit": {
     "title": "Audit log",
@@ -1180,7 +1245,11 @@
       "booking": {
         "confirm": "Booking confirmed",
         "cancel": "Booking cancelled",
-        "create": "Booking created by the agency"
+        "create": "Booking created by the agency",
+        "payment": "Payment taken",
+        "depositOnSite": "Deposit on site allowed",
+        "depositRelease": "Deposit released",
+        "depositCapture": "Deposit kept"
       },
       "license": {
         "verify": "Licence verified",
@@ -1196,7 +1265,8 @@
         "update": "Driver details edited by the agency"
       },
       "contract": {
-        "view": "Contract viewed"
+        "view": "Contract viewed",
+        "sign": "Contract signed for the agency"
       },
       "invoice": {
         "view": "Invoice viewed",
@@ -1238,7 +1308,8 @@
       "personal": "Personal discount",
       "recipients": "Recipients",
       "licenseChanged": "Licence changed",
-      "method": "Paid by"
+      "method": "Paid by",
+      "amount": "Amount"
     },
     "fields": {
       "brand": "brand",
@@ -1381,8 +1452,8 @@
     "total": "Total incl. taxes",
     "vat": "including {rate} VAT: {amount}",
     "deposit": "Deposit",
-    "depositNote": "Not charged: held on your bank card when the keys are handed over.",
-    "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter.",
+    "depositNote": "Not charged: card hold before pick-up, or at the counter if the agency agrees.",
+    "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter, when you collect the vehicle.",
     "checking": "Checking availability…",
     "available": "Available on these dates.",
     "unavailable": "This car is not available on these dates.",
@@ -1404,7 +1475,8 @@
       "upTo": " up to {max, plural, one {# day} other {# days}}",
       "exact": " for {min, plural, one {# day} other {# days}}",
       "between": " for {min} to {max} days"
-    }
+    },
+    "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit."
   },
   "Discounts": {
     "title": "Discounts",
@@ -1527,7 +1599,7 @@
     "unavailable": "This vehicle is not available on these dates.",
     "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
     "submit": "Create the booking",
-    "afterSubmit": "The booking is created as pending, and the customer gets the summary by email. Confirm it once payment is received."
+    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online."
   },
   "Agenda": {
     "late": "Overdue",

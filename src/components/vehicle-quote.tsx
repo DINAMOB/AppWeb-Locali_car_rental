@@ -31,7 +31,12 @@ export function VehicleQuote({
   free,
   children,
 }: {
-  vehicle: { id: string; dailyRateCents: number; depositCents: number };
+  vehicle: {
+    id: string;
+    dailyRateCents: number;
+    depositCents: number;
+    youngDriverDepositCents: number | null;
+  };
   /** Discounts of this vehicle (discountsForVehicle). */
   discounts: DiscountRule[];
   period: Record<string, string>;
@@ -193,6 +198,15 @@ export function VehicleQuote({
                   <dt>
                     {t("deposit")}
                     <span className="text-muted block text-xs">{t("depositNote")}</span>
+                    {vehicle.youngDriverDepositCents !== null && (
+                      <span className="text-muted block text-xs">
+                        {t("youngDriverDeposit", {
+                          age: RENTAL_POLICY.minDriverAge,
+                          years: RENTAL_POLICY.minLicenseYears,
+                          amount: formatCents(format, vehicle.youngDriverDepositCents),
+                        })}
+                      </span>
+                    )}
                   </dt>
                   <dd className="tabular-nums">{formatCents(format, quote.depositCents)}</dd>
                 </div>

@@ -22,7 +22,7 @@ import type { TERMS } from "./terms";
  */
 export type ContractContent = {
   /** 2 added price.discount, 3 acceptance.recordedByStaff. */
-  schema: 1 | 2 | 3;
+  schema: 1 | 2 | 3 | 4;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -48,8 +48,13 @@ export type ContractContent = {
     /** The total is paid at the agency counter (no online payment yet). */
     payment: "AT_COUNTER";
     depositCents: number;
-    /** Deposit not charged: held on the customer's bank card at the counter, at handover. */
-    depositMethod: "CARD_HOLD_AT_HANDOVER";
+    /** Raised because the driver is young. Absent before schema 4. */
+    youngDriverDeposit?: boolean;
+    /**
+     * Deposit not charged. Before schema 4: held at the counter, at handover. Since: held on the
+     * card online before pick-up, or at the counter when staff allows it.
+     */
+    depositMethod: "CARD_HOLD_AT_HANDOVER" | "CARD_HOLD_BEFORE_PICKUP";
   };
   /** Copied from the booking (Booking.driver*). null only if the profile lacked it. */
   driver: {
@@ -132,6 +137,7 @@ export type ContractInput = {
     discountPercent: number | null;
     totalCents: number;
     depositCents: number;
+    youngDriver?: boolean;
     driverName: string | null;
     driverBirthDate: Date | null;
     driverAddress: string | null;
@@ -164,7 +170,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 3,
+    schema: 4,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -186,7 +192,8 @@ export function buildContractContent(input: ContractInput): ContractContent {
       totalCents: booking.totalCents,
       payment: "AT_COUNTER",
       depositCents: booking.depositCents,
-      depositMethod: "CARD_HOLD_AT_HANDOVER",
+      youngDriverDeposit: booking.youngDriver ?? false,
+      depositMethod: "CARD_HOLD_BEFORE_PICKUP",
     },
     driver: {
       name: booking.driverName,
@@ -218,5 +225,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
 export function parseContractContent(json: unknown): ContractContent | null {
   if (typeof json !== "object" || json === null) return null;
   const { schema } = json as { schema?: unknown };
-  return schema === 1 || schema === 2 || schema === 3 ? (json as ContractContent) : null;
+  return schema === 1 || schema === 2 || schema === 3 || schema === 4
+    ? (json as ContractContent)
+    : null;
 }

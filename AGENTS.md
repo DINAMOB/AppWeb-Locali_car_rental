@@ -182,8 +182,14 @@ Conséquences :
   tableau de bord ; une tâche est faite quand l'état des lieux existe. Journées coupées à minuit à La Réunion.
 - Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
   dedans, le texte part chez Google.
-- Paiement sur place : `setBookingStatus` écrit `Payment`, confirme et facture dans la même transaction.
-  Le montant est lu en base, jamais reçu du navigateur.
+- Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
+  du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
+- « Confirmée » veut dire caution déposée (`src/server/deposits.ts`), pas payée : la preuve du paiement est
+  la facture. Pas de remise des clés sans caution ni paiement (`checkInspectable`).
+- Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
+  `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
+- Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
+  pour le document courant, l'ancienne reste en base.
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 
 ## À ne pas faire

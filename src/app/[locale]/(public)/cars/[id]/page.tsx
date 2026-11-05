@@ -101,6 +101,7 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
                 id: vehicle.id,
                 dailyRateCents: vehicle.dailyRateCents,
                 depositCents: vehicle.depositCents,
+                youngDriverDepositCents: vehicle.youngDriverDepositCents,
               }}
               discounts={discounts}
               period={periodQuery(query)}

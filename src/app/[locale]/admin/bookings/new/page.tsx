@@ -9,7 +9,12 @@ import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { calendarDay, checkDriverEligibility, isProfileComplete } from "@/lib/driver";
+import {
+  calendarDay,
+  checkDriverEligibility,
+  driverDepositCents,
+  isProfileComplete,
+} from "@/lib/driver";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
@@ -290,7 +295,7 @@ async function AgencySummary({
     listVehicleDiscounts(vehicle, client.id, new Date()),
   ]);
   const quote = quoteRental(vehicle, search, discounts);
-  const driverError = checkDriverEligibility(client, search);
+  const driverError = checkDriverEligibility(client, search, vehicle);
   const rows = [
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
     {
@@ -307,7 +312,10 @@ async function AgencySummary({
           },
         ]
       : []),
-    { term: tb("deposit"), value: formatCents(format, quote.depositCents) },
+    {
+      term: tb("deposit"),
+      value: formatCents(format, driverDepositCents(vehicle, client, search.start)),
+    },
   ];
   return (
     <div className="space-y-5">

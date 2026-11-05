@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import type { Prisma } from "@/generated/prisma/client";
@@ -33,6 +34,7 @@ export async function createContract(
       discountPercent: true,
       totalCents: true,
       depositCents: true,
+      youngDriver: true,
       driverName: true,
       driverBirthDate: true,
       driverAddress: true,
@@ -74,7 +76,19 @@ export async function createContract(
 const contractView = {
   id: true,
   reference: true,
-  contract: { select: { locale: true, content: true, createdAt: true } },
+  status: true,
+  contract: {
+    select: {
+      id: true,
+      locale: true,
+      content: true,
+      createdAt: true,
+      signatures: {
+        select: { role: true, signerName: true, signedAt: true, digest: true },
+        orderBy: { signedAt: "asc" },
+      },
+    },
+  },
   // The contract is never rewritten: an offer accepted after the order is an amendment.
   discountRequests: {
     where: { status: "APPROVED" },
@@ -85,11 +99,30 @@ const contractView = {
 
 type ContractView = Prisma.BookingGetPayload<{ select: typeof contractView }>;
 
+type SignedTerms = {
+  content: unknown;
+  amendments: { percent: number; totalCents: number; decidedAt: Date | null }[];
+};
+
+/** What a signature covers: the frozen content and the amendments known when signing. */
+function contractDigest({ content, amendments }: SignedTerms): string {
+  return createHash("sha256").update(JSON.stringify({ content, amendments })).digest("hex");
+}
+
+/** A signature counts only for the document as it stands now. */
+export type SignatureView = { signerName: string; signedAt: Date };
+
 function toView(booking: ContractView | null) {
   if (!booking) return null;
   const { contract, ...rest } = booking;
+  const digest =
+    contract && contractDigest({ content: contract.content, amendments: booking.discountRequests });
+  const current = (role: "CUSTOMER" | "AGENCY"): SignatureView | null =>
+    contract?.signatures.findLast((s) => s.role === role && s.digest === digest) ?? null;
   return {
     ...rest,
+    canSign: contract !== null && (rest.status === "PENDING" || rest.status === "CONFIRMED"),
+    signatures: { customer: current("CUSTOMER"), agency: current("AGENCY") },
     // null: booking made before contracts were archived (or unreadable schema).
     contract: contract && {
       locale: contract.locale,
@@ -114,6 +147,49 @@ export async function getContract(bookingId: string) {
   return toView(
     await prisma.booking.findUnique({ where: { id: bookingId }, select: contractView }),
   );
+}
+
+/** Where a signature came from: part of the proof. Kept as long as the contract. */
+export function signatureContext(headers: Headers) {
+  return {
+    ipAddress: headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null,
+    userAgent: headers.get("user-agent")?.slice(0, 300) ?? null,
+  };
+}
+
+/**
+ * Records a signature of the document as it stands now. `ownerId` limits it to the customer's own
+ * booking. Signing twice the same document changes nothing. False: nothing to sign here.
+ */
+export async function signContract(
+  bookingId: string,
+  signer: { role: "CUSTOMER" | "AGENCY"; signerId: string; signerName: string; ownerId?: string },
+  context: { ipAddress: string | null; userAgent: string | null },
+  now: Date,
+): Promise<boolean> {
+  const { role, signerId, signerName, ownerId } = signer;
+  const booking = await prisma.booking.findFirst({
+    where: { id: bookingId, ...(ownerId !== undefined && { userId: ownerId }) },
+    select: contractView,
+  });
+  const view = toView(booking);
+  if (!booking?.contract || !view?.canSign) return false;
+  if (view.signatures[role === "CUSTOMER" ? "customer" : "agency"]) return true;
+  await prisma.contractSignature.create({
+    data: {
+      contractId: booking.contract.id,
+      role,
+      signerId,
+      signerName,
+      signedAt: now,
+      ...context,
+      digest: contractDigest({
+        content: booking.contract.content,
+        amendments: booking.discountRequests,
+      }),
+    },
+  });
+  return true;
 }
 
 /** A booking with its contract, as the contract pages render it. */

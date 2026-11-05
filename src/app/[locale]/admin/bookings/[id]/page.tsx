@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ActionButton } from "@/components/admin/action-button";
+import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { ContractLink } from "@/components/contract-document";
@@ -15,10 +17,18 @@ import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition } from "@/lib/booking-status";
 import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
+import { getContract } from "@/server/contracts";
 import { getBookingInspections } from "@/server/fleet-care";
-import { cancelBookingAction, confirmBookingAction } from "./actions";
+import {
+  allowOnSiteDepositAction,
+  cancelBookingAction,
+  captureDepositAction,
+  recordPaymentAction,
+  releaseDepositAction,
+} from "./actions";
 
 export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/bookings/[id]">) {
   return (
@@ -45,6 +55,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   if (!booking) notFound();
   const licenseVerified = booking.user.licenseVerifiedAt !== null;
   const pickedUp = booking.inspections.some((i) => i.kind === "PICKUP");
+  const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  const paid = booking.invoices.length > 0;
+  const payable = booking.status === "CONFIRMED" && !paid;
+  const contract = await getContract(booking.id);
   const can = (target: "CONFIRMED" | "CANCELLED") =>
     checkAdminTransition({ status: booking.status, pickedUp }, target) === null;
 
@@ -124,12 +138,53 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </Link>
           </div>
         )}
-        {(can("CONFIRMED") || can("CANCELLED")) && (
+        <div className="space-y-3 border-t pt-3 text-sm">
+          <p>
+            {ta(`deposit.status.${booking.depositStatus}`, {
+              amount: formatCents(format, booking.depositCents),
+              kept: formatCents(format, booking.depositCapturedCents ?? 0),
+            })}
+            {booking.youngDriver && <> {ta("deposit.youngDriver")}</>}
+          </p>
+          {booking.depositStatus === "HELD" && booking.depositHeldUntil && (
+            <p className={booking.depositHeldUntil < booking.endAt ? "text-danger" : undefined}>
+              {ta(
+                booking.depositHeldUntil < booking.endAt
+                  ? "deposit.holdEndsEarly"
+                  : "deposit.holdEnds",
+                { date: format.dateTime(booking.depositHeldUntil, DATE_TIME_FORMAT) },
+              )}
+            </p>
+          )}
+          <div className="flex flex-wrap items-end gap-4">
+            {needsDeposit(booking) && !pickedUp && (
+              <ActionButton
+                label={ta("deposit.allowOnSite")}
+                confirm={ta("deposit.allowOnSiteConfirm")}
+                action={allowOnSiteDepositAction.bind(null, booking.id)}
+              />
+            )}
+            {booking.depositStatus === "HELD" && (!pickedUp || returned) && (
+              <ActionButton
+                label={ta("deposit.release")}
+                confirm={ta("deposit.releaseConfirm")}
+                action={releaseDepositAction.bind(null, booking.id)}
+              />
+            )}
+            {booking.depositStatus === "HELD" && pickedUp && (
+              <DepositCaptureForm action={captureDepositAction.bind(null, booking.id)} />
+            )}
+          </div>
+          {contract?.canSign && !contract.signatures.customer && (
+            <p className="text-danger">{ta("contractNotSigned")}</p>
+          )}
+        </div>
+        {(payable || can("CANCELLED")) && (
           <div className="flex flex-wrap gap-4 pt-2">
-            {can("CONFIRMED") && (
+            {payable && (
               <PaymentForm
                 total={formatCents(format, booking.totalCents)}
-                action={confirmBookingAction.bind(null, booking.id)}
+                action={recordPaymentAction.bind(null, booking.id)}
               />
             )}
             {can("CANCELLED") && (
@@ -175,7 +230,15 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </InspectionView>
           );
         }
-        const blocked = checkInspectable({ ...booking, licenseVerified }, kind);
+        const blocked = checkInspectable(
+          {
+            ...booking,
+            licenseVerified,
+            depositSecured: isDepositSecured(booking.depositStatus),
+            paid,
+          },
+          kind,
+        );
         return (
           <section key={kind} className="space-y-4">
             <h2 className="text-xl">{t(`kind.${kind}`)}</h2>

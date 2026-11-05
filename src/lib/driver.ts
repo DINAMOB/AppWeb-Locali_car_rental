@@ -56,6 +56,34 @@ export function isProfileComplete(p: DriverProfile): boolean {
   );
 }
 
+type YoungDriverVehicle = { youngDriverDepositCents: number | null };
+
+/** Age and years of licence asked for on this car: lower when it takes young drivers. */
+export const driverLimits = (vehicle: YoungDriverVehicle) =>
+  vehicle.youngDriverDepositCents === null
+    ? { age: RENTAL_POLICY.minDriverAge, years: RENTAL_POLICY.minLicenseYears }
+    : { age: RENTAL_POLICY.youngDriverMinAge, years: RENTAL_POLICY.youngDriverMinLicenseYears };
+
+/** Younger than the normal age, or licence more recent than the normal seniority. */
+export function isYoungDriver(p: DriverProfile, start: Date): boolean {
+  if (!p.birthDate || !p.licenseIssuedOn) return false;
+  const first = agencyDay(start);
+  return (
+    fullYears(calendarDay(p.birthDate), first) < RENTAL_POLICY.minDriverAge ||
+    fullYears(calendarDay(p.licenseIssuedOn), first) < RENTAL_POLICY.minLicenseYears
+  );
+}
+
+/** The deposit this driver pays on this car. */
+export const driverDepositCents = (
+  vehicle: YoungDriverVehicle & { depositCents: number },
+  p: DriverProfile,
+  start: Date,
+) =>
+  isYoungDriver(p, start) && vehicle.youngDriverDepositCents !== null
+    ? vehicle.youngDriverDepositCents
+    : vehicle.depositCents;
+
 /**
  * Whether this customer may drive for a rental from `start` to `end`: complete details, old
  * enough and licence held long enough on the first day, licence still valid on the last day.
@@ -64,11 +92,13 @@ export function isProfileComplete(p: DriverProfile): boolean {
 export function checkDriverEligibility(
   p: DriverProfile,
   rental: { start: Date; end: Date },
+  vehicle: YoungDriverVehicle,
 ): DriverError | null {
   if (!isProfileComplete(p)) return "profileIncomplete";
   const first = agencyDay(rental.start);
-  if (fullYears(calendarDay(p.birthDate!), first) < RENTAL_POLICY.minDriverAge) return "tooYoung";
-  if (fullYears(calendarDay(p.licenseIssuedOn!), first) < RENTAL_POLICY.minLicenseYears) {
+  const limits = driverLimits(vehicle);
+  if (fullYears(calendarDay(p.birthDate!), first) < limits.age) return "tooYoung";
+  if (fullYears(calendarDay(p.licenseIssuedOn!), first) < limits.years) {
     return "licenseTooRecent";
   }
   if (p.licenseExpiresOn && calendarDay(p.licenseExpiresOn) < agencyDay(rental.end)) {

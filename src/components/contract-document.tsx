@@ -17,9 +17,12 @@ import type { ContractFile } from "@/server/contracts";
 export async function ContractDocument({
   file,
   backHref,
+  signing,
 }: {
   file: ContractFile;
   backHref: string;
+  /** The signature form or button of this side, when there is something left to sign. */
+  signing?: ReactNode;
 }) {
   const [t, format] = await Promise.all([getTranslations("Contract"), getFormatter()]);
   const { contract } = file;
@@ -48,6 +51,35 @@ export async function ContractDocument({
           })}
         </p>
       ))}
+      {contract?.content && (
+        <section className="break-inside-avoid space-y-4">
+          <h2 className={`${LABEL} text-muted`}>{t("signature.title")}</h2>
+          <dl className="border-t">
+            {(
+              [
+                ["customer", file.signatures.customer],
+                ["agency", file.signatures.agency],
+              ] as const
+            ).map(([side, signature]) => (
+              <div key={side} className="flex flex-wrap justify-between gap-x-5 border-b py-2">
+                <dt className="text-muted text-sm">{t(`signature.${side}`)}</dt>
+                <dd className="text-right text-sm">
+                  {signature ? (
+                    t("signature.signed", {
+                      name: signature.signerName,
+                      date: format.dateTime(signature.signedAt, DATE_TIME_FORMAT),
+                    })
+                  ) : (
+                    <span className="text-danger">{t("signature.missing")}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-muted text-xs">{t("signature.note")}</p>
+          {signing}
+        </section>
+      )}
       {contract?.content ? (
         <ContractBody
           content={contract.content}
@@ -210,6 +242,9 @@ async function ContractBody({
               <>
                 {formatCents(format, c.price.depositCents)}
                 <span className="text-muted block text-xs">{c.notes.depositNote}</span>
+                {c.price.youngDriverDeposit && (
+                  <span className="text-muted block text-xs">{t("price.youngDriver")}</span>
+                )}
               </>,
             ],
             [t("price.cancellation"), c.notes.cancellationNote],

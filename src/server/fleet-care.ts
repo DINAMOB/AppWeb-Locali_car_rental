@@ -1,3 +1,4 @@
+import { isDepositSecured } from "@/lib/deposit";
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
@@ -125,6 +126,8 @@ export async function recordInspection(
       where: { id: bookingId },
       select: {
         status: true,
+        depositStatus: true,
+        invoices: { where: { kind: "INVOICE" }, select: { id: true } },
         user: { select: { licenseVerifiedAt: true } },
         inspections: { select: { kind: true, mileageKm: true } },
       },
@@ -135,7 +138,15 @@ export async function recordInspection(
   const check = async (booking: Awaited<ReturnType<typeof load>>): Promise<Result> => {
     if (!booking) return { ok: false, error: "notInspectable" };
     const licenseVerified = booking.user.licenseVerifiedAt !== null;
-    const error = checkInspectable({ ...booking, licenseVerified }, kind);
+    const error = checkInspectable(
+      {
+        ...booking,
+        licenseVerified,
+        depositSecured: isDepositSecured(booking.depositStatus),
+        paid: booking.invoices.length > 0,
+      },
+      kind,
+    );
     if (error) return { ok: false, error };
     const pickup = booking.inspections.find((i) => i.kind === "PICKUP");
     if (kind === "RETURN" && pickup) {
@@ -305,6 +316,11 @@ export function getBookingInspections(bookingId: string) {
       cancelledAt: true,
       cancelReason: true,
       cancelNote: true,
+      youngDriver: true,
+      depositStatus: true,
+      depositHeldUntil: true,
+      depositCapturedCents: true,
+      invoices: { where: { kind: "INVOICE" }, select: { id: true } },
       payments: {
         select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
         orderBy: { paidAt: "asc" },
@@ -325,6 +341,9 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
     where: { id: bookingId, userId },
     select: {
       id: true,
+      depositCents: true,
+      depositStatus: true,
+      depositCapturedCents: true,
       reference: true,
       status: true,
       startAt: true,
