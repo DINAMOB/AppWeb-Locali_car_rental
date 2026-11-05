@@ -1,6 +1,6 @@
 # Passation — Locali
 
-État au 8 octobre 2026. À lire en premier si tu reprends le projet ; le reste de la doc est
+État au 5 novembre 2026. À lire en premier si tu reprends le projet ; le reste de la doc est
 référencé à la fin.
 
 ## 1. En deux phrases
@@ -8,10 +8,8 @@ référencé à la fin.
 Locali est une plateforme de location de voitures à La Réunion : un site public (flotte,
 disponibilités, réservation), un espace client et un back-office admin, dans **une seule
 application Next.js**. Le socle est en place (base, comptes, rôles, recherche, bilingue,
-charte), mais **le parcours de réservation et de paiement n'est pas encore codé**.
-
-> ⚠️ **Rien n'est encore commité** : le dépôt Git n'a aucun commit. Faire le premier commit
-> avant toute autre chose.
+charte, réservation, back-office), avec un **paiement au comptoir** : le paiement en ligne n'est pas
+codé.
 
 ## 2. Démarrer
 
@@ -43,40 +41,30 @@ d'entraînement des assistants IA** : les règles et pièges sont dans [AGENTS.m
 
 ## 4. Ce qui est fait
 
-| Domaine                 | État                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ |
-| Environnement dev       | ✅ `npm run setup`, Docker Compose, Dev Container, seed, Prettier/ESLint, Node 22 imposé               |
-| Base de données         | ✅ 3 migrations : `init`, `auth_roles`, `booking_reference_vehicle_category`                           |
-| Anti-double-réservation | ✅ Contrainte `EXCLUDE` en base, **testée** (chevauchement refusé, bout à bout accepté)                |
-| Comptes et rôles        | ✅ Inscription/connexion e-mail, rôles `CLIENT`/`ADMIN`, rôle non modifiable par l'utilisateur (testé) |
-| Connexion Google        | ✅ Code prêt, bouton masqué tant que les identifiants Google ne sont pas créés                         |
-| Contrôle d'accès        | ✅ `requireUser()` / `requireAdmin()` sur chaque page ; admin invisible (404) pour un client           |
-| Recherche               | ✅ Dates + heures, catégories, véhicules libres uniquement, prix total                                 |
-| Bilingue                | ✅ FR/EN, clés typées, test d'égalité des clés                                                         |
-| Charte                  | ✅ Palette, contrastes mesurés, mode sombre (auto/clair/sombre), logo                                  |
-| Pages client            | 🟡 Tableau de bord, réservations (lecture) ; documents et profil = « Bientôt disponible »              |
-| Pages admin             | 🟡 Tableau de bord, listes (véhicules, réservations, utilisateurs, permis en attente) en lecture seule |
-| Envoi de fichiers       | 🟡 Règles de validation écrites et testées (`src/lib/uploads.ts`) ; pas encore d'envoi réel            |
+Le détail par page et par rôle est dans [docs/routes.md](routes.md).
+
+- **Site public** : flotte, filtres, fiche voiture avec simulation du prix et disponibilité en direct.
+- **Réservation** : récapitulatif précontractuel, contrôle du conducteur, CGL, contrat figé, e-mails.
+  Paiement au comptoir, confirmé par l'agence.
+- **Back-office** : véhicules, planning, rendez-vous, remises, réservations, états des lieux, dégâts,
+  réparations, permis, recherche ANTAI, factures et avoirs, export CSV, journal d'audit.
+- **Comptes** : e-mail et Google, 2FA (obligatoire pour les admins en production), suppression de
+  compte, purge des données.
 
 ## 5. Ce qui reste, par ordre de priorité
 
-1. **Premier commit Git.**
-2. **Parcours de réservation** : bouton « Réserver » (désactivé aujourd'hui) → création d'une
-   réservation `PENDING` avec référence `LOC-XXXXXX` → paiement Stripe Checkout → webhook qui
-   passe en `CONFIRMED`. Traduire l'erreur Postgres `23P01` (chevauchement) en « véhicule
-   indisponible ». Prévoir l'**expiration des `PENDING`** non payées.
-3. **Caution** : empreinte bancaire Stripe ; au-delà de 7 jours, autorisation étendue (voir
-   `docs/legal.md` §6).
-4. **Pages légales** : mentions légales, CGL, confidentialité, cookies + liens en pied de page.
-   **Bloquant pour le lancement** et pour publier la connexion Google.
-5. **Permis de conduire** : saisie des informations, envoi du scan (bucket privé, URL signées),
-   vérification par l'admin, **suppression du scan après vérification**.
-6. **Back-office** : planning par véhicule, indisponibilités (entretien), actions admin
-   (modifier un véhicule, valider un permis), état des lieux avec photos.
-7. **Vérification d'e-mail** à l'inscription (débloque aussi la liaison Google d'un compte e-mail).
-8. **Déploiement** : choisir Cloud Run ou VPS, base de prod, secrets, domaine.
-
-La liste détaillée des obligations légales est une todo à cocher : [docs/legal.md](legal.md) §7.
+1. **Informations de la société** dans `src/lib/legal-info.ts` : elles sont recopiées et figées sur
+   les contrats et les factures. **À remplir avant la première vraie commande.**
+2. **Textes juridiques** : les passages « À compléter » des CGL et de la confidentialité, le
+   médiateur de la consommation. Liste complète : [docs/legal.md](legal.md) §7.
+3. **Déploiement** : Cloud Run ou VPS, base de prod, secrets, domaine, déclencheur quotidien de
+   `/api/cron/purge`.
+4. **Annulation par le client** : attend les règles d'annulation (délais, montants remboursés).
+5. **Paiement en ligne et caution** (Stripe) : fixer `expiresAt` dans `createBooking`, confirmer depuis
+   le webhook ; au-delà de 7 jours, autorisation étendue (`docs/legal.md` §6).
+6. **Back-office** : envoi des photos de véhicules, réservation créée par l'agence (comptoir,
+   téléphone), assurance par véhicule.
+7. **Technique** : `sitemap`, `robots`, en-têtes de sécurité, CI.
 
 ## 6. Pièges connus
 
@@ -117,11 +105,12 @@ déposer dans un dossier `_reference/` (à exclure de Git) plutôt que dans un c
 
 ## 9. Où trouver quoi
 
-| Document                                        | Contenu                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------- |
-| [README.md](../README.md)                       | Démarrage, commandes, comptes de test, espaces et URL      |
-| [AGENTS.md](../AGENTS.md)                       | Règles de code (aussi lues par les assistants IA)          |
-| [docs/legal.md](legal.md)                       | Obligations légales, RGPD, permis, todo de lancement       |
-| [docs/charte-graphique.md](charte-graphique.md) | Couleurs, contrastes, mode sombre, typographie, logo       |
-| [docs/google-sign-in.md](google-sign-in.md)     | Activer la connexion Google                                |
-| [docs/structure.md](structure.md)               | Rôle de chaque fichier — ⚠️ antérieur à l'auth et à l'i18n |
+| Document                                        | Contenu                                               |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| [README.md](../README.md)                       | Démarrage, commandes, comptes de test, espaces et URL |
+| [AGENTS.md](../AGENTS.md)                       | Règles de code (aussi lues par les assistants IA)     |
+| [docs/legal.md](legal.md)                       | Obligations légales, RGPD, permis, todo de lancement  |
+| [docs/charte-graphique.md](charte-graphique.md) | Couleurs, contrastes, mode sombre, typographie, logo  |
+| [docs/google-sign-in.md](google-sign-in.md)     | Activer la connexion Google                           |
+| [docs/structure.md](structure.md)               | Rôle de chaque fichier                                |
+| [docs/routes.md](routes.md)                     | Pages et droits par rôle, liste des fonctionnalités   |

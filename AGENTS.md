@@ -27,8 +27,8 @@ PostgreSQL via Prisma. Déployable telle quelle sur Cloud Run, un VPS ou docker 
 | next-intl   | 4.14    | Locale lue via `next/root-params`, pas de `setRequestLocale`    |
 | Better Auth | 1.7     | Tables `User/Session/Account/Verification` écrites à la main    |
 
-Installés mais pas encore branchés : `stripe`, `@aws-sdk/client-s3`. Ne pas en ajouter
-d'équivalents (NextAuth, multer…) sans le demander.
+Installé mais pas encore branché : `stripe`. Ne pas ajouter de dépendances
+équivalentes à celles en place (NextAuth, multer…) sans le demander.
 
 ## Commandes
 
@@ -149,6 +149,27 @@ Conséquences :
 - Chaque réservation a une référence client `LOC-XXXXXX` (`generateBookingReference()`),
   unique en base ; en cas de conflit à l'insertion, en générer une autre.
 
+## Prix et remises
+
+- Un seul calcul : `quoteRental()` (`src/lib/rental-quote.ts`), pur, utilisé par la simulation dans
+  le navigateur, le récapitulatif, la liste et `createBooking`. Ne jamais recalculer `jours × tarif`.
+- Remises (`/admin/discounts`, `src/lib/discount.ts`) : en pourcentage entier, jamais cumulées, la
+  meilleure pour le client est retenue. C'est la date de départ qui compte, pas celle de la commande.
+- Une remise peut être réservée à un client. Toujours passer par `listActiveDiscounts(userId, now)`,
+  avec l'id de la session : c'est cette requête qui l'empêche d'atteindre le navigateur d'un autre.
+- `totalCents` est **après remise**. La remise est copiée sur la réservation, le contrat et la facture :
+  modifier une règle ne change jamais un document émis.
+- Offre parue après la commande : le client la demande (`src/lib/discount-request.ts`), un admin
+  décide. Réservations `PENDING` seulement. Ne jamais parler de « rétractation » à l'écran : la
+  location de voiture n'y ouvre pas droit (L221-28 12°), c'est un geste commercial.
+- `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
+
+## Newsletter des offres
+
+- E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,
+  jamais par un admin). Tout envoi passe par `announceDiscount` (`src/server/newsletter.ts`) : adresses
+  confirmées seulement, lien de désabonnement obligatoire, déclenché par un admin, une fois par remise.
+
 ## À ne pas faire
 
 - Modifier `src/generated/`, `.next/`, `next-env.d.ts` (générés).
@@ -165,7 +186,7 @@ Conséquences :
   À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
-- Données de test : `prisma/seed.ts` — 3 véhicules, `admin@example.com` (ADMIN) et
+- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
   `client@example.com` (CLIENT, 1 réservation), mot de passe `password123`.
 - Environnement Windows : utiliser des scripts Node (`scripts/*.mjs`) plutôt que bash
   pour tout ce qui doit tourner chez tous les développeurs.

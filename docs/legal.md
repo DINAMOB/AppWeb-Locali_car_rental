@@ -149,7 +149,8 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 ### Bloquant avant lancement : dans l'application
 
-- [ ] Page Mentions légales (`/legal`), en FR et EN
+- [x] Page Mentions légales (`/legal`), en FR et EN. **Reste à remplir** : `src/lib/legal-info.ts`
+      est vide, et ces champs sont aussi recopiés sur les contrats et les factures
 - [x] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation, et
       contrat figé à la commande (texte complet des CGL compris), imprimable par le client
       (`/account/bookings/<id>/contract`), conservé 10 ans
@@ -159,9 +160,10 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
       ainsi que : faut-il un avoir total quand le client annule sans être remboursé ?
 - [x] Case « J'accepte les CGL » non pré-cochée avant la commande (`/book/<véhicule>`), avec le
       récapitulatif précontractuel et le bouton « Commander avec obligation de paiement » (L221-14)
-- [ ] Page Politique de confidentialité (`/privacy`) et page Cookies ; y mentionner la
-      connexion avec Google (données reçues : nom, e-mail, photo de profil)
-- [ ] Liens vers ces pages dans le pied de page de toutes les pages
+- [x] Page Politique de confidentialité (`/privacy`), avec une section cookies. Reste à trancher :
+      faut-il une page Cookies séparée ? Vérifier la mention de la connexion avec Google (données
+      reçues : nom, e-mail, photo de profil)
+- [x] Liens vers ces pages dans le pied de page de toutes les pages
 - [ ] Envoi du permis : bucket privé UE, URL signées courtes, accès ADMIN seulement
 - [x] Journal des actions et consultations du personnel (`/admin/audit`, conservé 1 an) : rôles,
       permis, réservations, véhicules, recherches ANTAI, contrats, factures, export CSV ; jamais de
@@ -176,7 +178,14 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
       exige la case « original du permis contrôlé ». La catégorie B est contrôlée sur l'original
 - [x] Recherche « qui conduisait quel véhicule à telle date » pour la désignation ANTAI
       (`/admin/drivers`), à partir du conducteur copié sur chaque réservation
-- [ ] Suppression de compte par le client, et e-mail de contact pour les demandes RGPD
+- [x] Suppression de compte par le client (`/account/profile`)
+- [x] Newsletter des offres sur consentement (CPCE L34-5) : abonnement par le client lui-même, date
+      conservée comme preuve, lien de désabonnement dans chaque e-mail, désabonnement en un clic
+      (RFC 8058), effacée à la suppression du compte. À faire : la déclarer au registre des
+      traitements, vérifier le prestataire d'envoi en masse
+- [ ] E-mail de contact pour les demandes RGPD (à renseigner dans `messages/*.json`, Privacy)
+- [ ] Export de ses données par le client (droit à la portabilité)
+- [ ] Assurance par véhicule : n° de contrat et franchise (section 5), aucun champ pour l'instant
 - [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
       consultables par le client dans son espace (`/account/bookings/<id>`). Reste à faire :

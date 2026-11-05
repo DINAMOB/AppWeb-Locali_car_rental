@@ -43,6 +43,7 @@ Le code de l'application Next.js 16 vit dans `src/`. C'est là que se fera l'ess
 | `src/app/[locale]/admin/*/actions.ts`, `src/components/admin/`                                   | Back-office : création et modification des véhicules, confirmation et annulation des réservations, vérification des permis (date et auteur enregistrés), rôles. Règles pures dans `src/lib/vehicle-form.ts`, `src/lib/booking-status.ts`, `src/server/roles.ts` | Nouvelle action admin : vérifier `requireAdmin()` dans l'action elle-même                                     |
 | `src/app/[locale]/(public)/book/`, `src/server/bookings.ts`, `src/lib/driver.ts`                 | Réservation en ligne : récapitulatif précontractuel, éligibilité du conducteur (`/account/documents`), création `PENDING` (la base refuse les chevauchements, erreur `23P01` reconnue par `src/lib/booking-errors.ts`), e-mail de confirmation                  | Paiement en ligne : fixer `expiresAt` dans `createBooking` et confirmer depuis le webhook Stripe              |
 | `src/server/contracts.ts`, `src/server/invoices.ts`, `src/lib/contract.ts`, `src/lib/invoice.ts` | Contrat figé à la commande et factures/avoirs émis à la confirmation, en JSON versionné (`schema: 1`) rendu par des pages imprimables. Numéros de facture tirés de `InvoiceCounter` dans la même transaction                                                    | Changer le contenu : nouvelle version de `schema`, sans modifier les documents déjà émis                      |
+| `src/lib/rental-quote.ts`, `src/lib/discount.ts`, `src/server/discounts.ts`, `/admin/discounts`  | Prix d'une location et remises : règle pure, la même dans le navigateur (simulation), sur le récapitulatif et dans `createBooking`. Disponibilité en direct : `/api/vehicles/[id]/availability`                                                                 | Nouvelle règle de prix : dans `quoteRental`, puis contrat et facture (nouvelle version de `schema`)           |
 | `src/server/driver-lookup.ts`, `/admin/drivers`                                                  | Recherche du conducteur à une date donnée pour la désignation ANTAI                                                                                                                                                                                             | —                                                                                                             |
 | `public/`                                                                                        | Fichiers statiques servis tels quels : `brand/` (logo), `vehicles/` (photos des véhicules)                                                                                                                                                                      | Photo de véhicule : la déposer dans `public/vehicles/` et renseigner `Vehicle.imageUrl` (`/vehicles/nom.jpg`) |
 
@@ -54,7 +55,7 @@ Le schéma Prisma décrit les tables ; les migrations SQL sont la source de vér
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `prisma/schema.prisma`  | Modèles `Vehicle`, `Customer`, `Booking` et enums. Montants en centimes, dates en `timestamptz`                            | À chaque changement de données, suivi de `npm run db:migrate`                                       |
 | `prisma/migrations/`    | Historique SQL, appliqué dans l'ordre. La migration `init` contient la contrainte anti-double-réservation écrite à la main | Jamais à la main une fois appliquée ; seule exception : ajout de SQL que Prisma ne sait pas générer |
-| `prisma/seed.ts`        | Données de test : 3 véhicules, 1 client, 1 réservation. Relançable sans doublons                                           | Quand un nouvel écran a besoin de données de démo                                                   |
+| `prisma/seed.ts`        | Données de test : véhicules, 1 client, 1 réservation. Relançable sans doublons                                             | Quand un nouvel écran a besoin de données de démo                                                   |
 | `prisma7.config.ts`     | Config de la CLI Prisma 7 : chemin du schéma, des migrations, commande de seed, URL de connexion (`DIRECT_URL`)            | Rarement                                                                                            |
 | `src/generated/prisma/` | Client TypeScript généré par `prisma generate` (lancé automatiquement après `npm install`)                                 | Jamais : régénéré, ignoré par Git                                                                   |
 
@@ -90,22 +91,22 @@ Ces fichiers imposent le même style et les mêmes versions à tout le monde. `n
 
 ## 5. Dépendances
 
-Toutes les versions sont fixées exactement. Better Auth, Stripe et le SDK S3 sont installés mais pas encore branchés.
+Toutes les versions sont fixées exactement. Stripe est installé mais pas encore branché.
 
-| Usage                     | Paquet                                                                                                               | Version        | État                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------- |
-| Framework                 | `next`, `react`, `react-dom`                                                                                         | 16.4.0, 19.3.0 | Utilisé              |
-| Style                     | `tailwindcss`                                                                                                        | 4              | Utilisé              |
-| Base de données           | `@prisma/client`, `@prisma/adapter-pg`, `pg`                                                                         | 7.10.0, 8.23.1 | Utilisé              |
-| Base de données (CLI)     | `prisma`                                                                                                             | 7.10.0         | Utilisé              |
-| Validation                | `zod`                                                                                                                | 4.6.5          | Utilisé (`env.ts`)   |
-| Sécurité                  | `server-only`                                                                                                        | 0.0.1          | Utilisé              |
-| Formulaires               | `react-hook-form`, `@hookform/resolvers`                                                                             | 7.89.0, 5.9.1  | À brancher           |
-| Authentification          | `better-auth`                                                                                                        | 1.7.7          | À brancher           |
-| Paiement                  | `stripe`                                                                                                             | 23.0.0         | À brancher           |
-| Fichiers (permis, photos) | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`                                                                | 3.1147.0       | À brancher           |
-| Tests                     | `vitest`                                                                                                             | 5.0.3          | Installé, aucun test |
-| Outils                    | `tsx`, `dotenv`, `prettier`, `prettier-plugin-tailwindcss`, `eslint`, `eslint-config-next`, `eslint-config-prettier` | —              | Utilisé              |
+| Usage                     | Paquet                                                                                                               | Version        | État               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------------- | ------------------ |
+| Framework                 | `next`, `react`, `react-dom`                                                                                         | 16.4.0, 19.3.0 | Utilisé            |
+| Style                     | `tailwindcss`                                                                                                        | 4              | Utilisé            |
+| Base de données           | `@prisma/client`, `@prisma/adapter-pg`, `pg`                                                                         | 7.10.0, 8.23.1 | Utilisé            |
+| Base de données (CLI)     | `prisma`                                                                                                             | 7.10.0         | Utilisé            |
+| Validation                | `zod`                                                                                                                | 4.6.5          | Utilisé (`env.ts`) |
+| Sécurité                  | `server-only`                                                                                                        | 0.0.1          | Utilisé            |
+| Formulaires               | `react-hook-form`, `@hookform/resolvers`                                                                             | 7.89.0, 5.9.1  | Utilisé            |
+| Authentification          | `better-auth`                                                                                                        | 1.7.7          | Utilisé            |
+| Paiement                  | `stripe`                                                                                                             | 23.0.0         | À brancher         |
+| Fichiers (permis, photos) | `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`                                                                | 3.1147.0       | Utilisé            |
+| Tests                     | `vitest`                                                                                                             | 5.0.3          | Utilisé            |
+| Outils                    | `tsx`, `dotenv`, `prettier`, `prettier-plugin-tailwindcss`, `eslint`, `eslint-config-next`, `eslint-config-prettier` | —              | Utilisé            |
 
 ## 6. Scripts npm
 

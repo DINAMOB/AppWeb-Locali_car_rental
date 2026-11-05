@@ -1,6 +1,6 @@
 # Routes et droits par rôle
 
-Ce document recense toutes les pages et routes API de Locali. Il indique qui peut les ouvrir et ce que chaque rôle peut faire. Il décrit l'application telle qu'elle est le 30 octobre 2026. À tenir à jour à chaque nouvelle page ou action.
+Ce document recense toutes les pages et routes API de Locali. Il indique qui peut les ouvrir et ce que chaque rôle peut faire. Il décrit l'application telle qu'elle est le 5 novembre 2026. À tenir à jour à chaque nouvelle page ou action.
 
 Toutes les pages commencent par la langue : `/fr/...` ou `/en/...`. Elle est notée `/{langue}` ci-dessous et omise dans les tableaux.
 
@@ -32,7 +32,8 @@ Ces pages sont ouvertes à tous, connectés ou non.
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `/`                               | Accueil : recherche rapide par dates, carrousel de la flotte, conditions de location                           |
 | `/cars`                           | Flotte : filtres par dates, énergie, catégorie, boîte. Avec des dates, seules les voitures libres sont listées |
-| `/cars/{id}`                      | Fiche d'une voiture : caractéristiques, notes, choix des dates, prix, disponibilité, bouton Réserver           |
+| `/cars/{id}`                      | Fiche d'une voiture : caractéristiques, notes, dates, simulation du prix et disponibilité en direct, Réserver  |
+| `/unsubscribe?u=…&t=…`            | Désabonnement des offres depuis un e-mail, sans connexion. Lien signé, confirmation par un bouton              |
 | `/legal`                          | Mentions légales                                                                                               |
 | `/terms`                          | Conditions générales de location (version en vigueur)                                                          |
 | `/privacy`                        | Politique de confidentialité                                                                                   |
@@ -53,7 +54,7 @@ Ces pages demandent d'être connecté. Elles ne montrent que les données du cli
 | `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, paiement au comptoir, annulation, pas de rétractation), vérification du conducteur, case CGL, bouton « Commander » |
 | `/account`                        | Accueil de l'espace client                                                                                                                                           |
 | `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                     |
-| `/account/bookings/{id}`          | Détail d'une réservation : états des lieux et leurs photos, liens vers le contrat et la facture                                                                      |
+| `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                       |
 | `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                      |
 | `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                         |
 | `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                   |
@@ -72,6 +73,7 @@ Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles 
 | `/admin/vehicles/{id}`          | Fiche véhicule : calendrier du mois (réservations et rendez-vous), rendez-vous, dégâts, réparations, états des lieux                  |
 | `/admin/vehicles/{id}/edit`     | Modifier un véhicule (prix, caution, photo, actif/masqué…)                                                                            |
 | `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours                                                                                     |
+| `/admin/discounts`              | Remises : créer (pourcentage, véhicule ou catégorie, client, durée, dates de départ), activer, désactiver                             |
 | `/admin/bookings`               | Liste des réservations, avec filtres (recherche, statut, période)                                                                     |
 | `/admin/bookings/{id}`          | Détail d'une réservation : confirmer, annuler avec motif, états des lieux de départ et de retour, dégâts au retour, contrat, factures |
 | `/admin/bookings/{id}/contract` | Contrat figé de la réservation                                                                                                        |
@@ -86,19 +88,21 @@ Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles 
 
 Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur ou un service externe.
 
-| Route                 | Qui                                              | Rôle                                                                                               |
-| --------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `/api/auth/*`         | Tout le monde                                    | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
-| `/api/photos/{id}`    | Admin, ou client propriétaire de la réservation  | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
-| `/api/admin/invoices` | Admin (sinon 401 ou 404)                         | Export CSV des factures (`?from=&to=`)                                                             |
-| `/api/cron/purge`     | Planificateur de l'hébergeur, avec `CRON_SECRET` | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
+| Route                             | Qui                                              | Rôle                                                                                               |
+| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`                     | Tout le monde                                    | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
+| `/api/vehicles/{id}/availability` | Tout le monde                                    | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation       |
+| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)               | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                 |
+| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation  | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
+| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                         | Export CSV des factures (`?from=&to=`)                                                             |
+| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET` | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
 
 ## 5. Ce que chaque rôle peut faire
 
 ### Visiteur
 
 - Parcourir la flotte et filtrer par énergie, catégorie, boîte.
-- Choisir des dates (accueil, liste ou fiche d'une voiture) et voir les voitures libres, le prix total et la disponibilité d'une voiture.
+- Choisir des dates (accueil, liste ou fiche d'une voiture) et voir les voitures libres. Sur la fiche, le détail du prix et la disponibilité se mettent à jour à chaque changement de date ou d'heure.
 - Lire les mentions légales, les CGL et la politique de confidentialité.
 - Changer de langue (FR/EN) et de thème (clair/sombre).
 - Créer un compte, se connecter (e-mail ou Google), demander un nouveau mot de passe.
@@ -119,6 +123,15 @@ Le client peut tout ce que peut le visiteur, plus :
   - le conducteur a moins de 22 ans ou moins de 3 ans de permis ;
   - le permis expire avant le retour.
 
+**Demander une offre parue après sa réservation**
+
+- Sur une réservation en attente, pendant 14 jours après la commande et avant le départ (`RENTAL_POLICY.offerRequestDays`), demander une offre plus avantageuse. Une seule demande à la fois ; une offre refusée ne se redemande pas.
+- L'agence accepte ou refuse, le client reçoit la réponse par e-mail. Ce n'est pas un droit de rétractation : la réservation reste valable dans tous les cas.
+
+**Newsletter des offres**
+
+- S'abonner ou se désabonner depuis `/account/profile`. Jamais d'abonnement automatique : c'est l'action du client qui vaut accord, sa date est conservée. Réservé aux comptes, envoi aux adresses confirmées uniquement.
+
 **Suivre ses locations**
 
 - Voir ses réservations et leur statut.
@@ -135,7 +148,7 @@ Le client peut tout ce que peut le visiteur, plus :
 
 **Ce qu'il reçoit par e-mail**
 
-Confirmation d'inscription, réservation reçue, réservation annulée par l'agence (avec le motif), permis refusé (avec le motif), changement de mot de passe, compte supprimé.
+Confirmation d'inscription, réservation reçue, réservation confirmée, réservation annulée par l'agence (avec le motif), permis refusé (avec le motif), changement de mot de passe, compte supprimé.
 
 ### Admin
 
@@ -148,9 +161,16 @@ L'admin peut tout ce que peut le client, plus :
 - Voir le calendrier d'un véhicule et le planning de toute la flotte.
 - Signaler un dégât, enregistrer une réparation (avec les dégâts qu'elle répare), avec photos.
 
+**Remises**
+
+- Créer une remise de 1 à 90 %, pour toute la flotte, une catégorie ou un véhicule, un client précis (par son e-mail) ou tous, une durée (minimum, maximum ou exacte) et des dates de départ facultatives. Ces critères se combinent. Une remise personnelle n'est vue que par son client. Elle s'applique seule aux nouvelles commandes ; les remises ne se cumulent pas, la meilleure pour le client est retenue.
+- Désactiver ou réactiver une remise. Les réservations passées gardent leur prix : la remise est copiée sur la réservation, le contrat et la facture.
+- Annoncer une remise aux abonnés (bouton sur `/admin/discounts`, une seule fois par remise). Une remise personnelle n'est annoncée qu'à son client, s'il est abonné. Rien ne part automatiquement.
+- Accepter ou refuser les demandes des clients qui ont déjà réservé (`/admin/discounts`). Accepter change le prix de la réservation, et le contrat affiche un avenant. Une réservation ne peut pas être confirmée tant qu'une demande attend une réponse.
+
 **Réservations**
 
-- Confirmer une réservation : cela vaut paiement reçu et émet la facture.
+- Confirmer une réservation : cela vaut paiement reçu, émet la facture et prévient le client par e-mail.
 - Annuler une réservation, avec un motif obligatoire et un e-mail au client. Si elle était facturée, un avoir est émis. L'annulation est impossible une fois les clés remises.
 - Faire l'état des lieux de départ : kilométrage, carburant, photos, case « original du permis contrôlé » obligatoire. Il est refusé si le permis du client n'est pas validé.
 - Faire l'état des lieux de retour, ce qui clôt la location, et signaler les dégâts constatés.
