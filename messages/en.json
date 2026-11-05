@@ -62,7 +62,6 @@
       "MANUAL": "Manual",
       "AUTOMATIC": "Automatic"
     },
-    "book": "Book",
     "back": "Back to the list",
     "category": {
       "CITY": "City car",
@@ -248,14 +247,18 @@
       "notPending": "This licence is no longer pending. Reload the page.",
       "self": "You cannot change your own role.",
       "unknownUser": "Account not found or deleted.",
-      "noteRequired": "Explain the reason in the “Note” field."
+      "noteRequired": "Explain the reason in the “Note” field.",
+      "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab)."
     },
     "bookingActions": {
       "confirm": "Confirm booking",
       "cancel": "Cancel booking",
       "cancelSubmit": "Cancel and notify the customer",
       "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
-      "cancelledOn": "Cancelled on {date}: {reason}."
+      "cancelledOn": "Cancelled on {date}: {reason}.",
+      "discount": "{percent}% discount ({amount})",
+      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before confirming.",
+      "discountRequestLink": "Answer the request"
     },
     "licenseCheck": {
       "intro": "Check the original licence (valid, category B, expiry date) before approving it. Your name and the date are recorded as proof of the check. A refused licence is erased and the customer receives the reason by email.",
@@ -372,7 +375,8 @@
     "transmission": "Gearbox",
     "headline": "Your dates, and off you go",
     "forDays": "for {days, plural, one {# day} other {# days}}",
-    "checkVehicle": "See price and availability"
+    "checkVehicle": "See price and availability",
+    "discounted": "{percent}% discount"
   },
   "Tabs": {
     "home": "Home",
@@ -391,7 +395,8 @@
     "legal": "Legal notice",
     "terms": "Rental terms",
     "privacy": "Privacy",
-    "place": "Réunion Island"
+    "place": "Réunion Island",
+    "offers": "Get our offers"
   },
   "Legal": {
     "title": "Legal notice",
@@ -583,6 +588,18 @@
         "purpose": "Detect and prove misuse of your data",
         "basis": "Legitimate interest; data security",
         "duration": "1 year"
+      },
+      "discounts": {
+        "data": "Personal discounts granted to your account by the agency",
+        "purpose": "Let you benefit from an offer",
+        "basis": "Legitimate interest",
+        "duration": "Until the account is deleted"
+      },
+      "newsletter": {
+        "data": "Subscription to offers by email: email address and date of your consent",
+        "purpose": "Send you the agency's new discounts",
+        "basis": "Consent",
+        "duration": "Until you unsubscribe or delete your account"
       }
     },
     "sections": {
@@ -699,7 +716,41 @@
       "terms": "You accepted the rental terms and conditions, version {version}: {url}",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
-      "note": "For any question, quote the reference {reference}."
+      "note": "For any question, quote the reference {reference}.",
+      "discount": "{percent}% discount included: {amount} off the price."
+    },
+    "bookingConfirmed": {
+      "subject": "Your booking {reference} is confirmed",
+      "title": "Booking confirmed",
+      "body": "Hello {name}, the agency has confirmed your booking {reference}. Your invoice is available in your account.",
+      "note": "On the pick-up day, come to the counter with your original driving licence and the bank card that will be used for the deposit hold.",
+      "button": "See my booking"
+    },
+    "discountRequestApproved": {
+      "subject": "Your discount is accepted for booking {reference}",
+      "title": "Discount accepted",
+      "body": "Hello {name}, the agency accepted your request for booking {reference}.",
+      "detail": "{percent}% discount: new total of {total} incl. taxes, to be paid at the agency counter.",
+      "button": "See my booking"
+    },
+    "discountRequestRejected": {
+      "subject": "Your discount request for booking {reference}",
+      "title": "Discount request not accepted",
+      "body": "Hello {name}, the agency did not accept your request for booking {reference}.",
+      "detail": "The {percent}% discount does not apply. Your booking stays valid, at its original price.",
+      "button": "See my booking"
+    },
+    "discountOffer": {
+      "subject": "New Locali offer",
+      "title": "A new offer is available",
+      "body": "Hello {name}, the agency has just published a discount.",
+      "scopeAll": "It covers the whole fleet.",
+      "scopeCategory": "It covers this category: {category}.",
+      "scopeVehicle": "It covers this vehicle: {vehicle}.",
+      "personal": "This offer is reserved for your account.",
+      "alreadyBooked": "It applies automatically to your new orders. If you already have a pending booking, you can ask for it from there.",
+      "unsubscribe": "You are receiving this email because you subscribed to our offers. To unsubscribe: {url}",
+      "button": "See the cars"
     }
   },
   "FleetCare": {
@@ -875,17 +926,25 @@
       "profileIncomplete": "Your driver details are incomplete (phone, date of birth, address, licence).",
       "tooYoung": "The driver must be at least {age} on the pick-up day.",
       "licenseTooRecent": "The licence must be at least {years} years old on the pick-up day.",
-      "licenseExpired": "Your licence expires before the end of the rental."
+      "licenseExpired": "Your licence expires before the end of the rental.",
+      "priceChanged": "The price has changed since this summary was displayed. Reload the page to see the new total, then order again."
     },
     "booked": {
       "title": "Booking received",
       "text": "Your booking {reference} is recorded. It stays pending until the agency confirms it; a summary has been sent to you by email.",
       "next": "On the pick-up day, come to the counter with your original driving licence, an ID document and a bank card in your name: you pay the total there and the deposit is held on the card."
     },
-    "availableDates": "Available on these dates.",
-    "unavailableDates": "This car is not available on these dates.",
-    "seeOthers": "See the cars free on these dates",
-    "chooseDatesLink": "Choose my dates"
+    "chooseDatesLink": "Choose my dates",
+    "discount": "{percent}% discount",
+    "offerRequest": {
+      "title": "A new offer applies to your booking",
+      "text": "{percent}% discount: {total} instead of {previous}. You can ask for it until {date}.",
+      "note": "The agency reviews your request and replies by email. Your booking stays valid, whatever the answer.",
+      "submit": "Ask for this offer",
+      "pending": "Your request for a {percent}% discount ({total} instead of {previous}) is being reviewed by the agency.",
+      "approved": "The agency accepted your request: {percent}% discount, new total {total} instead of {previous}.",
+      "rejected": "The agency did not accept your request for a {percent}% discount. Your booking stays valid at {previous}."
+    }
   },
   "Antai": {
     "title": "Drivers (ANTAI)",
@@ -984,7 +1043,8 @@
       "vat": "VAT",
       "total": "Amount incl. VAT",
       "credits": "Cancelled invoice"
-    }
+    },
+    "discountLine": "{percent}% commercial discount"
   },
   "Contract": {
     "title": "Rental contract",
@@ -1037,7 +1097,8 @@
       "total": "Total incl. taxes",
       "payment": "Payment",
       "deposit": "Deposit",
-      "cancellation": "Cancellation"
+      "cancellation": "Cancellation",
+      "discount": "{percent}% discount"
     },
     "driver": {
       "title": "Driver",
@@ -1051,7 +1112,8 @@
       "accepted": "Rental terms and conditions accepted (version {version}) on {date}.",
       "missing": "Acceptance of the terms not recorded."
     },
-    "termsVersion": "Version {version} of {date}"
+    "termsVersion": "Version {version} of {date}",
+    "amendment": "Amendment of {date}: {percent}% discount granted at the customer's request. New total incl. taxes: {total}, instead of {previous}. The price shown below is the one of the order."
   },
   "Audit": {
     "title": "Audit log",
@@ -1105,6 +1167,13 @@
       "appointment": {
         "create": "Vehicle appointment added",
         "delete": "Vehicle appointment deleted"
+      },
+      "discount": {
+        "create": "Discount created",
+        "update": "Discount activated or deactivated",
+        "approve": "Discount request accepted",
+        "reject": "Discount request refused",
+        "announce": "Discount announced to subscribers"
       }
     },
     "targets": {
@@ -1123,7 +1192,13 @@
       "date": "Date",
       "time": "Time",
       "bookings": "Bookings found",
-      "booking": "Booking"
+      "booking": "Booking",
+      "percent": "Discount (%)",
+      "minDays": "Minimum length (days)",
+      "active": "Active",
+      "maxDays": "Maximum length (days)",
+      "personal": "Personal discount",
+      "recipients": "Recipients"
     },
     "fields": {
       "brand": "brand",
@@ -1139,7 +1214,9 @@
       "imageUrl": "photo",
       "active": "active"
     },
-    "none": "none"
+    "none": "none",
+    "yes": "Yes",
+    "no": "No"
   },
   "Security": {
     "title": "Security",
@@ -1247,5 +1324,137 @@
       "invalidDates": "Invalid dates: the end must be after the start.",
       "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
     }
+  },
+  "Quote": {
+    "title": "Your rental estimate",
+    "chooseDates": "Choose your pick-up and return dates to see the price and book.",
+    "dayUnit": "per day",
+    "perDay": "{price} / day",
+    "forDays": "for {days, plural, one {# day} other {# days}}",
+    "rateLine": "{days, plural, one {# day} other {# days}} × {price}",
+    "mileage": "Mileage",
+    "unlimited": "Unlimited",
+    "bookingFee": "Booking fee",
+    "total": "Total incl. taxes",
+    "vat": "including {rate} VAT: {amount}",
+    "deposit": "Deposit",
+    "depositNote": "Not charged: held on your bank card when the keys are handed over.",
+    "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter.",
+    "checking": "Checking availability…",
+    "available": "Available on these dates.",
+    "unavailable": "This car is not available on these dates.",
+    "unknown": "Availability not checked for now: it will be checked when you order.",
+    "seeOthers": "See the cars free on these dates",
+    "book": "Book",
+    "errors": {
+      "endBeforeStart": "The return must be after the pick-up.",
+      "startInPast": "The pick-up cannot be in the past."
+    },
+    "discount": "{percent}% discount",
+    "offer": "Offer: -{percent}%",
+    "offerBetween": ", for a pick-up from {from} to {until}",
+    "offerFrom": ", for a pick-up from {from}",
+    "offerUntil": ", for a pick-up until {until}",
+    "offerPersonal": " (reserved for your account)",
+    "duration": {
+      "from": " from {min} days",
+      "upTo": " up to {max, plural, one {# day} other {# days}}",
+      "exact": " for {min, plural, one {# day} other {# days}}",
+      "between": " for {min} to {max} days"
+    }
+  },
+  "Discounts": {
+    "title": "Discounts",
+    "intro": "A discount applies automatically to new orders: simulation, summary, contract and invoice. It can target a vehicle, a length, a customer, or all three at once. If several qualify, only the best one for the customer counts: they do not add up. Existing bookings do not change.",
+    "new": "New discount",
+    "nameHint": "For the team only, customers do not see it.",
+    "percentHint": "Whole number, from 1 to {max}%.",
+    "datesHint": "Pick-up date of the rental. Empty: no limit.",
+    "from": "Pick-up from",
+    "to": "Pick-up until",
+    "scopeAll": "Whole fleet",
+    "scopeCategories": "One category",
+    "scopeVehicles": "One vehicle",
+    "save": "Create discount",
+    "saving": "Saving…",
+    "saved": "Discount created.",
+    "empty": "No discount yet.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "percentValue": "{percent}%",
+    "periodAlways": "No limit",
+    "periodBetween": "From {from} to {until}",
+    "periodFrom": "From {from}",
+    "periodUntil": "Until {until}",
+    "columns": {
+      "name": "Name",
+      "percent": "Discount (%)",
+      "scope": "Applies to",
+      "period": "Pick-up",
+      "bookings": "Bookings",
+      "status": "Status",
+      "duration": "Length",
+      "client": "Customer",
+      "announce": "Announcement"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated",
+      "ended": "Ended"
+    },
+    "errors": {
+      "invalidForm": "The form is incomplete. Check the name, the length and the \"Applies to\" choice.",
+      "invalidPercent": "The discount must be a whole number between 1 and {max}%.",
+      "invalidDates": "The dates are not valid: the end must be after the start.",
+      "invalidDuration": "The maximum length must be a whole number, at least equal to the minimum length.",
+      "clientNotFound": "No customer account with this email. Check the address (the customer must have an account)."
+    },
+    "minDays": "Minimum length (days)",
+    "maxDays": "Maximum length (days)",
+    "maxDaysHint": "Empty: no maximum. Same value as the minimum: that exact length.",
+    "clientHint": "Account email. Empty: every customer. A personal discount is only visible to that customer.",
+    "clientAll": "All",
+    "duration": {
+      "any": "Any length",
+      "from": "From {min} days",
+      "upTo": "Up to {max, plural, one {# day} other {# days}}",
+      "exact": "Exactly {min, plural, one {# day} other {# days}}",
+      "between": "{min} to {max} days"
+    },
+    "requests": {
+      "title": "Customer requests",
+      "intro": "These customers have already booked and ask for an offer that came out since. Answer before confirming the booking: the customer gets the answer by email.",
+      "booking": "Booking",
+      "vehicle": "Vehicle",
+      "price": "Requested price",
+      "priceValue": "-{percent}%: {total} instead of {previous}",
+      "approve": "Accept",
+      "reject": "Refuse",
+      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again."
+    },
+    "announce": "Announce ({count})",
+    "announceConfirm": "Email this offer to {count, plural, one {# subscriber} other {# subscribers}}? This can only be sent once.",
+    "announcedOn": "Announced on {date}",
+    "noSubscribers": "No subscriber",
+    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter."
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "text": "This page could not be displayed. Try again in a moment; your bookings are not affected.",
+    "retry": "Try again",
+    "home": "Back to home"
+  },
+  "Newsletter": {
+    "title": "Offers and discounts by email",
+    "text": "Get an email when the agency publishes a new discount. No other advertising, and you can stop at any time.",
+    "subscribe": "Get offers by email",
+    "subscribedSince": "You have been subscribed since {date}.",
+    "unsubscribe": "Unsubscribe",
+    "needsVerifiedEmail": "Confirm your email address above: offers are only sent to confirmed addresses.",
+    "legal": "Your address is only used for these emails and is never passed on to a third party for its own marketing.",
+    "unsubscribeTitle": "Offers and discounts by email",
+    "unsubscribeText": "Confirm to stop receiving our offers. Emails about your bookings will keep coming.",
+    "unsubscribed": "Done: you no longer receive our offers. Emails about your bookings keep coming.",
+    "invalidLink": "This link is not valid. You can manage your subscription from your profile."
   }
 }

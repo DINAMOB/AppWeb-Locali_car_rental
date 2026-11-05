@@ -26,6 +26,8 @@ const ROWS = [
   "inspections",
   "payment",
   "ratings",
+  "discounts",
+  "newsletter",
   "staffLog",
 ] as const;
 const COLUMNS = ["data", "purpose", "basis", "duration"] as const;

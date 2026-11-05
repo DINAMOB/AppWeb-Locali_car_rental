@@ -13,9 +13,11 @@ import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkDriverEligibility } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession, requireUser } from "@/server/auth";
 import { getDriverProfile } from "@/server/bookings";
+import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle } from "@/server/vehicles";
 import { createBookingAction, type BookingFormError } from "./actions";
 
@@ -36,6 +38,7 @@ const BOOKING_FORM_ERRORS = [
   "invalidDates",
   "startInPast",
   "unavailable",
+  "priceChanged",
   "profileIncomplete",
   "tooYoung",
   "licenseTooRecent",
@@ -97,6 +100,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     );
   }
 
+  const discounts = await listVehicleDiscounts(vehicle, user.id, new Date());
+  const quote = quoteRental(vehicle, search, discounts);
   const driverError = checkDriverEligibility(await getDriverProfile(user.id), search);
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   const errorParams = { age: RENTAL_POLICY.minDriverAge, years: RENTAL_POLICY.minLicenseYears };
@@ -108,6 +113,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     { term: t("return"), value: date(search.end), note: t("timeZone") },
     { term: t("daysBilled"), value: t("days", { days: search.days }), note: t("daysRule") },
     { term: t("dailyRate"), value: formatCents(format, vehicle.dailyRateCents) },
+    ...(quote.discount
+      ? [
+          {
+            term: t("discount", { percent: quote.discount.percent }),
+            value: formatCents(format, -quote.discount.amountCents),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -132,7 +145,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
             <dt className={LABEL}>{t("total")}</dt>
             <dd className="text-3xl tracking-tight tabular-nums">
-              {formatCents(format, vehicle.dailyRateCents * search.days)}
+              {formatCents(format, quote.totalCents)}
             </dd>
           </div>
         </dl>
@@ -179,6 +192,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             <BookingForm
               action={createBookingAction.bind(null, vehicle.id, locale)}
               period={period}
+              expectedTotalCents={quote.totalCents}
               labels={{ submit: t("submit"), submitting: t("submitting") }}
               errors={
                 Object.fromEntries(BOOKING_FORM_ERRORS.map((k) => [k, errorText(k)])) as Record<

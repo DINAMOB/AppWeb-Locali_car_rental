@@ -15,6 +15,8 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
     startAt: new Date("2032-03-01T05:00:00Z"),
     endAt: new Date("2032-03-03T06:00:00Z"), // 49 h: 3 days billed
     dailyRateCents: 4500,
+    discountCents: 0,
+    discountPercent: null,
     totalCents: 13500,
     depositCents: 80000,
     driverName: "Marie Payet",
@@ -41,7 +43,8 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(1);
+    expect(c.schema).toBe(2);
+    expect(c.price.discount).toBeNull();
     expect(c.reference).toBe("LOC-ABC123");
     expect(c.period).toEqual({
       startAt: "2032-03-01T05:00:00.000Z",
@@ -51,6 +54,7 @@ describe("buildContractContent", () => {
     expect(c.price).toEqual({
       currency: "EUR",
       dailyRateCents: 4500,
+      discount: null,
       totalCents: 13500,
       payment: "AT_COUNTER",
       depositCents: 80000,
@@ -102,6 +106,18 @@ describe("buildContractContent", () => {
 });
 
 describe("parseContractContent", () => {
+  it("freezes the discount with its amount", () => {
+    const base = input();
+    const c = buildContractContent({
+      ...base,
+      booking: { ...base.booking, discountCents: 1350, discountPercent: 10, totalCents: 12150 },
+    });
+    expect(c.price.discount).toEqual({ percent: 10, amountCents: 1350 });
+    expect(c.price.totalCents).toBe(12150);
+  });
+  it("still reads contracts frozen before discounts existed", () => {
+    expect(parseContractContent({ schema: 1, reference: "LOC-OLD" })?.reference).toBe("LOC-OLD");
+  });
   it("refuses an unknown schema", () => {
     expect(parseContractContent({ schema: 99 })).toBeNull();
     expect(parseContractContent(null)).toBeNull();

@@ -15,12 +15,15 @@ import { BUTTON_PRIMARY } from "@/components/ui";
 export function BookingForm({
   action,
   period,
+  expectedTotalCents,
   labels,
   errors,
   children,
 }: {
   action: (prev: BookingFormState, formData: FormData) => Promise<BookingFormState>;
   period: Record<string, string>;
+  /** The total shown in the summary: the server refuses the order if it has changed since. */
+  expectedTotalCents: number;
   labels: { submit: string; submitting: string };
   errors: Record<BookingFormError, string>;
   children: ReactNode;
@@ -39,6 +42,7 @@ export function BookingForm({
       {Object.entries(period).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
+      <input type="hidden" name="expectedTotalCents" value={expectedTotalCents} />
       {children}
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full`}>
         {pending ? labels.submitting : labels.submit}

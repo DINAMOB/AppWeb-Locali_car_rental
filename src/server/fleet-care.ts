@@ -295,6 +295,12 @@ export function getBookingInspections(bookingId: string) {
       totalCents: true,
       dailyRateCents: true,
       depositCents: true,
+      discountCents: true,
+      discountPercent: true,
+      discountRequests: {
+        where: { status: "PENDING" },
+        select: { percent: true, totalCents: true },
+      },
       cancelledAt: true,
       cancelReason: true,
       cancelNote: true,

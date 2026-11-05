@@ -55,6 +55,7 @@ async function AuditList({
   /** One detail value, translated when it is a key (role, reason, vehicle field). */
   const show = (action: string, key: string, value: unknown): string => {
     if (value === null || value === undefined || value === "") return "—";
+    if (typeof value === "boolean") return t(value ? "yes" : "no");
     if (Array.isArray(value)) {
       if (key === "bookings") return String(value.length);
       if (key === "fields") {

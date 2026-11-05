@@ -1,16 +1,20 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
+import { VehicleQuote } from "@/components/vehicle-quote";
 import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { formatCents } from "@/lib/money";
 import { parseRentalSearch } from "@/lib/rental-search";
+import { getSession } from "@/server/auth";
+import { listVehicleDiscounts } from "@/server/discounts";
 import { getRatingSummaries } from "@/server/ratings";
 import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 
@@ -28,20 +32,20 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
   const [{ id }, query] = await Promise.all([params, searchParams]);
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, tb, format, vehicle] = await Promise.all([
+  const [t, format, { Quote }, vehicle] = await Promise.all([
     getTranslations("Cars"),
-    getTranslations("Search"),
-    getTranslations("Booking"),
     getFormatter(),
+    getMessages(),
     getActiveVehicle(id),
   ]);
   if (!vehicle) notFound();
-  const [summaries, free] = await Promise.all([
+  const session = await getSession(); // a discount can be reserved for this customer
+  const [summaries, free, discounts] = await Promise.all([
     getRatingSummaries([vehicle.id]),
     search.kind === "valid" ? isVehicleFree(vehicle.id, search) : null,
+    listVehicleDiscounts(vehicle, session?.user.id ?? null, new Date()),
   ]);
   const rating = summaries.get(vehicle.id);
-  const daily = formatCents(format, vehicle.dailyRateCents);
 
   // Characteristics as a definition list: that is what they are.
   const specs = [
@@ -89,60 +93,27 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
             ))}
           </dl>
 
-          {/* Dates chosen: the total first, the daily rate under it. */}
-          <p className="mt-8 text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">
-            {search.kind === "valid"
-              ? formatCents(format, vehicle.dailyRateCents * search.days)
-              : daily}
-          </p>
-          <p className="text-muted mt-2 text-xs">
-            {search.kind === "valid"
-              ? `${ts("forDays", { days: search.days })} · ${t("perDay", { price: daily })}`
-              : t("dayUnit")}
-          </p>
-
           {/* Booking happens on its own page: pre-contract summary, driver check, terms. */}
-          {/* Dates chosen right here: the form comes back to this page with them, then the
-              price above and the availability below follow. */}
-          <div className="mt-8 space-y-4 border-t pt-6">
-            <RentalSearchForm
-              variant="vehicle"
-              vehiclePath={`/cars/${vehicle.id}`}
-              values={query as SearchValues}
-            />
-            {search.kind === "none" && <p className="text-muted text-sm">{tb("chooseDates")}</p>}
-            {search.kind === "invalid" && (
-              <p role="alert" className="text-danger text-sm">
-                {ts(`errors.${search.error}`)}
-              </p>
-            )}
-            {search.kind === "valid" && free && (
-              <>
-                <p role="status" className="text-sm font-medium">
-                  {tb("availableDates")}
-                </p>
-                <Link
-                  href={{ pathname: `/book/${vehicle.id}`, query: periodQuery(query) }}
-                  className={`${BUTTON_PRIMARY} w-full`}
-                >
-                  {t("book")}
-                </Link>
-              </>
-            )}
-            {search.kind === "valid" && !free && (
-              <>
-                <p role="alert" className="text-danger text-sm font-medium">
-                  {tb("unavailableDates")}
-                </p>
-                <Link
-                  href={{ pathname: "/cars", query: periodQuery(query) }}
-                  className={ACTION_LINK}
-                >
-                  {tb("seeOthers")}
-                </Link>
-              </>
-            )}
-          </div>
+          {/* The root layout sends the browser only a few namespaces: the simulation needs "Quote". */}
+          <NextIntlClientProvider messages={{ Quote }}>
+            <VehicleQuote
+              vehicle={{
+                id: vehicle.id,
+                dailyRateCents: vehicle.dailyRateCents,
+                depositCents: vehicle.depositCents,
+              }}
+              discounts={discounts}
+              period={periodQuery(query)}
+              search={search}
+              free={free}
+            >
+              <RentalSearchForm
+                variant="vehicle"
+                vehiclePath={`/cars/${vehicle.id}`}
+                values={query as SearchValues}
+              />
+            </VehicleQuote>
+          </NextIntlClientProvider>
         </div>
       </div>
     </article>

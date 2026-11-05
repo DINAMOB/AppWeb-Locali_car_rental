@@ -126,9 +126,12 @@ export async function RentalSearchForm({
           {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}
           {moment("end", t("return"), DEFAULT_RETURN_TIME)}
         </div>
-        <button type="submit" className={`${BUTTON_PRIMARY} w-full`}>
-          {t("checkVehicle")}
-        </button>
+        {/* With JavaScript, VehicleQuote updates the price at every change: no button needed. */}
+        <noscript>
+          <button type="submit" className={`${BUTTON_PRIMARY} w-full`}>
+            {t("checkVehicle")}
+          </button>
+        </noscript>
       </form>
     );
   }

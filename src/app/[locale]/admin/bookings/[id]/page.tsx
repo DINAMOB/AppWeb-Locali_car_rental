@@ -74,6 +74,15 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             deposit: formatCents(format, booking.depositCents),
             total: formatCents(format, booking.totalCents),
           })}
+          {booking.discountPercent !== null && (
+            <>
+              {" · "}
+              {ta("bookingActions.discount", {
+                percent: booking.discountPercent,
+                amount: formatCents(format, booking.discountCents),
+              })}
+            </>
+          )}
         </p>
         {booking.cancelledAt && booking.cancelReason && (
           <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
@@ -97,6 +106,19 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </Link>
           )}
         </p>
+        {booking.status === "PENDING" && booking.discountRequests[0] && (
+          <div role="note" className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
+            <p>
+              {ta("bookingActions.discountRequest", {
+                percent: booking.discountRequests[0].percent,
+                total: formatCents(format, booking.discountRequests[0].totalCents),
+              })}
+            </p>
+            <Link href="/admin/discounts" className="text-link underline">
+              {ta("bookingActions.discountRequestLink")}
+            </Link>
+          </div>
+        )}
         {(can("CONFIRMED") || can("CANCELLED")) && (
           <div className="flex flex-wrap gap-4 pt-2">
             {can("CONFIRMED") && (

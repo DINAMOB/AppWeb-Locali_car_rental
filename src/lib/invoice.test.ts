@@ -93,7 +93,7 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
   it("freezes amounts with the VAT split and payment at the counter", () => {
     const c = buildInvoiceContent(source);
     expect(c).toMatchObject({
-      schema: 1,
+      schema: 2,
       kind: "INVOICE",
       totalCents: 13_500,
       netCents: 12_442,
@@ -137,8 +137,38 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
       totalCents: -13_500,
     });
   });
+  it("shows a discount as its own line, and the lines add up to the totals", () => {
+    // 45.00 × 3 = 135.00, -10 % = 13.50 off.
+    const c = buildInvoiceContent({
+      ...source,
+      discount: { percent: 10, amountCents: 1_350 },
+      totalCents: 12_150,
+    });
+    expect(c.lines.map((l) => [l.kind, l.totalCents])).toEqual([
+      ["RENTAL", 13_500],
+      ["DISCOUNT", -1_350],
+    ]);
+    expect(c.lines[1].percent).toBe(10);
+    expect(c.totalCents).toBe(12_150);
+    for (const key of ["totalCents", "netCents", "vatCents"] as const) {
+      expect(c.lines[0][key] + c.lines[1][key]).toBe(c[key]);
+    }
+  });
+  it("cancels a discounted invoice for the amount actually billed", () => {
+    const invoice = buildInvoiceContent({
+      ...source,
+      discount: { percent: 10, amountCents: 1_350 },
+      totalCents: 12_150,
+    });
+    const credit = buildCreditNoteContent(invoice, "F-2026-000002", new Date("2026-11-01T06:00Z"));
+    expect(credit.totalCents).toBe(-12_150);
+    expect(credit.lines.map((l) => l.totalCents)).toEqual([-13_500, 1_350]);
+  });
+  it("still reads invoices issued before discounts existed", () => {
+    expect(parseInvoiceContent({ schema: 1, number: "F-1" }).number).toBe("F-1");
+  });
   it("rejects unknown content", () => {
-    expect(() => parseInvoiceContent({ schema: 2 })).toThrow();
+    expect(() => parseInvoiceContent({ schema: 99 })).toThrow();
     expect(() => parseInvoiceContent(null)).toThrow();
   });
 });

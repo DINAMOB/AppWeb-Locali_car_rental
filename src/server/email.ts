@@ -9,6 +9,8 @@ export type Email = {
   /** Plain-text version: always sent, some clients and filters only read this one. */
   text: string;
   html: string;
+  /** Extra headers, e.g. List-Unsubscribe on commercial emails. */
+  headers?: Record<string, string>;
 };
 
 let transporter: Transporter | undefined;
@@ -44,14 +46,21 @@ export async function sendEmail(email: Email): Promise<void> {
  * (password reset). Failures are logged without the content: it may hold a sign-in link.
  */
 export function sendEmailAfterResponse(email: Email): void {
+  sendEmailsAfterResponse([email]);
+}
+
+/** One after the other, not all at once: SMTP servers limit connections. One failure stops nothing. */
+export function sendEmailsAfterResponse(emails: Email[]): void {
   after(async () => {
-    try {
-      await sendEmail(email);
-    } catch (e) {
-      console.error(
-        `[email failed] subject="${email.subject}":`,
-        e instanceof Error ? e.message : e,
-      );
+    for (const email of emails) {
+      try {
+        await sendEmail(email);
+      } catch (e) {
+        console.error(
+          `[email failed] subject="${email.subject}":`,
+          e instanceof Error ? e.message : e,
+        );
+      }
     }
   });
 }

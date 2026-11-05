@@ -15,8 +15,9 @@ import {
 } from "@/lib/driver";
 import { prisma } from "@/lib/prisma";
 import { platePattern, type BookingFilter } from "@/lib/admin-filters";
-import { rentalDays } from "@/lib/rental-search";
+import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
+import { listVehicleDiscounts } from "./discounts";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
 /**
@@ -64,7 +65,7 @@ export function getDriverProfile(userId: string): Promise<DriverProfile> {
 
 /** Error values are translation keys (messages/*.json, Booking.errors). */
 export type BookingError =
-  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | DriverError;
+  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | "priceChanged" | DriverError;
 
 /** What the confirmation email and the redirect need. */
 const bookingReceipt = {
@@ -74,6 +75,8 @@ const bookingReceipt = {
   endAt: true,
   totalCents: true,
   depositCents: true,
+  discountCents: true,
+  discountPercent: true,
   termsVersion: true,
   vehicle: { select: { brand: true, model: true } },
   user: { select: { email: true, name: true, locale: true } },
@@ -88,8 +91,8 @@ const MAX_REFERENCE_ATTEMPTS = 3;
 /**
  * A customer books a vehicle: PENDING until paid. Payment is taken at the counter for now and
  * staff confirms the booking in the back office (setBookingStatus).
- * Everything that matters is decided here, never by the browser: price (rentalDays × the
- * vehicle's current rate), driver eligibility, and availability, which the database decides
+ * Everything that matters is decided here, never by the browser: price (quoteRental, with the
+ * vehicle's current rate and discounts), driver eligibility, and availability, which the database decides
  * (Booking_no_overlap, error 23P01): no read-then-insert race between two customers.
  * `newReference` is only replaced by tests (reference collision).
  */
@@ -97,6 +100,8 @@ export async function createBooking(
   userId: string,
   vehicleId: string,
   period: { start: Date; end: Date },
+  /** The total the summary showed to the customer. */
+  expectedTotalCents: number,
   terms: { termsVersion: string; termsAcceptedAt: Date },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -112,7 +117,7 @@ export async function createBooking(
   const [vehicle, driver] = await Promise.all([
     prisma.vehicle.findFirst({
       where: { id: vehicleId, active: true },
-      select: { id: true, dailyRateCents: true, depositCents: true },
+      select: { id: true, category: true, dailyRateCents: true, depositCents: true },
     }),
     getDriverProfile(userId),
   ]);
@@ -120,15 +125,23 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period);
   if (driverError) return { ok: false, error: driverError };
 
+  const quote = quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now));
+  // The customer orders at the price the summary showed (L221-14): a rate or discount changed
+  // since must be seen again, not silently charged.
+  if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
+
   const data = {
     vehicleId: vehicle.id,
     userId,
     startAt: start,
     endAt: end,
     status: "PENDING" as const,
-    totalCents: rentalDays(start, end) * vehicle.dailyRateCents,
+    totalCents: quote.totalCents,
     dailyRateCents: vehicle.dailyRateCents,
     depositCents: vehicle.depositCents,
+    discountCents: quote.discount?.amountCents ?? 0,
+    discountPercent: quote.discount?.percent ?? null,
+    discountId: quote.discount?.id ?? null,
     driverName: driver.name,
     driverBirthDate: driver.birthDate,
     driverAddress: formatAddress(driver),
@@ -238,9 +251,17 @@ export async function setBookingStatus(
   const { target } = change;
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    select: { status: true, inspections: { where: { kind: "PICKUP" }, select: { id: true } } },
+    select: {
+      status: true,
+      inspections: { where: { kind: "PICKUP" }, select: { id: true } },
+      discountRequests: { where: { status: "PENDING" }, select: { id: true } },
+    },
   });
   if (!booking) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  // Confirming means paid and invoiced: answer the customer first, or they pay the old price.
+  if (target === "CONFIRMED" && booking.discountRequests.length > 0) {
+    return { ok: false as const, error: "discountRequestPending" as BookingStatusError };
+  }
   const error = checkAdminTransition(
     { status: booking.status, pickedUp: booking.inspections.length > 0 },
     target,
@@ -256,6 +277,7 @@ export async function setBookingStatus(
         status: { in: ALLOWED_FROM[target] },
         // Re-checked here: the handover report may have been saved since the read.
         ...(target === "CANCELLED" && { inspections: { none: { kind: "PICKUP" } } }),
+        ...(target === "CONFIRMED" && { discountRequests: { none: { status: "PENDING" } } }),
       },
       data:
         change.target === "CANCELLED"
@@ -270,7 +292,14 @@ export async function setBookingStatus(
     if (count !== 1) return false;
     // Payment is taken at the counter before staff confirms: confirming = paid = invoiced.
     if (target === "CONFIRMED") await issueInvoice(tx, bookingId, now);
-    else await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
+    else {
+      await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
+      // Nothing left to answer on a cancelled booking.
+      await tx.discountRequest.updateMany({
+        where: { bookingId, status: "PENDING" },
+        data: { status: "REJECTED", decidedAt: now },
+      });
+    }
     return true;
   });
   if (!changed) return { ok: false as const, error: "statusChanged" as BookingStatusError };

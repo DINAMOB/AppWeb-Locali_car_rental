@@ -11,6 +11,11 @@ export const AUDIT_ACTIONS = [
   "vehicle.update",
   "appointment.create",
   "appointment.delete",
+  "discount.create",
+  "discount.update",
+  "discount.approve",
+  "discount.reject",
+  "discount.announce",
   "booking.confirm",
   "booking.cancel",
   "license.verify",
@@ -26,6 +31,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** What the line is about. "licenses" and "invoices" are lists (no targetId). */
 export const AUDIT_TARGETS = [
+  "discount",
   "vehicle",
   "booking",
   "user",
@@ -51,6 +57,8 @@ export function auditTargetHref(targetType: string, targetId: string | null): st
       return `/admin/bookings/${targetId}`;
     case "invoice":
       return `/admin/invoices/${targetId}`;
+    case "discount":
+      return "/admin/discounts"; // no page per discount: the list
     case "user":
       return "/admin/users"; // no page per user: the list
     default:

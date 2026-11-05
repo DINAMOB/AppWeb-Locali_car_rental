@@ -45,6 +45,9 @@ export function SiteFooter() {
           <Link href="/account/bookings" className={link}>
             {t("trackBooking")}
           </Link>
+          <Link href="/account/profile" className={link}>
+            {t("offers")}
+          </Link>
         </div>
       </div>
       <div className="wrap">

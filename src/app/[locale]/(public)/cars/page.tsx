@@ -7,8 +7,12 @@ import { RentalSearchForm, type SearchValues } from "@/components/rental-search-
 import { SectionHead } from "@/components/section-head";
 import { LABEL } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
+import { discountsForVehicle } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
+import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
+import { getSession } from "@/server/auth";
+import { listActiveDiscounts } from "@/server/discounts";
 import { getRatingSummaries } from "@/server/ratings";
 import { listAvailableVehicles, listFleetOptions } from "@/server/vehicles";
 
@@ -40,13 +44,17 @@ async function SearchResults({
   const period = search.kind === "valid" ? { start: search.start, end: search.end } : undefined;
   const { fuel, category, transmission } = search.kind === "invalid" ? {} : search;
 
-  const [t, ts, format, options, vehicles] = await Promise.all([
+  const session = await getSession(); // a discount can be reserved for this customer
+  const [t, ts, format, options, vehicles, discounts] = await Promise.all([
     getTranslations("Cars"),
     getTranslations("Search"),
     getFormatter(),
     listFleetOptions(),
     listAvailableVehicles({ fuel, category, transmission, period }),
+    listActiveDiscounts(session?.user.id ?? null, new Date()),
   ]);
+  const quoteOf = (v: (typeof vehicles)[number]) =>
+    period && quoteRental(v, period, discountsForVehicle(discounts, v));
 
   const ratings = await getRatingSummaries(vehicles.map((v) => v.id));
 
@@ -81,34 +89,40 @@ async function SearchResults({
         ) : (
           // Auto-fill: as many 17rem columns as fit, whatever the screen.
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-10">
-            {vehicles.map((v) => (
-              <li key={v.id}>
-                <VehicleCard
-                  href={query ? `/cars/${v.id}?${query}` : `/cars/${v.id}`}
-                  name={`${v.brand} ${v.model}`}
-                  category={t(`category.${v.category}`)}
-                  imageUrl={v.imageUrl}
-                  sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
-                  specs={[
-                    t("seats", { count: v.seats }),
-                    t(`transmission.${v.transmission}`),
-                    t(`fuel.${v.fuel}`),
-                  ]}
-                  // Dates chosen: the total is what matters; the daily rate goes underneath.
-                  price={formatCents(
-                    format,
-                    search.kind === "valid" ? v.dailyRateCents * search.days : v.dailyRateCents,
-                  )}
-                  priceNote={
-                    search.kind === "valid"
-                      ? `${ts("forDays", { days: search.days })} · ${t("perDay", { price: formatCents(format, v.dailyRateCents) })}`
-                      : t("dayUnit")
-                  }
-                >
-                  <RatingSummaryView summary={ratings.get(v.id)} />
-                </VehicleCard>
-              </li>
-            ))}
+            {vehicles.map((v) => {
+              const quote = quoteOf(v);
+              return (
+                <li key={v.id}>
+                  <VehicleCard
+                    href={query ? `/cars/${v.id}?${query}` : `/cars/${v.id}`}
+                    name={`${v.brand} ${v.model}`}
+                    category={t(`category.${v.category}`)}
+                    imageUrl={v.imageUrl}
+                    sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
+                    specs={[
+                      t("seats", { count: v.seats }),
+                      t(`transmission.${v.transmission}`),
+                      t(`fuel.${v.fuel}`),
+                    ]}
+                    // Dates chosen: the total is what matters; the daily rate goes underneath.
+                    price={formatCents(format, quote ? quote.totalCents : v.dailyRateCents)}
+                    priceNote={
+                      quote
+                        ? [
+                            ts("forDays", { days: quote.days }),
+                            t("perDay", { price: formatCents(format, v.dailyRateCents) }),
+                            ...(quote.discount
+                              ? [ts("discounted", { percent: quote.discount.percent })]
+                              : []),
+                          ].join(" · ")
+                        : t("dayUnit")
+                    }
+                  >
+                    <RatingSummaryView summary={ratings.get(v.id)} />
+                  </VehicleCard>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

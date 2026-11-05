@@ -53,6 +53,8 @@ export async function issueInvoice(tx: Tx, bookingId: string, now: Date) {
       endAt: true,
       totalCents: true,
       dailyRateCents: true,
+      discountCents: true,
+      discountPercent: true,
       driverName: true,
       driverAddress: true,
       vehicle: { select: { brand: true, model: true, plate: true } },
@@ -82,6 +84,10 @@ export async function issueInvoice(tx: Tx, bookingId: string, now: Date) {
     vehicle: booking.vehicle,
     days: rentalDays(booking.startAt, booking.endAt),
     dailyRateCents: booking.dailyRateCents,
+    discount:
+      booking.discountPercent === null
+        ? null
+        : { percent: booking.discountPercent, amountCents: booking.discountCents },
     totalCents: booking.totalCents,
   });
   return tx.invoice.create({

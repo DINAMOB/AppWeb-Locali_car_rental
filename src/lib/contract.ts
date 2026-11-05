@@ -21,7 +21,8 @@ import type { TERMS } from "./terms";
  * rendering every past schema (a contract is never rewritten).
  */
 export type ContractContent = {
-  schema: 1;
+  /** 2 added price.discount. */
+  schema: 1 | 2;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -41,6 +42,8 @@ export type ContractContent = {
   price: {
     currency: typeof CURRENCY;
     dailyRateCents: number;
+    /** Already taken off totalCents. Absent from schema 1 contracts; null without a discount. */
+    discount?: { percent: number; amountCents: number } | null;
     totalCents: number;
     /** The total is paid at the agency counter (no online payment yet). */
     payment: "AT_COUNTER";
@@ -120,6 +123,8 @@ export type ContractInput = {
     startAt: Date;
     endAt: Date;
     dailyRateCents: number;
+    discountCents: number;
+    discountPercent: number | null;
     totalCents: number;
     depositCents: number;
     driverName: string | null;
@@ -153,7 +158,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 1,
+    schema: 2,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -168,6 +173,10 @@ export function buildContractContent(input: ContractInput): ContractContent {
     price: {
       currency: CURRENCY,
       dailyRateCents: booking.dailyRateCents,
+      discount:
+        booking.discountPercent === null
+          ? null
+          : { percent: booking.discountPercent, amountCents: booking.discountCents },
       totalCents: booking.totalCents,
       payment: "AT_COUNTER",
       depositCents: booking.depositCents,
@@ -201,5 +210,6 @@ export function buildContractContent(input: ContractInput): ContractContent {
 /** Reads RentalContract.content back. Unknown schema = a newer app wrote it: refuse. */
 export function parseContractContent(json: unknown): ContractContent | null {
   if (typeof json !== "object" || json === null) return null;
-  return (json as { schema?: unknown }).schema === 1 ? (json as ContractContent) : null;
+  const { schema } = json as { schema?: unknown };
+  return schema === 1 || schema === 2 ? (json as ContractContent) : null;
 }

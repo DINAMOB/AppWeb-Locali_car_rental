@@ -64,6 +64,9 @@ model User {
   role                  Role      @default(CLIENT)
   /// Better Auth twoFactor plugin; required for admins in production (src/server/auth.ts).
   twoFactorEnabled      Boolean   @default(false)
+  /// When the customer asked for the offers newsletter (proof of consent, CPCE L34-5). Null: not
+  /// subscribed. Set only by the customer's own action, erased when they leave.
+  offersOptInAt         DateTime? @db.Timestamptz(3)
   locale                String    @default("fr")
   phone                 String?
   /// Driver details entered by the customer before booking (src/lib/driver.ts checks them).
@@ -104,6 +107,9 @@ model User {
   repairsLogged       Repair[]
   appointmentsCreated VehicleAppointment[]
   photosUploaded      Photo[]
+  discountsCreated    Discount[]           @relation("DiscountCreator")
+  /// Discounts reserved for this customer.
+  personalDiscounts   Discount[]           @relation("DiscountCustomer")
 }
 
 model Session {
@@ -176,6 +182,7 @@ model Vehicle {
   damages      Damage[]
   repairs      Repair[]
   appointments VehicleAppointment[]
+  discounts    Discount[]
 
   @@index([category])
   @@index([fuel])
@@ -197,6 +204,11 @@ model Booking {
   /// change what the customer agreed to.
   dailyRateCents          Int
   depositCents            Int
+  /// Discount applied at booking time, already taken off totalCents (days × rate − discount).
+  discountCents           Int           @default(0)
+  discountPercent         Int?
+  /// The rule that gave it, for staff statistics. The amounts above stay if it disappears.
+  discountId              String?       @db.Uuid
   /// Set when staff cancels: reason key (src/lib/admin-action.ts, CANCEL_REASONS) and optional note,
   /// also sent to the customer.
   cancelledAt             DateTime?     @db.Timestamptz(3)
@@ -219,12 +231,14 @@ model Booking {
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
-  vehicle     Vehicle         @relation(fields: [vehicleId], references: [id])
-  user        User            @relation(fields: [userId], references: [id])
-  rating      Rating?
-  inspections Inspection[]
-  contract    RentalContract?
-  invoices    Invoice[]
+  vehicle          Vehicle           @relation(fields: [vehicleId], references: [id])
+  user             User              @relation(fields: [userId], references: [id])
+  discount         Discount?         @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  rating           Rating?
+  inspections      Inspection[]
+  contract         RentalContract?
+  invoices         Invoice[]
+  discountRequests DiscountRequest[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -437,6 +451,76 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([targetType, targetId])
+}
+
+/// Percentage off rentals, set by staff (/admin/discounts). The best one a rental qualifies for
+/// applies, never several (src/lib/discount.ts). Whole fleet by default, or one category, or
+/// one vehicle; for every customer, or only one; for any length, or a range of days. All of
+/// these combine. Deactivated rather than deleted: bookings point to it.
+/// percent 1..90, minDays >= 1, maxDays >= minDays, endsAt > startsAt, at most one of vehicleId
+/// and category: CHECK constraints (hand-written in the migration).
+model Discount {
+  id          String           @id @default(uuid()) @db.Uuid
+  /// Staff wording, never shown to customers (not translated).
+  name        String
+  percent     Int
+  minDays     Int              @default(1)
+  /// Null: no maximum. Same as minDays: that exact length.
+  maxDays     Int?
+  /// Only this customer gets it, and only they may ever receive it (listActiveDiscounts).
+  userId      String?          @db.Uuid
+  vehicleId   String?          @db.Uuid
+  category    VehicleCategory?
+  /// Pick-up must fall in [startsAt, endsAt). Null: no limit on that side.
+  startsAt    DateTime?        @db.Timestamptz(3)
+  endsAt      DateTime?        @db.Timestamptz(3)
+  active      Boolean          @default(true)
+  /// When staff emailed it to the newsletter subscribers: once per discount.
+  announcedAt DateTime?        @db.Timestamptz(3)
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  /// Restrict: with SetNull, a discount on one car would silently become fleet-wide.
+  vehicle   Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy User?             @relation("DiscountCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  /// Cascade: with SetNull, a discount for one customer would silently become public.
+  user      User?             @relation("DiscountCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+  requests  DiscountRequest[]
+
+  @@index([active])
+  @@index([userId])
+}
+
+enum DiscountRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A customer who already booked asks for an offer that came out since (src/lib/discount-request.ts).
+/// Amounts frozen when asked. Accepted, they are copied on the booking; the contract stays as it
+/// was and shows this row as an amendment. A refused offer is not asked again: unique below.
+model DiscountRequest {
+  id                 String                @id @default(uuid()) @db.Uuid
+  bookingId          String                @db.Uuid
+  discountId         String?               @db.Uuid
+  percent            Int
+  discountCents      Int
+  totalCents         Int
+  previousTotalCents Int
+  status             DiscountRequestStatus @default(PENDING)
+  decidedAt          DateTime?             @db.Timestamptz(3)
+  /// Copy of the staff member's name: the proof survives if that account is deleted later.
+  decidedByName      String?
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+
+  booking  Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  discount Discount? @relation(fields: [discountId], references: [id], onDelete: SetNull)
+
+  @@unique([bookingId, discountId])
+  @@index([status])
 }
 
 // Labels live in messages/*.json (Appointments.kind).

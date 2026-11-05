@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -6,11 +7,14 @@ import { ContractLink } from "@/components/contract-document";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatCents } from "@/lib/money";
 import { requireUser } from "@/server/auth";
+import { getBookingOfferState } from "@/server/discount-requests";
 import { getCustomerBookingFile } from "@/server/fleet-care";
+import { requestDiscountAction } from "./actions";
 
 export default function AccountBookingPage({
   params,
@@ -31,17 +35,24 @@ async function BookingReports({
   const { user } = await requireUser();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tb, format, booking] = await Promise.all([
+  await connection(); // request-time work: "now" below must not be frozen at prerender
+  const [t, ta, tb, format, booking, offers] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Account"),
     getTranslations("Booking"),
     getFormatter(),
     // Filtered by the session's user id: someone else's booking is a 404.
     getCustomerBookingFile(user.id, id),
+    getBookingOfferState(user.id, id, new Date()),
   ]);
   if (!booking) notFound();
   // Set by the booking Server Action right after the order.
   const justBooked = query.booked === "1" && booking.status === "PENDING";
+  const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
+    percent: r.percent,
+    total: formatCents(format, r.totalCents),
+    previous: formatCents(format, r.previousTotalCents),
+  });
 
   return (
     <article className="space-y-10">
@@ -73,6 +84,41 @@ async function BookingReports({
         <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
         <ContractLink href={`/account/bookings/${booking.id}/contract`} />
       </header>
+
+      {offers?.offer && (
+        <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">
+          <h2 className="font-semibold">{tb("offerRequest.title")}</h2>
+          <p>
+            {tb("offerRequest.text", {
+              percent: offers.offer.discount.percent,
+              total: formatCents(format, offers.offer.totalCents),
+              previous: formatCents(format, offers.totalCents),
+              date: format.dateTime(offers.offer.deadline, DATE_TIME_FORMAT),
+            })}
+          </p>
+          <p className="text-muted text-sm">{tb("offerRequest.note")}</p>
+          <form action={requestDiscountAction.bind(null, booking.id)}>
+            <button type="submit" className={BUTTON_PRIMARY}>
+              {tb("offerRequest.submit")}
+            </button>
+          </form>
+        </section>
+      )}
+      {offers?.latest?.status === "PENDING" && booking.status === "PENDING" && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.pending", offerValues(offers.latest))}
+        </p>
+      )}
+      {offers?.latest?.status === "APPROVED" && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.approved", offerValues(offers.latest))}
+        </p>
+      )}
+      {offers?.latest?.status === "REJECTED" && !offers.offer && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.rejected", offerValues(offers.latest))}
+        </p>
+      )}
 
       {booking.inspections.length === 0 ? (
         <p>{t("noReportYet")}</p>

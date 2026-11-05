@@ -62,7 +62,6 @@
       "MANUAL": "Manuelle",
       "AUTOMATIC": "Automatique"
     },
-    "book": "Réserver",
     "back": "Retour à la liste",
     "category": {
       "CITY": "Citadine",
@@ -248,14 +247,18 @@
       "notPending": "Ce permis n'est plus en attente. Rechargez la page.",
       "self": "Vous ne pouvez pas changer votre propre rôle.",
       "unknownUser": "Compte introuvable ou supprimé.",
-      "noteRequired": "Précisez le motif dans le champ « Précision »."
+      "noteRequired": "Précisez le motif dans le champ « Précision ».",
+      "discountRequestPending": "Le client a demandé une remise : répondez à sa demande avant de confirmer (onglet Remises)."
     },
     "bookingActions": {
       "confirm": "Confirmer la réservation",
       "cancel": "Annuler la réservation",
       "cancelSubmit": "Annuler et prévenir le client",
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
-      "cancelledOn": "Annulée le {date} : {reason}."
+      "cancelledOn": "Annulée le {date} : {reason}.",
+      "discount": "remise {percent} % ({amount})",
+      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant de confirmer.",
+      "discountRequestLink": "Répondre à la demande"
     },
     "licenseCheck": {
       "intro": "Vérifiez l'original du permis (validité, catégorie B, date d'expiration) avant de le valider. Votre nom et la date sont enregistrés comme preuve de la vérification. Un permis refusé est effacé et le client reçoit le motif par e-mail.",
@@ -372,7 +375,8 @@
     "transmission": "Boîte de vitesses",
     "headline": "Vos dates, et c'est parti",
     "forDays": "pour {days, plural, one {# jour} other {# jours}}",
-    "checkVehicle": "Voir le prix et la disponibilité"
+    "checkVehicle": "Voir le prix et la disponibilité",
+    "discounted": "remise {percent} %"
   },
   "Tabs": {
     "home": "Accueil",
@@ -391,7 +395,8 @@
     "legal": "Mentions légales",
     "terms": "Conditions de location",
     "privacy": "Confidentialité",
-    "place": "La Réunion"
+    "place": "La Réunion",
+    "offers": "Recevoir les offres"
   },
   "Legal": {
     "title": "Mentions légales",
@@ -583,6 +588,18 @@
         "purpose": "Détecter et prouver un accès abusif à vos données",
         "basis": "Intérêt légitime ; sécurité des données",
         "duration": "1 an"
+      },
+      "discounts": {
+        "data": "Remises personnelles accordées à votre compte par l'agence",
+        "purpose": "Vous faire bénéficier d'une offre",
+        "basis": "Intérêt légitime",
+        "duration": "Jusqu'à la suppression du compte"
+      },
+      "newsletter": {
+        "data": "Abonnement aux offres par e-mail : adresse e-mail et date de votre accord",
+        "purpose": "Vous envoyer les nouvelles remises de l'agence",
+        "basis": "Consentement",
+        "duration": "Jusqu'à votre désabonnement ou la suppression du compte"
       }
     },
     "sections": {
@@ -699,7 +716,41 @@
       "terms": "Vous avez accepté les conditions générales de location, version {version} : {url}",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
-      "note": "Pour toute question, indiquez la référence {reference}."
+      "note": "Pour toute question, indiquez la référence {reference}.",
+      "discount": "Remise de {percent} % incluse : {amount} déduits du prix."
+    },
+    "bookingConfirmed": {
+      "subject": "Votre réservation {reference} est confirmée",
+      "title": "Réservation confirmée",
+      "body": "Bonjour {name}, l'agence a confirmé votre réservation {reference}. Votre facture est disponible dans votre espace client.",
+      "note": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original et la carte bancaire qui servira à l'empreinte de la caution.",
+      "button": "Voir ma réservation"
+    },
+    "discountRequestApproved": {
+      "subject": "Votre remise est acceptée pour la réservation {reference}",
+      "title": "Remise acceptée",
+      "body": "Bonjour {name}, l'agence a accepté votre demande pour la réservation {reference}.",
+      "detail": "Remise de {percent} % : nouveau total TTC de {total}, à régler au comptoir de l'agence.",
+      "button": "Voir ma réservation"
+    },
+    "discountRequestRejected": {
+      "subject": "Votre demande de remise pour la réservation {reference}",
+      "title": "Demande de remise non acceptée",
+      "body": "Bonjour {name}, l'agence n'a pas accepté votre demande pour la réservation {reference}.",
+      "detail": "La remise de {percent} % ne s'applique pas. Votre réservation reste valable, à son prix d'origine.",
+      "button": "Voir ma réservation"
+    },
+    "discountOffer": {
+      "subject": "Nouvelle offre Locali",
+      "title": "Une nouvelle offre est disponible",
+      "body": "Bonjour {name}, l'agence vient de publier une remise.",
+      "scopeAll": "Elle concerne toute la flotte.",
+      "scopeCategory": "Elle concerne la catégorie : {category}.",
+      "scopeVehicle": "Elle concerne ce véhicule : {vehicle}.",
+      "personal": "Cette offre est réservée à votre compte.",
+      "alreadyBooked": "Elle s'applique toute seule à vos nouvelles commandes. Si vous avez déjà une réservation en attente, vous pouvez la demander depuis celle-ci.",
+      "unsubscribe": "Vous recevez cet e-mail car vous vous êtes abonné aux offres. Pour vous désabonner : {url}",
+      "button": "Voir les voitures"
     }
   },
   "FleetCare": {
@@ -875,17 +926,25 @@
       "profileIncomplete": "Vos informations de conducteur sont incomplètes (téléphone, date de naissance, adresse, permis).",
       "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
       "licenseTooRecent": "Le permis doit avoir au moins {years} ans le jour du départ.",
-      "licenseExpired": "Votre permis expire avant la fin de la location."
+      "licenseExpired": "Votre permis expire avant la fin de la location.",
+      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau."
     },
     "booked": {
       "title": "Réservation reçue",
       "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'à sa confirmation par l'agence ; un récapitulatif vous a été envoyé par e-mail.",
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et une carte bancaire à votre nom : vous y réglez le total et la caution est bloquée par empreinte."
     },
-    "availableDates": "Disponible sur ces dates.",
-    "unavailableDates": "Cette voiture n'est pas disponible sur ces dates.",
-    "seeOthers": "Voir les voitures libres sur ces dates",
-    "chooseDatesLink": "Choisir mes dates"
+    "chooseDatesLink": "Choisir mes dates",
+    "discount": "Remise {percent} %",
+    "offerRequest": {
+      "title": "Une nouvelle offre s'applique à votre réservation",
+      "text": "Remise de {percent} % : {total} au lieu de {previous}. Vous pouvez la demander jusqu'au {date}.",
+      "note": "L'agence étudie votre demande et vous répond par e-mail. Votre réservation reste valable, quelle que soit la réponse.",
+      "submit": "Demander cette offre",
+      "pending": "Votre demande de remise de {percent} % ({total} au lieu de {previous}) est en cours d'étude par l'agence.",
+      "approved": "L'agence a accepté votre demande : remise de {percent} %, nouveau total {total} au lieu de {previous}.",
+      "rejected": "L'agence n'a pas accepté votre demande de remise de {percent} %. Votre réservation reste valable au prix de {previous}."
+    }
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",
@@ -984,7 +1043,8 @@
       "vat": "TVA",
       "total": "Montant TTC",
       "credits": "Facture annulée"
-    }
+    },
+    "discountLine": "Remise commerciale {percent} %"
   },
   "Contract": {
     "title": "Contrat de location",
@@ -1037,7 +1097,8 @@
       "total": "Total TTC",
       "payment": "Paiement",
       "deposit": "Caution",
-      "cancellation": "Annulation"
+      "cancellation": "Annulation",
+      "discount": "Remise {percent} %"
     },
     "driver": {
       "title": "Conducteur",
@@ -1051,7 +1112,8 @@
       "accepted": "Conditions générales de location acceptées (version {version}) le {date}.",
       "missing": "Acceptation des conditions non enregistrée."
     },
-    "termsVersion": "Version {version} du {date}"
+    "termsVersion": "Version {version} du {date}",
+    "amendment": "Avenant du {date} : remise de {percent} % accordée à la demande du client. Nouveau total TTC : {total}, au lieu de {previous}. Le prix indiqué plus bas est celui de la commande."
   },
   "Audit": {
     "title": "Journal d'audit",
@@ -1105,6 +1167,13 @@
       "appointment": {
         "create": "Rendez-vous véhicule ajouté",
         "delete": "Rendez-vous véhicule supprimé"
+      },
+      "discount": {
+        "create": "Remise créée",
+        "update": "Remise activée ou désactivée",
+        "approve": "Demande de remise acceptée",
+        "reject": "Demande de remise refusée",
+        "announce": "Remise annoncée aux abonnés"
       }
     },
     "targets": {
@@ -1123,7 +1192,13 @@
       "date": "Date",
       "time": "Heure",
       "bookings": "Réservations trouvées",
-      "booking": "Réservation"
+      "booking": "Réservation",
+      "percent": "Remise (%)",
+      "minDays": "Durée minimale (jours)",
+      "active": "Active",
+      "maxDays": "Durée maximale (jours)",
+      "personal": "Remise personnelle",
+      "recipients": "Destinataires"
     },
     "fields": {
       "brand": "marque",
@@ -1139,7 +1214,9 @@
       "imageUrl": "photo",
       "active": "actif"
     },
-    "none": "aucun"
+    "none": "aucun",
+    "yes": "Oui",
+    "no": "Non"
   },
   "Security": {
     "title": "Sécurité",
@@ -1247,5 +1324,137 @@
       "invalidDates": "Dates invalides : la fin doit être après le début.",
       "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
     }
+  },
+  "Quote": {
+    "title": "Simulation de votre location",
+    "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
+    "dayUnit": "par jour",
+    "perDay": "{price} / jour",
+    "forDays": "pour {days, plural, one {# jour} other {# jours}}",
+    "rateLine": "{days, plural, one {# jour} other {# jours}} × {price}",
+    "mileage": "Kilométrage",
+    "unlimited": "Illimité",
+    "bookingFee": "Frais de réservation",
+    "total": "Total TTC",
+    "vat": "dont TVA {rate} : {amount}",
+    "deposit": "Caution",
+    "depositNote": "Non débitée : empreinte bancaire à la remise des clés.",
+    "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence.",
+    "checking": "Vérification de la disponibilité…",
+    "available": "Disponible sur ces dates.",
+    "unavailable": "Cette voiture n'est pas disponible sur ces dates.",
+    "unknown": "Disponibilité non vérifiée pour l'instant : elle sera contrôlée à la commande.",
+    "seeOthers": "Voir les voitures libres sur ces dates",
+    "book": "Réserver",
+    "errors": {
+      "endBeforeStart": "Le retour doit être après le départ.",
+      "startInPast": "Le départ ne peut pas être dans le passé."
+    },
+    "discount": "Remise {percent} %",
+    "offer": "Offre : -{percent} %",
+    "offerBetween": ", pour un départ du {from} au {until}",
+    "offerFrom": ", pour un départ à partir du {from}",
+    "offerUntil": ", pour un départ jusqu'au {until}",
+    "offerPersonal": " (réservée à votre compte)",
+    "duration": {
+      "from": " dès {min} jours",
+      "upTo": " jusqu'à {max, plural, one {# jour} other {# jours}}",
+      "exact": " pour {min, plural, one {# jour} other {# jours}}",
+      "between": " de {min} à {max} jours"
+    }
+  },
+  "Discounts": {
+    "title": "Remises",
+    "intro": "Une remise s'applique automatiquement aux nouvelles commandes : simulation, récapitulatif, contrat et facture. Elle peut viser un véhicule, une durée, un client, ou les trois à la fois. Si plusieurs conviennent, seule la plus avantageuse compte pour le client : elles ne se cumulent pas. Les réservations déjà passées ne changent pas.",
+    "new": "Nouvelle remise",
+    "nameHint": "Pour l'équipe uniquement, le client ne le voit pas.",
+    "percentHint": "Nombre entier, de 1 à {max} %.",
+    "datesHint": "Date de départ de la location. Vide : pas de limite.",
+    "from": "Départ à partir du",
+    "to": "Départ jusqu'au",
+    "scopeAll": "Toute la flotte",
+    "scopeCategories": "Une catégorie",
+    "scopeVehicles": "Un véhicule",
+    "save": "Créer la remise",
+    "saving": "Enregistrement…",
+    "saved": "Remise créée.",
+    "empty": "Aucune remise pour l'instant.",
+    "activate": "Activer",
+    "deactivate": "Désactiver",
+    "percentValue": "{percent} %",
+    "periodAlways": "Sans limite",
+    "periodBetween": "Du {from} au {until}",
+    "periodFrom": "À partir du {from}",
+    "periodUntil": "Jusqu'au {until}",
+    "columns": {
+      "name": "Nom",
+      "percent": "Remise (%)",
+      "scope": "S'applique à",
+      "period": "Départ",
+      "bookings": "Réservations",
+      "status": "Statut",
+      "duration": "Durée",
+      "client": "Client",
+      "announce": "Annonce"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Désactivée",
+      "ended": "Terminée"
+    },
+    "errors": {
+      "invalidForm": "Le formulaire est incomplet. Vérifiez le nom, la durée et le choix « S'applique à ».",
+      "invalidPercent": "La remise doit être un nombre entier entre 1 et {max} %.",
+      "invalidDates": "Les dates ne sont pas valides : la fin doit être après le début.",
+      "invalidDuration": "La durée maximale doit être un nombre entier, au moins égal à la durée minimale.",
+      "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte)."
+    },
+    "minDays": "Durée minimale (jours)",
+    "maxDays": "Durée maximale (jours)",
+    "maxDaysHint": "Vide : pas de maximum. Même valeur que le minimum : durée exacte.",
+    "clientHint": "E-mail du compte. Vide : tous les clients. Une remise personnelle n'est visible que par ce client.",
+    "clientAll": "Tous",
+    "duration": {
+      "any": "Toute durée",
+      "from": "Dès {min} jours",
+      "upTo": "Jusqu'à {max, plural, one {# jour} other {# jours}}",
+      "exact": "{min, plural, one {# jour} other {# jours}} exactement",
+      "between": "De {min} à {max} jours"
+    },
+    "requests": {
+      "title": "Demandes des clients",
+      "intro": "Ces clients ont déjà réservé et demandent une offre parue depuis. Répondez avant de confirmer la réservation : le client reçoit la réponse par e-mail.",
+      "booking": "Réservation",
+      "vehicle": "Véhicule",
+      "price": "Prix demandé",
+      "priceValue": "-{percent} % : {total} au lieu de {previous}",
+      "approve": "Accepter",
+      "reject": "Refuser",
+      "rejectConfirm": "Refuser cette demande ? Le client ne pourra pas redemander cette offre."
+    },
+    "announce": "Annoncer ({count})",
+    "announceConfirm": "Envoyer cette offre par e-mail à {count, plural, one {# abonné} other {# abonnés}} ? Cet envoi ne se fait qu'une fois.",
+    "announcedOn": "Annoncée le {date}",
+    "noSubscribers": "Aucun abonné",
+    "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres."
+  },
+  "Errors": {
+    "title": "Une erreur est survenue",
+    "text": "Cette page n'a pas pu s'afficher. Réessayez dans un instant ; vos réservations ne sont pas concernées.",
+    "retry": "Réessayer",
+    "home": "Retour à l'accueil"
+  },
+  "Newsletter": {
+    "title": "Offres et remises par e-mail",
+    "text": "Recevez un e-mail quand l'agence publie une nouvelle remise. Pas d'autre publicité, et vous pouvez arrêter à tout moment.",
+    "subscribe": "Recevoir les offres par e-mail",
+    "subscribedSince": "Vous êtes abonné depuis le {date}.",
+    "unsubscribe": "Me désabonner",
+    "needsVerifiedEmail": "Confirmez votre adresse e-mail ci-dessus : les offres ne sont envoyées qu'aux adresses confirmées.",
+    "legal": "Votre adresse sert uniquement à ces envois et n'est jamais transmise à un tiers pour sa propre prospection.",
+    "unsubscribeTitle": "Offres et remises par e-mail",
+    "unsubscribeText": "Confirmez pour ne plus recevoir nos offres. Les e-mails liés à vos réservations continueront d'arriver.",
+    "unsubscribed": "C'est fait : vous ne recevez plus nos offres. Les e-mails liés à vos réservations continuent d'arriver.",
+    "invalidLink": "Ce lien n'est pas valide. Vous pouvez gérer votre abonnement depuis votre profil."
   }
 }

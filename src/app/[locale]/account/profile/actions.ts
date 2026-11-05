@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
@@ -7,7 +8,15 @@ import { auth } from "@/lib/auth";
 import { requireUser } from "@/server/auth";
 import { sendEmailAfterResponse } from "@/server/email";
 import { accountDeletedEmail, emailLocale } from "@/server/email-templates";
+import { setNewsletterOptIn } from "@/server/newsletter";
 import { deleteUserAccount } from "@/server/users";
+
+/** Bound to the wanted state in the page. The id comes from the session, never from the form. */
+export async function setNewsletterAction(subscribed: boolean) {
+  const { user } = await requireUser();
+  await setNewsletterOptIn(user.id, subscribed, new Date());
+  refresh();
+}
 
 export type DeleteAccountState = { error?: "activeBooking" | "admin" };
 

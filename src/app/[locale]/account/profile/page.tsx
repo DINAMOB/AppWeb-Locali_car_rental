@@ -1,9 +1,12 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DeleteAccount } from "@/components/delete-account";
 import { Loading } from "@/components/loading";
 import { ResendVerification } from "@/components/resend-verification";
+import { ACTION_LINK, BUTTON_PRIMARY } from "@/components/ui";
 import { requireUser } from "@/server/auth";
+import { getNewsletterState } from "@/server/newsletter";
+import { setNewsletterAction } from "./actions";
 
 export default async function AccountProfilePage({
   searchParams,
@@ -25,10 +28,13 @@ async function Profile({
   searchParams: PageProps<"/[locale]/account/profile">["searchParams"];
 }) {
   const { user } = await requireUser();
-  const [ta, tc, t, query] = await Promise.all([
+  const [ta, tc, t, tn, format, newsletter, query] = await Promise.all([
     getTranslations("Auth"),
     getTranslations("Common"),
     getTranslations("Account"),
+    getTranslations("Newsletter"),
+    getFormatter(),
+    getNewsletterState(user.id),
     searchParams,
   ]);
   // The confirmation link of the welcome email lands here, with ?error= when it expired.
@@ -51,6 +57,37 @@ async function Profile({
           {!user.emailVerified && <ResendVerification email={user.email} />}
         </dd>
       </dl>
+      <section aria-labelledby="newsletter" className="max-w-prose space-y-3 border-t pt-6">
+        <h2 id="newsletter" className="font-semibold">
+          {tn("title")}
+        </h2>
+        <p className="text-sm">{tn("text")}</p>
+        {newsletter.offersOptInAt ? (
+          <>
+            <p role="status" className="text-sm font-medium">
+              {tn("subscribedSince", {
+                date: format.dateTime(newsletter.offersOptInAt, { dateStyle: "long" }),
+              })}
+            </p>
+            <form action={setNewsletterAction.bind(null, false)}>
+              <button type="submit" className={ACTION_LINK}>
+                {tn("unsubscribe")}
+              </button>
+            </form>
+          </>
+        ) : (
+          <form action={setNewsletterAction.bind(null, true)}>
+            <button type="submit" className={BUTTON_PRIMARY}>
+              {tn("subscribe")}
+            </button>
+          </form>
+        )}
+        {/* Offers only go to confirmed addresses: say so rather than stay silent. */}
+        {newsletter.offersOptInAt && !user.emailVerified && (
+          <p className="text-danger text-sm">{tn("needsVerifiedEmail")}</p>
+        )}
+        <p className="text-muted text-xs">{tn("legal")}</p>
+      </section>
       <p className="text-muted text-sm">{tc("comingSoon")}</p>
       <DeleteAccount />
     </div>

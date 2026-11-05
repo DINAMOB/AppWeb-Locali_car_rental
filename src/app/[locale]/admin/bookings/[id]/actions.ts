@@ -7,7 +7,11 @@ import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { setBookingStatus } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
-import { bookingCancelledEmail, emailLocale } from "@/server/email-templates";
+import {
+  bookingCancelledEmail,
+  bookingConfirmedEmail,
+  emailLocale,
+} from "@/server/email-templates";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -20,12 +24,19 @@ export async function confirmBookingAction(bookingId: string): Promise<AdminActi
   if (!isId(bookingId)) return { error: "invalidForm" };
   const result = await setBookingStatus(bookingId, { target: "CONFIRMED" }, new Date());
   if (!result.ok) return { error: result.error };
+  const { reference, user } = result.booking;
   await logAudit(admin, {
     action: "booking.confirm",
     targetType: "booking",
     targetId: bookingId,
-    details: { reference: result.booking.reference },
+    details: { reference },
   });
+  // Archived accounts have no address left (deleted-…@deleted.invalid).
+  if (!user.deletedAt) {
+    sendEmailAfterResponse(
+      bookingConfirmedEmail(user.email, emailLocale(user.locale), user.name, reference, bookingId),
+    );
+  }
   refresh();
   return {};
 }

@@ -3,7 +3,7 @@
 
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
 export type AdminBookingTarget = "CONFIRMED" | "CANCELLED";
-export type BookingStatusError = "statusChanged" | "alreadyPickedUp";
+export type BookingStatusError = "statusChanged" | "alreadyPickedUp" | "discountRequestPending";
 
 /**
  * Whether staff may move a booking to `target`:

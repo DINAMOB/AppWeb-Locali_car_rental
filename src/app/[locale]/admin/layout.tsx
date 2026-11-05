@@ -17,14 +17,15 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 
 async function AdminShell({ children }: { children: ReactNode }) {
   await requireAdmin();
-  const [t, tantai, taudit, tplanning, { Admin, Appointments, Cars, Common, FleetCare }] =
-    await Promise.all([
-      getTranslations("Admin"),
-      getTranslations("Antai"),
-      getTranslations("Audit"),
-      getTranslations("Planning"),
-      getMessages(),
-    ]);
+  const [t, tantai, taudit, tplanning, tdiscounts, messages] = await Promise.all([
+    getTranslations("Admin"),
+    getTranslations("Antai"),
+    getTranslations("Audit"),
+    getTranslations("Planning"),
+    getTranslations("Discounts"),
+    getMessages(),
+  ]);
+  const { Admin, Appointments, Cars, Common, Discounts, FleetCare } = messages;
   return (
     <div className="flex flex-col gap-8 md:flex-row">
       <SectionNav
@@ -34,6 +35,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
           { href: "/admin/vehicles", label: t("vehicles") },
           { href: "/admin/bookings", label: t("bookings") },
           { href: "/admin/planning", label: tplanning("title") },
+          { href: "/admin/discounts", label: tdiscounts("title") },
           { href: "/admin/users", label: t("users") },
           { href: "/admin/verifications", label: t("verifications") },
           { href: "/admin/drivers", label: tantai("title") },
@@ -44,7 +46,9 @@ async function AdminShell({ children }: { children: ReactNode }) {
       {/* Back office Client Components (forms, action buttons) need these namespaces; kept out
           of the root layout so public pages do not ship admin texts. A nested provider replaces
           the parent messages, hence FleetCare and Common again. */}
-      <NextIntlClientProvider messages={{ Admin, Appointments, Cars, Common, FleetCare }}>
+      <NextIntlClientProvider
+        messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare }}
+      >
         <div className="min-w-0 flex-1">{children}</div>
       </NextIntlClientProvider>
     </div>

@@ -2,9 +2,10 @@ import "server-only";
 import { createFormatter, createTranslator } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { durationKind } from "@/lib/discount";
 import { env } from "@/lib/env";
 import { formatCents } from "@/lib/money";
-import { rentalDays } from "@/lib/rental-search";
+import { rentalDays, type VehicleCategory } from "@/lib/rental-search";
 import type { Email } from "./email";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
@@ -27,7 +28,11 @@ type Kind =
   | "passwordChanged"
   | "accountDeleted"
   | "bookingCancelled"
+  | "bookingConfirmed"
   | "bookingReceived"
+  | "discountRequestApproved"
+  | "discountRequestRejected"
+  | "discountOffer"
   | "licenseRejected";
 
 /**
@@ -114,6 +119,117 @@ export const bookingCancelledEmail = (
     reasonParagraphs(locale, "cancel", reason, note),
   );
 
+/** Staff confirmed the booking (paid at the counter): the invoice now exists. */
+export const bookingConfirmedEmail = (
+  to: string,
+  locale: Locale,
+  name: string,
+  reference: string,
+  bookingId: string,
+) =>
+  build("bookingConfirmed", to, locale, {
+    name,
+    reference,
+    url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${bookingId}`,
+  });
+
+/**
+ * Newsletter: a new offer. Commercial email: the unsubscribe link is in the text and in the
+ * List-Unsubscribe headers, which give mail clients their one-click button (RFC 8058).
+ */
+export function discountOfferEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  d: {
+    percent: number;
+    minDays: number;
+    maxDays: number | null;
+    userId: string | null;
+    vehicleId: string | null;
+    category: VehicleCategory | null;
+    startsAt: Date | null;
+    endsAt: Date | null;
+    vehicle: { brand: string; model: string } | null;
+  },
+  userId: string,
+  token: string,
+): Email {
+  const t = createTranslator({ locale, messages: MESSAGES[locale] });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const base = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  const site = `${base}/${locale}`;
+  const signed = new URLSearchParams({ u: userId, t: token }).toString();
+
+  const kind = durationKind(d.minDays, d.maxDays);
+  const length =
+    kind === "any" ? "" : t(`Quote.duration.${kind}`, { min: d.minDays, max: d.maxDays ?? 0 });
+  const day = (date: Date) => format.dateTime(date, { dateStyle: "long" });
+  // endsAt is exclusive: the last day is the one before that midnight.
+  const until = d.endsAt && day(new Date(d.endsAt.getTime() - 1));
+  const from = d.startsAt && day(d.startsAt);
+  const when =
+    from && until
+      ? t("Quote.offerBetween", { from, until })
+      : until
+        ? t("Quote.offerUntil", { until })
+        : from
+          ? t("Quote.offerFrom", { from })
+          : "";
+  const scope = d.vehicle
+    ? t("Email.discountOffer.scopeVehicle", { vehicle: `${d.vehicle.brand} ${d.vehicle.model}` })
+    : d.category
+      ? t("Email.discountOffer.scopeCategory", { category: t(`Cars.category.${d.category}`) })
+      : t("Email.discountOffer.scopeAll");
+
+  const email = build(
+    "discountOffer",
+    to,
+    locale,
+    { name, url: d.vehicleId ? `${site}/cars/${d.vehicleId}` : `${site}/cars` },
+    [
+      `${t("Quote.offer", { percent: d.percent })}${length}${when}.`,
+      scope,
+      ...(d.userId ? [t("Email.discountOffer.personal")] : []),
+      t("Email.discountOffer.alreadyBooked"),
+      t("Email.discountOffer.unsubscribe", { url: `${site}/unsubscribe?${signed}` }),
+    ],
+  );
+  return {
+    ...email,
+    headers: {
+      "List-Unsubscribe": `<${base}/api/newsletter/unsubscribe?${signed}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  };
+}
+
+/** Staff answered a customer's request for an offer that came out after their order. */
+export function discountRequestEmail(
+  approved: boolean,
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string },
+  percent: number,
+  totalCents: number,
+) {
+  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const values = { percent, total: formatCents(format, totalCents) };
+  return build(
+    approved ? "discountRequestApproved" : "discountRequestRejected",
+    to,
+    locale,
+    {
+      name,
+      reference: booking.reference,
+      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${booking.id}`,
+    },
+    [t(approved ? "discountRequestApproved.detail" : "discountRequestRejected.detail", values)],
+  );
+}
+
 /** Same time zone as the site (src/i18n/request.ts): the agency's. */
 const AGENCY_TIME_ZONE = "Indian/Reunion";
 
@@ -124,6 +240,8 @@ export type BookingReceivedDetails = {
   endAt: Date;
   totalCents: number;
   depositCents: number;
+  discountCents: number;
+  discountPercent: number | null;
   termsVersion: string | null;
   vehicle: { brand: string; model: string };
 };
@@ -161,6 +279,14 @@ export function bookingReceivedEmail(
         days: rentalDays(booking.startAt, booking.endAt),
       }),
       t("total", { total: formatCents(format, booking.totalCents) }),
+      ...(booking.discountPercent === null
+        ? []
+        : [
+            t("discount", {
+              percent: booking.discountPercent,
+              amount: formatCents(format, booking.discountCents),
+            }),
+          ]),
       t("deposit", { deposit: formatCents(format, booking.depositCents) }),
       t("status"),
       ...(booking.termsVersion

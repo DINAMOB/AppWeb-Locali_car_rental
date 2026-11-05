@@ -1,0 +1,230 @@
+"use client";
+
+import { useFormatter, useTranslations } from "next-intl";
+import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
+import { durationKind, type DiscountRule } from "@/lib/discount";
+import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { quoteRental } from "@/lib/rental-quote";
+import { parseRentalSearch, type RentalSearch } from "@/lib/rental-search";
+
+type Availability = "checking" | "free" | "taken" | "unknown";
+
+/** Pause after the last change before asking the server: typing a date fires several changes. */
+const CHECK_DELAY_MS = 300;
+
+/**
+ * Live simulation on the vehicle page: as soon as a date or time changes, the price is computed
+ * here (same rule as createBooking, quoteRental) and availability is asked of the server. The
+ * URL follows, so a reload, a shared link and the booking page keep the dates.
+ * `children` is the date form. Without JavaScript it submits and the server renders the first
+ * state below with the new dates, so this works as a plain page too.
+ */
+export function VehicleQuote({
+  vehicle,
+  discounts,
+  period,
+  search: initialSearch,
+  free,
+  children,
+}: {
+  vehicle: { id: string; dailyRateCents: number; depositCents: number };
+  /** Discounts of this vehicle (discountsForVehicle). */
+  discounts: DiscountRule[];
+  period: Record<string, string>;
+  search: RentalSearch;
+  /** Server answer for `search`; null when it has no valid dates. */
+  free: boolean | null;
+  children: ReactNode;
+}) {
+  const t = useTranslations("Quote");
+  const format = useFormatter();
+  const [query, setQuery] = useState(period);
+  const [search, setSearch] = useState(initialSearch);
+  const [availability, setAvailability] = useState<Availability>(free ? "free" : "taken");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const inFlight = useRef<AbortController>(undefined);
+
+  function onChange(e: ChangeEvent<HTMLDivElement>) {
+    const form = (e.target as unknown as HTMLInputElement).form;
+    if (!form) return;
+    const data = new FormData(form);
+    const next = periodQuery(
+      Object.fromEntries(PERIOD_PARAMS.map((key) => [key, String(data.get(key) ?? "")])),
+    );
+    const nextSearch = parseRentalSearch(next, new Date());
+    const qs = new URLSearchParams(next).toString();
+    setQuery(next);
+    setSearch(nextSearch);
+    window.history.replaceState(null, "", `?${qs}`);
+
+    // Only the answer to the latest dates may be shown.
+    clearTimeout(timer.current);
+    inFlight.current?.abort();
+    if (nextSearch.kind !== "valid") return;
+    setAvailability("checking");
+    timer.current = setTimeout(async () => {
+      const controller = new AbortController();
+      inFlight.current = controller;
+      try {
+        const res = await fetch(`/api/vehicles/${vehicle.id}/availability?${qs}`, {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`availability: ${res.status}`);
+        const answer: { free: boolean } = await res.json();
+        setAvailability(answer.free ? "free" : "taken");
+      } catch {
+        if (!controller.signal.aborted) setAvailability("unknown");
+      }
+    }, CHECK_DELAY_MS);
+  }
+
+  const quote = search.kind === "valid" ? quoteRental(vehicle, search, discounts) : null;
+  const daily = formatCents(format, vehicle.dailyRateCents);
+
+  /** "-10 % from 7 days, for a pick-up from … to …": the rule stated before any date is chosen. */
+  function offerText(d: DiscountRule) {
+    const day = (date: Date) => format.dateTime(date, { dateStyle: "long" });
+    // endsAt is exclusive: the last day is the one before that midnight.
+    const until = d.endsAt && day(new Date(d.endsAt.getTime() - 1));
+    const from = d.startsAt && day(d.startsAt);
+    const when =
+      from && until
+        ? t("offerBetween", { from, until })
+        : until
+          ? t("offerUntil", { until })
+          : from
+            ? t("offerFrom", { from })
+            : "";
+    const kind = durationKind(d.minDays, d.maxDays);
+    const length =
+      kind === "any" ? "" : t(`duration.${kind}`, { min: d.minDays, max: d.maxDays ?? 0 });
+    const personal = d.userId ? t("offerPersonal") : "";
+    return `${t("offer", { percent: d.percent })}${length}${when}${personal}`;
+  }
+
+  return (
+    <div onChange={onChange}>
+      {/* Dates chosen: the total first, the daily rate under it. */}
+      <div aria-live="polite" aria-atomic="true">
+        <p className="mt-8 text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">
+          {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
+        </p>
+        <p className="text-muted mt-2 text-xs">
+          {quote
+            ? `${t("forDays", { days: quote.days })} · ${t("perDay", { price: daily })}`
+            : t("dayUnit")}
+        </p>
+      </div>
+
+      <div className="mt-8 space-y-4 border-t pt-6">
+        {discounts.length > 0 && (
+          <ul className="border-accent space-y-1 border-l-4 pl-4 text-sm">
+            {discounts.map((d) => (
+              <li key={d.id}>{offerText(d)}</li>
+            ))}
+          </ul>
+        )}
+        {children}
+
+        {search.kind === "none" && <p className="text-muted text-sm">{t("chooseDates")}</p>}
+        {/* One date so far is a step, not a mistake. */}
+        {search.kind === "invalid" && search.error === "invalidDates" && (
+          <p className="text-muted text-sm">{t("chooseDates")}</p>
+        )}
+        {search.kind === "invalid" && search.error !== "invalidDates" && (
+          <p role="alert" className="text-danger text-sm">
+            {t(`errors.${search.error}`)}
+          </p>
+        )}
+
+        {quote && (
+          <>
+            <section aria-labelledby="quote-title">
+              <h2 id="quote-title" className={`${LABEL} text-muted mb-2`}>
+                {t("title")}
+              </h2>
+              <dl className="border-t text-sm">
+                <div className="flex justify-between gap-5 border-b py-2">
+                  <dt>{t("rateLine", { days: quote.days, price: daily })}</dt>
+                  <dd className="tabular-nums">{formatCents(format, quote.grossCents)}</dd>
+                </div>
+                {quote.discount && (
+                  <div className="flex justify-between gap-5 border-b py-2 font-medium">
+                    <dt>{t("discount", { percent: quote.discount.percent })}</dt>
+                    <dd className="tabular-nums">
+                      {formatCents(format, -quote.discount.amountCents)}
+                    </dd>
+                  </div>
+                )}
+                {RENTAL_POLICY.unlimitedMileage && (
+                  <div className="flex justify-between gap-5 border-b py-2">
+                    <dt>{t("mileage")}</dt>
+                    <dd>{t("unlimited")}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-5 border-b py-2">
+                  <dt>{t("bookingFee")}</dt>
+                  <dd className="tabular-nums">
+                    {formatCents(format, RENTAL_POLICY.bookingFeeCents)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-5 border-b py-3">
+                  <dt className="font-semibold">{t("total")}</dt>
+                  <dd className="text-right">
+                    <span className="text-lg font-semibold tabular-nums">
+                      {formatCents(format, quote.totalCents)}
+                    </span>
+                    <span className="text-muted block text-xs">
+                      {t("vat", {
+                        rate: format.number(quote.vatRateBp / 10_000, {
+                          style: "percent",
+                          maximumFractionDigits: 1,
+                        }),
+                        amount: formatCents(format, quote.vatCents),
+                      })}
+                    </span>
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-5 border-b py-2">
+                  <dt>
+                    {t("deposit")}
+                    <span className="text-muted block text-xs">{t("depositNote")}</span>
+                  </dt>
+                  <dd className="tabular-nums">{formatCents(format, quote.depositCents)}</dd>
+                </div>
+              </dl>
+              <p className="text-muted mt-2 text-xs">{t("notes")}</p>
+            </section>
+
+            <div aria-live="polite" className="space-y-4">
+              {availability === "checking" && <p className="text-muted text-sm">{t("checking")}</p>}
+              {availability === "free" && <p className="text-sm font-medium">{t("available")}</p>}
+              {availability === "unknown" && <p className="text-muted text-sm">{t("unknown")}</p>}
+              {availability === "taken" && (
+                <>
+                  <p className="text-danger text-sm font-medium">{t("unavailable")}</p>
+                  <Link href={{ pathname: "/cars", query }} className={ACTION_LINK}>
+                    {t("seeOthers")}
+                  </Link>
+                </>
+              )}
+            </div>
+            {/* Unknown: the customer may go on, the booking itself is checked by the database. */}
+            {(availability === "free" || availability === "unknown") && (
+              <Link
+                href={{ pathname: `/book/${vehicle.id}`, query }}
+                className={`${BUTTON_PRIMARY} w-full`}
+              >
+                {t("book")}
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -58,7 +58,8 @@ type Nullable = string | null;
  * Bump `schema` and keep reading the old shape if this type ever changes.
  */
 export type InvoiceContent = {
-  schema: 1;
+  /** 2 added the DISCOUNT line. */
+  schema: 1 | 2;
   kind: "INVOICE" | "CREDIT_NOTE";
   number: string;
   issuedAt: string;
@@ -78,9 +79,14 @@ export type InvoiceContent = {
   buyer: { name: string; email: string; address: Nullable };
   booking: { reference: string; startAt: string; endAt: string };
   vehicle: { brand: string; model: string; plate: string };
-  /** One line per billed item; only the rental for now. Amounts negative on a credit note. */
+  /**
+   * One line per billed item: the rental, then its discount if any, as a negative line. Lines
+   * add up to the totals. Amounts change sign on a credit note.
+   */
   lines: {
-    kind: "RENTAL";
+    kind: "RENTAL" | "DISCOUNT";
+    /** DISCOUNT line only. */
+    percent?: number;
     quantity: number;
     unitPriceCents: number;
     unitNetCents: number;
@@ -106,6 +112,8 @@ export type InvoiceSource = {
   /** Billed days (rentalDays) and the daily rate frozen on the booking, TTC. */
   days: number;
   dailyRateCents: number;
+  /** Frozen on the booking, already taken off totalCents. */
+  discount?: { percent: number; amountCents: number } | null;
   totalCents: number;
   vatRateBp?: number;
 };
@@ -114,8 +122,13 @@ export type InvoiceSource = {
 export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   const vatRateBp = s.vatRateBp ?? VAT_RATE_BP;
   const { netCents, vatCents } = splitVat(s.totalCents, vatRateBp);
+  const discount = s.discount ?? null;
+  const rentalTotal = s.totalCents + (discount?.amountCents ?? 0);
+  const rental = splitVat(rentalTotal, vatRateBp);
+  // The discount line is what is left, so that rounding never breaks lines = totals.
+  const discountNet = netCents - rental.netCents;
   return {
-    schema: 1,
+    schema: 2,
     kind: "INVOICE",
     number: s.number,
     issuedAt: s.issuedAt.toISOString(),
@@ -134,10 +147,24 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
         quantity: s.days,
         unitPriceCents: s.dailyRateCents,
         unitNetCents: splitVat(s.dailyRateCents, vatRateBp).netCents,
-        totalCents: s.totalCents,
-        netCents,
-        vatCents,
+        totalCents: rentalTotal,
+        netCents: rental.netCents,
+        vatCents: rental.vatCents,
       },
+      ...(discount
+        ? [
+            {
+              kind: "DISCOUNT" as const,
+              percent: discount.percent,
+              quantity: 1,
+              unitPriceCents: -discount.amountCents,
+              unitNetCents: discountNet,
+              totalCents: -discount.amountCents,
+              netCents: discountNet,
+              vatCents: vatCents - rental.vatCents,
+            },
+          ]
+        : []),
     ],
     vatRateBp,
     totalCents: s.totalCents,
@@ -149,7 +176,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
 
 /**
  * Credit note cancelling `invoice` in full: same seller, buyer and lines, amounts negated,
- * reference to the cancelled invoice. Quantities and unit prices stay positive.
+ * reference to the cancelled invoice. Quantities and unit prices keep their sign.
  */
 export function buildCreditNoteContent(
   invoice: InvoiceContent,
@@ -178,9 +205,8 @@ export function buildCreditNoteContent(
 
 /** Reads Invoice.content back (Prisma types it as Json). Throws on an unknown schema. */
 export function parseInvoiceContent(json: unknown): InvoiceContent {
-  if (typeof json !== "object" || json === null || (json as { schema?: unknown }).schema !== 1) {
-    throw new Error("Unknown invoice content schema");
-  }
+  const schema = typeof json === "object" && json ? (json as { schema?: unknown }).schema : null;
+  if (schema !== 1 && schema !== 2) throw new Error("Unknown invoice content schema");
   return json as InvoiceContent;
 }
 

@@ -81,7 +81,7 @@ async function targetLabels(rows: { targetType: string; targetId: string | null 
   const ids = (type: string) => [
     ...new Set(rows.filter((r) => r.targetType === type && r.targetId).map((r) => r.targetId!)),
   ];
-  const [users, bookings, vehicles, invoices] = await Promise.all([
+  const [users, bookings, vehicles, invoices, discounts] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: ids("user") } }, select: { id: true, name: true } }),
     prisma.booking.findMany({
       where: { id: { in: ids("booking") } },
@@ -95,12 +95,17 @@ async function targetLabels(rows: { targetType: string; targetId: string | null 
       where: { id: { in: ids("invoice") } },
       select: { id: true, number: true },
     }),
+    prisma.discount.findMany({
+      where: { id: { in: ids("discount") } },
+      select: { id: true, name: true },
+    }),
   ]);
   return new Map<string, string>([
     ...users.map((u) => [u.id, u.name] as const),
     ...bookings.map((b) => [b.id, b.reference] as const),
     ...vehicles.map((v) => [v.id, v.plate] as const),
     ...invoices.map((i) => [i.id, i.number] as const),
+    ...discounts.map((d) => [d.id, d.name] as const),
   ]);
 }
 

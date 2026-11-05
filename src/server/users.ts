@@ -213,6 +213,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
 
     await tx.session.deleteMany({ where: { userId } });
     await tx.account.deleteMany({ where: { userId } });
+    await tx.discount.deleteMany({ where: { userId } }); // bookings keep the amounts they got
     await tx.user.update({
       where: { id: userId },
       data: {
@@ -220,6 +221,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
         // Unique and non-routable (.invalid TLD): the address can be used for a new account.
         email: `deleted-${userId}@deleted.invalid`,
         emailVerified: false,
+        offersOptInAt: null,
         phone: null,
         image: null,
       },

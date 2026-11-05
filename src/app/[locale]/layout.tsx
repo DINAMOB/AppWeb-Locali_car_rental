@@ -42,7 +42,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // Only namespaces used by Client Components are sent to the browser.
   // Add one here when a new "use client" component calls useTranslations, or, for a namespace
   // used in one section only, in that section (admin/layout.tsx, account/documents/page.tsx).
-  const { Nav, Auth, Common, Tabs, Account, FleetCare } = await getMessages();
+  const { Nav, Auth, Common, Errors, Tabs, Account, FleetCare } = await getMessages();
 
   return (
     // suppressHydrationWarning: THEME_INIT_SCRIPT sets data-theme on <html> before React hydrates.
@@ -58,7 +58,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       {/* overflow-x-clip: the home carousel runs to the window edge; 100vw counts the
           scrollbar, which would otherwise add a horizontal scroll. */}
       <body className="flex min-h-full flex-col overflow-x-clip pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <NextIntlClientProvider messages={{ Nav, Auth, Common, Tabs, Account, FleetCare }}>
+        <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs, Account, FleetCare }}>
           <SiteHeader />
           <main className="wrap flex-1 py-8">{children}</main>
           <SiteFooter />

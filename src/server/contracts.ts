@@ -29,6 +29,8 @@ export async function createContract(
       startAt: true,
       endAt: true,
       dailyRateCents: true,
+      discountCents: true,
+      discountPercent: true,
       totalCents: true,
       depositCents: true,
       driverName: true,
@@ -72,6 +74,12 @@ const contractView = {
   id: true,
   reference: true,
   contract: { select: { locale: true, content: true, createdAt: true } },
+  // The contract is never rewritten: an offer accepted after the order is an amendment.
+  discountRequests: {
+    where: { status: "APPROVED" },
+    select: { percent: true, totalCents: true, previousTotalCents: true, decidedAt: true },
+    orderBy: { decidedAt: "asc" },
+  },
 } as const;
 
 type ContractView = Prisma.BookingGetPayload<{ select: typeof contractView }>;

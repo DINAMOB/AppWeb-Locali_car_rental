@@ -104,15 +104,17 @@ export async function InvoiceDocument({
             {content.lines.map((line, i) => (
               <tr key={i} className="border-b align-top">
                 <td className="py-2 pr-2">
-                  {t("line", {
-                    vehicle: `${vehicle.brand} ${vehicle.model}`,
-                    plate: vehicle.plate,
-                    start: format.dateTime(new Date(booking.startAt), DATE_TIME_FORMAT),
-                    end: format.dateTime(new Date(booking.endAt), DATE_TIME_FORMAT),
-                  })}
+                  {line.kind === "DISCOUNT"
+                    ? t("discountLine", { percent: line.percent ?? 0 })
+                    : t("line", {
+                        vehicle: `${vehicle.brand} ${vehicle.model}`,
+                        plate: vehicle.plate,
+                        start: format.dateTime(new Date(booking.startAt), DATE_TIME_FORMAT),
+                        end: format.dateTime(new Date(booking.endAt), DATE_TIME_FORMAT),
+                      })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
-                  {t("days", { count: line.quantity })}
+                  {line.kind === "DISCOUNT" ? null : t("days", { count: line.quantity })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
                   {money(line.unitNetCents)}

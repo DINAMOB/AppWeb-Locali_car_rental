@@ -17,7 +17,8 @@ export type BookingFormState = { error?: BookingFormError };
 /**
  * The customer orders (PENDING, total paid at the counter). Bound to the vehicle id and the
  * page locale. Everything is re-read here: the user comes from the session, the period from the
- * form is parsed again, the price is computed by createBooking from the database.
+ * form is parsed again, the price is computed by createBooking from the database and only
+ * compared with the one the summary showed.
  */
 export async function createBookingAction(
   vehicleId: string,
@@ -41,6 +42,8 @@ export async function createBookingAction(
   }
   const terms = readTermsAcceptance(formData, now);
   if (!terms) return { error: "termsRequired" };
+  const expectedTotalCents = Number(field("expectedTotalCents"));
+  if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
 
   // The contract is frozen in the request language: the one the customer read the summary
   // and the terms in when ticking the box (not the stored User.locale, which may differ).
@@ -49,6 +52,7 @@ export async function createBookingAction(
     user.id,
     vehicleId,
     { start: search.start, end: search.end },
+    expectedTotalCents,
     terms,
     locale,
     now,

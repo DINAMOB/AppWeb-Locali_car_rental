@@ -21,7 +21,7 @@ export async function ContractDocument({
   file: ContractFile;
   backHref: string;
 }) {
-  const t = await getTranslations("Contract");
+  const [t, format] = await Promise.all([getTranslations("Contract"), getFormatter()]);
   const { contract } = file;
 
   return (
@@ -34,6 +34,20 @@ export async function ContractDocument({
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
         <h1 className="text-3xl">{t("title")}</h1>
       </header>
+      {file.discountRequests.map((a) => (
+        <p
+          key={a.decidedAt?.toISOString()}
+          role="note"
+          className="border-accent border-l-4 py-2 pl-4"
+        >
+          {t("amendment", {
+            date: a.decidedAt ? format.dateTime(a.decidedAt, DATE_TIME_FORMAT) : "",
+            percent: a.percent,
+            total: formatCents(format, a.totalCents),
+            previous: formatCents(format, a.previousTotalCents),
+          })}
+        </p>
+      ))}
       {contract?.content ? (
         <ContractBody
           content={contract.content}
@@ -175,6 +189,14 @@ async function ContractBody({
         <Fields
           rows={[
             [t("price.dailyRate"), formatCents(format, c.price.dailyRateCents)],
+            ...(c.price.discount
+              ? ([
+                  [
+                    t("price.discount", { percent: c.price.discount.percent }),
+                    formatCents(format, -c.price.discount.amountCents),
+                  ],
+                ] as [string, ReactNode][])
+              : []),
             [
               t("price.total"),
               <>
