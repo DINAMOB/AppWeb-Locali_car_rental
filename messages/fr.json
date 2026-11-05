@@ -251,14 +251,14 @@
       "discountRequestPending": "Le client a demandé une remise : répondez à sa demande avant de confirmer (onglet Remises)."
     },
     "bookingActions": {
-      "confirm": "Confirmer la réservation",
       "cancel": "Annuler la réservation",
       "cancelSubmit": "Annuler et prévenir le client",
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
       "cancelledOn": "Annulée le {date} : {reason}.",
       "discount": "remise {percent} % ({amount})",
       "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant de confirmer.",
-      "discountRequestLink": "Répondre à la demande"
+      "discountRequestLink": "Répondre à la demande",
+      "createdByStaff": "Réservation prise par l'agence : {name}."
     },
     "licenseCheck": {
       "intro": "Vérifiez l'original du permis (validité, catégorie B, date d'expiration) avant de le valider. Votre nom et la date sont enregistrés comme preuve de la vérification. Un permis refusé est effacé et le client reçoit le motif par e-mail.",
@@ -294,7 +294,7 @@
       "dailyRate": "Tarif par jour (€)",
       "deposit": "Caution (€)",
       "imageUrl": "Photo (facultatif)",
-      "imageUrlHint": "Fichier placé dans public/vehicles/, par exemple /vehicles/clio.jpg. L'envoi de photos viendra plus tard.",
+      "imageUrlHint": "JPG, PNG ou WebP. La photo est réduite automatiquement avant l'envoi.",
       "active": "Véhicule actif",
       "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
       "saving": "Enregistrement…",
@@ -307,9 +307,21 @@
         "invalidSeats": "Nombre de places entre 1 et 9.",
         "invalidRate": "Tarif invalide : par exemple 45 ou 39,90.",
         "invalidDeposit": "Caution invalide : par exemple 800 ou 0.",
-        "invalidImage": "La photo doit être un fichier de /vehicles/ (jpg, png, webp ou avif).",
-        "plateTaken": "Un véhicule porte déjà cette immatriculation."
-      }
+        "invalidImage": "La photo doit être un fichier JPG, PNG ou WebP de 8 Mo au plus.",
+        "plateTaken": "Un véhicule porte déjà cette immatriculation.",
+        "photoUnavailable": "Le stockage des photos n'est pas disponible. Réessayez, ou enregistrez sans photo.",
+        "invalidInspectionDate": "La date du contrôle technique n'est pas valide.",
+        "invalidServiceInterval": "L'intervalle de révision doit être un nombre entier de 1 000 à 100 000 km.",
+        "invalidServiceKm": "Le kilométrage de la dernière révision doit être un nombre entier positif."
+      },
+      "removePhoto": "Retirer la photo actuelle",
+      "suggestedRate": "Prix conseillé : {price} ({category}, {age, plural, =0 {neuf} one {# an} other {# ans}}). Indicatif : c'est vous qui décidez.",
+      "maintenance": "Entretien",
+      "technicalInspectionDueOn": "Prochain contrôle technique",
+      "technicalInspectionHint": "À reprendre du dernier procès-verbal.",
+      "serviceIntervalKm": "Révision tous les (km)",
+      "lastServiceKm": "Dernière révision à (km)",
+      "lastServiceHint": "Vide : aucune encore (véhicule neuf). À mettre à jour après chaque révision."
     },
     "reasonForm": {
       "reason": "Motif",
@@ -345,6 +357,19 @@
         "verifications": "Nom ou e-mail du client",
         "invoices": "Numéro, référence de réservation, client"
       }
+    },
+    "newBooking": "Nouvelle réservation",
+    "payment": {
+      "methodLabel": "Payé par",
+      "choose": "Choisir",
+      "submit": "Encaisser {total} et confirmer",
+      "recorded": "Payé sur place le {date} : {amount}, {method}. Enregistré par {name}.",
+      "method": {
+        "CARD": "Carte bancaire",
+        "CASH": "Espèces",
+        "CHECK": "Chèque",
+        "TRANSFER": "Virement"
+      }
     }
   },
   "NotFound": {
@@ -376,7 +401,8 @@
     "headline": "Vos dates, et c'est parti",
     "forDays": "pour {days, plural, one {# jour} other {# jours}}",
     "checkVehicle": "Voir le prix et la disponibilité",
-    "discounted": "remise {percent} %"
+    "discounted": "remise {percent} %",
+    "filtersActive": "Votre recherche ({count})"
   },
   "Tabs": {
     "home": "Accueil",
@@ -1042,9 +1068,17 @@
       "vatRate": "Taux TVA",
       "vat": "TVA",
       "total": "Montant TTC",
-      "credits": "Facture annulée"
+      "credits": "Facture annulée",
+      "payment": "Moyen de paiement"
     },
-    "discountLine": "Remise commerciale {percent} %"
+    "discountLine": "Remise commerciale {percent} %",
+    "paidAtCounterWith": "Payée au comptoir le {date}, par {method}.",
+    "paymentMethod": {
+      "CARD": "carte bancaire",
+      "CASH": "espèces",
+      "CHECK": "chèque",
+      "TRANSFER": "virement"
+    }
   },
   "Contract": {
     "title": "Contrat de location",
@@ -1110,7 +1144,8 @@
     "acceptance": {
       "title": "Acceptation",
       "accepted": "Conditions générales de location acceptées (version {version}) le {date}.",
-      "missing": "Acceptation des conditions non enregistrée."
+      "missing": "Acceptation des conditions non enregistrée.",
+      "acceptedAtAgency": "Conditions générales de location acceptées (version {version}) le {date}, acceptation recueillie par l'agence."
     },
     "termsVersion": "Version {version} du {date}",
     "amendment": "Avenant du {date} : remise de {percent} % accordée à la demande du client. Nouveau total TTC : {total}, au lieu de {previous}. Le prix indiqué plus bas est celui de la commande."
@@ -1144,7 +1179,8 @@
       },
       "booking": {
         "confirm": "Réservation confirmée",
-        "cancel": "Réservation annulée"
+        "cancel": "Réservation annulée",
+        "create": "Réservation créée par l'agence"
       },
       "license": {
         "verify": "Permis vérifié",
@@ -1152,10 +1188,12 @@
         "view": "Permis consultés"
       },
       "user": {
-        "role": "Rôle modifié"
+        "role": "Rôle modifié",
+        "create": "Compte client créé par l'agence"
       },
       "driver": {
-        "lookup": "Recherche de conducteur (ANTAI)"
+        "lookup": "Recherche de conducteur (ANTAI)",
+        "update": "Fiche conducteur modifiée par l'agence"
       },
       "contract": {
         "view": "Contrat consulté"
@@ -1198,7 +1236,9 @@
       "active": "Active",
       "maxDays": "Durée maximale (jours)",
       "personal": "Remise personnelle",
-      "recipients": "Destinataires"
+      "recipients": "Destinataires",
+      "licenseChanged": "Permis modifié",
+      "method": "Payé par"
     },
     "fields": {
       "brand": "marque",
@@ -1212,7 +1252,10 @@
       "dailyRateCents": "tarif journalier",
       "depositCents": "caution",
       "imageUrl": "photo",
-      "active": "actif"
+      "active": "actif",
+      "technicalInspectionDueOn": "contrôle technique",
+      "serviceIntervalKm": "intervalle de révision",
+      "lastServiceKm": "dernière révision"
     },
     "none": "aucun",
     "yes": "Oui",
@@ -1456,5 +1499,67 @@
     "unsubscribeText": "Confirmez pour ne plus recevoir nos offres. Les e-mails liés à vos réservations continueront d'arriver.",
     "unsubscribed": "C'est fait : vous ne recevez plus nos offres. Les e-mails liés à vos réservations continuent d'arriver.",
     "invalidLink": "Ce lien n'est pas valide. Vous pouvez gérer votre abonnement depuis votre profil."
+  },
+  "AgencyBooking": {
+    "title": "Nouvelle réservation (agence)",
+    "intro": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix, remises, contrôle du conducteur et disponibilité.",
+    "back": "Réservations",
+    "clientStep": "1. Le client",
+    "rentalStep": "2. La location",
+    "summaryStep": "3. Récapitulatif",
+    "email": "E-mail du client",
+    "search": "Rechercher",
+    "invalidClient": "Vérifiez le nom et l'adresse e-mail.",
+    "noAccount": "Aucun compte pour {email}. Créez-le pour continuer.",
+    "name": "Nom complet",
+    "noAccountNote": "Le client recevra un e-mail pour choisir son mot de passe : l'agence ne le connaît jamais. Vérifiez l'adresse avec lui avant de valider.",
+    "createClient": "Créer le compte client",
+    "driverComplete": "Fiche conducteur complète (modifier)",
+    "driverIncomplete": "Fiche conducteur à compléter",
+    "vehicle": "Véhicule",
+    "chooseVehicle": "Choisir un véhicule",
+    "pickup": "Départ",
+    "return": "Retour",
+    "date": "Date",
+    "time": "Heure",
+    "seePrice": "Voir le prix",
+    "period": "Période",
+    "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
+    "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
+    "submit": "Créer la réservation",
+    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Confirmez-la une fois le paiement reçu."
+  },
+  "Agenda": {
+    "late": "En retard",
+    "today": "Aujourd'hui{count, plural, =0 {} one { : # chose à faire} other { : # choses à faire}}",
+    "nothingToday": "Rien de prévu aujourd'hui.",
+    "done": "Fait",
+    "upcoming": "Prochains jours",
+    "maintenance": "Entretien à prévoir",
+    "task": {
+      "departure": "Départ",
+      "return": "Retour",
+      "lateDeparture": "Clés non remises",
+      "lateReturn": "Véhicule non rendu"
+    },
+    "inspectionDue": "Contrôle technique à faire avant le {date}.",
+    "inspectionOverdue": "Contrôle technique dépassé depuis le {date} : à ne pas louer sans le refaire.",
+    "serviceDue": "Révision à {due} km (compteur : {km} km).",
+    "serviceOverdue": "Révision dépassée : prévue à {due} km, compteur à {km} km.",
+    "notFilled": "non renseigné",
+    "vehicleLine": "Contrôle technique : {inspection} · Compteur : {km} km · Prochaine révision : {next} km",
+    "calendarTitle": "Google Agenda",
+    "calendarHelp": "Dans Google Agenda : Autres agendas, +, À partir de l'URL, puis collez cette adresse. Les départs, retours, rendez-vous, contrôles et révisions s'y afficheront. Google met plusieurs heures à prendre en compte un changement : pour le temps réel, utilisez cette page.",
+    "calendarSecret": "Cette adresse donne accès au calendrier sans connexion : ne la partagez qu'avec l'équipe. Il n'y figure ni nom ni téléphone de client.",
+    "calendarOff": "Le flux n'est pas activé : renseignez la variable CALENDAR_FEED_SECRET.",
+    "openPlanning": "Voir le planning",
+    "feed": {
+      "name": "Locali : flotte",
+      "departure": "Départ : {vehicle}, {reference}",
+      "return": "Retour : {vehicle}, {reference}",
+      "appointment": "{kind} : {vehicle}",
+      "inspection": "Contrôle technique à faire : {vehicle}",
+      "service": "Révision à faire ({km} km) : {vehicle}"
+    }
   }
 }

@@ -10,6 +10,7 @@ import {
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
+import { BUTTON_PRIMARY } from "@/components/ui";
 import {
   BOOKING_STATUSES,
   dayValues,
@@ -28,7 +29,12 @@ export default async function AdminBookingsPage({
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("bookings")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">{t("bookings")}</h1>
+        <Link href="/admin/bookings/new" className={BUTTON_PRIMARY}>
+          {t("newBooking")}
+        </Link>
+      </div>
       <Suspense fallback={<Loading />}>
         <BookingTable searchParams={searchParams} />
       </Suspense>

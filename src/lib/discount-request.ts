@@ -11,7 +11,6 @@ const DAY_MS = 86_400_000;
 
 type RequestableBooking = {
   status: BookingStatus;
-  createdAt: Date;
   startAt: Date;
   endAt: Date;
   dailyRateCents: number;
@@ -19,10 +18,9 @@ type RequestableBooking = {
   totalCents: number;
 };
 
-/** The window closes after RENTAL_POLICY.offerRequestDays, or at pick-up if that comes first. */
-export function offerRequestDeadline(booking: { createdAt: Date; startAt: Date }): Date {
-  const end = booking.createdAt.getTime() + RENTAL_POLICY.offerRequestDays * DAY_MS;
-  return new Date(Math.min(end, booking.startAt.getTime()));
+/** The window closes RENTAL_POLICY.offerRequestDaysBeforeStart before pick-up. */
+export function offerRequestDeadline(booking: { startAt: Date }): Date {
+  return new Date(booking.startAt.getTime() - RENTAL_POLICY.offerRequestDaysBeforeStart * DAY_MS);
 }
 
 /**

@@ -12,6 +12,8 @@ Les photos du dossier véhicule (états des lieux, dégâts, réparations) sont 
 
 Les photos de réparation et les dégâts signalés hors location restent réservés à l'agence.
 
+Seule exception : les **photos de la flotte**, publiques par nature. Elles sont sous le préfixe `vehicles/` et servies par `/api/vehicle-photos/<nom>`, qui ne lit que ce préfixe. Le bucket, lui, reste privé.
+
 ## En local
 
 `npm run db:up` (ou `npm run setup`) lance **S3Mock**, un faux S3 dans Docker (service

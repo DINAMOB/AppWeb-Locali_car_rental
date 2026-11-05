@@ -2,7 +2,9 @@
 // Error values are translation keys (messages/*.json, AdminVehicle.errors).
 
 import { z } from "zod";
+import { parseCalendarDay } from "./driver";
 import { parseEurosToCents } from "./fleet-care";
+import { DEFAULT_SERVICE_INTERVAL_KM } from "./maintenance";
 import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "./rental-search";
 
 export type VehicleFormError =
@@ -13,6 +15,10 @@ export type VehicleFormError =
   | "invalidRate"
   | "invalidDeposit"
   | "invalidImage"
+  | "invalidInspectionDate"
+  | "invalidServiceInterval"
+  | "invalidServiceKm"
+  | "photoUnavailable"
   | "plateTaken";
 
 export type VehicleInput = {
@@ -28,13 +34,27 @@ export type VehicleInput = {
   depositCents: number;
   imageUrl: string | null;
   active: boolean;
+  technicalInspectionDueOn: Date | null;
+  serviceIntervalKm: number;
+  lastServiceKm: number | null;
 };
 
 /** Oldest model year accepted: anything before is a typo. */
 const MIN_YEAR = 1990;
 
-/** Local photos only: next/image accepts /vehicles/ files (images.localPatterns in next.config.ts). */
-const IMAGE_PATH = /^\/vehicles\/[\w.-]+\.(jpe?g|png|webp|avif)$/i;
+const MIN_SERVICE_INTERVAL_KM = 1_000;
+const MAX_SERVICE_INTERVAL_KM = 100_000;
+const MAX_ODOMETER_KM = 2_000_000;
+
+/** Where uploaded fleet photos are served from (src/server/vehicle-photos.ts). */
+export const VEHICLE_PHOTO_PATH = "/api/vehicle-photos";
+
+/**
+ * Uploaded photos, or files under public/vehicles/. Nothing else: next/image only accepts these
+ * (images.localPatterns in next.config.ts).
+ */
+const IMAGE_PATH =
+  /^(\/vehicles\/[\w.-]+\.(jpe?g|png|webp|avif)|\/api\/vehicle-photos\/[0-9a-f-]{36}\.(jpg|png|webp))$/i;
 
 /** "ab 123 cd" -> "AB-123-CD". French SIV plates, or any short letters/digits plate (import, W garage). */
 export function normalizePlate(input: string): string | null {
@@ -88,10 +108,36 @@ export function parseVehicleForm(
   const image = field(formData, "imageUrl").trim();
   if (image && !IMAGE_PATH.test(image)) return { ok: false, error: "invalidImage" };
 
+  const dueText = field(formData, "technicalInspectionDueOn").trim();
+  const technicalInspectionDueOn = dueText ? parseCalendarDay(dueText) : null;
+  if (dueText && !technicalInspectionDueOn) return { ok: false, error: "invalidInspectionDate" };
+
+  const intervalText = field(formData, "serviceIntervalKm").trim();
+  const serviceIntervalKm = intervalText ? Number(intervalText) : DEFAULT_SERVICE_INTERVAL_KM;
+  if (
+    !Number.isInteger(serviceIntervalKm) ||
+    serviceIntervalKm < MIN_SERVICE_INTERVAL_KM ||
+    serviceIntervalKm > MAX_SERVICE_INTERVAL_KM
+  ) {
+    return { ok: false, error: "invalidServiceInterval" };
+  }
+
+  const lastServiceText = field(formData, "lastServiceKm").trim();
+  const lastServiceKm = lastServiceText ? Number(lastServiceText) : null;
+  if (
+    lastServiceKm !== null &&
+    (!Number.isInteger(lastServiceKm) || lastServiceKm < 0 || lastServiceKm > MAX_ODOMETER_KM)
+  ) {
+    return { ok: false, error: "invalidServiceKm" };
+  }
+
   return {
     ok: true,
     value: {
       ...base.data,
+      technicalInspectionDueOn,
+      serviceIntervalKm,
+      lastServiceKm,
       year,
       plate,
       seats,

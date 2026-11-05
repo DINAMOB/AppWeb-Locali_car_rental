@@ -68,6 +68,9 @@ async function AuditList({
     }
     const v = String(value);
     if (action === "user.role" && (v === "ADMIN" || v === "CLIENT")) return tadmin(`role.${v}`);
+    if (key === "method" && tadmin.has(`payment.method.${v}` as never)) {
+      return tadmin(`payment.method.${v}` as never);
+    }
     if (key === "reason") {
       const scope = action === "booking.cancel" ? "cancel" : "license";
       return treasons.has(`${scope}.${v}` as never) ? treasons(`${scope}.${v}` as never) : v;

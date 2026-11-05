@@ -14,6 +14,7 @@ import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
+import { listMaintenance } from "@/server/agenda";
 import { requireAdmin } from "@/server/auth";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
@@ -45,14 +46,16 @@ async function VehicleFile({
   const now = new Date();
   const month = parseMonth(query.month) ?? agencyMonth(now);
   const grid = monthGrid(month);
-  const [t, ta, tp, tap, format, vehicle, calendar] = await Promise.all([
+  const [t, ta, tp, tap, tag, format, vehicle, calendar, [maintenance]] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Planning"),
     getTranslations("Appointments"),
+    getTranslations("Agenda"),
     getFormatter(),
     getVehicleFile(id),
     getVehicleCalendar(id, grid.from, grid.to, now),
+    listMaintenance(now, id),
   ]);
   if (!vehicle) notFound();
   const today = agencyToday(now);
@@ -98,6 +101,23 @@ async function VehicleFile({
             {tp("openPlanning")}
           </Link>
         </p>
+        {maintenance && (
+          <p className="text-sm tabular-nums">
+            {tag("vehicleLine", {
+              inspection: maintenance.technicalInspectionDueOn
+                ? format.dateTime(maintenance.technicalInspectionDueOn, {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  })
+                : tag("notFilled"),
+              km:
+                maintenance.currentKm === null
+                  ? tag("notFilled")
+                  : format.number(maintenance.currentKm),
+              next: format.number(maintenance.nextServiceKm),
+            })}
+          </p>
+        )}
         {!isStorageConfigured() && (
           <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4 text-sm">
             {t("errors.storageUnavailable")}

@@ -1,6 +1,8 @@
 // Invoices and credit notes: pure helpers (VAT, numbering, frozen content, CSV export).
 // Database side: src/server/invoices.ts. Display: src/components/invoice-document.tsx.
 
+import type { CounterPaymentMethod } from "./payment";
+
 /** VAT rate in La Réunion (DOM, art. 296 CGI), in basis points: 850 = 8.5 %. */
 export const VAT_RATE_BP = 850;
 
@@ -59,7 +61,7 @@ type Nullable = string | null;
  */
 export type InvoiceContent = {
   /** 2 added the DISCOUNT line. */
-  schema: 1 | 2;
+  schema: 1 | 2 | 3;
   kind: "INVOICE" | "CREDIT_NOTE";
   number: string;
   issuedAt: string;
@@ -99,7 +101,7 @@ export type InvoiceContent = {
   netCents: number;
   vatCents: number;
   /** How the invoice was settled; null on a credit note (a refund is a separate matter). */
-  payment: { method: "COUNTER"; paidAt: string } | null;
+  payment: { method: "COUNTER"; instrument?: CounterPaymentMethod; paidAt: string } | null;
 };
 
 export type InvoiceSource = {
@@ -116,6 +118,7 @@ export type InvoiceSource = {
   discount?: { percent: number; amountCents: number } | null;
   totalCents: number;
   vatRateBp?: number;
+  paymentMethod?: CounterPaymentMethod;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */
@@ -128,7 +131,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   // The discount line is what is left, so that rounding never breaks lines = totals.
   const discountNet = netCents - rental.netCents;
   return {
-    schema: 2,
+    schema: 3,
     kind: "INVOICE",
     number: s.number,
     issuedAt: s.issuedAt.toISOString(),
@@ -170,7 +173,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     totalCents: s.totalCents,
     netCents,
     vatCents,
-    payment: { method: "COUNTER", paidAt: s.issuedAt.toISOString() },
+    payment: { method: "COUNTER", instrument: s.paymentMethod, paidAt: s.issuedAt.toISOString() },
   };
 }
 
@@ -206,7 +209,8 @@ export function buildCreditNoteContent(
 /** Reads Invoice.content back (Prisma types it as Json). Throws on an unknown schema. */
 export function parseInvoiceContent(json: unknown): InvoiceContent {
   const schema = typeof json === "object" && json ? (json as { schema?: unknown }).schema : null;
-  if (schema !== 1 && schema !== 2) throw new Error("Unknown invoice content schema");
+  if (schema !== 1 && schema !== 2 && schema !== 3)
+    throw new Error("Unknown invoice content schema");
   return json as InvoiceContent;
 }
 

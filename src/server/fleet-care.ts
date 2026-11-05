@@ -297,6 +297,7 @@ export function getBookingInspections(bookingId: string) {
       depositCents: true,
       discountCents: true,
       discountPercent: true,
+      createdByStaffName: true,
       discountRequests: {
         where: { status: "PENDING" },
         select: { percent: true, totalCents: true },
@@ -304,6 +305,10 @@ export function getBookingInspections(bookingId: string) {
       cancelledAt: true,
       cancelReason: true,
       cancelNote: true,
+      payments: {
+        select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
+        orderBy: { paidAt: "asc" },
+      },
       user: { select: { id: true, name: true, email: true, licenseVerifiedAt: true } },
       vehicle: { select: { id: true, brand: true, model: true, plate: true } },
       inspections: inspectionDetails,

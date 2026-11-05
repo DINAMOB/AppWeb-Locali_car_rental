@@ -3,7 +3,6 @@ import { offerForBooking, offerRequestDeadline } from "./discount-request";
 
 const BOOKING = {
   status: "PENDING" as const,
-  createdAt: new Date("2027-01-01T06:00:00Z"),
   startAt: new Date("2027-03-10T05:00:00Z"),
   endAt: new Date("2027-03-13T05:00:00Z"), // 3 days
   dailyRateCents: 2800,
@@ -24,12 +23,8 @@ const RULE = {
 const SOON = new Date("2027-01-05T06:00:00Z");
 
 describe("offerRequestDeadline", () => {
-  it("closes 14 days after the order", () => {
-    expect(offerRequestDeadline(BOOKING).toISOString()).toBe("2027-01-15T06:00:00.000Z");
-  });
-  it("closes at pick-up if that comes first", () => {
-    const startAt = new Date("2027-01-03T05:00:00Z");
-    expect(offerRequestDeadline({ ...BOOKING, startAt })).toEqual(startAt);
+  it("closes 14 days before pick-up", () => {
+    expect(offerRequestDeadline(BOOKING).toISOString()).toBe("2027-02-24T05:00:00.000Z");
   });
 });
 
@@ -45,8 +40,12 @@ describe("offerForBooking", () => {
     expect(offerForBooking(BOOKING, [{ ...RULE, minDays: 7 }], SOON)).toBeNull();
   });
   it("offers nothing once the window is over", () => {
-    expect(offerForBooking(BOOKING, [RULE], new Date("2027-01-15T06:00:00Z"))).toBeNull();
-    expect(offerForBooking(BOOKING, [RULE], new Date("2027-01-15T05:59:59Z"))).not.toBeNull();
+    expect(offerForBooking(BOOKING, [RULE], new Date("2027-02-24T05:00:00Z"))).toBeNull();
+    expect(offerForBooking(BOOKING, [RULE], new Date("2027-02-24T04:59:59Z"))).not.toBeNull();
+  });
+  it("offers nothing on a booking made less than 14 days before pick-up", () => {
+    const lastMinute = { ...BOOKING, startAt: new Date("2027-01-10T05:00:00Z") };
+    expect(offerForBooking(lastMinute, [RULE], SOON)).toBeNull();
   });
   it("offers nothing on a booking already paid or over", () => {
     for (const status of ["CONFIRMED", "CANCELLED", "COMPLETED"] as const) {

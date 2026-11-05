@@ -39,6 +39,7 @@ export async function createContract(
       driverLicenseNumber: true,
       termsVersion: true,
       termsAcceptedAt: true,
+      createdByStaffName: true,
       vehicle: {
         select: {
           brand: true,

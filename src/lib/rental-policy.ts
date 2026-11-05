@@ -7,6 +7,6 @@ export const RENTAL_POLICY = {
   minLicenseYears: 3,
   bookingFeeCents: 0,
   unlimitedMileage: true,
-  /** Days after the order during which a customer can ask for an offer that came out since. */
-  offerRequestDays: 14,
+  /** A customer can ask for an offer that came out since their order until this long before pick-up. */
+  offerRequestDaysBeforeStart: 14,
 } as const;

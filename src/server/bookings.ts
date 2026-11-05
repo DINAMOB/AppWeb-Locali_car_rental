@@ -13,6 +13,7 @@ import {
   type DriverError,
   type DriverProfile,
 } from "@/lib/driver";
+import type { CounterPaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { platePattern, type BookingFilter } from "@/lib/admin-filters";
 import { quoteRental } from "@/lib/rental-quote";
@@ -102,7 +103,7 @@ export async function createBooking(
   period: { start: Date; end: Date },
   /** The total the summary showed to the customer. */
   expectedTotalCents: number,
-  terms: { termsVersion: string; termsAcceptedAt: Date },
+  terms: { termsVersion: string; termsAcceptedAt: Date; createdByStaffName?: string },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
   now: Date,
@@ -231,6 +232,13 @@ export function listAllBookings(filter: BookingFilter = {}) {
 
 export type Cancellation = { reason: string; note: string | null };
 
+/** Staff took the payment on site: how, and who recorded it. */
+export type CounterPayment = {
+  method: CounterPaymentMethod;
+  recordedById: string;
+  recordedByName: string;
+};
+
 /** Who to tell about a status change: the customer, in their language. */
 const customerOf = {
   reference: true,
@@ -245,7 +253,8 @@ const customerOf = {
  */
 export async function setBookingStatus(
   bookingId: string,
-  change: { target: "CONFIRMED" } | ({ target: "CANCELLED" } & Cancellation),
+  change:
+    { target: "CONFIRMED"; payment: CounterPayment } | ({ target: "CANCELLED" } & Cancellation),
   now: Date,
 ) {
   const { target } = change;
@@ -291,8 +300,17 @@ export async function setBookingStatus(
     });
     if (count !== 1) return false;
     // Payment is taken at the counter before staff confirms: confirming = paid = invoiced.
-    if (target === "CONFIRMED") await issueInvoice(tx, bookingId, now);
-    else {
+    if (change.target === "CONFIRMED") {
+      // Read here: an accepted discount request may have changed the total since the page loaded.
+      const { totalCents } = await tx.booking.findUniqueOrThrow({
+        where: { id: bookingId },
+        select: { totalCents: true },
+      });
+      await tx.payment.create({
+        data: { ...change.payment, bookingId, amountCents: totalCents, paidAt: now },
+      });
+      await issueInvoice(tx, bookingId, now, change.payment.method);
+    } else {
       await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
       // Nothing left to answer on a cancelled booking.
       await tx.discountRequest.updateMany({

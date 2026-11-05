@@ -21,8 +21,8 @@ import type { TERMS } from "./terms";
  * rendering every past schema (a contract is never rewritten).
  */
 export type ContractContent = {
-  /** 2 added price.discount. */
-  schema: 1 | 2;
+  /** 2 added price.discount, 3 acceptance.recordedByStaff. */
+  schema: 1 | 2 | 3;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -58,7 +58,12 @@ export type ContractContent = {
     address: string | null;
     licenseNumber: string | null;
   };
-  acceptance: { termsVersion: string | null; termsAcceptedAt: string | null };
+  acceptance: {
+    termsVersion: string | null;
+    termsAcceptedAt: string | null;
+    /** Taken by the agency (counter, phone) rather than ticked online. Absent before schema 3. */
+    recordedByStaff?: boolean;
+  };
   /** Full text of the terms (CGL) as displayed on /terms, links and markup reduced to text. */
   terms: {
     version: string;
@@ -133,6 +138,7 @@ export type ContractInput = {
     driverLicenseNumber: string | null;
     termsVersion: string | null;
     termsAcceptedAt: Date | null;
+    createdByStaffName: string | null;
   };
   vehicle: ContractContent["vehicle"];
   customer: ContractContent["customer"];
@@ -158,7 +164,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 2,
+    schema: 3,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -192,6 +198,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
     acceptance: {
       termsVersion: booking.termsVersion,
       termsAcceptedAt: booking.termsAcceptedAt?.toISOString() ?? null,
+      recordedByStaff: booking.createdByStaffName !== null,
     },
     terms: {
       version: input.terms.version,
@@ -211,5 +218,5 @@ export function buildContractContent(input: ContractInput): ContractContent {
 export function parseContractContent(json: unknown): ContractContent | null {
   if (typeof json !== "object" || json === null) return null;
   const { schema } = json as { schema?: unknown };
-  return schema === 1 || schema === 2 ? (json as ContractContent) : null;
+  return schema === 1 || schema === 2 || schema === 3 ? (json as ContractContent) : null;
 }

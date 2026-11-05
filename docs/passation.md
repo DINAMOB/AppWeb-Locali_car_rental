@@ -62,9 +62,8 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 4. **Annulation par le client** : attend les règles d'annulation (délais, montants remboursés).
 5. **Paiement en ligne et caution** (Stripe) : fixer `expiresAt` dans `createBooking`, confirmer depuis
    le webhook ; au-delà de 7 jours, autorisation étendue (`docs/legal.md` §6).
-6. **Back-office** : envoi des photos de véhicules, réservation créée par l'agence (comptoir,
-   téléphone), assurance par véhicule.
-7. **Technique** : `sitemap`, `robots`, en-têtes de sécurité, CI.
+6. **Back-office** : assurance par véhicule.
+7. **Technique** : surveiller la CI au premier passage sur GitHub.
 
 ## 6. Pièges connus
 

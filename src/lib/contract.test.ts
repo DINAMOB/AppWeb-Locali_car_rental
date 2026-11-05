@@ -25,6 +25,7 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
     driverLicenseNumber: "123456789012",
     termsVersion: TERMS.version,
     termsAcceptedAt: new Date("2031-12-01T10:00:00Z"),
+    createdByStaffName: null,
   },
   vehicle: {
     brand: "Renault",
@@ -43,7 +44,8 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(2);
+    expect(c.schema).toBe(3);
+    expect(c.acceptance.recordedByStaff).toBe(false);
     expect(c.price.discount).toBeNull();
     expect(c.reference).toBe("LOC-ABC123");
     expect(c.period).toEqual({
@@ -64,6 +66,7 @@ describe("buildContractContent", () => {
     expect(c.acceptance).toEqual({
       termsVersion: TERMS.version,
       termsAcceptedAt: "2031-12-01T10:00:00.000Z",
+      recordedByStaff: false,
     });
     expect(c.terms.version).toBe(TERMS.version);
   });
@@ -114,6 +117,15 @@ describe("parseContractContent", () => {
     });
     expect(c.price.discount).toEqual({ percent: 10, amountCents: 1350 });
     expect(c.price.totalCents).toBe(12150);
+  });
+  it("says when the agency recorded the acceptance", () => {
+    const base = input();
+    const c = buildContractContent({
+      ...base,
+      booking: { ...base.booking, createdByStaffName: "Admin Locali" },
+    });
+    expect(c.acceptance.recordedByStaff).toBe(true);
+    expect(JSON.stringify(c)).not.toContain("Admin Locali"); // staff names stay off the contract
   });
   it("still reads contracts frozen before discounts existed", () => {
     expect(parseContractContent({ schema: 1, reference: "LOC-OLD" })?.reference).toBe("LOC-OLD");

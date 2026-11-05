@@ -13,7 +13,6 @@ export async function getBookingOfferState(userId: string, bookingId: string, no
     where: { id: bookingId, userId },
     select: {
       status: true,
-      createdAt: true,
       startAt: true,
       endAt: true,
       dailyRateCents: true,

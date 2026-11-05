@@ -9,6 +9,7 @@ import {
   type InvoiceContent,
 } from "@/lib/invoice";
 import { LEGAL_INFO } from "@/lib/legal-info";
+import type { CounterPaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
 
@@ -39,7 +40,12 @@ function amounts(content: InvoiceContent) {
  * inside the caller's transaction. Idempotent: returns the existing invoice if there is one
  * (the unique (bookingId, kind) index backs this up).
  */
-export async function issueInvoice(tx: Tx, bookingId: string, now: Date) {
+export async function issueInvoice(
+  tx: Tx,
+  bookingId: string,
+  now: Date,
+  paymentMethod?: CounterPaymentMethod,
+) {
   const existing = await tx.invoice.findUnique({
     where: { bookingId_kind: { bookingId, kind: "INVOICE" } },
   });
@@ -89,6 +95,7 @@ export async function issueInvoice(tx: Tx, bookingId: string, now: Date) {
         ? null
         : { percent: booking.discountPercent, amountCents: booking.discountCents },
     totalCents: booking.totalCents,
+    paymentMethod,
   });
   return tx.invoice.create({
     data: { number, kind: "INVOICE", bookingId, issuedAt: now, content, ...amounts(content) },

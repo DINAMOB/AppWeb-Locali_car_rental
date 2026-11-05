@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { ActionButton } from "@/components/admin/action-button";
+import { PaymentForm } from "@/components/admin/payment-form";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { ContractLink } from "@/components/contract-document";
 import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
@@ -84,6 +84,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </>
           )}
         </p>
+        {booking.createdByStaffName && (
+          <p className="text-muted text-sm">
+            {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
+          </p>
+        )}
         {booking.cancelledAt && booking.cancelReason && (
           <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
             {ta("bookingActions.cancelledOn", {
@@ -122,9 +127,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {(can("CONFIRMED") || can("CANCELLED")) && (
           <div className="flex flex-wrap gap-4 pt-2">
             {can("CONFIRMED") && (
-              <ActionButton
-                variant="primary"
-                label={ta("bookingActions.confirm")}
+              <PaymentForm
+                total={formatCents(format, booking.totalCents)}
                 action={confirmBookingAction.bind(null, booking.id)}
               />
             )}
@@ -138,6 +142,16 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         )}
+        {booking.payments.map((p) => (
+          <p key={p.id} className="text-sm">
+            {ta("payment.recorded", {
+              date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
+              amount: formatCents(format, p.amountCents),
+              method: ta(`payment.method.${p.method}`),
+              name: p.recordedByName,
+            })}
+          </p>
+        ))}
         <ContractLink href={`/admin/bookings/${booking.id}/contract`} />
         <InvoiceLinks bookingId={booking.id} />
       </header>

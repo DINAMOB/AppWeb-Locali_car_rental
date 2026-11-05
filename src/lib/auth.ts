@@ -39,6 +39,19 @@ export const auth = betterAuth({
       sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
     },
   },
+  // Active in production only (Better Auth default), per IP. Generous on sign-in: an agency or a
+  // family shares one address. Kept in memory: each server instance counts on its own, and no
+  // IP address is stored. Behind a proxy, it must set x-forwarded-for.
+  rateLimit: {
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 300, max: 5 },
+      "/send-verification-email": { window: 300, max: 5 },
+      "/two-factor/verify-totp": { window: 60, max: 5 },
+      "/two-factor/verify-backup-code": { window: 60, max: 5 },
+    },
+  },
   // Sent at sign-up. Not required to sign in (no friction before a first booking), but a
   // verified email is what lets a Google login join an existing account (see below).
   emailVerification: {

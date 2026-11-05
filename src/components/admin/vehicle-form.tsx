@@ -1,10 +1,20 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
-import { startTransition, useActionState, type ReactNode } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { startTransition, useActionState, useState, type ChangeEvent, type ReactNode } from "react";
 import { saveVehicleAction, type VehicleFormState } from "@/app/[locale]/admin/vehicles/actions";
+import { shrink } from "@/components/fleet-care/photo-picker";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
-import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "@/lib/rental-search";
+import { VehicleImage } from "@/components/vehicle-image";
+import { DEFAULT_SERVICE_INTERVAL_KM } from "@/lib/maintenance";
+import { formatCents } from "@/lib/money";
+import {
+  FUEL_TYPES,
+  TRANSMISSIONS,
+  VEHICLE_CATEGORIES,
+  type VehicleCategory,
+} from "@/lib/rental-search";
+import { suggestDailyRate } from "@/lib/vehicle-pricing";
 
 // Vehicle create / edit form. The Server Action re-validates everything (src/lib/vehicle-form.ts).
 
@@ -36,14 +46,20 @@ export type VehicleFormValues = {
   depositCents: number;
   imageUrl: string | null;
   active: boolean;
+  technicalInspectionDueOn: Date | null;
+  serviceIntervalKm: number;
+  lastServiceKm: number | null;
 };
 
 export function VehicleForm({
   vehicleId = null,
   values,
+  thisYear,
 }: {
   vehicleId?: string | null;
   values?: VehicleFormValues;
+  /** For the suggested rate. */
+  thisYear: number;
 }) {
   const t = useTranslations("Admin.vehicleForm");
   const tc = useTranslations("Cars");
@@ -52,6 +68,30 @@ export function VehicleForm({
     saveVehicleAction.bind(null, vehicleId, locale),
     {},
   );
+  const format = useFormatter();
+  const [category, setCategory] = useState(values?.category ?? "CITY");
+  const [year, setYear] = useState(values ? String(values.year) : "");
+  const suggestion = /^\d{4}$/.test(year)
+    ? suggestDailyRate({ category: category as VehicleCategory, year: Number(year) }, thisYear)
+    : null;
+  const [preview, setPreview] = useState<string | null>(null);
+  const [shrinking, setShrinking] = useState(false);
+
+  // Shrunk in the browser and put back in the input: the form submits the small version.
+  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const el = e.currentTarget;
+    const file = el.files?.[0];
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(null);
+    if (!file) return;
+    setShrinking(true);
+    const small = await shrink(file);
+    const list = new DataTransfer();
+    list.items.add(small);
+    el.files = list.files;
+    setPreview(URL.createObjectURL(small));
+    setShrinking(false);
+  };
 
   return (
     <form
@@ -89,6 +129,7 @@ export function VehicleForm({
             pattern="[0-9]*"
             required
             defaultValue={values?.year}
+            onChange={(e) => setYear(e.currentTarget.value)}
             className={`${INPUT} tabular-nums`}
           />
         </Field>
@@ -105,7 +146,12 @@ export function VehicleForm({
           />
         </Field>
         <Field label={t("category")}>
-          <select name="category" defaultValue={values?.category ?? "CITY"} className={INPUT}>
+          <select
+            name="category"
+            defaultValue={values?.category ?? "CITY"}
+            onChange={(e) => setCategory(e.currentTarget.value)}
+            className={INPUT}
+          >
             {VEHICLE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {tc(`category.${c}`)}
@@ -149,7 +195,18 @@ export function VehicleForm({
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("dailyRate")}>
+        <Field
+          label={t("dailyRate")}
+          hint={
+            suggestion
+              ? t("suggestedRate", {
+                  price: formatCents(format, suggestion.dailyRateCents),
+                  category: tc(`category.${category as VehicleCategory}`),
+                  age: suggestion.ageYears,
+                })
+              : undefined
+          }
+        >
           <input
             name="dailyRate"
             inputMode="decimal"
@@ -170,14 +227,68 @@ export function VehicleForm({
           />
         </Field>
       </div>
-      <Field label={t("imageUrl")} hint={t("imageUrlHint")}>
-        <input
-          name="imageUrl"
-          placeholder="/vehicles/clio.jpg"
-          defaultValue={values?.imageUrl ?? ""}
-          className={`${INPUT} font-mono`}
-        />
-      </Field>
+      <fieldset className="grid gap-4 sm:grid-cols-3">
+        <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
+        <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
+          <input
+            type="date"
+            name="technicalInspectionDueOn"
+            defaultValue={values?.technicalInspectionDueOn?.toISOString().slice(0, 10)}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("serviceIntervalKm")}>
+          <input
+            name="serviceIntervalKm"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            defaultValue={values?.serviceIntervalKm ?? DEFAULT_SERVICE_INTERVAL_KM}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+        <Field label={t("lastServiceKm")} hint={t("lastServiceHint")}>
+          <input
+            name="lastServiceKm"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            defaultValue={values?.lastServiceKm ?? ""}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </fieldset>
+      <div className="space-y-3">
+        {/* The current photo stays unless a new file or the box below says otherwise. */}
+        <input type="hidden" name="imageUrl" value={values?.imageUrl ?? ""} />
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview
+          <img
+            src={preview}
+            alt=""
+            className="rounded-card aspect-3/2 w-full max-w-xs object-cover"
+          />
+        ) : (
+          values?.imageUrl && (
+            <div className="max-w-xs">
+              <VehicleImage src={values.imageUrl} sizes="20rem" wide />
+            </div>
+          )
+        )}
+        <Field label={t("imageUrl")} hint={t("imageUrlHint")}>
+          <input
+            type="file"
+            name="photo"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={onPhoto}
+            className="file:bg-background file:rounded-control block w-full text-sm file:mr-3 file:border-0 file:px-4 file:py-2 file:font-medium"
+          />
+        </Field>
+        {values?.imageUrl && (
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" name="removePhoto" className="accent-link size-5" />
+            {t("removePhoto")}
+          </label>
+        )}
+      </div>
       <label className="flex items-start gap-3">
         <input
           type="checkbox"
@@ -191,7 +302,7 @@ export function VehicleForm({
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
+        <button type="submit" disabled={pending || shrinking} className={BUTTON_PRIMARY}>
           {pending ? t("saving") : t(vehicleId ? "save" : "create")}
         </button>
         <p aria-live="polite" className="text-danger text-sm">

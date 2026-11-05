@@ -56,6 +56,7 @@ export async function GET(request: NextRequest) {
       t("csv.vat"),
       t("csv.total"),
       t("csv.credits"),
+      t("csv.payment"),
     ],
     // Oldest first: the accountant reads the series in order.
     ...invoices.toReversed().map((i) => {
@@ -71,6 +72,7 @@ export async function GET(request: NextRequest) {
         formatCsvAmount(i.vatCents),
         formatCsvAmount(i.totalCents),
         content.credits?.number ?? "",
+        content.payment?.instrument ? t(`paymentMethod.${content.payment.instrument}`) : "",
       ];
     }),
   ];

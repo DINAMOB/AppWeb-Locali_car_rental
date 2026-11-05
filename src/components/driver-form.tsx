@@ -36,10 +36,19 @@ export type DriverFormValues = {
   licenseExpiresOn: string | null;
 };
 
-export function DriverForm({ values, next }: { values: DriverFormValues; next: string | null }) {
+export function DriverForm({
+  values,
+  next,
+  saveAction,
+}: {
+  values: DriverFormValues;
+  next: string | null;
+  /** Staff filling in a customer's details: replaces the action on the signed-in user. */
+  saveAction?: (prev: DriverFormState, formData: FormData) => Promise<DriverFormState>;
+}) {
   const t = useTranslations("Driver");
   const [state, action, pending] = useActionState<DriverFormState, FormData>(
-    saveDriverDetailsAction.bind(null, next),
+    saveAction ?? saveDriverDetailsAction.bind(null, next),
     {},
   );
 

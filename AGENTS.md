@@ -164,11 +164,27 @@ Conséquences :
   location de voiture n'y ouvre pas droit (L221-28 12°), c'est un geste commercial.
 - `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
 
+## Réservation prise par l'agence
+
+- `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique
+  qui l'a prise et déclaré l'acceptation des CGL. Un compte créé par l'agence n'a pas de mot de passe :
+  le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
+
 ## Newsletter des offres
 
 - E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,
   jamais par un admin). Tout envoi passe par `announceDiscount` (`src/server/newsletter.ts`) : adresses
   confirmées seulement, lien de désabonnement obligatoire, déclenché par un admin, une fois par remise.
+
+## Entretien, à-faire et agenda
+
+- `src/lib/maintenance.ts` : alertes de contrôle technique et de révision. `src/lib/agenda.ts` : à-faire du
+  tableau de bord ; une tâche est faite quand l'état des lieux existe. Journées coupées à minuit à La Réunion.
+- Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
+  dedans, le texte part chez Google.
+- Paiement sur place : `setBookingStatus` écrit `Payment`, confirme et facture dans la même transaction.
+  Le montant est lu en base, jamais reçu du navigateur.
+- `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 
 ## À ne pas faire
 

@@ -9,7 +9,13 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate && npm run build
+# Placeholders for this command only: src/lib/env.ts validates on import, and the build imports
+# every route. No page reads them while prerendering; the real values are injected at run time.
+RUN npx prisma generate && \
+    DATABASE_URL=postgresql://build:build@localhost:5432/build \
+    BETTER_AUTH_SECRET=build-time-placeholder-not-used-at-run-time \
+    BETTER_AUTH_URL=http://localhost:3000 \
+    npm run build
 
 FROM node:22-alpine AS run
 WORKDIR /app

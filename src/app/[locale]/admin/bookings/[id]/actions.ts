@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { CANCEL_REASONS, parseReason, type AdminActionState } from "@/lib/admin-action";
+import { isCounterPaymentMethod } from "@/lib/payment";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { setBookingStatus } from "@/server/bookings";
@@ -18,18 +19,30 @@ import {
 
 const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
-/** Bound to a booking in the page: payment received at the counter, until Stripe exists. */
-export async function confirmBookingAction(bookingId: string): Promise<AdminActionState> {
+/** Bound to a booking in the page: the amount is paid on site, staff picks how. */
+export async function confirmBookingAction(
+  bookingId: string,
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
   const { user: admin } = await requireAdmin();
-  if (!isId(bookingId)) return { error: "invalidForm" };
-  const result = await setBookingStatus(bookingId, { target: "CONFIRMED" }, new Date());
+  const method = formData.get("method");
+  if (!isId(bookingId) || !isCounterPaymentMethod(method)) return { error: "invalidForm" };
+  const result = await setBookingStatus(
+    bookingId,
+    {
+      target: "CONFIRMED",
+      payment: { method, recordedById: admin.id, recordedByName: admin.name },
+    },
+    new Date(),
+  );
   if (!result.ok) return { error: result.error };
   const { reference, user } = result.booking;
   await logAudit(admin, {
     action: "booking.confirm",
     targetType: "booking",
     targetId: bookingId,
-    details: { reference },
+    details: { reference, method },
   });
   // Archived accounts have no address left (deleted-…@deleted.invalid).
   if (!user.deletedAt) {

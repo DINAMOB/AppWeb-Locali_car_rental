@@ -65,37 +65,40 @@ Ces pages demandent d'être connecté. Elles ne montrent que les données du cli
 
 Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles et chaque modification est inscrite dans le journal d'audit.
 
-| Route                           | Contenu                                                                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/admin`                        | Tableau de bord : véhicules actifs, réservations à venir, nombre de clients                                                           |
-| `/admin/vehicles`               | Liste des véhicules, avec filtres (recherche, catégorie, énergie, boîte, actif/masqué, dégâts en cours)                               |
-| `/admin/vehicles/new`           | Ajouter un véhicule                                                                                                                   |
-| `/admin/vehicles/{id}`          | Fiche véhicule : calendrier du mois (réservations et rendez-vous), rendez-vous, dégâts, réparations, états des lieux                  |
-| `/admin/vehicles/{id}/edit`     | Modifier un véhicule (prix, caution, photo, actif/masqué…)                                                                            |
-| `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours                                                                                     |
-| `/admin/discounts`              | Remises : créer (pourcentage, véhicule ou catégorie, client, durée, dates de départ), activer, désactiver                             |
-| `/admin/bookings`               | Liste des réservations, avec filtres (recherche, statut, période)                                                                     |
-| `/admin/bookings/{id}`          | Détail d'une réservation : confirmer, annuler avec motif, états des lieux de départ et de retour, dégâts au retour, contrat, factures |
-| `/admin/bookings/{id}/contract` | Contrat figé de la réservation                                                                                                        |
-| `/admin/users`                  | Utilisateurs, avec filtres (recherche, rôle) : donner ou retirer le rôle admin                                                        |
-| `/admin/verifications`          | Permis en attente : valider, refuser avec motif. Dernières vérifications                                                              |
-| `/admin/drivers`                | Recherche ANTAI : qui conduisait tel véhicule à telle date et heure                                                                   |
-| `/admin/payments`               | Factures et avoirs, avec filtres. Export CSV pour le comptable                                                                        |
-| `/admin/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                          |
-| `/admin/audit`                  | Journal d'audit : qui a fait ou consulté quoi, avec filtres (dates, action, auteur)                                                   |
+| Route                           | Contenu                                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin`                        | Tableau de bord : chiffres, à faire du jour (départs, retours, rendez-vous, retards), entretien à prévoir, 7 prochains jours, adresse du flux Google Agenda |
+| `/admin/vehicles`               | Liste des véhicules, avec filtres (recherche, catégorie, énergie, boîte, actif/masqué, dégâts en cours)                                                     |
+| `/admin/vehicles/new`           | Ajouter un véhicule                                                                                                                                         |
+| `/admin/vehicles/{id}`          | Fiche véhicule : calendrier du mois (réservations et rendez-vous), rendez-vous, dégâts, réparations, états des lieux                                        |
+| `/admin/vehicles/{id}/edit`     | Modifier un véhicule (prix, caution, photo, actif/masqué…)                                                                                                  |
+| `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours                                                                                                           |
+| `/admin/discounts`              | Remises : créer (pourcentage, véhicule ou catégorie, client, durée, dates de départ), activer, désactiver                                                   |
+| `/admin/bookings`               | Liste des réservations, avec filtres (recherche, statut, période)                                                                                           |
+| `/admin/bookings/new`           | Réservation prise par l'agence (comptoir, téléphone) : client, création de son compte, fiche conducteur, véhicule, dates, récapitulatif                     |
+| `/admin/bookings/{id}`          | Détail d'une réservation : confirmer, annuler avec motif, états des lieux de départ et de retour, dégâts au retour, contrat, factures                       |
+| `/admin/bookings/{id}/contract` | Contrat figé de la réservation                                                                                                                              |
+| `/admin/users`                  | Utilisateurs, avec filtres (recherche, rôle) : donner ou retirer le rôle admin                                                                              |
+| `/admin/verifications`          | Permis en attente : valider, refuser avec motif. Dernières vérifications                                                                                    |
+| `/admin/drivers`                | Recherche ANTAI : qui conduisait tel véhicule à telle date et heure                                                                                         |
+| `/admin/payments`               | Factures et avoirs, avec filtres. Export CSV pour le comptable                                                                                              |
+| `/admin/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                |
+| `/admin/audit`                  | Journal d'audit : qui a fait ou consulté quoi, avec filtres (dates, action, auteur)                                                                         |
 
 ## 4. Routes API
 
 Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur ou un service externe.
 
-| Route                             | Qui                                              | Rôle                                                                                               |
-| --------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `/api/auth/*`                     | Tout le monde                                    | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
-| `/api/vehicles/{id}/availability` | Tout le monde                                    | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation       |
-| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)               | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                 |
-| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation  | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
-| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                         | Export CSV des factures (`?from=&to=`)                                                             |
-| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET` | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
+| Route                             | Qui                                                     | Rôle                                                                                               |
+| --------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
+| `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation       |
+| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                 |
+| `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                 |
+| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
+| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                             |
+| `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                    |
+| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
 
 ## 5. Ce que chaque rôle peut faire
 
@@ -125,7 +128,7 @@ Le client peut tout ce que peut le visiteur, plus :
 
 **Demander une offre parue après sa réservation**
 
-- Sur une réservation en attente, pendant 14 jours après la commande et avant le départ (`RENTAL_POLICY.offerRequestDays`), demander une offre plus avantageuse. Une seule demande à la fois ; une offre refusée ne se redemande pas.
+- Sur une réservation en attente, jusqu'à 14 jours avant le départ (`RENTAL_POLICY.offerRequestDaysBeforeStart`), demander une offre plus avantageuse. Une seule demande à la fois ; une offre refusée ne se redemande pas.
 - L'agence accepte ou refuse, le client reçoit la réponse par e-mail. Ce n'est pas un droit de rétractation : la réservation reste valable dans tous les cas.
 
 **Newsletter des offres**
@@ -156,9 +159,11 @@ L'admin peut tout ce que peut le client, plus :
 
 **Flotte**
 
+- Envoyer la photo d'un véhicule (réduite automatiquement), la remplacer ou la retirer.
 - Ajouter, modifier, masquer un véhicule (masquer remplace la suppression : l'historique est gardé).
 - Poser ou supprimer des rendez-vous : contrôle technique, assurance, entretien, garage, autre. Un rendez-vous bloque la réservation du véhicule. Il est refusé s'il tombe sur une réservation existante.
 - Voir le calendrier d'un véhicule et le planning de toute la flotte.
+- Suivre le contrôle technique et les révisions (tous les 10 000 km par défaut), avec alertes sur le tableau de bord. Prix conseillé selon la catégorie et l'âge, indicatif.
 - Signaler un dégât, enregistrer une réparation (avec les dégâts qu'elle répare), avec photos.
 
 **Remises**
@@ -170,7 +175,8 @@ L'admin peut tout ce que peut le client, plus :
 
 **Réservations**
 
-- Confirmer une réservation : cela vaut paiement reçu, émet la facture et prévient le client par e-mail.
+- Prendre une réservation pour un client, au comptoir ou au téléphone. Sans compte, l'agence le crée et le client choisit son mot de passe par e-mail. L'acceptation des CGL est déclarée au nom de la personne de l'agence, et le contrat le mentionne.
+- Encaisser sur place (carte, espèces, chèque, virement) : cela confirme la réservation, enregistre le paiement, émet la facture et prévient le client par e-mail.
 - Annuler une réservation, avec un motif obligatoire et un e-mail au client. Si elle était facturée, un avoir est émis. L'annulation est impossible une fois les clés remises.
 - Faire l'état des lieux de départ : kilométrage, carburant, photos, case « original du permis contrôlé » obligatoire. Il est refusé si le permis du client n'est pas validé.
 - Faire l'état des lieux de retour, ce qui clôt la location, et signaler les dégâts constatés.

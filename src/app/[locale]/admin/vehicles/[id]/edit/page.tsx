@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { VehicleForm } from "@/components/admin/vehicle-form";
@@ -23,6 +24,7 @@ async function EditVehicle({
 }: Pick<PageProps<"/[locale]/admin/vehicles/[id]/edit">, "params">) {
   await requireAdmin();
   const { id } = await params;
+  await connection(); // "this year" for the suggested rate
   const [t, vehicle] = await Promise.all([getTranslations("Admin"), getVehicle(id)]);
   if (!vehicle) notFound();
   return (
@@ -32,7 +34,7 @@ async function EditVehicle({
         {vehicle.brand} {vehicle.model}
       </Link>
       <h1 className="text-3xl">{t("vehicleForm.editTitle")}</h1>
-      <VehicleForm vehicleId={vehicle.id} values={vehicle} />
+      <VehicleForm vehicleId={vehicle.id} values={vehicle} thisYear={new Date().getFullYear()} />
     </section>
   );
 }

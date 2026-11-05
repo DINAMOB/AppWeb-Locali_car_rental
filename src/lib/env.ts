@@ -47,6 +47,12 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Signs the address of the fleet calendar feed (/api/calendar/...), which Google Calendar
+    // fetches. Not set: the feed is off. Changing it cuts off a leaked address.
+    CALENDAR_FEED_SECRET: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(32).optional(),
+    ),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {

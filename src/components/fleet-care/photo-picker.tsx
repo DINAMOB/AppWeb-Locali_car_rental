@@ -8,7 +8,7 @@ import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
 const MAX_SIDE = 1600;
 
 /** Phone photo -> JPEG of at most MAX_SIDE px. Falls back to the original if the browser cannot decode it. */
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));

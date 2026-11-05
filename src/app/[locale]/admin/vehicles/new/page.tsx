@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { VehicleForm } from "@/components/admin/vehicle-form";
@@ -24,5 +25,6 @@ export default async function NewVehiclePage() {
 
 async function NewVehicle() {
   await requireAdmin();
-  return <VehicleForm />;
+  await connection(); // "this year" for the suggested rate
+  return <VehicleForm thisYear={new Date().getFullYear()} />;
 }

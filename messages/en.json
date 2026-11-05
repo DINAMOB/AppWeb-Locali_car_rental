@@ -251,14 +251,14 @@
       "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab)."
     },
     "bookingActions": {
-      "confirm": "Confirm booking",
       "cancel": "Cancel booking",
       "cancelSubmit": "Cancel and notify the customer",
       "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
       "cancelledOn": "Cancelled on {date}: {reason}.",
       "discount": "{percent}% discount ({amount})",
       "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before confirming.",
-      "discountRequestLink": "Answer the request"
+      "discountRequestLink": "Answer the request",
+      "createdByStaff": "Booking taken by the agency: {name}."
     },
     "licenseCheck": {
       "intro": "Check the original licence (valid, category B, expiry date) before approving it. Your name and the date are recorded as proof of the check. A refused licence is erased and the customer receives the reason by email.",
@@ -294,7 +294,7 @@
       "dailyRate": "Daily rate (€)",
       "deposit": "Deposit (€)",
       "imageUrl": "Photo (optional)",
-      "imageUrlHint": "File placed in public/vehicles/, e.g. /vehicles/clio.jpg. Photo upload will come later.",
+      "imageUrlHint": "JPG, PNG or WebP. The photo is shrunk automatically before upload.",
       "active": "Active vehicle",
       "activeHint": "Untick to take the vehicle out of rental. Its existing bookings are not cancelled.",
       "saving": "Saving…",
@@ -307,9 +307,21 @@
         "invalidSeats": "Seats between 1 and 9.",
         "invalidRate": "Invalid rate: e.g. 45 or 39.90.",
         "invalidDeposit": "Invalid deposit: e.g. 800 or 0.",
-        "invalidImage": "The photo must be a file from /vehicles/ (jpg, png, webp or avif).",
-        "plateTaken": "A vehicle already has this registration."
-      }
+        "invalidImage": "The photo must be a JPG, PNG or WebP file of 8 MB at most.",
+        "plateTaken": "A vehicle already has this registration.",
+        "photoUnavailable": "Photo storage is not available. Try again, or save without a photo.",
+        "invalidInspectionDate": "The technical inspection date is not valid.",
+        "invalidServiceInterval": "The servicing interval must be a whole number from 1,000 to 100,000 km.",
+        "invalidServiceKm": "The last servicing mileage must be a positive whole number."
+      },
+      "removePhoto": "Remove the current photo",
+      "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
+      "maintenance": "Maintenance",
+      "technicalInspectionDueOn": "Next technical inspection",
+      "technicalInspectionHint": "Taken from the last inspection report.",
+      "serviceIntervalKm": "Servicing every (km)",
+      "lastServiceKm": "Last servicing at (km)",
+      "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing."
     },
     "reasonForm": {
       "reason": "Reason",
@@ -345,6 +357,19 @@
         "verifications": "Customer name or email",
         "invoices": "Number, booking reference, customer"
       }
+    },
+    "newBooking": "New booking",
+    "payment": {
+      "methodLabel": "Paid by",
+      "choose": "Choose",
+      "submit": "Take {total} and confirm",
+      "recorded": "Paid on site on {date}: {amount}, {method}. Recorded by {name}.",
+      "method": {
+        "CARD": "Bank card",
+        "CASH": "Cash",
+        "CHECK": "Cheque",
+        "TRANSFER": "Bank transfer"
+      }
     }
   },
   "NotFound": {
@@ -376,7 +401,8 @@
     "headline": "Your dates, and off you go",
     "forDays": "for {days, plural, one {# day} other {# days}}",
     "checkVehicle": "See price and availability",
-    "discounted": "{percent}% discount"
+    "discounted": "{percent}% discount",
+    "filtersActive": "Your search ({count})"
   },
   "Tabs": {
     "home": "Home",
@@ -1042,9 +1068,17 @@
       "vatRate": "VAT rate",
       "vat": "VAT",
       "total": "Amount incl. VAT",
-      "credits": "Cancelled invoice"
+      "credits": "Cancelled invoice",
+      "payment": "Payment method"
     },
-    "discountLine": "{percent}% commercial discount"
+    "discountLine": "{percent}% commercial discount",
+    "paidAtCounterWith": "Paid at the counter on {date}, by {method}.",
+    "paymentMethod": {
+      "CARD": "bank card",
+      "CASH": "cash",
+      "CHECK": "cheque",
+      "TRANSFER": "bank transfer"
+    }
   },
   "Contract": {
     "title": "Rental contract",
@@ -1110,7 +1144,8 @@
     "acceptance": {
       "title": "Acceptance",
       "accepted": "Rental terms and conditions accepted (version {version}) on {date}.",
-      "missing": "Acceptance of the terms not recorded."
+      "missing": "Acceptance of the terms not recorded.",
+      "acceptedAtAgency": "Rental terms accepted (version {version}) on {date}, acceptance recorded by the agency."
     },
     "termsVersion": "Version {version} of {date}",
     "amendment": "Amendment of {date}: {percent}% discount granted at the customer's request. New total incl. taxes: {total}, instead of {previous}. The price shown below is the one of the order."
@@ -1144,7 +1179,8 @@
       },
       "booking": {
         "confirm": "Booking confirmed",
-        "cancel": "Booking cancelled"
+        "cancel": "Booking cancelled",
+        "create": "Booking created by the agency"
       },
       "license": {
         "verify": "Licence verified",
@@ -1152,10 +1188,12 @@
         "view": "Licences viewed"
       },
       "user": {
-        "role": "Role changed"
+        "role": "Role changed",
+        "create": "Customer account created by the agency"
       },
       "driver": {
-        "lookup": "Driver lookup (ANTAI)"
+        "lookup": "Driver lookup (ANTAI)",
+        "update": "Driver details edited by the agency"
       },
       "contract": {
         "view": "Contract viewed"
@@ -1198,7 +1236,9 @@
       "active": "Active",
       "maxDays": "Maximum length (days)",
       "personal": "Personal discount",
-      "recipients": "Recipients"
+      "recipients": "Recipients",
+      "licenseChanged": "Licence changed",
+      "method": "Paid by"
     },
     "fields": {
       "brand": "brand",
@@ -1212,7 +1252,10 @@
       "dailyRateCents": "daily rate",
       "depositCents": "deposit",
       "imageUrl": "photo",
-      "active": "active"
+      "active": "active",
+      "technicalInspectionDueOn": "technical inspection",
+      "serviceIntervalKm": "servicing interval",
+      "lastServiceKm": "last servicing"
     },
     "none": "none",
     "yes": "Yes",
@@ -1456,5 +1499,67 @@
     "unsubscribeText": "Confirm to stop receiving our offers. Emails about your bookings will keep coming.",
     "unsubscribed": "Done: you no longer receive our offers. Emails about your bookings keep coming.",
     "invalidLink": "This link is not valid. You can manage your subscription from your profile."
+  },
+  "AgencyBooking": {
+    "title": "New booking (agency)",
+    "intro": "For a customer at the counter or on the phone. Same rules as online: price, discounts, driver check and availability.",
+    "back": "Bookings",
+    "clientStep": "1. The customer",
+    "rentalStep": "2. The rental",
+    "summaryStep": "3. Summary",
+    "email": "Customer's email",
+    "search": "Search",
+    "invalidClient": "Check the name and the email address.",
+    "noAccount": "No account for {email}. Create it to continue.",
+    "name": "Full name",
+    "noAccountNote": "The customer will get an email to choose their password: the agency never knows it. Check the address with them before validating.",
+    "createClient": "Create the customer account",
+    "driverComplete": "Driver details complete (edit)",
+    "driverIncomplete": "Driver details to complete",
+    "vehicle": "Vehicle",
+    "chooseVehicle": "Choose a vehicle",
+    "pickup": "Pick-up",
+    "return": "Return",
+    "date": "Date",
+    "time": "Time",
+    "seePrice": "See the price",
+    "period": "Period",
+    "unavailable": "This vehicle is not available on these dates.",
+    "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
+    "submit": "Create the booking",
+    "afterSubmit": "The booking is created as pending, and the customer gets the summary by email. Confirm it once payment is received."
+  },
+  "Agenda": {
+    "late": "Overdue",
+    "today": "Today{count, plural, =0 {} one {: # thing to do} other {: # things to do}}",
+    "nothingToday": "Nothing planned today.",
+    "done": "Done",
+    "upcoming": "Coming days",
+    "maintenance": "Maintenance to plan",
+    "task": {
+      "departure": "Pick-up",
+      "return": "Return",
+      "lateDeparture": "Keys not handed over",
+      "lateReturn": "Vehicle not returned"
+    },
+    "inspectionDue": "Technical inspection due before {date}.",
+    "inspectionOverdue": "Technical inspection overdue since {date}: do not rent before it is done.",
+    "serviceDue": "Servicing at {due} km (odometer: {km} km).",
+    "serviceOverdue": "Servicing overdue: planned at {due} km, odometer at {km} km.",
+    "notFilled": "not filled in",
+    "vehicleLine": "Technical inspection: {inspection} · Odometer: {km} km · Next servicing: {next} km",
+    "calendarTitle": "Google Calendar",
+    "calendarHelp": "In Google Calendar: Other calendars, +, From URL, then paste this address. Pick-ups, returns, appointments, inspections and servicing will show there. Google takes several hours to pick up a change: for real time, use this page.",
+    "calendarSecret": "This address opens the calendar without signing in: only share it with the team. It holds no customer name or phone number.",
+    "calendarOff": "The feed is off: set the CALENDAR_FEED_SECRET variable.",
+    "openPlanning": "See the planning",
+    "feed": {
+      "name": "Locali: fleet",
+      "departure": "Pick-up: {vehicle}, {reference}",
+      "return": "Return: {vehicle}, {reference}",
+      "appointment": "{kind}: {vehicle}",
+      "inspection": "Technical inspection due: {vehicle}",
+      "service": "Servicing due ({km} km): {vehicle}"
+    }
   }
 }

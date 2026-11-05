@@ -161,45 +161,65 @@ export async function RentalSearchForm({
     );
   }
 
+  const activeFilters = [values.start, values.fuel, values.category, values.transmission].filter(
+    Boolean,
+  ).length;
+
+  // Phones: the filters are folded, so the available cars come first. A CSS-only checkbox: it works
+  // without JavaScript, and never hides the column on a larger screen, even for an instant.
   return (
-    <form action={action} method="get" className="space-y-5 border-b pb-6 lg:border-b-0 lg:pb-0">
-      <h2 className={`${LABEL} text-link max-lg:sr-only`}>{t("filters")}</h2>
+    <div className="border-b pb-4 lg:border-b-0 lg:pb-0">
+      <input id="fleet-filters" type="checkbox" className="peer sr-only" />
+      <label
+        htmlFor="fleet-filters"
+        className={`${LABEL} rounded-control border-field peer-focus-visible:outline-link flex min-h-12 cursor-pointer items-center justify-between border px-4 peer-focus-visible:outline-2 lg:hidden`}
+      >
+        {activeFilters > 0 ? t("filtersActive", { count: activeFilters }) : t("filters")}
+        <span aria-hidden="true">▾</span>
+      </label>
+      <form
+        action={action}
+        method="get"
+        className="space-y-5 max-lg:mt-4 max-lg:hidden max-lg:peer-checked:block"
+      >
+        <h2 className={`${LABEL} text-link max-lg:sr-only`}>{t("filters")}</h2>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3">
-        {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}
-        {moment("end", t("return"), DEFAULT_RETURN_TIME)}
-      </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3">
+          {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}
+          {moment("end", t("return"), DEFAULT_RETURN_TIME)}
+        </div>
 
-      {/* Only values present in the fleet are offered (see listFleetOptions). */}
-      {options && (
-        <VehicleFilters
-          options={options}
-          compact
-          defaultFuel={values.fuel}
-          defaultCategory={values.category}
-          defaultTransmission={values.transmission}
-          labels={{
-            fuel: t("fuel"),
-            category: t("category"),
-            transmission: t("transmission"),
-            all: t("all"),
-            fuels: Object.fromEntries(FUEL_TYPES.map((f) => [f, tc(`fuel.${f}`)])) as Record<
-              FuelType,
-              string
-            >,
-            categories: Object.fromEntries(
-              VEHICLE_CATEGORIES.map((c) => [c, tc(`category.${c}`)]),
-            ) as Record<VehicleCategory, string>,
-            transmissions: Object.fromEntries(
-              TRANSMISSIONS.map((tr) => [tr, tc(`transmission.${tr}`)]),
-            ) as Record<Transmission, string>,
-          }}
-        />
-      )}
+        {/* Only values present in the fleet are offered (see listFleetOptions). */}
+        {options && (
+          <VehicleFilters
+            options={options}
+            compact
+            defaultFuel={values.fuel}
+            defaultCategory={values.category}
+            defaultTransmission={values.transmission}
+            labels={{
+              fuel: t("fuel"),
+              category: t("category"),
+              transmission: t("transmission"),
+              all: t("all"),
+              fuels: Object.fromEntries(FUEL_TYPES.map((f) => [f, tc(`fuel.${f}`)])) as Record<
+                FuelType,
+                string
+              >,
+              categories: Object.fromEntries(
+                VEHICLE_CATEGORIES.map((c) => [c, tc(`category.${c}`)]),
+              ) as Record<VehicleCategory, string>,
+              transmissions: Object.fromEntries(
+                TRANSMISSIONS.map((tr) => [tr, tc(`transmission.${tr}`)]),
+              ) as Record<Transmission, string>,
+            }}
+          />
+        )}
 
-      <button type="submit" className={`${BUTTON_PRIMARY} w-full lg:min-h-10`}>
-        {t("update")}
-      </button>
-    </form>
+        <button type="submit" className={`${BUTTON_PRIMARY} w-full lg:min-h-10`}>
+          {t("update")}
+        </button>
+      </form>
+    </div>
   );
 }

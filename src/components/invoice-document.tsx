@@ -145,7 +145,12 @@ export async function InvoiceDocument({
       <footer className="text-muted space-y-1 border-t pt-4 text-sm">
         {content.payment && (
           <p className="text-foreground">
-            {t("paidAtCounter", { date: date(content.payment.paidAt) })}
+            {content.payment.instrument
+              ? t("paidAtCounterWith", {
+                  date: date(content.payment.paidAt),
+                  method: t(`paymentMethod.${content.payment.instrument}`),
+                })
+              : t("paidAtCounter", { date: date(content.payment.paidAt) })}
           </p>
         )}
         <p>{t("mentions.service")}</p>

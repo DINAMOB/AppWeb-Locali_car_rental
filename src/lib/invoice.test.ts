@@ -93,7 +93,7 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
   it("freezes amounts with the VAT split and payment at the counter", () => {
     const c = buildInvoiceContent(source);
     expect(c).toMatchObject({
-      schema: 2,
+      schema: 3,
       kind: "INVOICE",
       totalCents: 13_500,
       netCents: 12_442,

@@ -7,6 +7,7 @@ import { changedFields } from "@/lib/audit";
 import { parseVehicleForm, type VehicleFormError } from "@/lib/vehicle-form";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
+import { deleteVehiclePhoto, saveVehiclePhoto } from "@/server/vehicle-photos";
 import { getVehicle, saveVehicle } from "@/server/vehicles";
 
 export type VehicleFormState = { error?: VehicleFormError };
@@ -25,8 +26,25 @@ export async function saveVehicleAction(
 
   // Read before the update, for the audit line: which fields changed (names only).
   const before = vehicleId ? await getVehicle(vehicleId) : null;
+
+  // A new file wins over the box, the box over the current photo (hidden imageUrl field).
+  const file = formData.get("photo");
+  let uploaded: string | null = null;
+  if (file instanceof File && file.size > 0) {
+    const photo = await saveVehiclePhoto(file);
+    if (!photo.ok) return { error: photo.error };
+    uploaded = photo.imageUrl;
+    input.value.imageUrl = uploaded;
+  } else if (formData.get("removePhoto") === "on") {
+    input.value.imageUrl = null;
+  }
+
   const result = await saveVehicle(input.value, vehicleId ?? undefined);
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) {
+    await deleteVehiclePhoto(uploaded); // plate taken: this file belongs to nothing
+    return { error: result.error };
+  }
+  if (before?.imageUrl !== input.value.imageUrl) await deleteVehiclePhoto(before?.imageUrl);
   await logAudit(user, {
     action: vehicleId ? "vehicle.update" : "vehicle.create",
     targetType: "vehicle",

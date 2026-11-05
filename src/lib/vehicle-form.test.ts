@@ -52,8 +52,36 @@ describe("parseVehicleForm", () => {
         depositCents: 80000,
         imageUrl: null,
         active: true,
+        technicalInspectionDueOn: null,
+        serviceIntervalKm: 10_000,
+        lastServiceKm: null,
       },
     });
+  });
+  it("reads the maintenance fields", () => {
+    const r = parseVehicleForm(
+      form({
+        ...ok,
+        technicalInspectionDueOn: "2027-03-15",
+        serviceIntervalKm: "15000",
+        lastServiceKm: "20300",
+      }),
+      2026,
+    );
+    expect(r.ok && r.value).toMatchObject({
+      technicalInspectionDueOn: new Date("2027-03-15T00:00:00Z"),
+      serviceIntervalKm: 15_000,
+      lastServiceKm: 20_300,
+    });
+  });
+  it("refuses wrong maintenance values", () => {
+    const error = (over: Record<string, string>) => {
+      const r = parseVehicleForm(form({ ...ok, ...over }), 2026);
+      return r.ok ? null : r.error;
+    };
+    expect(error({ technicalInspectionDueOn: "2027-02-31" })).toBe("invalidInspectionDate");
+    expect(error({ serviceIntervalKm: "10" })).toBe("invalidServiceInterval");
+    expect(error({ lastServiceKm: "-1" })).toBe("invalidServiceKm");
   });
   it("reads an unticked box as inactive", () => {
     const fd = form(ok);
@@ -77,9 +105,16 @@ describe("parseVehicleForm", () => {
     expect(err({ deposit: "abc" })).toBe("invalidDeposit");
     expect(err({ imageUrl: "https://example.com/a.jpg" })).toBe("invalidImage");
     expect(err({ imageUrl: "/vehicles/../secret.jpg" })).toBe("invalidImage");
+    expect(err({ imageUrl: "/api/vehicle-photos/../../photos/secret.jpg" })).toBe("invalidImage");
+    expect(err({ imageUrl: "/api/photos/00000000-0000-4000-8000-000000000001" })).toBe(
+      "invalidImage",
+    );
   });
   it("accepts a local photo", () => {
     const r = parseVehicleForm(form({ ...ok, imageUrl: "/vehicles/clio-2024.webp" }), 2026);
     expect(r.ok && r.value.imageUrl).toBe("/vehicles/clio-2024.webp");
+    const uploaded = "/api/vehicle-photos/00000000-0000-4000-8000-000000000001.jpg";
+    const u = parseVehicleForm(form({ ...ok, imageUrl: uploaded }), 2026);
+    expect(u.ok && u.value.imageUrl).toBe(uploaded);
   });
 });
