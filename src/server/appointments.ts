@@ -16,6 +16,33 @@ export async function lockVehicle(tx: Tx, vehicleId: string) {
   await tx.$queryRaw`SELECT id FROM "Vehicle" WHERE id = ${vehicleId}::uuid FOR UPDATE`;
 }
 
+/**
+ * The car is at the agency and fit to go out: put back in service by staff after its last
+ * return, no rental picked up and not brought back (whatever its planned end: a late car stays
+ * out), no open major damage. Pass the booking being extended,
+ * whose car is out by definition.
+ */
+export const operationalVehicle = (exceptBookingId?: string) => ({
+  AND: [
+    // Out by the booking being extended: in service again only after its return.
+    ...(exceptBookingId ? [] : [{ inService: true }]),
+    {
+      bookings: {
+        none: {
+          status: "CONFIRMED" as const,
+          ...(exceptBookingId && { id: { not: exceptBookingId } }),
+          inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
+        },
+      },
+    },
+    { damages: { none: { repairId: null, severity: "MAJOR" as const } } },
+  ],
+});
+
+export async function isVehicleOperational(tx: Tx, vehicleId: string) {
+  return (await tx.vehicle.count({ where: { id: vehicleId, ...operationalVehicle() } })) === 1;
+}
+
 /** An appointment overlaps [start, end): same rule as Booking_no_overlap, back to back allowed. */
 export async function hasAppointmentOverlap(tx: Tx, vehicleId: string, start: Date, end: Date) {
   const count = await tx.vehicleAppointment.count({

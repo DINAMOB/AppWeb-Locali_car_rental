@@ -1,7 +1,7 @@
 // Invoices and credit notes: pure helpers (VAT, numbering, frozen content, CSV export).
 // Database side: src/server/invoices.ts. Display: src/components/invoice-document.tsx.
 
-import type { CounterPaymentMethod } from "./payment";
+import type { PaymentMethod } from "./payment";
 
 /** VAT rate in La Réunion (DOM, art. 296 CGI), in basis points: 850 = 8.5 %. */
 export const VAT_RATE_BP = 850;
@@ -101,7 +101,8 @@ export type InvoiceContent = {
   netCents: number;
   vatCents: number;
   /** How the invoice was settled; null on a credit note (a refund is a separate matter). */
-  payment: { method: "COUNTER"; instrument?: CounterPaymentMethod; paidAt: string } | null;
+  /** COUNTER: taken by staff (instrument: how). ONLINE: by card through Stripe. */
+  payment: { method: "COUNTER" | "ONLINE"; instrument?: PaymentMethod; paidAt: string } | null;
 };
 
 export type InvoiceSource = {
@@ -118,7 +119,7 @@ export type InvoiceSource = {
   discount?: { percent: number; amountCents: number } | null;
   totalCents: number;
   vatRateBp?: number;
-  paymentMethod?: CounterPaymentMethod;
+  paymentMethod?: PaymentMethod;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */
@@ -173,7 +174,11 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     totalCents: s.totalCents,
     netCents,
     vatCents,
-    payment: { method: "COUNTER", instrument: s.paymentMethod, paidAt: s.issuedAt.toISOString() },
+    payment: {
+      method: s.paymentMethod === "ONLINE" ? "ONLINE" : "COUNTER",
+      instrument: s.paymentMethod,
+      paidAt: s.issuedAt.toISOString(),
+    },
   };
 }
 

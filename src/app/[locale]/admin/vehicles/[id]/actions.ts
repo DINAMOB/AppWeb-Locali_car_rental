@@ -15,6 +15,7 @@ import { logAudit } from "@/server/audit";
 import type { AdminActionState } from "@/lib/admin-action";
 import { requireAdmin } from "@/server/auth";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
+import { setVehicleInService } from "@/server/vehicles";
 
 // Vehicle file actions (condition reports, damage, repairs). Admin only: each one checks the
 // role itself, the forms being shown only to admins is not a protection.
@@ -124,6 +125,23 @@ export async function deleteAppointmentAction(appointmentId: string): Promise<Ad
       details: { kind: deleted.kind, startAt: deleted.startAt.toISOString() },
     });
   }
+  refresh();
+  return {};
+}
+
+/** Bound in the page: back in service after a return, or out of it. */
+export async function setVehicleInServiceAction(
+  vehicleId: string,
+  inService: boolean,
+): Promise<AdminActionState> {
+  const { user } = await requireAdmin();
+  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
+  if (!(await setVehicleInService(vehicleId, inService))) return { error: "statusChanged" };
+  await logAudit(user, {
+    action: inService ? "vehicle.release" : "vehicle.hold",
+    targetType: "vehicle",
+    targetId: vehicleId,
+  });
   refresh();
   return {};
 }

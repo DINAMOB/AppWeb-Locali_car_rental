@@ -1,3 +1,4 @@
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -19,7 +20,7 @@ import { requireAdmin } from "@/server/auth";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
-import { deleteAppointmentAction } from "./actions";
+import { deleteAppointmentAction, setVehicleInServiceAction } from "./actions";
 
 export default function AdminVehiclePage({
   params,
@@ -101,6 +102,25 @@ async function VehicleFile({
             {tp("openPlanning")}
           </Link>
         </p>
+        {maintenance && (
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <span className={maintenance.inService ? undefined : "text-danger"}>
+              {maintenance.inService
+                ? tag("inService")
+                : tag("outOfService", {
+                    date: maintenance.outOfServiceSince
+                      ? format.dateTime(maintenance.outOfServiceSince, DATE_TIME_FORMAT)
+                      : "",
+                  })}
+            </span>
+            <ActionButton
+              variant={maintenance.inService ? "secondary" : "primary"}
+              label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
+              confirm={maintenance.inService ? tag("takeOutOfServiceConfirm") : undefined}
+              action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
+            />
+          </div>
+        )}
         {maintenance && (
           <p className="text-sm tabular-nums">
             {tag("vehicleLine", {

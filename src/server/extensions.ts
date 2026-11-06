@@ -1,0 +1,425 @@
+import "server-only";
+import { Prisma } from "@/generated/prisma/client";
+import { isBookingOverlap } from "@/lib/booking-errors";
+import { checkNewEnd, extensionPrice, isExtendable, type ExtensionError } from "@/lib/extension";
+import { createTranslator } from "next-intl";
+import type Stripe from "stripe";
+import type { Locale } from "@/i18n/routing";
+import { extensionCheckoutParams } from "@/lib/deposit";
+import { env } from "@/lib/env";
+import { prisma } from "@/lib/prisma";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { hasAppointmentOverlap, lockVehicle } from "./appointments";
+import type { CounterPayment } from "./bookings";
+import { issueExtensionInvoice } from "./invoices";
+import { getStripe } from "./stripe";
+import { isVehicleFree } from "./vehicles";
+import en from "../../messages/en.json";
+import fr from "../../messages/fr.json";
+
+const MESSAGES = { fr, en } satisfies Record<Locale, unknown>;
+
+// Extending a rental (src/lib/extension.ts). The database decides availability, as for a new
+// booking: moving endAt is an update that Booking_no_overlap checks (error 23P01), and the
+// vehicle row lock covers appointments, which live in another table.
+
+type Tx = Prisma.TransactionClient;
+type Result = { ok: true } | { ok: false; error: ExtensionError | "statusChanged" };
+
+const bookingFields = {
+  id: true,
+  status: true,
+  startAt: true,
+  endAt: true,
+  vehicleId: true,
+  dailyRateCents: true,
+  discountPercent: true,
+  totalCents: true,
+  inspections: { select: { kind: true } },
+  extensions: { where: { status: "REQUESTED" }, select: { id: true } },
+} as const;
+
+type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingFields }>;
+
+const extendable = (b: BookingRow) => ({
+  ...b,
+  returned: b.inspections.some((i) => i.kind === "RETURN"),
+});
+
+/** Where the extension stands before anyone decides: a refusal here is shown right away. */
+async function precheck(b: BookingRow, newEnd: Date, now: Date): Promise<Result> {
+  const booking = extendable(b);
+  if (!isExtendable(booking)) return { ok: false, error: "extensionClosed" };
+  if (b.extensions.length > 0) return { ok: false, error: "extensionPending" };
+  const error = checkNewEnd(booking, newEnd, now);
+  if (error) return { ok: false, error };
+  if (!(await isVehicleFree(b.vehicleId, { start: b.endAt, end: newEnd }, b.id))) {
+    return { ok: false, error: "extensionUnavailable" };
+  }
+  return { ok: true };
+}
+
+/**
+ * Moves the return. Conditional on the end and total read, so two decisions cannot both apply.
+ * Already invoiced (the car was collected): the extra amount gets its own payment and invoice.
+ */
+async function apply(
+  tx: Tx,
+  b: BookingRow,
+  newEnd: Date,
+  decide: (extension: {
+    price: ReturnType<typeof extensionPrice>;
+    billedSeparately: boolean;
+  }) => Promise<void>,
+): Promise<Result> {
+  await lockVehicle(tx, b.vehicleId);
+  if (await hasAppointmentOverlap(tx, b.vehicleId, b.endAt, newEnd)) {
+    return { ok: false, error: "extensionUnavailable" };
+  }
+  const price = extensionPrice(extendable(b), newEnd);
+  const invoiced = await tx.invoice.count({
+    where: { bookingId: b.id, kind: "INVOICE", extensionId: null },
+  });
+  const { count } = await tx.booking.updateMany({
+    where: {
+      id: b.id,
+      endAt: b.endAt,
+      totalCents: b.totalCents,
+      status: { in: ["PENDING", "CONFIRMED"] },
+      inspections: { none: { kind: "RETURN" } },
+    },
+    data: {
+      endAt: newEnd,
+      totalCents: price.totalCents,
+      discountCents: { increment: price.discountCents },
+    },
+  });
+  if (count !== 1) return { ok: false, error: "statusChanged" };
+  await decide({ price, billedSeparately: invoiced > 0 && price.extraCents > 0 });
+  return { ok: true };
+}
+
+/** 23P01 inside the transaction: another booking holds the car on the added days. */
+async function inTransaction(run: (tx: Tx) => Promise<Result>): Promise<Result> {
+  try {
+    return await prisma.$transaction(run);
+  } catch (e) {
+    if (isBookingOverlap(e)) return { ok: false, error: "extensionUnavailable" };
+    throw e;
+  }
+}
+
+/** The customer asks; staff decides. userId from requireUser(): someone else's booking is refused. */
+export async function requestExtension(
+  userId: string,
+  bookingId: string,
+  newEnd: Date,
+  now: Date,
+): Promise<Result & { approved?: boolean }> {
+  const b = await prisma.booking.findFirst({
+    where: { id: bookingId, userId },
+    select: bookingFields,
+  });
+  if (!b) return { ok: false, error: "extensionClosed" };
+  // The customer asks before the planned return; after it, the car is late: staff handles it.
+  if (now >= b.endAt) return { ok: false, error: "extensionClosed" };
+  const check = await precheck(b, newEnd, now);
+  if (!check.ok) return check;
+  if (RENTAL_POLICY.autoApproveExtensions) {
+    const result = await inTransaction((tx) =>
+      apply(tx, b, newEnd, async ({ price, billedSeparately }) => {
+        await tx.bookingExtension.create({
+          data: {
+            bookingId,
+            previousEndAt: b.endAt,
+            newEndAt: newEnd,
+            ...price,
+            previousTotalCents: b.totalCents,
+            status: "APPROVED",
+            billedSeparately,
+            decidedAt: now,
+          },
+        });
+      }),
+    );
+    return result.ok ? { ok: true, approved: true } : result;
+  }
+  const price = extensionPrice(extendable(b), newEnd);
+  try {
+    await prisma.bookingExtension.create({
+      data: {
+        bookingId,
+        previousEndAt: b.endAt,
+        newEndAt: newEnd,
+        ...price,
+        previousTotalCents: b.totalCents,
+        status: "REQUESTED",
+      },
+    });
+  } catch (e) {
+    // BookingExtension_one_request: a double click, or a request sent from another tab.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { ok: false, error: "extensionPending" };
+    }
+    throw e;
+  }
+  return { ok: true };
+}
+
+/** Staff extends directly (phone, counter, late return), approved at once. */
+export async function extendByStaff(
+  bookingId: string,
+  newEnd: Date,
+  staffName: string,
+  now: Date,
+): Promise<Result> {
+  const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: bookingFields });
+  if (!b) return { ok: false, error: "extensionClosed" };
+  // Staff may regularise a late return: the planned end may already be past.
+  const check = await precheck(b, newEnd, newEnd < now ? newEnd : now);
+  if (!check.ok) return check;
+  return inTransaction((tx) =>
+    apply(tx, b, newEnd, async ({ price, billedSeparately }) => {
+      await tx.bookingExtension.create({
+        data: {
+          bookingId,
+          previousEndAt: b.endAt,
+          newEndAt: newEnd,
+          ...price,
+          previousTotalCents: b.totalCents,
+          status: "APPROVED",
+          requestedByStaff: true,
+          billedSeparately,
+          decidedAt: now,
+          decidedByName: staffName,
+        },
+      });
+    }),
+  );
+}
+
+/** Staff answers a request. Accepting moves the return; the price is the one the customer saw. */
+export async function decideExtension(
+  extensionId: string,
+  approve: boolean,
+  staffName: string,
+  now: Date,
+): Promise<Result & { bookingId?: string }> {
+  const request = await prisma.bookingExtension.findFirst({
+    where: { id: extensionId, status: "REQUESTED" },
+    select: { bookingId: true, previousEndAt: true, newEndAt: true },
+  });
+  if (!request) return { ok: false, error: "statusChanged" };
+  const decided = { decidedAt: now, decidedByName: staffName };
+  if (!approve) {
+    const { count } = await prisma.bookingExtension.updateMany({
+      where: { id: extensionId, status: "REQUESTED" },
+      data: { status: "REJECTED", ...decided },
+    });
+    return count === 1
+      ? { ok: true, bookingId: request.bookingId }
+      : { ok: false, error: "statusChanged" };
+  }
+  const b = await prisma.booking.findUnique({
+    where: { id: request.bookingId },
+    select: bookingFields,
+  });
+  // The booking changed since the request (another extension, a new price): ask again.
+  if (!b || b.endAt.getTime() !== request.previousEndAt.getTime()) {
+    return { ok: false, error: "statusChanged" };
+  }
+  const result = await inTransaction((tx) =>
+    apply(tx, b, request.newEndAt, async ({ billedSeparately }) => {
+      const { count } = await tx.bookingExtension.updateMany({
+        where: { id: extensionId, status: "REQUESTED" },
+        data: { status: "APPROVED", billedSeparately, ...decided },
+      });
+      if (count !== 1) throw new Error("Extension decided concurrently");
+    }),
+  );
+  return result.ok ? { ok: true, bookingId: request.bookingId } : result;
+}
+
+/** Staff takes the extra amount of an extension decided after the car was collected. */
+export async function recordExtensionPayment(
+  extensionId: string,
+  payment: CounterPayment,
+  now: Date,
+): Promise<
+  { ok: true; reference: string; bookingId: string } | { ok: false; error: "paymentNotDue" }
+> {
+  return prisma.$transaction(async (tx) => {
+    const ext = await tx.bookingExtension.findFirst({
+      where: { id: extensionId, status: "APPROVED", billedSeparately: true },
+      select: { bookingId: true, extraCents: true, booking: { select: { reference: true } } },
+    });
+    if (!ext) return { ok: false as const, error: "paymentNotDue" as const };
+    // A double click waits here, then finds the invoice and stops.
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${ext.bookingId}::uuid FOR UPDATE`;
+    if (await tx.invoice.findUnique({ where: { extensionId } })) {
+      return { ok: false as const, error: "paymentNotDue" as const };
+    }
+    await tx.payment.create({
+      data: {
+        ...payment,
+        bookingId: ext.bookingId,
+        extensionId,
+        amountCents: ext.extraCents,
+        paidAt: now,
+      },
+    });
+    await issueExtensionInvoice(tx, extensionId, now, payment.method);
+    return { ok: true as const, reference: ext.booking.reference, bookingId: ext.bookingId };
+  });
+}
+
+const extensionView = {
+  id: true,
+  status: true,
+  previousEndAt: true,
+  newEndAt: true,
+  extraDays: true,
+  extraCents: true,
+  totalCents: true,
+  requestedByStaff: true,
+  billedSeparately: true,
+  createdAt: true,
+  decidedAt: true,
+  decidedByName: true,
+  invoice: { select: { id: true } },
+} as const;
+
+/** Extensions of a booking whose access the caller has checked. */
+export function listBookingExtensions(bookingId: string) {
+  return prisma.bookingExtension.findMany({
+    where: { bookingId },
+    select: extensionView,
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** An extension of the customer's own bookings still to pay online. userId from requireUser(). */
+function unpaidExtension(userId: string, extensionId: string) {
+  return prisma.bookingExtension.findFirst({
+    where: {
+      id: extensionId,
+      status: "APPROVED",
+      billedSeparately: true,
+      invoice: { is: null },
+      booking: { userId, status: { in: ["CONFIRMED"] } },
+    },
+    select: {
+      bookingId: true,
+      extraCents: true,
+      booking: { select: { reference: true, user: { select: { email: true } } } },
+    },
+  });
+}
+
+/** Stripe page where the customer pays the extra amount. Null: nothing to pay, or no Stripe. */
+export async function startExtensionPayment(
+  userId: string,
+  extensionId: string,
+  locale: Locale,
+): Promise<string | null> {
+  const stripe = getStripe();
+  if (!stripe) return null;
+  const ext = await unpaidExtension(userId, extensionId);
+  if (!ext) return null;
+  const t = createTranslator({
+    locale,
+    messages: MESSAGES[locale],
+    namespace: "Booking.extension",
+  });
+  const page = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${ext.bookingId}`;
+  const session = await stripe.checkout.sessions.create(
+    extensionCheckoutParams({
+      bookingId: ext.bookingId,
+      extensionId,
+      reference: ext.booking.reference,
+      label: t("stripeLabel", { reference: ext.booking.reference }),
+      amountCents: ext.extraCents,
+      email: ext.booking.user.email,
+      locale,
+      successUrl: `${page}?payment=done`,
+      cancelUrl: page,
+    }),
+  );
+  return session.url;
+}
+
+/**
+ * Stripe took the extra amount: payment and invoice, once. A replayed event finds its payment
+ * (unique PaymentIntent) and stops. A second payment for the same extension (two tabs) or a wrong
+ * amount is refunded: the customer never pays twice.
+ */
+export async function recordOnlineExtensionPayment(
+  intent: { id: string; amount_received: number; metadata: Record<string, string> | null },
+  stripe: Stripe,
+  now: Date,
+) {
+  const extensionId = intent.metadata?.extensionId;
+  if (!extensionId) return;
+  if (await prisma.payment.findUnique({ where: { stripePaymentIntentId: intent.id } })) return;
+  const recorded = await prisma.$transaction(async (tx) => {
+    const ext = await tx.bookingExtension.findFirst({
+      where: { id: extensionId, status: "APPROVED", billedSeparately: true },
+      select: { bookingId: true, extraCents: true },
+    });
+    if (!ext || ext.extraCents !== intent.amount_received) return false;
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${ext.bookingId}::uuid FOR UPDATE`;
+    if (await tx.invoice.findUnique({ where: { extensionId } })) return false;
+    await tx.payment.create({
+      data: {
+        bookingId: ext.bookingId,
+        extensionId,
+        method: "ONLINE",
+        amountCents: intent.amount_received,
+        paidAt: now,
+        recordedByName: "Stripe",
+        stripePaymentIntentId: intent.id,
+      },
+    });
+    await issueExtensionInvoice(tx, extensionId, now, "ONLINE");
+    return true;
+  });
+  if (!recorded) await stripe.refunds.create({ payment_intent: intent.id });
+}
+
+/** Requests waiting for staff (caller has run requireAdmin()). */
+export function listPendingExtensions() {
+  return prisma.bookingExtension.findMany({
+    where: { status: "REQUESTED", booking: { status: { in: ["PENDING", "CONFIRMED"] } } },
+    select: {
+      ...extensionView,
+      booking: {
+        select: {
+          id: true,
+          reference: true,
+          user: { select: { name: true } },
+          vehicle: { select: { brand: true, model: true, plate: true } },
+        },
+      },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+}
+
+/** The customer to tell about the latest decision on a booking, in their language. */
+export function extensionCustomer(bookingId: string) {
+  return prisma.bookingExtension.findFirstOrThrow({
+    where: { bookingId, status: { not: "REQUESTED" } },
+    orderBy: { decidedAt: "desc" },
+    select: {
+      newEndAt: true,
+      extraCents: true,
+      booking: {
+        select: {
+          id: true,
+          reference: true,
+          user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+        },
+      },
+    },
+  });
+}

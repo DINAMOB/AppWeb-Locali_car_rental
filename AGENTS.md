@@ -188,6 +188,12 @@ Conséquences :
   la facture. Pas de remise des clés sans caution ni paiement (`checkInspectable`).
 - Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
   `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
+- Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
+  contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
+- Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
+  à true. Hors service = jamais proposé, pas de remise des clés.
+- Disponibilité : `operationalVehicle` (`src/server/appointments.ts`) exclut une voiture sortie et non rendue,
+  quelle que soit la date de retour prévue, et une voiture avec un dégât majeur ouvert.
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
   pour le document courant, l'ancienne reste en base.
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.

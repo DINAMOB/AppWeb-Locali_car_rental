@@ -1,5 +1,5 @@
 import "server-only";
-import { hasAppointmentOverlap, lockVehicle } from "./appointments";
+import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
@@ -170,6 +170,8 @@ export async function createBooking(
         // lock the vehicle row so a concurrent createAppointment cannot slip in between.
         await lockVehicle(tx, vehicle.id);
         if (await hasAppointmentOverlap(tx, vehicle.id, start, end)) return null;
+        // Not back from its last rental, or with major damage: no new booking.
+        if (!(await isVehicleOperational(tx, vehicle.id))) return null;
         const created = await tx.booking.create({
           data: { ...data, reference: newReference() },
           select: bookingReceipt,
@@ -319,7 +321,7 @@ export async function recordCounterPayment(
         status: true,
         reference: true,
         totalCents: true,
-        invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+        invoices: { where: { kind: "INVOICE", extensionId: null }, select: { id: true } },
         discountRequests: { where: { status: "PENDING" }, select: { id: true } },
       },
     });

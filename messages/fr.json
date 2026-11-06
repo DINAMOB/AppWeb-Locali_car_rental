@@ -253,7 +253,13 @@
       "depositNotHeld": "Aucune caution bloquée sur cette réservation. Rechargez la page.",
       "depositUnavailable": "Stripe n'a pas pu traiter la demande. Réessayez dans un instant.",
       "depositVehicleOut": "Le véhicule est sorti : la caution reste bloquée jusqu'à son retour.",
-      "invalidAmount": "Le montant doit être supérieur à zéro et ne pas dépasser la caution."
+      "invalidAmount": "Le montant doit être supérieur à zéro et ne pas dépasser la caution.",
+      "extensionInvalidDate": "Indiquez une date et une heure de retour valides.",
+      "extensionNotLater": "La nouvelle date de retour doit être après le retour prévu, et dans le futur.",
+      "extensionTooLong": "Une prolongation ne peut pas dépasser 90 jours. Au-delà, faites une nouvelle réservation.",
+      "extensionClosed": "Cette location ne peut plus être prolongée en ligne. Contactez l'agence.",
+      "extensionPending": "Une demande de prolongation est déjà en cours.",
+      "extensionUnavailable": "Le véhicule n'est pas libre sur les jours demandés."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -376,8 +382,10 @@
         "CARD": "Carte bancaire",
         "CASH": "Espèces",
         "CHECK": "Chèque",
-        "TRANSFER": "Virement"
-      }
+        "TRANSFER": "Virement",
+        "ONLINE": "Carte en ligne"
+      },
+      "recordedOnline": "Payé en ligne par carte le {date} : {amount}."
     },
     "deposit": {
       "status": {
@@ -398,7 +406,25 @@
       "captureAmount": "Montant à retenir (€)",
       "captureConfirm": "Retenir ce montant sur la carte du client ? Le reste sera libéré, sans retour possible."
     },
-    "contractNotSigned": "Le client n'a pas encore signé le contrat."
+    "contractNotSigned": "Le client n'a pas encore signé le contrat.",
+    "extension": {
+      "title": "Prolongation",
+      "line": {
+        "REQUESTED": "Demande du client : retour du {from} au {to}, {days, plural, =0 {sans jour en plus} one {# jour en plus} other {# jours en plus}}, supplément {extra}.",
+        "APPROVED": "Prolongée : retour du {from} au {to}, {days, plural, =0 {sans jour en plus} one {# jour en plus} other {# jours en plus}}, supplément {extra}.",
+        "REJECTED": "Refusée : retour au {to} demandé."
+      },
+      "decidedBy": "({name})",
+      "approve": "Accepter la prolongation",
+      "reject": "Refuser",
+      "rejectConfirm": "Refuser cette prolongation ? Le client est prévenu par e-mail.",
+      "paid": "Supplément encaissé, facture émise.",
+      "pay": "Encaisser le supplément de {total}",
+      "date": "Nouveau retour",
+      "time": "Heure",
+      "submit": "Prolonger la location",
+      "automatic": "(acceptée automatiquement)"
+    }
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -811,6 +837,19 @@
       "alreadyBooked": "Elle s'applique toute seule à vos nouvelles commandes. Si vous avez déjà une réservation en attente, vous pouvez la demander depuis celle-ci.",
       "unsubscribe": "Vous recevez cet e-mail car vous vous êtes abonné aux offres. Pour vous désabonner : {url}",
       "button": "Voir les voitures"
+    },
+    "extensionApproved": {
+      "subject": "Votre location {reference} est prolongée",
+      "title": "Location prolongée",
+      "body": "Bonjour {name}, la prolongation de votre location {reference} est confirmée.",
+      "detail": "Nouveau retour : {end} (heure de La Réunion). Supplément : {extra}, à régler à l'agence.",
+      "button": "Voir ma réservation"
+    },
+    "extensionRejected": {
+      "subject": "Votre demande de prolongation pour {reference}",
+      "title": "Prolongation non acceptée",
+      "body": "Bonjour {name}, l'agence ne peut pas prolonger votre location {reference}. Le retour reste prévu à la date d'origine.",
+      "button": "Voir ma réservation"
     }
   },
   "FleetCare": {
@@ -880,7 +919,9 @@
       "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
       "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés.",
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
-      "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises."
+      "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
+      "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
+      "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés."
     },
     "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
@@ -1021,6 +1062,35 @@
       "captured": "L'agence a retenu {amount} sur votre caution. Le reste a été libéré.",
       "released": "Votre caution a été libérée.",
       "stripeLabel": "Caution, réservation {reference}"
+    },
+    "extension": {
+      "title": "Prolonger ma location",
+      "explain": "Choisissez la nouvelle date de retour. Les jours ajoutés sont facturés {rate} par jour, au tarif et à la remise de votre réservation. Si le véhicule est libre, la prolongation est confirmée tout de suite.",
+      "date": "Nouveau retour",
+      "time": "Heure",
+      "submit": "Demander la prolongation",
+      "sent": "Demande envoyée. L'agence vous répond par e-mail.",
+      "status": {
+        "REQUESTED": "Demande en cours : retour le {to}, supplément de {extra}.",
+        "APPROVED": "Location prolongée jusqu'au {to}, supplément de {extra}.",
+        "REJECTED": "Prolongation jusqu'au {to} refusée par l'agence."
+      },
+      "errors": {
+        "extensionInvalidDate": "Indiquez une date et une heure de retour valides.",
+        "extensionNotLater": "La nouvelle date de retour doit être après le retour prévu, et dans le futur.",
+        "extensionTooLong": "Une prolongation ne peut pas dépasser 90 jours. Au-delà, faites une nouvelle réservation.",
+        "extensionClosed": "Cette location ne peut plus être prolongée en ligne. Contactez l'agence.",
+        "extensionPending": "Une demande de prolongation est déjà en cours.",
+        "extensionUnavailable": "Le véhicule n'est pas libre sur les jours demandés.",
+        "statusChanged": "La réservation a changé entre-temps. Rechargez la page."
+      },
+      "done": "Prolongation confirmée. Vous recevez la confirmation par e-mail.",
+      "payOnline": "Payer le supplément de {amount} en ligne",
+      "payAtAgency": "Supplément à régler à l'agence.",
+      "paid": "Supplément payé, facture disponible ci-dessus.",
+      "paymentProcessing": "Merci, votre paiement est en cours d'enregistrement. Rechargez la page dans un instant.",
+      "paymentFailed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou réglez à l'agence.",
+      "stripeLabel": "Prolongation, réservation {reference}"
     }
   },
   "Antai": {
@@ -1128,8 +1198,10 @@
       "CARD": "carte bancaire",
       "CASH": "espèces",
       "CHECK": "chèque",
-      "TRANSFER": "virement"
-    }
+      "TRANSFER": "virement",
+      "ONLINE": "carte bancaire en ligne"
+    },
+    "paidOnline": "Payée en ligne par carte bancaire le {date}."
   },
   "Contract": {
     "title": "Contrat de location",
@@ -1213,7 +1285,8 @@
       "submit": "Signer le contrat",
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
       "signForAgency": "Signer pour l'agence"
-    }
+    },
+    "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}."
   },
   "Audit": {
     "title": "Journal d'audit",
@@ -1240,7 +1313,9 @@
     "actions": {
       "vehicle": {
         "create": "Véhicule ajouté",
-        "update": "Véhicule modifié"
+        "update": "Véhicule modifié",
+        "release": "Véhicule remis en service",
+        "hold": "Véhicule mis hors service"
       },
       "booking": {
         "confirm": "Réservation confirmée",
@@ -1282,6 +1357,12 @@
         "approve": "Demande de remise acceptée",
         "reject": "Demande de remise refusée",
         "announce": "Remise annoncée aux abonnés"
+      },
+      "extension": {
+        "create": "Location prolongée par l'agence",
+        "approve": "Prolongation acceptée",
+        "reject": "Prolongation refusée",
+        "payment": "Supplément de prolongation encaissé"
       }
     },
     "targets": {
@@ -1632,6 +1713,15 @@
       "appointment": "{kind} : {vehicle}",
       "inspection": "Contrôle technique à faire : {vehicle}",
       "service": "Révision à faire ({km} km) : {vehicle}"
-    }
+    },
+    "extensionRequests": "Demandes de prolongation",
+    "extensionRequest": "{name} demande un retour le {to}",
+    "inService": "En service : proposé aux clients.",
+    "outOfService": "Hors service depuis le {date} : pas proposé aux clients.",
+    "putInService": "Remettre en service",
+    "takeOutOfService": "Mettre hors service",
+    "takeOutOfServiceConfirm": "Mettre ce véhicule hors service ? Il ne sera plus proposé aux clients.",
+    "toRelease": "À remettre en service",
+    "toReleaseSince": "rendu ou mis hors service le {date}"
   }
 }

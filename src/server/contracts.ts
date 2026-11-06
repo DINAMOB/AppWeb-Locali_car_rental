@@ -90,6 +90,11 @@ const contractView = {
     },
   },
   // The contract is never rewritten: an offer accepted after the order is an amendment.
+  extensions: {
+    where: { status: "APPROVED" },
+    select: { newEndAt: true, extraCents: true, totalCents: true, decidedAt: true },
+    orderBy: { decidedAt: "asc" },
+  },
   discountRequests: {
     where: { status: "APPROVED" },
     select: { percent: true, totalCents: true, previousTotalCents: true, decidedAt: true },
@@ -102,11 +107,15 @@ type ContractView = Prisma.BookingGetPayload<{ select: typeof contractView }>;
 type SignedTerms = {
   content: unknown;
   amendments: { percent: number; totalCents: number; decidedAt: Date | null }[];
+  extensions: { newEndAt: Date; extraCents: number; totalCents: number; decidedAt: Date | null }[];
 };
 
 /** What a signature covers: the frozen content and the amendments known when signing. */
-function contractDigest({ content, amendments }: SignedTerms): string {
-  return createHash("sha256").update(JSON.stringify({ content, amendments })).digest("hex");
+function contractDigest({ content, amendments, extensions }: SignedTerms): string {
+  // Extensions only when there are some: signatures made before they existed stay valid.
+  const signed =
+    extensions.length > 0 ? { content, amendments, extensions } : { content, amendments };
+  return createHash("sha256").update(JSON.stringify(signed)).digest("hex");
 }
 
 /** A signature counts only for the document as it stands now. */
@@ -116,7 +125,12 @@ function toView(booking: ContractView | null) {
   if (!booking) return null;
   const { contract, ...rest } = booking;
   const digest =
-    contract && contractDigest({ content: contract.content, amendments: booking.discountRequests });
+    contract &&
+    contractDigest({
+      content: contract.content,
+      amendments: booking.discountRequests,
+      extensions: booking.extensions,
+    });
   const current = (role: "CUSTOMER" | "AGENCY"): SignatureView | null =>
     contract?.signatures.findLast((s) => s.role === role && s.digest === digest) ?? null;
   return {
@@ -186,6 +200,7 @@ export async function signContract(
       digest: contractDigest({
         content: booking.contract.content,
         amendments: booking.discountRequests,
+        extensions: booking.extensions,
       }),
     },
   });

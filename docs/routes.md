@@ -136,6 +136,10 @@ Le client peut tout ce que peut le visiteur, plus :
 
 - S'abonner ou se désabonner depuis `/account/profile`. Jamais d'abonnement automatique : c'est l'action du client qui vaut accord, sa date est conservée. Réservé aux comptes, envoi aux adresses confirmées uniquement.
 
+**Prolonger sa location**
+
+- Demander une nouvelle date de retour, avant le retour prévu : acceptée tout de suite si le véhicule est libre, confirmation par e-mail. Payer en ligne le supplément d'une prolongation décidée après la récupération du véhicule.
+
 **Caution et contrat**
 
 - Bloquer sa caution en ligne, à partir de 5 jours avant le départ.
@@ -182,6 +186,8 @@ L'admin peut tout ce que peut le client, plus :
 **Réservations**
 
 - Prendre une réservation pour un client, au comptoir ou au téléphone. Sans compte, l'agence le crée et le client choisit son mot de passe par e-mail. L'acceptation des CGL est déclarée au nom de la personne de l'agence, et le contrat le mentionne.
+- Prolonger une location ou répondre à une demande de prolongation ; encaisser le supplément quand la voiture est déjà sortie.
+- Remettre un véhicule en service après son retour, ou le mettre hors service : hors service, il n'est plus proposé.
 - Autoriser la caution sur place, libérer ou retenir une caution bloquée en ligne.
 - Encaisser le total à la récupération du véhicule (carte, espèces, chèque, virement) : cela enregistre le paiement et émet la facture. Pas de remise des clés avant.
 - Signer le contrat pour l'agence (`/admin/bookings/{id}/contract`).

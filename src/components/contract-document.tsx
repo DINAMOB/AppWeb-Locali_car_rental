@@ -51,6 +51,20 @@ export async function ContractDocument({
           })}
         </p>
       ))}
+      {file.extensions.map((e) => (
+        <p
+          key={e.decidedAt?.toISOString()}
+          role="note"
+          className="border-accent border-l-4 py-2 pl-4"
+        >
+          {t("extensionAmendment", {
+            date: e.decidedAt ? format.dateTime(e.decidedAt, DATE_TIME_FORMAT) : "",
+            end: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
+            extra: formatCents(format, e.extraCents),
+            total: formatCents(format, e.totalCents),
+          })}
+        </p>
+      ))}
       {contract?.content && (
         <section className="break-inside-avoid space-y-4">
           <h2 className={`${LABEL} text-muted`}>{t("signature.title")}</h2>

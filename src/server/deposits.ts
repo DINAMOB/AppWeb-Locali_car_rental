@@ -10,6 +10,7 @@ import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import { sendEmailAfterResponse } from "./email";
 import { bookingConfirmedEmail, emailLocale } from "./email-templates";
+import { recordOnlineExtensionPayment } from "./extensions";
 import { getStripe } from "./stripe";
 
 // Deposit of a booking (src/lib/deposit.ts). Stripe's word is final on the money: each call to
@@ -136,6 +137,10 @@ export async function handleStripeEvent(event: Stripe.Event, stripe: Stripe, now
   const intent = event.data.object as Stripe.PaymentIntent;
   if (event.type === "payment_intent.amount_capturable_updated") {
     await applyDepositHold(intent, stripe, now);
+  } else if (event.type === "payment_intent.succeeded") {
+    // Extra amount of an extension paid online. A captured deposit also succeeds: no extension
+    // on it, ignored there.
+    await recordOnlineExtensionPayment(intent, stripe, now);
   } else if (event.type === "payment_intent.canceled") {
     // Released by staff, or lapsed at Stripe: the deposit is no longer secured either way.
     await prisma.booking.updateMany({

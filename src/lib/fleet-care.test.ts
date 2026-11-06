@@ -134,6 +134,8 @@ describe("checkInspectable", () => {
           licenseVerified: true,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [],
         },
         "PICKUP",
@@ -148,6 +150,8 @@ describe("checkInspectable", () => {
           licenseVerified: true,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [],
         },
         "RETURN",
@@ -160,6 +164,8 @@ describe("checkInspectable", () => {
           licenseVerified: true,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "RETURN",
@@ -174,6 +180,8 @@ describe("checkInspectable", () => {
           licenseVerified: true,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "PICKUP",
@@ -186,6 +194,8 @@ describe("checkInspectable", () => {
           licenseVerified: true,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [],
         },
         "PICKUP",
@@ -203,6 +213,8 @@ describe("checkInspectable licence rule", () => {
           licenseVerified: false,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [],
         },
         "PICKUP",
@@ -215,6 +227,8 @@ describe("checkInspectable licence rule", () => {
           licenseVerified: false,
           depositSecured: true,
           paid: true,
+          extensionsPaid: true,
+          vehicleInService: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "RETURN",
@@ -244,11 +258,45 @@ describe("checkInspectable deposit and payment", () => {
     licenseVerified: true,
     depositSecured: true,
     paid: true,
+    extensionsPaid: true,
+    vehicleInService: true,
     inspections: [],
   };
   it("hands the keys over only with the deposit secured and the full amount paid", () => {
     expect(checkInspectable(ready, "PICKUP")).toBeNull();
     expect(checkInspectable({ ...ready, depositSecured: false }, "PICKUP")).toBe("depositMissing");
     expect(checkInspectable({ ...ready, paid: false }, "PICKUP")).toBe("paymentMissing");
+  });
+});
+
+describe("checkInspectable extension", () => {
+  it("closes the rental only once an extension decided after collection is paid", () => {
+    const out = {
+      status: "CONFIRMED",
+      licenseVerified: true,
+      depositSecured: true,
+      paid: true,
+      extensionsPaid: false,
+      vehicleInService: true,
+      inspections: [{ kind: "PICKUP" as const }],
+    };
+    expect(checkInspectable(out, "RETURN")).toBe("extensionUnpaid");
+    expect(checkInspectable({ ...out, extensionsPaid: true }, "RETURN")).toBeNull();
+  });
+});
+
+describe("checkInspectable service", () => {
+  it("hands the keys over only once the car is back in service", () => {
+    const ready = {
+      status: "CONFIRMED",
+      licenseVerified: true,
+      depositSecured: true,
+      paid: true,
+      extensionsPaid: true,
+      vehicleInService: false,
+      inspections: [],
+    };
+    expect(checkInspectable(ready, "PICKUP")).toBe("vehicleNotReady");
+    expect(checkInspectable({ ...ready, vehicleInService: true }, "PICKUP")).toBeNull();
   });
 });

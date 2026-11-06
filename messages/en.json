@@ -253,7 +253,13 @@
       "depositNotHeld": "No deposit is held on this booking. Reload the page.",
       "depositUnavailable": "Stripe could not process the request. Try again in a moment.",
       "depositVehicleOut": "The vehicle is out: the deposit stays held until it is back.",
-      "invalidAmount": "The amount must be above zero and not exceed the deposit."
+      "invalidAmount": "The amount must be above zero and not exceed the deposit.",
+      "extensionInvalidDate": "Enter a valid return date and time.",
+      "extensionNotLater": "The new return must be after the planned return, and in the future.",
+      "extensionTooLong": "An extension cannot exceed 90 days. Beyond that, make a new booking.",
+      "extensionClosed": "This rental can no longer be extended online. Contact the agency.",
+      "extensionPending": "An extension request is already in progress.",
+      "extensionUnavailable": "The vehicle is not free on the requested days."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -376,8 +382,10 @@
         "CARD": "Bank card",
         "CASH": "Cash",
         "CHECK": "Cheque",
-        "TRANSFER": "Bank transfer"
-      }
+        "TRANSFER": "Bank transfer",
+        "ONLINE": "Online card"
+      },
+      "recordedOnline": "Paid online by card on {date}: {amount}."
     },
     "deposit": {
       "status": {
@@ -398,7 +406,25 @@
       "captureAmount": "Amount to keep (€)",
       "captureConfirm": "Keep this amount on the customer's card? The rest is released, with no way back."
     },
-    "contractNotSigned": "The customer has not signed the contract yet."
+    "contractNotSigned": "The customer has not signed the contract yet.",
+    "extension": {
+      "title": "Extension",
+      "line": {
+        "REQUESTED": "Customer request: return moved from {from} to {to}, {days, plural, =0 {no extra day} one {# extra day} other {# extra days}}, {extra} extra.",
+        "APPROVED": "Extended: return moved from {from} to {to}, {days, plural, =0 {no extra day} one {# extra day} other {# extra days}}, {extra} extra.",
+        "REJECTED": "Refused: return on {to} requested."
+      },
+      "decidedBy": "({name})",
+      "approve": "Accept the extension",
+      "reject": "Refuse",
+      "rejectConfirm": "Refuse this extension? The customer is told by email.",
+      "paid": "Extra amount taken, invoice issued.",
+      "pay": "Take the {total} extra",
+      "date": "New return",
+      "time": "Time",
+      "submit": "Extend the rental",
+      "automatic": "(accepted automatically)"
+    }
   },
   "NotFound": {
     "title": "Page not found",
@@ -811,6 +837,19 @@
       "alreadyBooked": "It applies automatically to your new orders. If you already have a pending booking, you can ask for it from there.",
       "unsubscribe": "You are receiving this email because you subscribed to our offers. To unsubscribe: {url}",
       "button": "See the cars"
+    },
+    "extensionApproved": {
+      "subject": "Your rental {reference} is extended",
+      "title": "Rental extended",
+      "body": "Hello {name}, the extension of your rental {reference} is confirmed.",
+      "detail": "New return: {end} (Réunion time). Extra amount: {extra}, to be paid at the agency.",
+      "button": "See my booking"
+    },
+    "extensionRejected": {
+      "subject": "Your extension request for {reference}",
+      "title": "Extension not accepted",
+      "body": "Hello {name}, the agency cannot extend your rental {reference}. The return stays at the original date.",
+      "button": "See my booking"
     }
   },
   "FleetCare": {
@@ -880,7 +919,9 @@
       "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
       "licenseNotChecked": "Tick the original licence check box before handing over the keys.",
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
-      "paymentMissing": "The total has not been taken: the keys cannot be handed over."
+      "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
+      "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
+      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys."
     },
     "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
@@ -1021,6 +1062,35 @@
       "captured": "The agency kept {amount} of your deposit. The rest has been released.",
       "released": "Your deposit has been released.",
       "stripeLabel": "Deposit, booking {reference}"
+    },
+    "extension": {
+      "title": "Extend my rental",
+      "explain": "Choose the new return date. Added days are billed {rate} per day, at your booking's rate and discount. If the vehicle is free, the extension is confirmed at once.",
+      "date": "New return",
+      "time": "Time",
+      "submit": "Ask for an extension",
+      "sent": "Request sent. The agency answers by email.",
+      "status": {
+        "REQUESTED": "Request in progress: return on {to}, {extra} extra.",
+        "APPROVED": "Rental extended until {to}, {extra} extra.",
+        "REJECTED": "Extension until {to} refused by the agency."
+      },
+      "errors": {
+        "extensionInvalidDate": "Enter a valid return date and time.",
+        "extensionNotLater": "The new return must be after the planned return, and in the future.",
+        "extensionTooLong": "An extension cannot exceed 90 days. Beyond that, make a new booking.",
+        "extensionClosed": "This rental can no longer be extended online. Contact the agency.",
+        "extensionPending": "An extension request is already in progress.",
+        "extensionUnavailable": "The vehicle is not free on the requested days.",
+        "statusChanged": "The booking changed in the meantime. Reload the page."
+      },
+      "done": "Extension confirmed. You receive the confirmation by email.",
+      "payOnline": "Pay the {amount} extra online",
+      "payAtAgency": "Extra amount to be paid at the agency.",
+      "paid": "Extra amount paid, invoice available above.",
+      "paymentProcessing": "Thank you, your payment is being recorded. Reload the page in a moment.",
+      "paymentFailed": "The secure payment page could not open. Try again in a moment or pay at the agency.",
+      "stripeLabel": "Extension, booking {reference}"
     }
   },
   "Antai": {
@@ -1128,8 +1198,10 @@
       "CARD": "bank card",
       "CASH": "cash",
       "CHECK": "cheque",
-      "TRANSFER": "bank transfer"
-    }
+      "TRANSFER": "bank transfer",
+      "ONLINE": "online bank card"
+    },
+    "paidOnline": "Paid online by bank card on {date}."
   },
   "Contract": {
     "title": "Rental contract",
@@ -1213,7 +1285,8 @@
       "submit": "Sign the contract",
       "error": "The signature could not be recorded. Check the form and try again.",
       "signForAgency": "Sign for the agency"
-    }
+    },
+    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}."
   },
   "Audit": {
     "title": "Audit log",
@@ -1240,7 +1313,9 @@
     "actions": {
       "vehicle": {
         "create": "Vehicle added",
-        "update": "Vehicle edited"
+        "update": "Vehicle edited",
+        "release": "Vehicle put back in service",
+        "hold": "Vehicle taken out of service"
       },
       "booking": {
         "confirm": "Booking confirmed",
@@ -1282,6 +1357,12 @@
         "approve": "Discount request accepted",
         "reject": "Discount request refused",
         "announce": "Discount announced to subscribers"
+      },
+      "extension": {
+        "create": "Rental extended by the agency",
+        "approve": "Extension accepted",
+        "reject": "Extension refused",
+        "payment": "Extension extra amount taken"
       }
     },
     "targets": {
@@ -1632,6 +1713,15 @@
       "appointment": "{kind}: {vehicle}",
       "inspection": "Technical inspection due: {vehicle}",
       "service": "Servicing due ({km} km): {vehicle}"
-    }
+    },
+    "extensionRequests": "Extension requests",
+    "extensionRequest": "{name} asks for a return on {to}",
+    "inService": "In service: offered to customers.",
+    "outOfService": "Out of service since {date}: not offered to customers.",
+    "putInService": "Put back in service",
+    "takeOutOfService": "Take out of service",
+    "takeOutOfServiceConfirm": "Take this vehicle out of service? It will no longer be offered to customers.",
+    "toRelease": "To put back in service",
+    "toReleaseSince": "returned or taken out on {date}"
   }
 }

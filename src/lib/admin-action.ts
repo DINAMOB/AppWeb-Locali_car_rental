@@ -4,6 +4,7 @@
 
 import { z } from "zod";
 import type { BookingStatusError } from "./booking-status";
+import type { ExtensionError } from "./extension";
 
 export type AdminActionError =
   | "invalidForm"
@@ -16,7 +17,8 @@ export type AdminActionError =
   | "depositNotHeld"
   | "depositUnavailable"
   | "depositVehicleOut"
-  | "invalidAmount";
+  | "invalidAmount"
+  | ExtensionError;
 
 export type AdminActionState = { error?: AdminActionError };
 

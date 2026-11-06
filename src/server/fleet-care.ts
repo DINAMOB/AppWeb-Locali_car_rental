@@ -128,14 +128,21 @@ export async function recordInspection(
         status: true,
         depositStatus: true,
         invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+        extensions: {
+          where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
+          select: { id: true },
+        },
         user: { select: { licenseVerifiedAt: true } },
+        vehicle: { select: { id: true, inService: true } },
         inspections: { select: { kind: true, mileageKm: true } },
       },
     });
 
   // Checked before uploading (no orphan photos for a refused report), then again inside the
   // transaction against a concurrent save.
-  const check = async (booking: Awaited<ReturnType<typeof load>>): Promise<Result> => {
+  const check = async (
+    booking: Awaited<ReturnType<typeof load>>,
+  ): Promise<Result & { vehicleId?: string }> => {
     if (!booking) return { ok: false, error: "notInspectable" };
     const licenseVerified = booking.user.licenseVerifiedAt !== null;
     const error = checkInspectable(
@@ -144,6 +151,8 @@ export async function recordInspection(
         licenseVerified,
         depositSecured: isDepositSecured(booking.depositStatus),
         paid: booking.invoices.length > 0,
+        extensionsPaid: booking.extensions.length === 0,
+        vehicleInService: booking.vehicle.inService,
       },
       kind,
     );
@@ -153,7 +162,7 @@ export async function recordInspection(
       const mileageError = checkReturnMileage(pickup.mileageKm, input.mileageKm);
       if (mileageError) return { ok: false, error: mileageError };
     }
-    return { ok: true };
+    return { ok: true, vehicleId: booking.vehicle.id };
   };
   const first = await check(await load());
   if (!first.ok) return first;
@@ -174,6 +183,11 @@ export async function recordInspection(
         });
         if (kind === "RETURN") {
           await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED" } });
+          // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
+          await tx.vehicle.update({
+            where: { id: again.vehicleId! },
+            data: { inService: false, outOfServiceSince: new Date() },
+          });
         }
         return { ok: true } as const;
       }),
@@ -326,7 +340,7 @@ export function getBookingInspections(bookingId: string) {
         orderBy: { paidAt: "asc" },
       },
       user: { select: { id: true, name: true, email: true, licenseVerifiedAt: true } },
-      vehicle: { select: { id: true, brand: true, model: true, plate: true } },
+      vehicle: { select: { id: true, brand: true, model: true, plate: true, inService: true } },
       inspections: inspectionDetails,
     },
   });
@@ -342,6 +356,7 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
     select: {
       id: true,
       depositCents: true,
+      dailyRateCents: true,
       depositStatus: true,
       depositCapturedCents: true,
       reference: true,

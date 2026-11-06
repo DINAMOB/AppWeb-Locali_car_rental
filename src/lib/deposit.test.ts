@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canHoldDepositOnline,
   depositCheckoutParams,
+  extensionCheckoutParams,
   holdFromIntent,
   isDepositSecured,
   needsDeposit,
@@ -82,5 +83,29 @@ describe("holdFromIntent", () => {
   it("ignores other payments and states", () => {
     expect(holdFromIntent({ ...intent, metadata: {} })).toBeNull();
     expect(holdFromIntent({ ...intent, status: "succeeded" })).toBeNull();
+  });
+});
+
+describe("extensionCheckoutParams", () => {
+  const params = extensionCheckoutParams({
+    bookingId: "b",
+    extensionId: "e",
+    reference: "LOC-AAAAAA",
+    label: "Prolongation",
+    amountCents: 5_600,
+    email: "c@example.com",
+    locale: "fr",
+    successUrl: "https://x/ok",
+    cancelUrl: "https://x/no",
+  });
+  it("charges at once, unlike the deposit", () => {
+    expect(params.payment_intent_data?.capture_method).toBeUndefined();
+    expect(params.line_items?.[0].price_data?.unit_amount).toBe(5_600);
+  });
+  it("carries the extension on the payment intent", () => {
+    expect(params.payment_intent_data?.metadata).toMatchObject({
+      extensionId: "e",
+      bookingId: "b",
+    });
   });
 });

@@ -28,6 +28,8 @@ export type FleetCareError =
   | "licenseNotChecked"
   | "depositMissing"
   | "paymentMissing"
+  | "extensionUnpaid"
+  | "vehicleNotReady"
   | "tooManyPhotos"
   | "invalidPhoto"
   | "storageUnavailable";
@@ -163,6 +165,10 @@ export function checkInspectable(
     licenseVerified: boolean;
     depositSecured: boolean;
     paid: boolean;
+    /** No extension decided after collection is waiting for its payment. */
+    extensionsPaid: boolean;
+    /** Put back in service by staff since its last return. */
+    vehicleInService: boolean;
     inspections: { kind: InspectionKind }[];
   },
   kind: InspectionKind,
@@ -171,9 +177,11 @@ export function checkInspectable(
   if (done.has(kind)) return "alreadyDone";
   if (booking.status !== "CONFIRMED") return "notInspectable";
   if (kind === "RETURN" && !done.has("PICKUP")) return "pickupMissing";
+  if (kind === "RETURN" && !booking.extensionsPaid) return "extensionUnpaid";
   if (kind === "PICKUP" && !booking.licenseVerified) return "licenseNotVerified";
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
+  if (kind === "PICKUP" && !booking.vehicleInService) return "vehicleNotReady";
   return null;
 }
 

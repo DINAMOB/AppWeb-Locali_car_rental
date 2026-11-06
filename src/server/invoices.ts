@@ -9,7 +9,7 @@ import {
   type InvoiceContent,
 } from "@/lib/invoice";
 import { LEGAL_INFO } from "@/lib/legal-info";
-import type { CounterPaymentMethod } from "@/lib/payment";
+import type { CounterPaymentMethod, PaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
 
@@ -30,6 +30,17 @@ async function nextInvoiceNumber(tx: Tx, now: Date): Promise<string> {
   return formatInvoiceNumber(year, last);
 }
 
+/** From LEGAL_INFO at issue time, frozen on the document. */
+const seller = (): InvoiceContent["seller"] => ({
+  name: LEGAL_INFO.companyName,
+  legalForm: LEGAL_INFO.legalForm,
+  address: LEGAL_INFO.address,
+  registration: LEGAL_INFO.registration,
+  vatNumber: LEGAL_INFO.vatNumber,
+  email: LEGAL_INFO.email,
+  phone: LEGAL_INFO.phone,
+});
+
 function amounts(content: InvoiceContent) {
   const { totalCents, netCents, vatCents, vatRateBp } = content;
   return { totalCents, netCents, vatCents, vatRateBp };
@@ -38,7 +49,7 @@ function amounts(content: InvoiceContent) {
 /**
  * Issues the invoice of a paid booking (staff confirmation for now, the Stripe webhook later),
  * inside the caller's transaction. Idempotent: returns the existing invoice if there is one
- * (the unique (bookingId, kind) index backs this up).
+ * (the partial unique index Invoice_main_per_booking backs this up).
  */
 export async function issueInvoice(
   tx: Tx,
@@ -46,8 +57,8 @@ export async function issueInvoice(
   now: Date,
   paymentMethod?: CounterPaymentMethod,
 ) {
-  const existing = await tx.invoice.findUnique({
-    where: { bookingId_kind: { bookingId, kind: "INVOICE" } },
+  const existing = await tx.invoice.findFirst({
+    where: { bookingId, kind: "INVOICE", extensionId: null },
   });
   if (existing) return existing;
 
@@ -71,15 +82,7 @@ export async function issueInvoice(
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
-    seller: {
-      name: LEGAL_INFO.companyName,
-      legalForm: LEGAL_INFO.legalForm,
-      address: LEGAL_INFO.address,
-      registration: LEGAL_INFO.registration,
-      vatNumber: LEGAL_INFO.vatNumber,
-      email: LEGAL_INFO.email,
-      phone: LEGAL_INFO.phone,
-    },
+    seller: seller(),
     // Driver snapshot taken at booking time: who rented, even if the profile changes later.
     buyer: {
       name: booking.driverName ?? booking.user.name,
@@ -108,8 +111,8 @@ export async function issueInvoice(
  * (cancelled while PENDING); idempotent like issueInvoice.
  */
 export async function issueCreditNote(tx: Tx, bookingId: string, now: Date) {
-  const invoice = await tx.invoice.findUnique({
-    where: { bookingId_kind: { bookingId, kind: "INVOICE" } },
+  const invoice = await tx.invoice.findFirst({
+    where: { bookingId, kind: "INVOICE", extensionId: null },
     include: { creditNote: true },
   });
   if (!invoice) return null;
@@ -193,5 +196,74 @@ export function listBookingInvoices(bookingId: string, userId?: string) {
     where: { bookingId, ...(userId !== undefined && { booking: { userId } }) },
     select: { id: true, number: true, kind: true },
     orderBy: { issuedAt: "asc" },
+  });
+}
+
+/**
+ * Invoice of the extra amount of an extension, paid after the car was collected: the added days
+ * only, the period running from the previous return to the new one. Idempotent.
+ */
+export async function issueExtensionInvoice(
+  tx: Tx,
+  extensionId: string,
+  now: Date,
+  paymentMethod: PaymentMethod,
+) {
+  const existing = await tx.invoice.findUnique({ where: { extensionId } });
+  if (existing) return existing;
+  const ext = await tx.bookingExtension.findUniqueOrThrow({
+    where: { id: extensionId },
+    select: {
+      bookingId: true,
+      previousEndAt: true,
+      newEndAt: true,
+      extraDays: true,
+      extraCents: true,
+      discountCents: true,
+      booking: {
+        select: {
+          reference: true,
+          dailyRateCents: true,
+          discountPercent: true,
+          driverName: true,
+          driverAddress: true,
+          vehicle: { select: { brand: true, model: true, plate: true } },
+          user: { select: { name: true, email: true } },
+        },
+      },
+    },
+  });
+  const { booking } = ext;
+  const number = await nextInvoiceNumber(tx, now);
+  const content = buildInvoiceContent({
+    number,
+    issuedAt: now,
+    seller: seller(),
+    buyer: {
+      name: booking.driverName ?? booking.user.name,
+      email: booking.user.email,
+      address: booking.driverAddress,
+    },
+    booking: { reference: booking.reference, startAt: ext.previousEndAt, endAt: ext.newEndAt },
+    vehicle: booking.vehicle,
+    days: ext.extraDays,
+    dailyRateCents: booking.dailyRateCents,
+    discount:
+      ext.discountCents > 0
+        ? { percent: booking.discountPercent ?? 0, amountCents: ext.discountCents }
+        : null,
+    totalCents: ext.extraCents,
+    paymentMethod,
+  });
+  return tx.invoice.create({
+    data: {
+      number,
+      kind: "INVOICE",
+      bookingId: ext.bookingId,
+      extensionId,
+      issuedAt: now,
+      content,
+      ...amounts(content),
+    },
   });
 }

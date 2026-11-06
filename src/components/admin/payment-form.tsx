@@ -16,9 +16,12 @@ const INPUT = "rounded-control border-field bg-field-background w-full border px
 export function PaymentForm({
   action,
   total,
+  label,
 }: {
   action: (prev: AdminActionState, formData: FormData) => Promise<AdminActionState>;
   total: string;
+  /** Button text, when it is not the payment at vehicle collection. */
+  label?: string;
 }) {
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
@@ -38,7 +41,7 @@ export function PaymentForm({
         </select>
       </label>
       <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
-        {t("payment.submit", { total })}
+        {label ?? t("payment.submit", { total })}
       </button>
       {state.error && (
         <span role="alert" className="text-danger text-sm">

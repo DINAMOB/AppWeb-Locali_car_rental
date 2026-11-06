@@ -3,6 +3,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
+import { operationalVehicle } from "./appointments";
 import { expireStaleBookings } from "./bookings";
 import { platePattern } from "@/lib/admin-filters";
 import type { AdminVehicleFilter } from "@/lib/admin-vehicle-filter";
@@ -37,22 +38,32 @@ export async function listAvailableVehicles(filter: {
 
 /**
  * The one availability rule of the app, as a vehicle filter: no PENDING or CONFIRMED booking
- * (mirror of Booking_no_overlap) and no staff appointment intersecting [start, end).
+ * (mirror of Booking_no_overlap) and no staff appointment intersecting [start, end), and the car
+ * back at the agency and fit to go out (operationalVehicle): a car not returned yet is not
+ * offered, even after its planned return.
  */
-function freeDuring(period: { start: Date; end: Date }) {
+function freeDuring(period: { start: Date; end: Date }, exceptBookingId?: string) {
   const overlap = { startAt: { lt: period.end }, endAt: { gt: period.start } };
   return {
+    ...operationalVehicle(exceptBookingId),
     bookings: { none: { status: { in: ["PENDING" as const, "CONFIRMED" as const] }, ...overlap } },
     // Staff appointments (technical inspection, garage…) block the car as well.
     appointments: { none: overlap },
   };
 }
 
-/** Whether this active vehicle can be booked on the period (same rule as the search). */
-export async function isVehicleFree(vehicleId: string, period: { start: Date; end: Date }) {
+/**
+ * Whether this active vehicle can be booked on the period (same rule as the search).
+ * `exceptBookingId`: the booking being extended, whose car is out by definition.
+ */
+export async function isVehicleFree(
+  vehicleId: string,
+  period: { start: Date; end: Date },
+  exceptBookingId?: string,
+) {
   await expireStaleBookings(new Date());
   const found = await prisma.vehicle.count({
-    where: { id: vehicleId, active: true, ...freeDuring(period) },
+    where: { id: vehicleId, active: true, ...freeDuring(period, exceptBookingId) },
   });
   return found === 1;
 }
@@ -147,6 +158,15 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
 export async function getVehicle(id: string) {
   if (!z.uuid().safeParse(id).success) return null;
   return prisma.vehicle.findUnique({ where: { id } });
+}
+
+/** Staff puts the car back in service after a return, or takes it out (cleaning, garage…). */
+export async function setVehicleInService(vehicleId: string, inService: boolean) {
+  const { count } = await prisma.vehicle.updateMany({
+    where: { id: vehicleId, inService: !inService },
+    data: { inService, outOfServiceSince: inService ? null : new Date() },
+  });
+  return count === 1;
 }
 
 export type SaveVehicleResult = { ok: true; id: string } | { ok: false; error: VehicleFormError };

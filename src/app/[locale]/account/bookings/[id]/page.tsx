@@ -4,20 +4,29 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ContractLink } from "@/components/contract-document";
+import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { canHoldDepositOnline, depositHoldOpensAt, needsDeposit } from "@/lib/deposit";
 import { requireUser } from "@/server/auth";
 import { getCustomerContract } from "@/server/contracts";
+import { listBookingExtensions } from "@/server/extensions";
 import { isStripeConfigured } from "@/server/stripe";
 import { getBookingOfferState } from "@/server/discount-requests";
 import { getCustomerBookingFile } from "@/server/fleet-care";
-import { holdDepositAction, requestDiscountAction } from "./actions";
+import {
+  holdDepositAction,
+  payExtensionAction,
+  requestDiscountAction,
+  requestExtensionAction,
+} from "./actions";
 
 export default function AccountBookingPage({
   params,
@@ -52,6 +61,25 @@ async function BookingReports({
   const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
   const now = new Date();
   const depositAmount = formatCents(format, booking.depositCents);
+  const extensions = await listBookingExtensions(booking.id);
+  const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  const canAskExtension =
+    isExtendable({ status: booking.status, returned }) &&
+    now < booking.endAt &&
+    !extensions.some((e) => e.status === "REQUESTED");
+  const extensionErrors = Object.fromEntries(
+    (
+      [
+        "extensionInvalidDate",
+        "extensionNotLater",
+        "extensionTooLong",
+        "extensionClosed",
+        "extensionPending",
+        "extensionUnavailable",
+        "statusChanged",
+      ] as const
+    ).map((k) => [k, tb(`extension.errors.${k}`)]),
+  );
   // Set by the booking Server Action right after the order.
   const justBooked = query.booked === "1" && booking.status === "PENDING";
   const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
@@ -136,6 +164,61 @@ async function BookingReports({
             </p>
           ))}
       </section>
+
+      {(canAskExtension || extensions.length > 0) && (
+        <section className="bg-surface rounded-card space-y-3 p-4">
+          <h2 className="font-semibold">{tb("extension.title")}</h2>
+          {query.payment === "done" && <p role="status">{tb("extension.paymentProcessing")}</p>}
+          {query.payment === "error" && (
+            <p role="alert" className="text-danger">
+              {tb("extension.paymentFailed")}
+            </p>
+          )}
+          {extensions.map((e) => (
+            <div key={e.id} className="space-y-2">
+              <p>
+                {tb(`extension.status.${e.status}`, {
+                  to: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
+                  extra: formatCents(format, e.extraCents),
+                })}
+              </p>
+              {e.status === "APPROVED" &&
+                e.billedSeparately &&
+                (e.invoice ? (
+                  <p className="text-sm">{tb("extension.paid")}</p>
+                ) : isStripeConfigured() && booking.status === "CONFIRMED" ? (
+                  <form action={payExtensionAction.bind(null, booking.id, e.id, locale)}>
+                    <button type="submit" className={BUTTON_PRIMARY}>
+                      {tb("extension.payOnline", { amount: formatCents(format, e.extraCents) })}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="text-sm">{tb("extension.payAtAgency")}</p>
+                ))}
+            </div>
+          ))}
+          {canAskExtension && (
+            <>
+              <p className="text-sm">
+                {tb("extension.explain", { rate: formatCents(format, booking.dailyRateCents) })}
+              </p>
+              <ExtensionForm
+                action={requestExtensionAction.bind(null, booking.id)}
+                defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+                labels={{
+                  date: tb("extension.date"),
+                  time: tb("extension.time"),
+                  submit: tb("extension.submit"),
+                  sent: tb(
+                    RENTAL_POLICY.autoApproveExtensions ? "extension.done" : "extension.sent",
+                  ),
+                  errors: { ...extensionErrors, default: tb("extension.errors.statusChanged") },
+                }}
+              />
+            </>
+          )}
+        </section>
+      )}
 
       {offers?.offer && (
         <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">

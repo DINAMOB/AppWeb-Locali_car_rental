@@ -71,6 +71,8 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
     select: {
       ...vehicleFields,
       technicalInspectionDueOn: true,
+      inService: true,
+      outOfServiceSince: true,
       serviceIntervalKm: true,
       lastServiceKm: true,
       repairs: {
@@ -98,6 +100,8 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
     return {
       vehicle: { id: v.id, brand: v.brand, model: v.model, plate: v.plate },
       technicalInspectionDueOn: v.technicalInspectionDueOn,
+      inService: v.inService,
+      outOfServiceSince: v.outOfServiceSince,
       currentKm,
       nextServiceKm: nextServiceKm(v),
       alerts: maintenanceAlerts(v, currentKm, today),

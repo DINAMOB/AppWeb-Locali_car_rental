@@ -33,6 +33,8 @@ type Kind =
   | "discountRequestApproved"
   | "discountRequestRejected"
   | "discountOffer"
+  | "extensionApproved"
+  | "extensionRejected"
   | "licenseRejected";
 
 /**
@@ -336,4 +338,39 @@ function escapeHtml(s: string) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/** Answer to an extension, or an extension decided by staff: the new return and the extra amount. */
+export function extensionDecidedEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  approved: boolean,
+  d: { reference: string; bookingId: string; newEndAt: Date; extraCents: number },
+) {
+  const kind = approved ? "extensionApproved" : "extensionRejected";
+  const t = createTranslator({
+    locale,
+    messages: MESSAGES[locale],
+    namespace: "Email.extensionApproved",
+  });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  return build(
+    kind,
+    to,
+    locale,
+    {
+      name,
+      reference: d.reference,
+      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${d.bookingId}`,
+    },
+    approved
+      ? [
+          t("detail", {
+            end: format.dateTime(d.newEndAt, DATE_TIME_FORMAT),
+            extra: formatCents(format, d.extraCents),
+          }),
+        ]
+      : [],
+  );
 }

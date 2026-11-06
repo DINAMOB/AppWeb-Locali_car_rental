@@ -13,4 +13,9 @@ export const RENTAL_POLICY = {
   unlimitedMileage: true,
   /** A customer can ask for an offer that came out since their order until this long before pick-up. */
   offerRequestDaysBeforeStart: 14,
+  /**
+   * An extension the customer asks for is accepted at once when the car is free on the added days
+   * (the database still decides). False: staff answers each request.
+   */
+  autoApproveExtensions: true,
 } as const;

@@ -71,6 +71,47 @@ export function depositCheckoutParams(input: {
   };
 }
 
+/**
+ * Stripe Checkout for the extra amount of an extension: charged at once (it is a price, not a
+ * deposit). The payment intent carries the extension, which the webhook reads.
+ */
+export function extensionCheckoutParams(input: {
+  bookingId: string;
+  extensionId: string;
+  reference: string;
+  label: string;
+  amountCents: number;
+  email: string;
+  locale: "fr" | "en";
+  successUrl: string;
+  cancelUrl: string;
+}): Stripe.Checkout.SessionCreateParams {
+  const metadata = {
+    bookingId: input.bookingId,
+    extensionId: input.extensionId,
+    reference: input.reference,
+  };
+  return {
+    mode: "payment",
+    customer_email: input.email,
+    locale: input.locale,
+    success_url: input.successUrl,
+    cancel_url: input.cancelUrl,
+    metadata,
+    payment_intent_data: { metadata },
+    line_items: [
+      {
+        quantity: 1,
+        price_data: {
+          currency: CURRENCY.toLowerCase(),
+          unit_amount: input.amountCents,
+          product_data: { name: input.label },
+        },
+      },
+    ],
+  };
+}
+
 /** What a Stripe event says about a card hold; null if it is not one of ours. */
 export function holdFromIntent(intent: {
   id: string;

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
 import { PaymentForm } from "@/components/admin/payment-form";
+import { ExtensionForm } from "@/components/extension-form";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { ContractLink } from "@/components/contract-document";
 import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
@@ -18,14 +19,19 @@ import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition } from "@/lib/booking-status";
 import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
+import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
 import { getContract } from "@/server/contracts";
+import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import {
   allowOnSiteDepositAction,
   cancelBookingAction,
   captureDepositAction,
+  decideExtensionAction,
+  extendBookingAction,
+  recordExtensionPaymentAction,
   recordPaymentAction,
   releaseDepositAction,
 } from "./actions";
@@ -58,7 +64,30 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const paid = booking.invoices.length > 0;
   const payable = booking.status === "CONFIRMED" && !paid;
-  const contract = await getContract(booking.id);
+  const [contract, extensions] = await Promise.all([
+    getContract(booking.id),
+    listBookingExtensions(booking.id),
+  ]);
+  const extensionsPaid = !extensions.some(
+    (e) => e.status === "APPROVED" && e.billedSeparately && !e.invoice,
+  );
+  const canExtend =
+    isExtendable({ status: booking.status, returned }) &&
+    !extensions.some((e) => e.status === "REQUESTED");
+  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const extensionErrors = Object.fromEntries(
+    (
+      [
+        "extensionInvalidDate",
+        "extensionNotLater",
+        "extensionTooLong",
+        "extensionClosed",
+        "extensionPending",
+        "extensionUnavailable",
+        "statusChanged",
+      ] as const
+    ).map((k) => [k, ta(`errors.${k}`)]),
+  );
   const can = (target: "CONFIRMED" | "CANCELLED") =>
     checkAdminTransition({ status: booking.status, pickedUp }, target) === null;
 
@@ -197,14 +226,79 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         )}
+        {(canExtend || extensions.length > 0) && (
+          <section className="space-y-3 border-t pt-3 text-sm">
+            <h2 className={`${LABEL} text-muted`}>{ta("extension.title")}</h2>
+            {extensions.map((e) => (
+              <div key={e.id} className="space-y-2">
+                <p>
+                  {ta(`extension.line.${e.status}`, {
+                    from: when(e.previousEndAt),
+                    to: when(e.newEndAt),
+                    days: e.extraDays,
+                    extra: formatCents(format, e.extraCents),
+                  })}
+                  {e.decidedByName ? (
+                    <> {ta("extension.decidedBy", { name: e.decidedByName })}</>
+                  ) : (
+                    e.status === "APPROVED" && <> {ta("extension.automatic")}</>
+                  )}
+                </p>
+                {e.status === "REQUESTED" && (
+                  <div className="flex flex-wrap gap-3">
+                    <ActionButton
+                      variant="primary"
+                      label={ta("extension.approve")}
+                      action={decideExtensionAction.bind(null, e.id, true)}
+                    />
+                    <ActionButton
+                      variant="danger"
+                      label={ta("extension.reject")}
+                      confirm={ta("extension.rejectConfirm")}
+                      action={decideExtensionAction.bind(null, e.id, false)}
+                    />
+                  </div>
+                )}
+                {e.status === "APPROVED" &&
+                  e.billedSeparately &&
+                  (e.invoice ? (
+                    <p>{ta("extension.paid")}</p>
+                  ) : (
+                    <PaymentForm
+                      total={formatCents(format, e.extraCents)}
+                      label={ta("extension.pay", { total: formatCents(format, e.extraCents) })}
+                      action={recordExtensionPaymentAction.bind(null, e.id)}
+                    />
+                  ))}
+              </div>
+            ))}
+            {canExtend && (
+              <ExtensionForm
+                action={extendBookingAction.bind(null, booking.id)}
+                defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+                labels={{
+                  date: ta("extension.date"),
+                  time: ta("extension.time"),
+                  submit: ta("extension.submit"),
+                  errors: { ...extensionErrors, default: ta("errors.statusChanged") },
+                }}
+              />
+            )}
+          </section>
+        )}
         {booking.payments.map((p) => (
           <p key={p.id} className="text-sm">
-            {ta("payment.recorded", {
-              date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
-              amount: formatCents(format, p.amountCents),
-              method: ta(`payment.method.${p.method}`),
-              name: p.recordedByName,
-            })}
+            {p.method === "ONLINE"
+              ? ta("payment.recordedOnline", {
+                  date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
+                  amount: formatCents(format, p.amountCents),
+                })
+              : ta("payment.recorded", {
+                  date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
+                  amount: formatCents(format, p.amountCents),
+                  method: ta(`payment.method.${p.method}`),
+                  name: p.recordedByName,
+                })}
           </p>
         ))}
         <ContractLink href={`/admin/bookings/${booking.id}/contract`} />
@@ -236,6 +330,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             licenseVerified,
             depositSecured: isDepositSecured(booking.depositStatus),
             paid,
+            extensionsPaid,
+            vehicleInService: booking.vehicle.inService,
           },
           kind,
         );

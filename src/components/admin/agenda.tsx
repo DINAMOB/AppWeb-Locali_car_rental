@@ -5,15 +5,17 @@ import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
 import { getAgenda, listMaintenance } from "@/server/agenda";
+import { listPendingExtensions } from "@/server/extensions";
 
 /** Staff to-do list of the dashboard. The page has run requireAdmin(). */
 export async function AdminAgenda({ now }: { now: Date }) {
-  const [t, tKind, format, agenda, fleet] = await Promise.all([
+  const [t, tKind, format, agenda, fleet, extensionRequests] = await Promise.all([
     getTranslations("Agenda"),
     getTranslations("Appointments.kind"),
     getFormatter(),
     getAgenda(now),
     listMaintenance(now),
+    listPendingExtensions(),
   ]);
   const time = (d: Date) => format.dateTime(d, { timeStyle: "short", hourCycle: "h23" });
   const longDay = (d: Date | string) =>
@@ -73,6 +75,41 @@ export async function AdminAgenda({ now }: { now: Date }) {
 
   return (
     <div className="space-y-10">
+      {extensionRequests.length > 0 && (
+        <section className="space-y-2">
+          <h2 className={`${LABEL} text-link`}>{t("extensionRequests")}</h2>
+          <ul className="border-t">
+            {extensionRequests.map((e) => (
+              <li
+                key={e.id}
+                className="flex flex-wrap items-baseline gap-x-3 border-b py-3 text-sm"
+              >
+                <Link
+                  href={`/admin/bookings/${e.booking.id}`}
+                  className="hover:text-link font-medium"
+                >
+                  {e.booking.reference}
+                </Link>
+                <span>
+                  {e.booking.vehicle.brand} {e.booking.vehicle.model}{" "}
+                  <span className="font-mono">{e.booking.vehicle.plate}</span>
+                </span>
+                <span className="text-muted">
+                  {t("extensionRequest", {
+                    name: e.booking.user.name,
+                    to: format.dateTime(e.newEndAt, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                      hourCycle: "h23",
+                    }),
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {agenda.late.length > 0 && (
         <section className="space-y-2">
           <h2 className={`${LABEL} text-danger`}>{t("late")}</h2>
@@ -88,6 +125,35 @@ export async function AdminAgenda({ now }: { now: Date }) {
           <ul className="border-t">{agenda.today.map((i) => task(i))}</ul>
         )}
       </section>
+
+      {fleet.some((m) => !m.inService) && (
+        <section className="space-y-2">
+          <h2 className="text-xl font-semibold">{t("toRelease")}</h2>
+          <ul className="border-t">
+            {fleet
+              .filter((m) => !m.inService)
+              .map(({ vehicle, outOfServiceSince }) => (
+                <li
+                  key={vehicle.id}
+                  className="flex flex-wrap items-baseline gap-x-3 border-b py-3 text-sm"
+                >
+                  <Link
+                    href={`/admin/vehicles/${vehicle.id}`}
+                    className="hover:text-link font-medium"
+                  >
+                    {vehicle.brand} {vehicle.model}{" "}
+                    <span className="font-mono">{vehicle.plate}</span>
+                  </Link>
+                  {outOfServiceSince && (
+                    <span className="text-muted">
+                      {t("toReleaseSince", { date: shortDate(outOfServiceSince) })}
+                    </span>
+                  )}
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
 
       {alerts.length > 0 && (
         <section className="space-y-2">

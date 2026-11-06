@@ -7,11 +7,23 @@ import { parseEurosToCents } from "@/lib/fleet-care";
 import { formatCsvAmount } from "@/lib/invoice";
 import { isCounterPaymentMethod } from "@/lib/payment";
 import { logAudit } from "@/server/audit";
+import type { ExtensionFormState } from "@/components/extension-form";
+import { parseNewEnd } from "@/lib/extension";
 import { requireAdmin } from "@/server/auth";
+import {
+  decideExtension,
+  extendByStaff,
+  extensionCustomer,
+  recordExtensionPayment,
+} from "@/server/extensions";
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import { bookingCancelledEmail, emailLocale } from "@/server/email-templates";
+import {
+  bookingCancelledEmail,
+  emailLocale,
+  extensionDecidedEmail,
+} from "@/server/email-templates";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -131,6 +143,87 @@ export async function cancelBookingAction(
       ),
     );
   }
+  refresh();
+  return {};
+}
+
+/** The customer hears about every decision on their rental's length. */
+async function notifyExtension(bookingId: string, approved: boolean) {
+  const { newEndAt, extraCents, booking } = await extensionCustomer(bookingId);
+  if (booking.user.deletedAt) return;
+  sendEmailAfterResponse(
+    extensionDecidedEmail(
+      booking.user.email,
+      emailLocale(booking.user.locale),
+      booking.user.name,
+      approved,
+      {
+        reference: booking.reference,
+        bookingId: booking.id,
+        newEndAt,
+        extraCents,
+      },
+    ),
+  );
+}
+
+/** Bound in the page: staff extends at once (phone, counter, late return). */
+export async function extendBookingAction(
+  bookingId: string,
+  _prev: ExtensionFormState,
+  formData: FormData,
+): Promise<ExtensionFormState> {
+  const { user: admin } = await requireAdmin();
+  const newEnd = parseNewEnd(formData);
+  if (!isId(bookingId) || !newEnd) return { error: "extensionInvalidDate" };
+  const result = await extendByStaff(bookingId, newEnd, admin.name, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, { action: "extension.create", targetType: "booking", targetId: bookingId });
+  await notifyExtension(bookingId, true);
+  refresh();
+  return {};
+}
+
+/** Bound to a request in the page: accepting moves the return at the price the customer saw. */
+export async function decideExtensionAction(
+  extensionId: string,
+  approve: boolean,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin();
+  if (!isId(extensionId)) return { error: "invalidForm" };
+  const result = await decideExtension(extensionId, approve, admin.name, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: approve ? "extension.approve" : "extension.reject",
+    targetType: "booking",
+    targetId: result.bookingId,
+  });
+  await notifyExtension(result.bookingId!, approve);
+  refresh();
+  return {};
+}
+
+/** Bound to an extension in the page: its extra amount, taken on site. */
+export async function recordExtensionPaymentAction(
+  extensionId: string,
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin();
+  const method = formData.get("method");
+  if (!isId(extensionId) || !isCounterPaymentMethod(method)) return { error: "invalidForm" };
+  const result = await recordExtensionPayment(
+    extensionId,
+    { method, recordedById: admin.id, recordedByName: admin.name },
+    new Date(),
+  );
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "extension.payment",
+    targetType: "booking",
+    targetId: result.bookingId,
+    details: { reference: result.reference, method },
+  });
   refresh();
   return {};
 }
