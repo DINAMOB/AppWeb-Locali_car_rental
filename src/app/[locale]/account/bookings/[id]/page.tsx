@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -8,7 +9,7 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
@@ -95,7 +96,8 @@ async function BookingReports({
           role="status"
           className="bg-surface border-accent rounded-card space-y-2 border-l-4 p-4"
         >
-          <h2 className="font-semibold">{tb("booked.title")}</h2>
+          {/* Shown above the page title: a paragraph, not a heading, to keep h1 first. */}
+          <p className="font-semibold">{tb("booked.title")}</p>
           <p>{tb("booked.text", { reference: booking.reference })}</p>
           <p className="text-sm">{tb("booked.next")}</p>
         </section>
@@ -151,9 +153,7 @@ async function BookingReports({
             <>
               <p className="text-sm">{tb("depositHold.explain")}</p>
               <form action={holdDepositAction.bind(null, booking.id, locale)}>
-                <button type="submit" className={BUTTON_PRIMARY}>
-                  {tb("depositHold.submit")}
-                </button>
+                <SubmitButton>{tb("depositHold.submit")}</SubmitButton>
               </form>
             </>
           ) : (
@@ -188,9 +188,9 @@ async function BookingReports({
                   <p className="text-sm">{tb("extension.paid")}</p>
                 ) : isStripeConfigured() && booking.status === "CONFIRMED" ? (
                   <form action={payExtensionAction.bind(null, booking.id, e.id, locale)}>
-                    <button type="submit" className={BUTTON_PRIMARY}>
+                    <SubmitButton>
                       {tb("extension.payOnline", { amount: formatCents(format, e.extraCents) })}
-                    </button>
+                    </SubmitButton>
                   </form>
                 ) : (
                   <p className="text-sm">{tb("extension.payAtAgency")}</p>
@@ -233,9 +233,7 @@ async function BookingReports({
           </p>
           <p className="text-muted text-sm">{tb("offerRequest.note")}</p>
           <form action={requestDiscountAction.bind(null, booking.id)}>
-            <button type="submit" className={BUTTON_PRIMARY}>
-              {tb("offerRequest.submit")}
-            </button>
+            <SubmitButton>{tb("offerRequest.submit")}</SubmitButton>
           </form>
         </section>
       )}

@@ -105,7 +105,7 @@ async function Discounts() {
               t("columns.client"),
               t("requests.vehicle"),
               t("requests.price"),
-              "",
+              { label: t("columns.actions"), srOnly: true },
             ]}
             rows={requests.map((r) => [
               <Link
@@ -156,17 +156,18 @@ async function Discounts() {
         <p>{t("empty")}</p>
       ) : (
         <DataTable
+          label={t("title")}
           headers={[
             t("columns.name"),
-            t("columns.percent"),
-            t("columns.duration"),
-            t("columns.scope"),
-            t("columns.client"),
+            { label: t("columns.percent"), numeric: true },
+            { label: t("columns.duration"), hideBelow: "md" },
+            { label: t("columns.scope"), hideBelow: "md" },
+            { label: t("columns.client"), hideBelow: "md" },
             t("columns.period"),
-            t("columns.bookings"),
+            { label: t("columns.bookings"), numeric: true, hideBelow: "sm" },
             t("columns.status"),
             t("columns.announce"),
-            "",
+            { label: t("columns.actions"), srOnly: true },
           ]}
           rows={discounts.map((d) => [
             d.name,

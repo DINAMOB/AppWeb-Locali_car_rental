@@ -1,15 +1,51 @@
 import type { ReactNode } from "react";
 
-/** Minimal table for admin lists. Headers come already translated. */
-export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
+/**
+ * A column header, already translated. A plain string is a normal text column.
+ * - numeric: right-aligned tabular figures (amounts, counts)
+ * - hideBelow: secondary column left out on narrow screens (phone at the counter)
+ * - srOnly: header read by screen readers but not shown (action columns)
+ */
+export type Column =
+  string | { label: string; numeric?: boolean; hideBelow?: "sm" | "md"; srOnly?: boolean };
+
+const HIDE = { sm: "max-sm:hidden", md: "max-md:hidden" } as const;
+
+/** Minimal table for admin lists. */
+export function DataTable({
+  headers,
+  rows,
+  label,
+}: {
+  headers: Column[];
+  rows: ReactNode[][];
+  /** Name of the scrollable region, when the table can be wider than the screen. */
+  label?: string;
+}) {
+  const columns = headers.map((h) => (typeof h === "string" ? { label: h } : h));
+  const cellClass = (j: number) => {
+    const c = columns[j];
+    if (!c) return "px-2 py-2";
+    return [
+      "px-2 py-2",
+      c.numeric && "text-right tabular-nums whitespace-nowrap",
+      c.hideBelow && HIDE[c.hideBelow],
+    ]
+      .filter(Boolean)
+      .join(" ");
+  };
   return (
-    <div className="overflow-x-auto">
+    // Focusable when it scrolls sideways, so keyboard users can scroll it too.
+    <div
+      className="overflow-x-auto"
+      {...(label ? { role: "region", "aria-label": label, tabIndex: 0 } : {})}
+    >
       <table className="w-full text-left text-sm">
         <thead>
           <tr className="border-b">
-            {headers.map((h) => (
-              <th key={h} className="px-2 py-2 font-semibold">
-                {h}
+            {columns.map((c, j) => (
+              <th key={j} scope="col" className={`${cellClass(j)} font-semibold`}>
+                {c.srOnly ? <span className="sr-only">{c.label}</span> : c.label}
               </th>
             ))}
           </tr>
@@ -18,7 +54,7 @@ export function DataTable({ headers, rows }: { headers: string[]; rows: ReactNod
           {rows.map((cells, i) => (
             <tr key={i} className="border-b last:border-0">
               {cells.map((cell, j) => (
-                <td key={j} className="px-2 py-2">
+                <td key={j} className={cellClass(j)}>
                   {cell}
                 </td>
               ))}

@@ -2,10 +2,20 @@ import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 
 /** Shared layout of the legal pages (/legal, /terms, /privacy). */
-export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
+export function LegalSection({
+  title,
+  children,
+  level = 2,
+}: {
+  title: string;
+  children: ReactNode;
+  /** 3 when the section sits under another h2 (terms inside a contract). */
+  level?: 2 | 3;
+}) {
+  const Heading = level === 3 ? "h3" : "h2";
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <Heading className="text-lg font-semibold">{title}</Heading>
       {children}
     </section>
   );

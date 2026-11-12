@@ -1,21 +1,16 @@
-import { Link } from "@/i18n/navigation";
+import { Suspense } from "react";
+import { ActiveSectionNav } from "./section-nav-active";
+import { SectionNavList, type SectionNavItem } from "./section-nav-list";
 
-type Item = { href: string; label: string };
-
-/** Sidebar for the account and admin areas. Navigation only: access is checked by each page. */
-export function SectionNav({ title, items }: { title: string; items: Item[] }) {
+/**
+ * Sidebar for the account and admin areas. Navigation only: access is checked by each page.
+ * The current path is request data: the list renders at once, the current page is marked when
+ * the path is known.
+ */
+export function SectionNav({ title, items }: { title: string; items: SectionNavItem[] }) {
   return (
-    <aside className="w-full shrink-0 md:w-48 print:hidden">
-      <p className="mb-3 font-semibold">{title}</p>
-      <ul className="flex flex-wrap gap-3 md:flex-col md:gap-2">
-        {items.map((item) => (
-          <li key={item.href}>
-            <Link href={item.href} className="hover:underline">
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </aside>
+    <Suspense fallback={<SectionNavList title={title} items={items} current={null} />}>
+      <ActiveSectionNav title={title} items={items} />
+    </Suspense>
   );
 }

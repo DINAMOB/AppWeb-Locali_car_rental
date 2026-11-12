@@ -92,15 +92,58 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   interdisent d'afficher RCS et TVA, que les mentions légales exigent), _impeccable_ (agents,
   hooks, scripts), _baseline-ui_ (impose `clsx`, `tailwind-merge`, `motion`).
 
+### D10. Confirmer avant toute action irréversible, avec la boîte native du navigateur — Pris
+
+- **Choix** : `window.confirm` avec une question qui répète ce qui va se passer (montant,
+  moyen de paiement) : encaissement, retenue de caution, signature de l'agence, acceptation d'une
+  prolongation ou d'une remise, désactivation d'une remise, remise en service, retour du véhicule.
+- **Écartés** : _fenêtre de dialogue maison_ (focus, Échap, lecteurs d'écran à gérer à la main,
+  ou une dépendance) ; _annulation possible pendant quelques secondes_ (une facture émise ne
+  s'annule pas).
+- **Pourquoi** : accessible d'office, fonctionne au clavier et sur téléphone, aucun code de plus.
+
+### D11. Texte blanc sur le rouge des suppressions : nouveau jeton `danger-foreground` — Pris
+
+- Le bouton « Supprimer définitivement » avait un texte encre sur rouge (2:1, illisible). Un jeton
+  dédié (blanc en clair, encre en sombre) plutôt qu'une couleur en dur, comme le veut la charte.
+
+### D12. Tableaux du back-office sur téléphone : colonnes secondaires masquées — Pris
+
+- **Choix** : `DataTable` accepte des colonnes numériques (alignées à droite, chiffres
+  tabulaires), masquées sous une largeur, ou nommées pour les seuls lecteurs d'écran (actions).
+- **Écarté** : _une carte par ligne sur téléphone pour tous les tableaux_ : deux affichages à
+  maintenir par liste. Réservé à la page des permis, où le formulaire de refus a besoin de
+  la largeur.
+
+### D13. Typographie française dans `fr.json` — Pris
+
+- Espace fine insécable (U+202F) avant `? ! ;` et dans les guillemets, insécable (U+00A0) avant
+  `:` et `%`. Appliquée par un script sur tout le fichier ; les deux-points des libellés
+  construits dans le code passent par un message (`fieldLabel`), pour que l'anglais n'ait pas
+  d'espace.
+
+### D14. Contrat : la signature après le texte — Pris
+
+- Le formulaire « J'ai lu le contrat… » était au-dessus du contrat. Il est désormais après les
+  conditions générales ; un lien en haut y mène. L'état des signatures reste en haut.
+
+### D15. Ce qui n'a pas été corrigé dans ce lot — Pris
+
+- Erreurs des longs formulaires (véhicule, permis, état des lieux) reliées à leur champ : demande
+  que chaque action renvoie le nom du champ fautif, à faire avec la refonte des formulaires.
+- Phrase d'offre de la fiche véhicule construite en quatre morceaux (à refaire en un seul message
+  ICU), titres d'onglet des pages admin, pagination des réservations et factures.
+- Refonte visuelle (police de titres, photo du hero, étiquettes en capitales) : attend P8.
+
 ## Organisation du travail (12 novembre 2026)
 
-### D10. Une branche par lot — Pris
+### D16. Une branche par lot — Pris
 
 - `feat/back-office-and-online-booking` (PR #1), puis `feat/insurance-data-export`, puis
   `feat/ovh-deploy-and-ui-fixes`, chacune partant de la précédente, pour ne pas grossir la PR #1
   en cours de relecture.
 
-### D11. Deux sessions Claude sur le même dossier — Pris
+### D17. Deux sessions Claude sur le même dossier — Pris
 
 - Une seule session modifie les fichiers à la fois : l'autre s'arrête et passe la main
   (l'assurance a été terminée par l'autre session). Deux serveurs de dev ne peuvent pas partager

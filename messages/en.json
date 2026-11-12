@@ -24,7 +24,7 @@
   },
   "Home": {
     "title": "Rent a car <em>in a few clicks</em>",
-    "subtitle": "Pick your dates, book and pay online.",
+    "subtitle": "Pick your dates, book online, pay at the agency when you collect the car.",
     "carouselTitle": "Available today",
     "noneToday": "No vehicle free today: try other dates.",
     "facts": {
@@ -242,7 +242,8 @@
       "openDamages": "Open damage",
       "inspections": "Condition reports",
       "verifiedAt": "Verified on",
-      "verifiedBy": "Verified by"
+      "verifiedBy": "Verified by",
+      "actions": "Actions"
     },
     "yes": "Yes",
     "no": "No",
@@ -445,7 +446,8 @@
       "approveConfirm": "Approve the extension? The return date changes and the customer is told by e-mail."
     },
     "working": "Working…",
-    "amountPlaceholder": "0.00"
+    "amountPlaceholder": "0.00",
+    "fieldLabel": "{label}:"
   },
   "NotFound": {
     "title": "Page not found",
@@ -950,7 +952,8 @@
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
     "licenseCheckedNo": "Not checked (report made before this check existed)",
-    "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back."
+    "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back.",
+    "photosReady": "{count, plural, one {# photo ready} other {# photos ready}}"
   },
   "Reasons": {
     "cancel": {
@@ -1225,7 +1228,8 @@
       "TRANSFER": "bank transfer",
       "ONLINE": "online bank card"
     },
-    "paidOnline": "Paid online by bank card on {date}."
+    "paidOnline": "Paid online by bank card on {date}.",
+    "fieldLabel": "{label}:"
   },
   "Contract": {
     "title": "Rental contract",
@@ -1309,7 +1313,9 @@
       "submit": "Sign the contract",
       "error": "The signature could not be recorded. Check the form and try again.",
       "signForAgency": "Sign for the agency",
-      "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded."
+      "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
+      "readThenSign": "Read the contract and the terms, then sign at the bottom",
+      "signTitle": "Sign the contract"
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
@@ -1623,7 +1629,8 @@
       "status": "Status",
       "duration": "Length",
       "client": "Customer",
-      "announce": "Announcement"
+      "announce": "Announcement",
+      "actions": "Actions"
     },
     "status": {
       "active": "Active",

@@ -60,25 +60,41 @@ export async function InvoiceDocument({
 
       <div className="grid gap-8 sm:grid-cols-2 print:grid-cols-2">
         <Party title={t("seller")}>
-          <Field label={t("companyName")} value={seller.name} empty={t("toComplete")} />
           <Field
-            label={t("sellerFields.legalForm")}
+            label={t("fieldLabel", { label: t("companyName") })}
+            value={seller.name}
+            empty={t("toComplete")}
+          />
+          <Field
+            label={t("fieldLabel", { label: t("sellerFields.legalForm") })}
             value={seller.legalForm}
             empty={t("toComplete")}
           />
-          <Field label={t("address")} value={seller.address} empty={t("toComplete")} />
           <Field
-            label={t("sellerFields.registration")}
+            label={t("fieldLabel", { label: t("address") })}
+            value={seller.address}
+            empty={t("toComplete")}
+          />
+          <Field
+            label={t("fieldLabel", { label: t("sellerFields.registration") })}
             value={seller.registration}
             empty={t("toComplete")}
           />
           <Field
-            label={t("sellerFields.vatNumber")}
+            label={t("fieldLabel", { label: t("sellerFields.vatNumber") })}
             value={seller.vatNumber}
             empty={t("toComplete")}
           />
-          <Field label={t("sellerFields.email")} value={seller.email} empty={t("toComplete")} />
-          <Field label={t("sellerFields.phone")} value={seller.phone} empty={t("toComplete")} />
+          <Field
+            label={t("fieldLabel", { label: t("sellerFields.email") })}
+            value={seller.email}
+            empty={t("toComplete")}
+          />
+          <Field
+            label={t("fieldLabel", { label: t("sellerFields.phone") })}
+            value={seller.phone}
+            empty={t("toComplete")}
+          />
         </Party>
         <Party title={t("buyer")}>
           <p className="font-semibold">{buyer.name}</p>
@@ -87,17 +103,32 @@ export async function InvoiceDocument({
         </Party>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Scrolls on a narrow screen; printed in full (a clipped amount would be lost on paper). */}
+      <div className="overflow-x-auto print:overflow-visible">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b">
-              <th className="py-2 pr-2 font-semibold">{t("columns.description")}</th>
-              <th className="px-2 py-2 text-right font-semibold">{t("columns.quantity")}</th>
-              <th className="px-2 py-2 text-right font-semibold">{t("columns.unitNet")}</th>
-              <th className="px-2 py-2 text-right font-semibold">{t("columns.unitPrice")}</th>
-              <th className="px-2 py-2 text-right font-semibold">{t("columns.vatRate")}</th>
-              <th className="px-2 py-2 text-right font-semibold">{t("columns.net")}</th>
-              <th className="py-2 pl-2 text-right font-semibold">{t("columns.total")}</th>
+              <th scope="col" className="py-2 pr-2 font-semibold">
+                {t("columns.description")}
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {t("columns.quantity")}
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {t("columns.unitNet")}
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {t("columns.unitPrice")}
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {t("columns.vatRate")}
+              </th>
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                {t("columns.net")}
+              </th>
+              <th scope="col" className="py-2 pl-2 text-right font-semibold">
+                {t("columns.total")}
+              </th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
@@ -171,11 +202,11 @@ function Party({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** A missing seller detail stays visible in red so it gets filled in before launch (like /legal). */
+/** `label` comes with its colon (Invoice.fieldLabel: French spacing in French only). A missing seller detail stays visible in red so it gets filled in before launch (like /legal). */
 function Field({ label, value, empty }: { label: string; value: string | null; empty: string }) {
   return (
     <p>
-      <span className="text-muted">{label} : </span>
+      <span className="text-muted">{label}</span>{" "}
       <span className={value ? undefined : "text-danger"}>{value ?? empty}</span>
     </p>
   );
