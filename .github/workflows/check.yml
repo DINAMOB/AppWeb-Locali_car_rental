@@ -1,0 +1,42 @@
+# Same checks as `npm run check`, plus what only a real database can prove: every migration
+# applies from an empty base, and the app builds.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: locali
+          POSTGRES_PASSWORD: locali
+          POSTGRES_DB: locali
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U locali"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://locali:locali@localhost:5432/locali
+      DIRECT_URL: postgresql://locali:locali@localhost:5432/locali
+      BETTER_AUTH_SECRET: ci-only-secret-at-least-32-characters-long
+      BETTER_AUTH_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npx prisma migrate deploy
+      - run: npm run build

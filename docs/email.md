@@ -1,0 +1,76 @@
+# Envoi d'e-mails (SMTP)
+
+Locali envoie ses e-mails par SMTP standard (bibliothèque `nodemailer`). N'importe quel
+fournisseur convient ; on en change en modifiant les variables d'environnement, sans toucher
+au code.
+
+## En local : Mailpit
+
+`npm run setup` (ou `npm run db:up`) démarre **Mailpit** avec la base. Mailpit attrape tous
+les e-mails envoyés par l'application : rien ne part vers une vraie boîte.
+
+- Boîte de réception : http://localhost:8025
+- Réglages (déjà dans `.env.example`) : `SMTP_HOST=localhost`, `SMTP_PORT=1025`, sans identifiants.
+- Tester : `npm run email:test -- vous@example.com` (ajouter `en` pour la version anglaise).
+
+Sans `SMTP_HOST`, l'application n'envoie rien en développement et écrit seulement le
+destinataire et le sujet dans la console. En production, l'envoi échoue avec une erreur :
+une configuration manquante ne doit pas faire disparaître des e-mails clients sans bruit.
+
+## En production
+
+| Variable        | Exemple                       | Rôle                                                    |
+| --------------- | ----------------------------- | ------------------------------------------------------- |
+| `SMTP_HOST`     | `smtp-relay.brevo.com`        | Serveur SMTP du fournisseur                             |
+| `SMTP_PORT`     | `587`                         | `587` (STARTTLS) ou `465` (TLS dès la connexion)        |
+| `SMTP_USER`     | identifiant fourni            | Avec `SMTP_PASSWORD`, ou aucun des deux                 |
+| `SMTP_PASSWORD` | clé SMTP fournie              | Secret : jamais dans le dépôt                           |
+| `MAIL_FROM`     | `Locali <no-reply@locali.re>` | Expéditeur ; obligatoire dès que `SMTP_HOST` est défini |
+
+Après configuration : `npm run email:test -- votre-adresse@…` depuis une machine qui a ces
+variables.
+
+**Choisir le fournisseur** : préférer un service hébergé dans l'Union européenne (Brevo,
+Scaleway Transactional Email, Mailjet…) et signer son contrat de traitement des données
+(DPA), comme prévu dans `docs/legal.md`. Le citer dans la politique de confidentialité
+(section Destinataires, encore « à compléter »).
+
+**Domaine d'envoi** : pour ne pas finir en spam, déclarer chez l'hébergeur DNS du domaine
+les enregistrements donnés par le fournisseur : **SPF**, **DKIM** et **DMARC**. Utiliser une
+adresse `MAIL_FROM` de ce domaine.
+
+## Dans le code
+
+- `src/server/email.ts` : `sendEmail({ to, subject, text, html })`.
+- `src/server/email-templates.ts` : un modèle par e-mail. Les textes sont dans
+  `messages/<langue>.json` (namespace `Email`), traduits dans la langue du destinataire
+  (`User.locale`), pas celle de la page.
+- Toujours une version texte en plus du HTML. Jamais de permis de conduire ni d'autre donnée
+  sensible dans un e-mail (`docs/legal.md`).
+
+## E-mails envoyés
+
+| E-mail                       | Quand                                                       | Où dans le code                         |
+| ---------------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| Confirmation de l'adresse    | Inscription, ou « Renvoyer » dans Mon profil                | `src/lib/auth.ts` (`emailVerification`) |
+| Lien « Mot de passe oublié » | Page `/forgot-password` (lien valable 1 h)                  | `src/lib/auth.ts` (`sendResetPassword`) |
+| Mot de passe modifié         | Après la réinitialisation ; déconnecte les autres appareils | `src/lib/auth.ts` (`onPasswordReset`)   |
+| Compte supprimé              | Suppression du compte par le client                         | `account/profile/actions.ts`            |
+
+Ils partent après la réponse (`sendEmailAfterResponse`, via `after()` de Next) : la page
+n'attend pas le serveur SMTP et le temps de réponse ne révèle pas si une adresse a un compte.
+La demande de mot de passe oublié affiche le même message que l'adresse existe ou non.
+
+La confirmation de l'adresse n'est pas exigée pour se connecter. Elle reste nécessaire pour
+qu'une connexion Google rejoigne un compte e-mail existant.
+
+À venir : confirmation de réservation (quand le paiement sera branché).
+
+## Adresse de test personnelle
+
+`EMAIL_TEST_TO` dans `.env` (jamais commité) : `npm run email:test` y envoie par défaut, et
+`npm run db:seed` crée un compte client avec cette adresse (mot de passe `password123`,
+adresse non confirmée) pour essayer tous les e-mails ci-dessus.
+
+Avec Mailpit, ces e-mails arrivent dans Mailpit, pas dans la vraie boîte. Pour les recevoir
+réellement, renseigner un vrai fournisseur SMTP dans `.env`.

@@ -3,12 +3,57 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin(); // reads src/i18n/request.ts
 
+const isDev = process.env.NODE_ENV === "development";
+
+// 'unsafe-inline' for scripts: nonces would make every page dynamic and lose partial prefetching.
+// The rest still blocks scripts, images and connections to any other site, and framing.
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const SECURITY_HEADERS = [
+  { key: "Content-Security-Policy", value: CONTENT_SECURITY_POLICY },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
+  async headers() {
+    return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+  },
   // Dev only: lets a phone or another computer on the local network load the dev server
   // (otherwise Next blocks its dev resources and the page stays without JavaScript).
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   cacheComponents: true,
+  experimental: {
+    serverActions: {
+      // Photo forms (vehicle file): up to 8 photos, shrunk in the browser to ~300 KB each
+      // (photo-picker.tsx). Room for a few that the browser could not shrink.
+      bodySizeLimit: "16mb",
+    },
+  },
+  images: {
+    // Only these local folders can go through the image optimizer. Vehicle photos from a
+    // storage bucket (S3) will need a remotePatterns entry built from env.
+    localPatterns: [
+      { pathname: "/brand/**", search: "" },
+      { pathname: "/vehicles/**", search: "" },
+      { pathname: "/api/vehicle-photos/**", search: "" },
+    ],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

@@ -17,13 +17,16 @@
     "test": "vitest",
     "check": "npm run lint && npm run format:check && npm run typecheck && vitest run --passWithNoTests",
     "postinstall": "prisma generate",
-    "db:up": "docker compose up -d --wait db",
+    "db:up": "docker compose up -d --wait db mail storage",
     "db:down": "docker compose down",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset && prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "email:test": "node --env-file=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/send-test-email.ts",
+    "purge": "node --env-file=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/purge.ts",
+    "purge:dry": "node --env-file=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/purge.ts --dry-run"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1147.0",
@@ -32,8 +35,9 @@
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
     "better-auth": "1.7.7",
-    "next": "16.4.0",
+    "next": "16.4.3",
     "next-intl": "4.14.9",
+    "nodemailer": "10.0.10",
     "pg": "8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -50,7 +54,7 @@
     "@types/react-dom": "^19",
     "dotenv": "18.0.6",
     "eslint": "^9",
-    "eslint-config-next": "16.4.0",
+    "eslint-config-next": "16.4.3",
     "eslint-config-prettier": "10.1.8",
     "prettier": "3.9.9",
     "prettier-plugin-tailwindcss": "0.8.1",
@@ -59,5 +63,9 @@
     "tsx": "4.23.15",
     "typescript": "^5",
     "vitest": "5.0.3"
+  },
+  "overrides": {
+    "deepmerge-ts": "8.0.2",
+    "mysql2": "3.24.4"
   }
 }

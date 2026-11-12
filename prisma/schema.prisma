@@ -33,6 +33,50 @@ enum FuelType {
   ELECTRIC
 }
 
+// Vehicle condition reports, at key handover and at return.
+enum InspectionKind {
+  PICKUP
+  RETURN
+}
+
+// Labels live in messages/*.json (FleetCare.severity).
+enum DamageSeverity {
+  MINOR // scratch, small dent: cosmetic
+  MODERATE // to repair, the car can still be rented
+  MAJOR // the car should not go out before repair
+}
+
+// How a payment was made: on site, or ONLINE by card through Stripe. Labels live in
+// messages/*.json (Admin.payment.method).
+enum PaymentMethod {
+  CARD
+  CASH
+  CHECK
+  TRANSFER
+  ONLINE
+}
+
+// NONE: to secure. ON_SITE: staff takes it at the counter. HELD: card hold online (Stripe).
+// RELEASED: hold given back or lapsed. CAPTURED: staff kept part of the hold.
+enum DepositStatus {
+  NONE
+  ON_SITE
+  HELD
+  RELEASED
+  CAPTURED
+}
+
+enum SignatureRole {
+  CUSTOMER
+  AGENCY
+}
+
+enum ExtensionStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+}
+
 enum BookingStatus {
   PENDING // created, waiting for payment; still blocks the slot
   CONFIRMED
@@ -43,25 +87,62 @@ enum BookingStatus {
 // User, Session, Account, Verification: fields required by Better Auth
 // (see node_modules/@better-auth/core/dist/db/get-tables.mjs). Keep names as-is.
 model User {
-  id                String    @id @default(uuid()) @db.Uuid
-  name              String
-  email             String    @unique
-  emailVerified     Boolean   @default(false)
-  image             String?
-  role              Role      @default(CLIENT)
-  locale            String    @default("fr")
-  phone             String?
-  licenseNumber     String?
-  licenseVerifiedAt DateTime? @db.Timestamptz(3)
+  id                    String    @id @default(uuid()) @db.Uuid
+  name                  String
+  email                 String    @unique
+  emailVerified         Boolean   @default(false)
+  image                 String?
+  role                  Role      @default(CLIENT)
+  /// Better Auth twoFactor plugin; required for admins in production (src/server/auth.ts).
+  twoFactorEnabled      Boolean   @default(false)
+  /// When the customer asked for the offers newsletter (proof of consent, CPCE L34-5). Null: not
+  /// subscribed. Set only by the customer's own action, erased when they leave.
+  offersOptInAt         DateTime? @db.Timestamptz(3)
+  locale                String    @default("fr")
+  phone                 String?
+  /// Driver details entered by the customer before booking (src/lib/driver.ts checks them).
+  /// Calendar days, not instants: @db.Date (no time zone to get wrong).
+  birthDate             DateTime? @db.Date
+  addressLine           String?
+  postalCode            String?
+  city                  String?
+  country               String?
+  licenseNumber         String?
+  /// Issue date of the category B licence (seniority rule, RENTAL_POLICY.minLicenseYears).
+  licenseIssuedOn       DateTime? @db.Date
+  /// Null for old French licences without an expiry date.
+  licenseExpiresOn      DateTime? @db.Date
+  licenseVerifiedAt     DateTime? @db.Timestamptz(3)
+  /// Admin who checked the licence: proof the check happened (docs/legal.md section 3).
+  licenseVerifiedById   String?   @db.Uuid
+  /// Copy of the verifier's name: the proof survives if that staff account is deleted later.
+  licenseVerifiedByName String?
   /// Set when the customer deleted an account that has bookings: sign-in and contact data are
   /// erased, the rest is kept for legal retention (docs/legal.md section 4) until purged.
-  deletedAt         DateTime? @db.Timestamptz(3)
-  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime? @db.Timestamptz(3)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
 
-  sessions Session[]
-  accounts Account[]
-  bookings Booking[]
+  sessions   Session[]
+  twoFactors TwoFactor[]
+  auditLogs  AuditLog[]
+  accounts   Account[]
+  bookings   Booking[]
+
+  licenseVerifiedBy User?  @relation("LicenseVerification", fields: [licenseVerifiedById], references: [id], onDelete: SetNull)
+  licensesVerified  User[] @relation("LicenseVerification")
+
+  // Staff authorship of the vehicle file (fleet care). Kept as null if the account goes.
+  inspectionsDone     Inspection[]
+  damagesReported     Damage[]
+  repairsLogged       Repair[]
+  appointmentsCreated VehicleAppointment[]
+  photosUploaded      Photo[]
+  paymentsRecorded    Payment[]
+  contractSignatures  ContractSignature[]
+  discountsCreated    Discount[]           @relation("DiscountCreator")
+  /// Discounts reserved for this customer.
+  personalDiscounts   Discount[]           @relation("DiscountCustomer")
 }
 
 model Session {
@@ -111,22 +192,43 @@ model Verification {
 }
 
 model Vehicle {
-  id             String          @id @default(uuid()) @db.Uuid
-  brand          String
-  model          String
-  year           Int
-  plate          String          @unique
-  category       VehicleCategory
-  fuel           FuelType
-  seats          Int
-  transmission   Transmission
-  dailyRateCents Int
-  depositCents   Int
-  active         Boolean         @default(true)
-  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
-  updatedAt      DateTime        @updatedAt @db.Timestamptz(3)
+  id                       String          @id @default(uuid()) @db.Uuid
+  brand                    String
+  model                    String
+  year                     Int
+  plate                    String          @unique
+  category                 VehicleCategory
+  fuel                     FuelType
+  seats                    Int
+  transmission             Transmission
+  dailyRateCents           Int
+  depositCents             Int
+  /// Photo shown on the fleet pages: a path under public/vehicles/ for now ("/vehicles/clio.jpg"),
+  /// a storage URL once uploads exist. Null shows a drawn placeholder.
+  imageUrl                 String?
+  active                   Boolean         @default(true)
+  /// Next technical inspection due: typed by staff from the last report (the rule depends on the
+  /// vehicle's age and category). Calendar day. Null: not filled in, no alert.
+  technicalInspectionDueOn DateTime?       @db.Date
+  /// Servicing every this many km (src/lib/maintenance.ts).
+  serviceIntervalKm        Int             @default(10000)
+  /// Odometer at the last servicing. Null: none yet, counted from 0 km (new car).
+  lastServiceKm            Int?
+  /// Deposit for a young driver (RENTAL_POLICY). Null: young drivers are refused on this car.
+  youngDriverDepositCents  Int?
+  /// False from the return report until staff puts the car back in service (cleaning, checks),
+  /// or whenever staff takes it out. Never offered to customers while false.
+  inService                Boolean         @default(true)
+  outOfServiceSince        DateTime?       @db.Timestamptz(3)
+  createdAt                DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 
-  bookings Booking[]
+  bookings     Booking[]
+  ratings      Rating[]
+  damages      Damage[]
+  repairs      Repair[]
+  appointments VehicleAppointment[]
+  discounts    Discount[]
 
   @@index([category])
   @@index([fuel])
@@ -144,17 +246,450 @@ model Booking {
   endAt                   DateTime      @db.Timestamptz(3)
   status                  BookingStatus @default(PENDING)
   totalCents              Int
+  /// Vehicle rate and deposit when the booking was made: editing the vehicle later must not
+  /// change what the customer agreed to.
+  dailyRateCents          Int
+  depositCents            Int
+  /// The deposit was raised because the driver is young (RENTAL_POLICY).
+  youngDriver             Boolean       @default(false)
+  depositStatus           DepositStatus @default(NONE)
+  /// Stripe PaymentIntent of the card hold, and how long Stripe keeps it.
+  depositIntentId         String?       @unique
+  depositHeldAt           DateTime?     @db.Timestamptz(3)
+  depositHeldUntil        DateTime?     @db.Timestamptz(3)
+  depositCapturedCents    Int?
+  /// Discount applied at booking time, already taken off totalCents (days × rate − discount).
+  discountCents           Int           @default(0)
+  discountPercent         Int?
+  /// The rule that gave it, for staff statistics. The amounts above stay if it disappears.
+  discountId              String?       @db.Uuid
+  /// Set when staff cancels: reason key (src/lib/admin-action.ts, CANCEL_REASONS) and optional note,
+  /// also sent to the customer.
+  cancelledAt             DateTime?     @db.Timestamptz(3)
+  cancelReason            String?
+  cancelNote              String?
   stripeCheckoutSessionId String?       @unique
   /// Version of the rental terms (CGL) the customer accepted, see src/lib/terms.ts.
   /// Null only for bookings created before acceptance was recorded.
+  /// Driver at booking time, copied from the customer profile: who drove the car on those
+  /// dates (ANTAI designation, docs/legal.md section 5) even if the profile changes later.
+  driverName              String?
+  driverBirthDate         DateTime?     @db.Date
+  driverAddress           String?
+  driverLicenseNumber     String?
+  /// Unpaid booking released after this instant (src/server/bookings.ts, expireStaleBookings).
+  /// Null: no automatic expiry (payment at the counter, confirmed by staff).
+  expiresAt               DateTime?     @db.Timestamptz(3)
   termsVersion            String?
   termsAcceptedAt         DateTime?     @db.Timestamptz(3)
+  /// Staff member who took the booking (counter, phone) and recorded the customer's acceptance
+  /// of the terms. Null: the customer ordered online. A copy, like licenseVerifiedByName.
+  createdByStaffName      String?
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
-  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
-  user    User    @relation(fields: [userId], references: [id])
+  vehicle          Vehicle            @relation(fields: [vehicleId], references: [id])
+  user             User               @relation(fields: [userId], references: [id])
+  discount         Discount?          @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  rating           Rating?
+  inspections      Inspection[]
+  contract         RentalContract?
+  invoices         Invoice[]
+  payments         Payment[]
+  extensions       BookingExtension[]
+  discountRequests DiscountRequest[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
+}
+
+/// Star rating of a finished rental: one per booking, only by its customer (verified rating).
+/// 1 to 5 enforced by the CHECK constraint Rating_stars_1_to_5 (hand-written in the migration).
+model Rating {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  /// Copy of booking.vehicleId, set by the server: lets averages be computed per vehicle.
+  vehicleId String   @db.Uuid
+  stars     Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([vehicleId])
+}
+
+/// Condition report at handover (PICKUP) or return (RETURN): one of each per booking.
+/// Part of the rental contract file: kept 5 years after the rental (docs/legal.md section 4).
+/// fuelEighths 0..8 and mileageKm >= 0 enforced by CHECK constraints (hand-written in the migration).
+model Inspection {
+  id             String         @id @default(uuid()) @db.Uuid
+  bookingId      String         @db.Uuid
+  kind           InspectionKind
+  /// Odometer reading, whole kilometres.
+  mileageKm      Int
+  /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full.
+  fuelEighths    Int
+  /// Handover only: staff saw the original licence of the driver (docs/legal.md section 5).
+  licenseChecked Boolean        @default(false)
+  notes          String?
+  createdById    String?        @db.Uuid
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos    Photo[]
+  /// Damage found during this inspection (usually at return).
+  damages   Damage[]
+
+  @@unique([bookingId, kind])
+}
+
+/// Bodywork or mechanical problem on a vehicle. Open while repairId is null; the repair that
+/// fixed it closes it, which keeps the full history (found when, fixed when, by whom).
+model Damage {
+  id           String         @id @default(uuid()) @db.Uuid
+  vehicleId    String         @db.Uuid
+  /// Where on the car ("rear bumper, left"): free text, staff wording.
+  location     String
+  description  String
+  severity     DamageSeverity
+  /// Inspection where it was noticed; null when reported outside a rental (garage, washing…).
+  inspectionId String?        @db.Uuid
+  repairId     String?        @db.Uuid
+  reportedById String?        @db.Uuid
+  reportedAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  vehicle    Vehicle     @relation(fields: [vehicleId], references: [id])
+  inspection Inspection? @relation(fields: [inspectionId], references: [id])
+  repair     Repair?     @relation(fields: [repairId], references: [id])
+  reportedBy User?       @relation(fields: [reportedById], references: [id], onDelete: SetNull)
+  photos     Photo[]
+
+  @@index([vehicleId, reportedAt])
+}
+
+/// Work done on a vehicle (repair, servicing, tyres…). costCents >= 0 enforced by CHECK.
+model Repair {
+  id          String   @id @default(uuid()) @db.Uuid
+  vehicleId   String   @db.Uuid
+  /// Day the work was done (agency time, stored as UTC like every date).
+  performedAt DateTime @db.Timestamptz(3)
+  description String
+  /// Garage or person who did the work.
+  garage      String?
+  costCents   Int?
+  mileageKm   Int?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id])
+  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  /// Damage this work fixed.
+  damages   Damage[]
+  photos    Photo[]
+
+  @@index([vehicleId, performedAt])
+}
+
+/// Photo stored in the private S3 bucket (src/server/storage.ts), served by
+/// /api/photos/[id] after an access check. Belongs to exactly one of inspection, damage or
+/// repair: CHECK constraint Photo_exactly_one_owner (hand-written in the migration).
+model Photo {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Object key in the bucket.
+  storageKey   String   @unique
+  contentType  String
+  sizeBytes    Int
+  inspectionId String?  @db.Uuid
+  damageId     String?  @db.Uuid
+  repairId     String?  @db.Uuid
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  inspection Inspection? @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  damage     Damage?     @relation(fields: [damageId], references: [id], onDelete: Cascade)
+  repair     Repair?     @relation(fields: [repairId], references: [id], onDelete: Cascade)
+  uploadedBy User?       @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([inspectionId])
+  @@index([damageId])
+  @@index([repairId])
+}
+
+/// The rental contract as the customer ordered it: booking facts, driver, prices and the full
+/// text of the accepted terms, frozen at order time. Never updated. Kept 10 years for an
+/// online contract of 120 EUR or more (C. conso L213-1, D213-1), readable by the customer.
+model RentalContract {
+  id        String   @id @default(uuid()) @db.Uuid
+  bookingId String   @unique @db.Uuid
+  /// Language the customer read the contract in.
+  locale    String
+  /// Snapshot, see src/lib/contract.ts (ContractContent). Rendered as a printable page.
+  content   Json
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  booking    Booking             @relation(fields: [bookingId], references: [id])
+  signatures ContractSignature[]
+}
+
+enum InvoiceKind {
+  INVOICE
+  CREDIT_NOTE // cancels an invoice (an issued invoice is never edited or deleted)
+}
+
+/// Invoice or credit note, issued when the booking is paid (staff confirmation for now).
+/// Frozen at issue: seller, buyer, lines and VAT are in `content` (src/lib/invoice.ts).
+/// Kept 10 years (Code de commerce L123-22).
+model Invoice {
+  id                String      @id @default(uuid()) @db.Uuid
+  /// Continuous number without gaps, per year: F-2026-000001 (InvoiceCounter).
+  number            String      @unique
+  kind              InvoiceKind @default(INVOICE)
+  bookingId         String      @db.Uuid
+  /// For a credit note: the invoice it cancels.
+  creditedInvoiceId String?     @unique @db.Uuid
+  issuedAt          DateTime    @db.Timestamptz(3)
+  /// Amounts in cents, negative on a credit note. total = net + vat.
+  totalCents        Int
+  netCents          Int
+  vatCents          Int
+  /// VAT rate in basis points: 850 = 8.5 % (Réunion rate).
+  vatRateBp         Int
+  content           Json
+  createdAt         DateTime    @default(now()) @db.Timestamptz(3)
+
+  booking         Booking  @relation(fields: [bookingId], references: [id])
+  creditedInvoice Invoice? @relation("CreditNote", fields: [creditedInvoiceId], references: [id])
+  creditNote      Invoice? @relation("CreditNote")
+
+  /// Set on the invoice of an extension decided after the car was collected (BookingExtension).
+  /// One main invoice per booking: partial unique index Invoice_main_per_booking (hand-written).
+  extensionId String?           @unique @db.Uuid
+  extension   BookingExtension? @relation(fields: [extensionId], references: [id])
+
+  @@index([bookingId])
+}
+
+/// Last invoice number used per year. Incremented in the same transaction as the invoice
+/// insert, so numbers are continuous even with concurrent confirmations.
+model InvoiceCounter {
+  year Int @id
+  last Int
+}
+
+/// TOTP secret and backup codes of the Better Auth twoFactor plugin (fields required by
+/// node_modules/better-auth/dist/plugins/two-factor/schema.mjs). Keep names as-is.
+model TwoFactor {
+  id                      String    @id @default(uuid()) @db.Uuid
+  secret                  String
+  backupCodes             String
+  userId                  String    @db.Uuid
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([secret])
+  @@index([userId])
+}
+
+/// What staff did or looked at with personal data: role changes, licence checks, booking
+/// status changes, vehicle edits, driver lookups (docs/legal.md sections 3 and 4).
+/// Append-only; purged after 1 year (src/server/retention.ts).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  /// Null once the staff account is deleted; actorName keeps who it was.
+  actorId    String?  @db.Uuid
+  actorName  String
+  /// Dotted action key, e.g. "user.role", "license.verify", "booking.cancel", "driver.lookup".
+  action     String
+  targetType String
+  targetId   String?
+  /// Small JSON of what changed or was searched. Never a licence number or other sensitive value.
+  details    Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
+
+/// Percentage off rentals, set by staff (/admin/discounts). The best one a rental qualifies for
+/// applies, never several (src/lib/discount.ts). Whole fleet by default, or one category, or
+/// one vehicle; for every customer, or only one; for any length, or a range of days. All of
+/// these combine. Deactivated rather than deleted: bookings point to it.
+/// percent 1..90, minDays >= 1, maxDays >= minDays, endsAt > startsAt, at most one of vehicleId
+/// and category: CHECK constraints (hand-written in the migration).
+model Discount {
+  id          String           @id @default(uuid()) @db.Uuid
+  /// Staff wording, never shown to customers (not translated).
+  name        String
+  percent     Int
+  minDays     Int              @default(1)
+  /// Null: no maximum. Same as minDays: that exact length.
+  maxDays     Int?
+  /// Only this customer gets it, and only they may ever receive it (listActiveDiscounts).
+  userId      String?          @db.Uuid
+  vehicleId   String?          @db.Uuid
+  category    VehicleCategory?
+  /// Pick-up must fall in [startsAt, endsAt). Null: no limit on that side.
+  startsAt    DateTime?        @db.Timestamptz(3)
+  endsAt      DateTime?        @db.Timestamptz(3)
+  active      Boolean          @default(true)
+  /// When staff emailed it to the newsletter subscribers: once per discount.
+  announcedAt DateTime?        @db.Timestamptz(3)
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(3)
+
+  /// Restrict: with SetNull, a discount on one car would silently become fleet-wide.
+  vehicle   Vehicle?          @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy User?             @relation("DiscountCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  /// Cascade: with SetNull, a discount for one customer would silently become public.
+  user      User?             @relation("DiscountCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  bookings  Booking[]
+  requests  DiscountRequest[]
+
+  @@index([active])
+  @@index([userId])
+}
+
+enum DiscountRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// A customer who already booked asks for an offer that came out since (src/lib/discount-request.ts).
+/// Amounts frozen when asked. Accepted, they are copied on the booking; the contract stays as it
+/// was and shows this row as an amendment. A refused offer is not asked again: unique below.
+model DiscountRequest {
+  id                 String                @id @default(uuid()) @db.Uuid
+  bookingId          String                @db.Uuid
+  discountId         String?               @db.Uuid
+  percent            Int
+  discountCents      Int
+  totalCents         Int
+  previousTotalCents Int
+  status             DiscountRequestStatus @default(PENDING)
+  decidedAt          DateTime?             @db.Timestamptz(3)
+  /// Copy of the staff member's name: the proof survives if that account is deleted later.
+  decidedByName      String?
+  createdAt          DateTime              @default(now()) @db.Timestamptz(3)
+
+  booking  Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  discount Discount? @relation(fields: [discountId], references: [id], onDelete: SetNull)
+
+  @@unique([bookingId, discountId])
+  @@index([status])
+}
+
+// Labels live in messages/*.json (Appointments.kind).
+enum AppointmentKind {
+  TECHNICAL_INSPECTION // contrôle technique
+  INSURANCE // assessor, claim, insurance appointment
+  SERVICE // servicing, tyres
+  REPAIR // garage
+  OTHER
+}
+
+/// Time the vehicle is away for staff reasons. Blocks bookings like a booking does: the
+/// availability search excludes it, and createBooking / createAppointment check each other
+/// under a lock on the vehicle row (two tables: no single exclusion constraint can do it).
+/// endAt > startAt enforced by CHECK VehicleAppointment_endAt_after_startAt (hand-written).
+model VehicleAppointment {
+  id          String          @id @default(uuid()) @db.Uuid
+  vehicleId   String          @db.Uuid
+  kind        AppointmentKind
+  startAt     DateTime        @db.Timestamptz(3)
+  endAt       DateTime        @db.Timestamptz(3)
+  /// Garage, address, contact: staff wording.
+  notes       String?
+  createdById String?         @db.Uuid
+  createdAt   DateTime        @default(now()) @db.Timestamptz(3)
+
+  vehicle   Vehicle @relation(fields: [vehicleId], references: [id])
+  createdBy User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId, startAt])
+}
+
+/// Money received for a booking, recorded by staff when it is paid on site (setBookingStatus).
+/// Written once, in the same transaction as the confirmation and the invoice.
+model Payment {
+  id                    String        @id @default(uuid()) @db.Uuid
+  bookingId             String        @db.Uuid
+  method                PaymentMethod
+  amountCents           Int
+  paidAt                DateTime      @db.Timestamptz(3)
+  recordedById          String?       @db.Uuid
+  /// Copy of the staff name: the proof survives if that account is deleted later.
+  recordedByName        String
+  /// Online payments: the Stripe PaymentIntent, unique so that a replayed event pays once.
+  stripePaymentIntentId String?       @unique
+  createdAt             DateTime      @default(now()) @db.Timestamptz(3)
+
+  /// Set when the payment is the extra amount of an extension.
+  extensionId String?           @db.Uuid
+  extension   BookingExtension? @relation(fields: [extensionId], references: [id])
+
+  booking    Booking @relation(fields: [bookingId], references: [id])
+  recordedBy User?   @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+}
+
+/// Electronic signature of a contract: who, when, from where, and a digest of exactly what was
+/// signed. Never updated: an amendment after signing asks for a new signature, the old one stays.
+model ContractSignature {
+  id         String        @id @default(uuid()) @db.Uuid
+  contractId String        @db.Uuid
+  role       SignatureRole
+  signerId   String?       @db.Uuid
+  /// Name typed by the customer, or staff name.
+  signerName String
+  signedAt   DateTime      @db.Timestamptz(3)
+  ipAddress  String?
+  userAgent  String?
+  /// SHA-256 of the contract content and its amendments (src/server/contracts.ts).
+  digest     String
+
+  contract RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  signer   User?          @relation(fields: [signerId], references: [id], onDelete: SetNull)
+
+  @@index([contractId])
+}
+
+/// A rental made longer: asked by the customer (REQUESTED, then decided by staff) or decided by
+/// staff at once. The added days use the booking's frozen rate and discount (src/lib/extension.ts).
+/// One request at a time: partial unique index BookingExtension_one_request (hand-written).
+model BookingExtension {
+  id                 String          @id @default(uuid()) @db.Uuid
+  bookingId          String          @db.Uuid
+  previousEndAt      DateTime        @db.Timestamptz(3)
+  newEndAt           DateTime        @db.Timestamptz(3)
+  extraDays          Int
+  discountCents      Int
+  extraCents         Int
+  previousTotalCents Int
+  /// Booking total once extended.
+  totalCents         Int
+  status             ExtensionStatus
+  requestedByStaff   Boolean         @default(false)
+  /// Decided after the car was collected and paid: the extra amount has its own payment and
+  /// invoice. Otherwise it is part of the total paid at collection.
+  billedSeparately   Boolean         @default(false)
+  decidedAt          DateTime?       @db.Timestamptz(3)
+  decidedByName      String?
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+
+  booking  Booking   @relation(fields: [bookingId], references: [id])
+  invoice  Invoice?
+  payments Payment[]
+
+  @@index([bookingId, status])
 }

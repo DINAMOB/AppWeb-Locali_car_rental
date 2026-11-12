@@ -21,7 +21,7 @@ try {
 }
 
 run("npm install");
-run("docker compose up -d --wait db");
+run("docker compose up -d --wait db mail storage");
 run("npx prisma migrate deploy");
 run("npx prisma db seed");
 

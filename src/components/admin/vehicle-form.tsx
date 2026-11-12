@@ -1,0 +1,326 @@
+"use client";
+
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { startTransition, useActionState, useState, type ChangeEvent, type ReactNode } from "react";
+import { saveVehicleAction, type VehicleFormState } from "@/app/[locale]/admin/vehicles/actions";
+import { shrink } from "@/components/fleet-care/photo-picker";
+import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { VehicleImage } from "@/components/vehicle-image";
+import { DEFAULT_SERVICE_INTERVAL_KM } from "@/lib/maintenance";
+import { formatCents } from "@/lib/money";
+import {
+  FUEL_TYPES,
+  TRANSMISSIONS,
+  VEHICLE_CATEGORIES,
+  type VehicleCategory,
+} from "@/lib/rental-search";
+import { suggestDailyRate } from "@/lib/vehicle-pricing";
+
+// Vehicle create / edit form. The Server Action re-validates everything (src/lib/vehicle-form.ts).
+
+const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <label className="block min-w-0">
+      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
+      {children}
+      {hint && <span className="text-muted mt-1 block text-xs">{hint}</span>}
+    </label>
+  );
+}
+
+/** Amounts are shown in euros with a comma, the way staff type them. */
+const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+
+export type VehicleFormValues = {
+  brand: string;
+  model: string;
+  year: number;
+  plate: string;
+  category: string;
+  fuel: string;
+  transmission: string;
+  seats: number;
+  dailyRateCents: number;
+  depositCents: number;
+  youngDriverDepositCents: number | null;
+  imageUrl: string | null;
+  active: boolean;
+  technicalInspectionDueOn: Date | null;
+  serviceIntervalKm: number;
+  lastServiceKm: number | null;
+};
+
+export function VehicleForm({
+  vehicleId = null,
+  values,
+  thisYear,
+}: {
+  vehicleId?: string | null;
+  values?: VehicleFormValues;
+  /** For the suggested rate. */
+  thisYear: number;
+}) {
+  const t = useTranslations("Admin.vehicleForm");
+  const tc = useTranslations("Cars");
+  const locale = useLocale();
+  const [state, action, pending] = useActionState<VehicleFormState, FormData>(
+    saveVehicleAction.bind(null, vehicleId, locale),
+    {},
+  );
+  const format = useFormatter();
+  const [category, setCategory] = useState(values?.category ?? "CITY");
+  const [year, setYear] = useState(values ? String(values.year) : "");
+  const suggestion = /^\d{4}$/.test(year)
+    ? suggestDailyRate({ category: category as VehicleCategory, year: Number(year) }, thisYear)
+    : null;
+  const [preview, setPreview] = useState<string | null>(null);
+  const [shrinking, setShrinking] = useState(false);
+
+  // Shrunk in the browser and put back in the input: the form submits the small version.
+  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const el = e.currentTarget;
+    const file = el.files?.[0];
+    if (preview) URL.revokeObjectURL(preview);
+    setPreview(null);
+    if (!file) return;
+    setShrinking(true);
+    const small = await shrink(file);
+    const list = new DataTransfer();
+    list.items.add(small);
+    el.files = list.files;
+    setPreview(URL.createObjectURL(small));
+    setShrinking(false);
+  };
+
+  return (
+    <form
+      // Not <form action>: React would empty every field after a refusal (plate taken…).
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        startTransition(() => action(formData));
+      }}
+      className="bg-surface rounded-card space-y-4 p-4 sm:p-6"
+    >
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label={t("brand")}>
+          <input
+            name="brand"
+            required
+            maxLength={60}
+            defaultValue={values?.brand}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("model")}>
+          <input
+            name="model"
+            required
+            maxLength={60}
+            defaultValue={values?.model}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("year")}>
+          <input
+            name="year"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            required
+            defaultValue={values?.year}
+            onChange={(e) => setYear(e.currentTarget.value)}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label={t("plate")} hint={t("plateHint")}>
+          <input
+            name="plate"
+            required
+            maxLength={14}
+            autoComplete="off"
+            defaultValue={values?.plate}
+            className={`${INPUT} font-mono uppercase`}
+          />
+        </Field>
+        <Field label={t("category")}>
+          <select
+            name="category"
+            defaultValue={values?.category ?? "CITY"}
+            onChange={(e) => setCategory(e.currentTarget.value)}
+            className={INPUT}
+          >
+            {VEHICLE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {tc(`category.${c}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("seats")}>
+          <input
+            name="seats"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            required
+            defaultValue={values?.seats ?? 5}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("fuel")}>
+          <select name="fuel" defaultValue={values?.fuel ?? "PETROL"} className={INPUT}>
+            {FUEL_TYPES.map((f) => (
+              <option key={f} value={f}>
+                {tc(`fuel.${f}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("transmission")}>
+          <select
+            name="transmission"
+            defaultValue={values?.transmission ?? "MANUAL"}
+            className={INPUT}
+          >
+            {TRANSMISSIONS.map((g) => (
+              <option key={g} value={g}>
+                {tc(`transmission.${g}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label={t("dailyRate")}
+          hint={
+            suggestion
+              ? t("suggestedRate", {
+                  price: formatCents(format, suggestion.dailyRateCents),
+                  category: tc(`category.${category as VehicleCategory}`),
+                  age: suggestion.ageYears,
+                })
+              : undefined
+          }
+        >
+          <input
+            name="dailyRate"
+            inputMode="decimal"
+            required
+            placeholder="0,00"
+            defaultValue={values && euros(values.dailyRateCents)}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+        <Field label={t("deposit")}>
+          <input
+            name="deposit"
+            inputMode="decimal"
+            required
+            placeholder="0,00"
+            defaultValue={values && euros(values.depositCents)}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </div>
+      <Field label={t("youngDriverDeposit")} hint={t("youngDriverDepositHint")}>
+        <input
+          name="youngDriverDeposit"
+          inputMode="decimal"
+          placeholder="0,00"
+          defaultValue={
+            values?.youngDriverDepositCents != null ? euros(values.youngDriverDepositCents) : ""
+          }
+          className={`${INPUT} tabular-nums sm:max-w-xs`}
+        />
+      </Field>
+      <fieldset className="grid gap-4 sm:grid-cols-3">
+        <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
+        <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
+          <input
+            type="date"
+            name="technicalInspectionDueOn"
+            defaultValue={values?.technicalInspectionDueOn?.toISOString().slice(0, 10)}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("serviceIntervalKm")}>
+          <input
+            name="serviceIntervalKm"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            defaultValue={values?.serviceIntervalKm ?? DEFAULT_SERVICE_INTERVAL_KM}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+        <Field label={t("lastServiceKm")} hint={t("lastServiceHint")}>
+          <input
+            name="lastServiceKm"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            defaultValue={values?.lastServiceKm ?? ""}
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </fieldset>
+      <div className="space-y-3">
+        {/* The current photo stays unless a new file or the box below says otherwise. */}
+        <input type="hidden" name="imageUrl" value={values?.imageUrl ?? ""} />
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview
+          <img
+            src={preview}
+            alt=""
+            className="rounded-card aspect-3/2 w-full max-w-xs object-cover"
+          />
+        ) : (
+          values?.imageUrl && (
+            <div className="max-w-xs">
+              <VehicleImage src={values.imageUrl} sizes="20rem" wide />
+            </div>
+          )
+        )}
+        <Field label={t("imageUrl")} hint={t("imageUrlHint")}>
+          <input
+            type="file"
+            name="photo"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={onPhoto}
+            className="file:bg-background file:rounded-control block w-full text-sm file:mr-3 file:border-0 file:px-4 file:py-2 file:font-medium"
+          />
+        </Field>
+        {values?.imageUrl && (
+          <label className="flex items-center gap-3 text-sm">
+            <input type="checkbox" name="removePhoto" className="accent-link size-5" />
+            {t("removePhoto")}
+          </label>
+        )}
+      </div>
+      <label className="flex items-start gap-3">
+        <input
+          type="checkbox"
+          name="active"
+          defaultChecked={values?.active ?? true}
+          className="accent-link mt-0.5 size-5"
+        />
+        <span>
+          {t("active")}
+          <span className="text-muted block text-sm">{t("activeHint")}</span>
+        </span>
+      </label>
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={pending || shrinking} className={BUTTON_PRIMARY}>
+          {pending ? t("saving") : t(vehicleId ? "save" : "create")}
+        </button>
+        <p aria-live="polite" className="text-danger text-sm">
+          {state.error && t(`errors.${state.error}`)}
+        </p>
+      </div>
+    </form>
+  );
+}

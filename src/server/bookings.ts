@@ -1,22 +1,341 @@
 import "server-only";
+import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
+import { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
+import type { Locale } from "@/i18n/routing";
+import type { CANCEL_REASONS } from "@/lib/admin-action";
+import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
+import { generateBookingReference } from "@/lib/booking-reference";
+import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
+import {
+  checkDriverEligibility,
+  driverDepositCents,
+  formatAddress,
+  isYoungDriver,
+  type DriverError,
+  type DriverProfile,
+} from "@/lib/driver";
+import type { CounterPaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
+import { platePattern, type BookingFilter } from "@/lib/admin-filters";
+import { quoteRental } from "@/lib/rental-quote";
+import { createContract } from "./contracts";
+import { listVehicleDiscounts } from "./discounts";
+import { issueCreditNote, issueInvoice } from "./invoices";
+
+/**
+ * How long an unpaid booking holds its slot once online payment exists (Stripe Checkout).
+ * Not used yet: with payment at the counter, bookings are created with expiresAt null and
+ * staff confirms or cancels them by hand.
+ */
+export const PENDING_PAYMENT_MINUTES = 30;
+
+/**
+ * Releases unpaid bookings whose payment window is over (expiresAt in the past): CANCELLED
+ * with reason "paymentMissing", which frees the slot for Booking_no_overlap. Called before
+ * every availability search and booking insert, so an expired PENDING never blocks a slot.
+ * Returns how many bookings were released.
+ */
+export async function expireStaleBookings(now: Date): Promise<number> {
+  const { count } = await prisma.booking.updateMany({
+    where: { status: "PENDING", expiresAt: { lt: now } },
+    data: {
+      status: "CANCELLED",
+      cancelledAt: now,
+      cancelReason: "paymentMissing" satisfies (typeof CANCEL_REASONS)[number],
+    },
+  });
+  return count;
+}
+
+const driverProfileFields = {
+  name: true,
+  phone: true,
+  birthDate: true,
+  addressLine: true,
+  postalCode: true,
+  city: true,
+  country: true,
+  licenseNumber: true,
+  licenseIssuedOn: true,
+  licenseExpiresOn: true,
+} as const satisfies Record<keyof DriverProfile, true>;
+
+/** Driver details of one user (id from requireUser()), as checkDriverEligibility() needs them. */
+export function getDriverProfile(userId: string): Promise<DriverProfile> {
+  return prisma.user.findUniqueOrThrow({ where: { id: userId }, select: driverProfileFields });
+}
+
+/** Error values are translation keys (messages/*.json, Booking.errors). */
+export type BookingError =
+  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | "priceChanged" | DriverError;
+
+/** What the confirmation email and the redirect need. */
+const bookingReceipt = {
+  id: true,
+  reference: true,
+  startAt: true,
+  endAt: true,
+  totalCents: true,
+  depositCents: true,
+  discountCents: true,
+  discountPercent: true,
+  termsVersion: true,
+  vehicle: { select: { brand: true, model: true } },
+  user: { select: { email: true, name: true, locale: true } },
+} as const;
+
+export type CreateBookingResult =
+  | { ok: true; booking: Prisma.BookingGetPayload<{ select: typeof bookingReceipt }> }
+  | { ok: false; error: BookingError };
+
+const MAX_REFERENCE_ATTEMPTS = 3;
+
+/**
+ * A customer books a vehicle: PENDING until paid. Payment is taken at the counter for now and
+ * staff confirms the booking in the back office (setBookingStatus).
+ * Everything that matters is decided here, never by the browser: price (quoteRental, with the
+ * vehicle's current rate and discounts), driver eligibility, and availability, which the database decides
+ * (Booking_no_overlap, error 23P01): no read-then-insert race between two customers.
+ * `newReference` is only replaced by tests (reference collision).
+ */
+export async function createBooking(
+  userId: string,
+  vehicleId: string,
+  period: { start: Date; end: Date },
+  /** The total the summary showed to the customer. */
+  expectedTotalCents: number,
+  terms: { termsVersion: string; termsAcceptedAt: Date; createdByStaffName?: string },
+  /** Language of the frozen rental contract (RentalContract.locale). */
+  locale: Locale,
+  now: Date,
+  newReference: () => string = generateBookingReference,
+): Promise<CreateBookingResult> {
+  const { start, end } = period;
+  if (!(end > start)) return { ok: false, error: "invalidDates" };
+  if (start < now) return { ok: false, error: "startInPast" };
+  if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
+
+  await expireStaleBookings(now);
+  const [vehicle, driver] = await Promise.all([
+    prisma.vehicle.findFirst({
+      where: { id: vehicleId, active: true },
+      select: {
+        id: true,
+        category: true,
+        dailyRateCents: true,
+        depositCents: true,
+        youngDriverDepositCents: true,
+      },
+    }),
+    getDriverProfile(userId),
+  ]);
+  if (!vehicle) return { ok: false, error: "vehicleNotFound" };
+  const driverError = checkDriverEligibility(driver, period, vehicle);
+  if (driverError) return { ok: false, error: driverError };
+
+  const quote = quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now));
+  // The customer orders at the price the summary showed (L221-14): a rate or discount changed
+  // since must be seen again, not silently charged.
+  if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
+
+  const data = {
+    vehicleId: vehicle.id,
+    userId,
+    startAt: start,
+    endAt: end,
+    status: "PENDING" as const,
+    totalCents: quote.totalCents,
+    dailyRateCents: vehicle.dailyRateCents,
+    depositCents: driverDepositCents(vehicle, driver, start),
+    youngDriver: isYoungDriver(driver, start),
+    discountCents: quote.discount?.amountCents ?? 0,
+    discountPercent: quote.discount?.percent ?? null,
+    discountId: quote.discount?.id ?? null,
+    driverName: driver.name,
+    driverBirthDate: driver.birthDate,
+    driverAddress: formatAddress(driver),
+    driverLicenseNumber: driver.licenseNumber,
+    ...terms,
+    // No automatic expiry: the deposit is held closer to the pick-up, staff confirms or cancels.
+    expiresAt: null,
+  };
+
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // One transaction: a booking never exists without its frozen contract. An error inside
+      // (23P01, duplicate reference) rolls back and is rethrown as is, caught below.
+      const booking = await prisma.$transaction(async (tx) => {
+        // Appointments (technical inspection, garage…) block the car too, from another table:
+        // lock the vehicle row so a concurrent createAppointment cannot slip in between.
+        await lockVehicle(tx, vehicle.id);
+        if (await hasAppointmentOverlap(tx, vehicle.id, start, end)) return null;
+        // Not back from its last rental, or with major damage: no new booking.
+        if (!(await isVehicleOperational(tx, vehicle.id))) return null;
+        const created = await tx.booking.create({
+          data: { ...data, reference: newReference() },
+          select: bookingReceipt,
+        });
+        await createContract(tx, created.id, locale);
+        return created;
+      });
+      if (!booking) return { ok: false, error: "unavailable" };
+      return { ok: true, booking };
+    } catch (e) {
+      if (isBookingOverlap(e)) return { ok: false, error: "unavailable" };
+      // References are random: a collision is rare, another draw fixes it.
+      if (isReferenceTaken(e) && attempt < MAX_REFERENCE_ATTEMPTS) continue;
+      throw e;
+    }
+  }
+}
 
 /** Bookings of one user. Callers pass the id from requireUser(), never from user input. */
 export function listUserBookings(userId: string) {
   return prisma.booking.findMany({
     where: { userId },
-    include: { vehicle: { select: { brand: true, model: true } } },
+    include: {
+      vehicle: { select: { brand: true, model: true } },
+      rating: { select: { stars: true } },
+      _count: { select: { inspections: true } },
+    },
     orderBy: { startAt: "desc" },
   });
 }
 
-export function listAllBookings() {
+/** Shown at most in the back office list; filters narrow it down. */
+export const BOOKING_LIST_LIMIT = 100;
+
+/**
+ * Back office list, newest first. `q` matches the reference, the customer (name, email),
+ * the vehicle (make, model, plate typed any way); from/to keep bookings overlapping the days.
+ */
+export function listAllBookings(filter: BookingFilter = {}) {
+  const { q, status, from, to } = filter;
+  const plate = q ? platePattern(q) : null;
   return prisma.booking.findMany({
+    where: {
+      status,
+      ...(from && { endAt: { gt: from } }),
+      ...(to && { startAt: { lt: to } }),
+      ...(q && {
+        OR: [
+          { reference: { contains: q, mode: "insensitive" } },
+          { user: { name: { contains: q, mode: "insensitive" } } },
+          { user: { email: { contains: q, mode: "insensitive" } } },
+          { vehicle: { brand: { contains: q, mode: "insensitive" } } },
+          { vehicle: { model: { contains: q, mode: "insensitive" } } },
+          ...(plate ? [{ vehicle: { plate: { contains: plate } } }] : []),
+        ],
+      }),
+    },
     include: {
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
+      inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
-    take: 100,
+    take: BOOKING_LIST_LIMIT,
+  });
+}
+
+export type Cancellation = { reason: string; note: string | null };
+
+/** Staff took the payment on site: how, and who recorded it. */
+export type CounterPayment = {
+  method: CounterPaymentMethod;
+  recordedById: string;
+  recordedByName: string;
+};
+
+/** Who to tell about a status change: the customer, in their language. */
+const customerOf = {
+  reference: true,
+  user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+} as const;
+
+/**
+ * Staff cancels a booking, always with a reason. The update is conditional on the status read, so
+ * a concurrent change (another admin, the handover report) makes it fail instead of overwriting.
+ * Cancelling frees the slot: Booking_no_overlap only covers PENDING and CONFIRMED. Returns the
+ * customer to notify.
+ */
+export async function cancelBooking(bookingId: string, why: Cancellation, now: Date) {
+  const target = "CANCELLED";
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { status: true, inspections: { where: { kind: "PICKUP" }, select: { id: true } } },
+  });
+  if (!booking) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  const error = checkAdminTransition(
+    { status: booking.status, pickedUp: booking.inspections.length > 0 },
+    target,
+  );
+  if (error) return { ok: false as const, error };
+
+  // Status change and credit note commit together: a cancelled invoiced booking always has one.
+  const changed = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: { in: ALLOWED_FROM[target] },
+        // Re-checked here: the handover report may have been saved since the read.
+        inspections: { none: { kind: "PICKUP" } },
+      },
+      data: { status: target, cancelledAt: now, cancelReason: why.reason, cancelNote: why.note },
+    });
+    if (count !== 1) return false;
+    await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
+    // Nothing left to answer on a cancelled booking.
+    await tx.discountRequest.updateMany({
+      where: { bookingId, status: "PENDING" },
+      data: { status: "REJECTED", decidedAt: now },
+    });
+    return true;
+  });
+  if (!changed) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  const customer = await prisma.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    select: customerOf,
+  });
+  return { ok: true as const, booking: customer };
+}
+
+export type RecordPaymentError = BookingStatusError | "paymentNotDue";
+
+/**
+ * Staff took the full amount when the customer collects the car: payment, then invoice, in one
+ * transaction. The row lock makes a double click wait, then find the invoice and stop. The
+ * amount is read here: an accepted discount request may have changed it since the page loaded.
+ */
+export async function recordCounterPayment(
+  bookingId: string,
+  payment: CounterPayment,
+  now: Date,
+): Promise<{ ok: true; reference: string } | { ok: false; error: RecordPaymentError }> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        status: true,
+        reference: true,
+        totalCents: true,
+        invoices: { where: { kind: "INVOICE", extensionId: null }, select: { id: true } },
+        discountRequests: { where: { status: "PENDING" }, select: { id: true } },
+      },
+    });
+    if (!booking || booking.status !== "CONFIRMED" || booking.invoices.length > 0) {
+      return { ok: false as const, error: "paymentNotDue" as const };
+    }
+    // Answer the customer first, or they pay the old price.
+    if (booking.discountRequests.length > 0) {
+      return { ok: false as const, error: "discountRequestPending" as const };
+    }
+    await tx.payment.create({
+      data: { ...payment, bookingId, amountCents: booking.totalCents, paidAt: now },
+    });
+    await issueInvoice(tx, bookingId, now, payment.method);
+    return { ok: true as const, reference: booking.reference };
   });
 }

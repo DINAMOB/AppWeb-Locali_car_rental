@@ -1,0 +1,40 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { VehicleForm } from "@/components/admin/vehicle-form";
+import { Loading } from "@/components/loading";
+import { ACTION_LINK } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { requireAdmin } from "@/server/auth";
+import { getVehicle } from "@/server/vehicles";
+
+export default function EditVehiclePage({
+  params,
+}: PageProps<"/[locale]/admin/vehicles/[id]/edit">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <EditVehicle params={params} />
+    </Suspense>
+  );
+}
+
+async function EditVehicle({
+  params,
+}: Pick<PageProps<"/[locale]/admin/vehicles/[id]/edit">, "params">) {
+  await requireAdmin();
+  const { id } = await params;
+  await connection(); // "this year" for the suggested rate
+  const [t, vehicle] = await Promise.all([getTranslations("Admin"), getVehicle(id)]);
+  if (!vehicle) notFound();
+  return (
+    <section className="space-y-6">
+      <Link href={`/admin/vehicles/${vehicle.id}`} className={ACTION_LINK}>
+        <span aria-hidden="true">←</span>
+        {vehicle.brand} {vehicle.model}
+      </Link>
+      <h1 className="text-3xl">{t("vehicleForm.editTitle")}</h1>
+      <VehicleForm vehicleId={vehicle.id} values={vehicle} thisYear={new Date().getFullYear()} />
+    </section>
+  );
+}

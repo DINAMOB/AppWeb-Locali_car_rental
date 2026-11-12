@@ -1,0 +1,11 @@
+// Accounts created by prisma/seed.ts. The sign-in page offers one-click access to them,
+// in development only: never import this from a client component.
+
+export const TEST_PASSWORD = "password123";
+
+export const TEST_ACCOUNTS = [
+  { email: "admin@example.com", name: "Admin Locali", role: "ADMIN", home: "/admin" },
+  { email: "client@example.com", name: "Camille Test", role: "CLIENT", home: "/account" },
+] as const;
+
+export type TestAccount = (typeof TEST_ACCOUNTS)[number];

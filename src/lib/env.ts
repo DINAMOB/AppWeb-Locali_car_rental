@@ -19,9 +19,59 @@ const schema = z
     LEGAL_HOST_NAME: optional,
     LEGAL_HOST_ADDRESS: optional,
     LEGAL_HOST_PHONE: optional,
+    // Outgoing email (src/server/email.ts). No SMTP_HOST: emails are only logged, in dev.
+    SMTP_HOST: optional,
+    SMTP_PORT: z.coerce.number().int().positive().default(587),
+    SMTP_USER: optional,
+    SMTP_PASSWORD: optional,
+    MAIL_FROM: optional, // "Locali <no-reply@example.com>"
+    // Private S3-compatible bucket for photos (inspections, damage, repairs), see
+    // src/server/storage.ts. No S3_BUCKET: photo uploads are refused with a message.
+    // S3_ENDPOINT only for non-AWS providers (Scaleway, OVH, local S3Mock…).
+    S3_BUCKET: optional,
+    S3_REGION: z.string().trim().default("eu-west-3"),
+    S3_ENDPOINT: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.url().optional(),
+    ),
+    S3_ACCESS_KEY_ID: optional,
+    S3_SECRET_ACCESS_KEY: optional,
+    // "true" for providers that only serve https://endpoint/bucket/key (S3Mock, some others).
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false", ""])
+      .optional()
+      .transform((v) => v === "true"),
+    // Shared secret of the scheduled data purge (POST /api/cron/purge, Authorization: Bearer).
+    // Not set: the route refuses every call; `npm run purge` still works from a shell.
+    CRON_SECRET: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(32).optional(),
+    ),
+    // Signs the address of the fleet calendar feed (/api/calendar/...), which Google Calendar
+    // fetches. Not set: the feed is off. Changing it cuts off a leaked address.
+    CALENDAR_FEED_SECRET: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(32).optional(),
+    ),
+    // Online deposits (src/server/stripe.ts). Not set: only the counter, if staff allows it.
+    STRIPE_SECRET_KEY: optional,
+    STRIPE_WEBHOOK_SECRET: optional,
+    NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
   })
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither.",
+  })
+  .refine((e) => Boolean(e.STRIPE_SECRET_KEY) === Boolean(e.STRIPE_WEBHOOK_SECRET), {
+    message: "Set both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or neither.",
+  })
+  .refine((e) => Boolean(e.SMTP_USER) === Boolean(e.SMTP_PASSWORD), {
+    message: "Set both SMTP_USER and SMTP_PASSWORD, or neither.",
+  })
+  .refine((e) => !e.SMTP_HOST || e.MAIL_FROM, {
+    message: "MAIL_FROM is required when SMTP_HOST is set.",
+  })
+  .refine((e) => Boolean(e.S3_ACCESS_KEY_ID) === Boolean(e.S3_SECRET_ACCESS_KEY), {
+    message: "Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither.",
   });
 
 export const env = schema.parse(process.env);

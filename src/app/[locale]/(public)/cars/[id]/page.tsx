@@ -1,13 +1,22 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { TermsCheckbox } from "@/components/terms-checkbox";
+import { RatingSummaryView } from "@/components/rating-summary";
+import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
+import { ACTION_LINK, LABEL } from "@/components/ui";
+import { VehicleImage } from "@/components/vehicle-image";
+import { VehicleQuote } from "@/components/vehicle-quote";
 import { Link } from "@/i18n/navigation";
+import { periodQuery } from "@/lib/booking-link";
 import { formatCents } from "@/lib/money";
 import { parseRentalSearch } from "@/lib/rental-search";
-import { getActiveVehicle } from "@/server/vehicles";
+import { getSession } from "@/server/auth";
+import { listVehicleDiscounts } from "@/server/discounts";
+import { getRatingSummaries } from "@/server/ratings";
+import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 
 type Props = PageProps<"/[locale]/cars/[id]">;
 
@@ -23,57 +32,90 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
   const [{ id }, query] = await Promise.all([params, searchParams]);
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, tc, format, vehicle] = await Promise.all([
+  const [t, format, { Quote }, vehicle] = await Promise.all([
     getTranslations("Cars"),
-    getTranslations("Search"),
-    getTranslations("Common"),
     getFormatter(),
+    getMessages(),
     getActiveVehicle(id),
   ]);
   if (!vehicle) notFound();
+  const session = await getSession(); // a discount can be reserved for this customer
+  const [summaries, free, discounts] = await Promise.all([
+    getRatingSummaries([vehicle.id]),
+    search.kind === "valid" ? isVehicleFree(vehicle.id, search) : null,
+    listVehicleDiscounts(vehicle, session?.user.id ?? null, new Date()),
+  ]);
+  const rating = summaries.get(vehicle.id);
+
+  // Characteristics as a definition list: that is what they are.
+  const specs = [
+    { term: t("spec.year"), value: vehicle.year },
+    { term: t("spec.seats"), value: vehicle.seats },
+    { term: t("spec.transmission"), value: t(`transmission.${vehicle.transmission}`) },
+    { term: t("spec.fuel"), value: t(`fuel.${vehicle.fuel}`) },
+    { term: t("spec.deposit"), value: formatCents(format, vehicle.depositCents) },
+  ];
 
   return (
-    <article className="space-y-4">
-      <Link href="/cars" className="text-link text-sm underline">
-        {t("back")}
-      </Link>
-      <p className="text-muted text-xs tracking-widest uppercase">
-        {t(`category.${vehicle.category}`)} · {t(`fuel.${vehicle.fuel}`)}
+    <article>
+      <p className="mb-8">
+        <Link href="/cars" className={ACTION_LINK}>
+          <span aria-hidden="true">←</span>
+          {t("back")}
+        </Link>
       </p>
-      <h1 className="text-3xl font-semibold">
-        {vehicle.brand} {vehicle.model}
-      </h1>
-      <ul className="space-y-1">
-        <li>{t("year", { year: vehicle.year })}</li>
-        <li>{t("seats", { count: vehicle.seats })}</li>
-        <li>{t(`transmission.${vehicle.transmission}`)}</li>
-        <li className="text-lg font-semibold">
-          {t("perDay", { price: formatCents(format, vehicle.dailyRateCents) })}
-        </li>
-        {search.kind === "valid" && (
-          <li className="text-lg font-semibold">
-            {ts("total", {
-              price: formatCents(format, vehicle.dailyRateCents * search.days),
-              days: search.days,
-            })}
-          </li>
-        )}
-        <li className="text-muted text-sm">
-          {t("deposit", { amount: formatCents(format, vehicle.depositCents) })}
-        </li>
-      </ul>
-      {/* Booking flow (checkout) is the next feature: these become its form, whose Server
-          Action calls readTermsAcceptance() (src/lib/terms.ts) and stores the version. */}
-      <div className="max-w-md space-y-4">
-        <TermsCheckbox />
-        <button
-          type="button"
-          disabled
-          title={tc("comingSoon")}
-          className="bg-primary text-primary-foreground min-h-12 rounded px-5 opacity-50"
-        >
-          {t("book")}
-        </button>
+
+      {/* A real page rather than a dialog: a customer opens two and compares. */}
+      <div className="border-foreground grid items-start gap-8 border-t pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+        <VehicleImage
+          src={vehicle.imageUrl}
+          sizes="(min-width: 1024px) 55vw, 100vw"
+          priority
+          wide
+          label={t(`category.${vehicle.category}`)}
+        />
+
+        <div>
+          <h1 className="text-[clamp(2rem,1.4rem+2.6vw,3.375rem)] leading-[1.1] tracking-tight">
+            {vehicle.brand} <em className="text-link">{vehicle.model}</em>
+          </h1>
+          <div className="mt-4 space-y-1">
+            <RatingSummaryView summary={rating} showEmpty />
+            <p className="text-muted text-xs">{t("rating.verified")}</p>
+          </div>
+
+          <dl className="mt-8 border-t">
+            {specs.map((s) => (
+              <div key={s.term} className="flex justify-between gap-5 border-b py-3">
+                <dt className={`${LABEL} text-muted`}>{s.term}</dt>
+                <dd className="text-sm">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {/* Booking happens on its own page: pre-contract summary, driver check, terms. */}
+          {/* The root layout sends the browser only a few namespaces: the simulation needs "Quote". */}
+          <NextIntlClientProvider messages={{ Quote }}>
+            <VehicleQuote
+              vehicle={{
+                id: vehicle.id,
+                dailyRateCents: vehicle.dailyRateCents,
+                depositCents: vehicle.depositCents,
+                youngDriverDepositCents: vehicle.youngDriverDepositCents,
+              }}
+              discounts={discounts}
+              period={periodQuery(query)}
+              search={search}
+              free={free}
+            >
+              <RentalSearchForm
+                variant="vehicle"
+                vehiclePath={`/cars/${vehicle.id}`}
+                values={query as SearchValues}
+              />
+            </VehicleQuote>
+          </NextIntlClientProvider>
+        </div>
       </div>
     </article>
   );

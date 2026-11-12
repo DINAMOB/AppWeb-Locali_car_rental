@@ -27,8 +27,8 @@ PostgreSQL via Prisma. Déployable telle quelle sur Cloud Run, un VPS ou docker 
 | next-intl   | 4.14    | Locale lue via `next/root-params`, pas de `setRequestLocale`    |
 | Better Auth | 1.7     | Tables `User/Session/Account/Verification` écrites à la main    |
 
-Installés mais pas encore branchés : `stripe`, `@aws-sdk/client-s3`. Ne pas en ajouter
-d'équivalents (NextAuth, multer…) sans le demander.
+Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajouter de dépendances
+équivalentes à celles en place (NextAuth, multer…) sans le demander.
 
 ## Commandes
 
@@ -91,18 +91,18 @@ d'équivalents (NextAuth, multer…) sans le demander.
 
 ## Couleurs (charte)
 
-Palette et rôles définis dans `src/app/globals.css`, expliqués (avec la typographie) dans
-`docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
+Palette et rôles définis dans `src/app/globals.css`, expliqués (avec la typographie et les
+formes) dans `docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
 (`text-muted`, `bg-primary`, `text-link`, `bg-surface`, `border-field`, `text-danger`,
-`bg-selected`, `border-accent`…), pas les couleurs `brand-*` ni des hex en dur.
+`bg-selected`, `border-accent`, `bg-inverse`…), pas les couleurs `brand-*` ni des hex en dur.
+Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV_LINK`,
+`ACTION_LINK`) ; composants `SectionHead` et `VehicleCard`.
 
-- **Jamais de texte clair sur l'orange** (#F4A75D) : blanc sur orange = 2:1, illisible.
-  Ne pas écrire `text-white` : passer par `text-primary-foreground` / `text-selected-foreground`,
-  qui valent blanc en clair et foncé en sombre (où le bouton devient orange).
+- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
+  via `text-primary-foreground`. Ne pas écrire `text-white`.
+- **Mangue** (#FBB117) : sur fond sombre uniquement (`text-inverse-accent`), illisible sur blanc.
 - **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).
   Ne jamais utiliser `dark:` dans les composants ni `bg-white` / couleurs en dur.
-- Texte secondaire : `text-muted` sur fond blanc uniquement ; sur fond pêche (`bg-surface`),
-  garder `text-foreground`.
 - Pas d'`opacity-*` pour éclaircir du texte : ça casse le contraste.
 
 ## Règles d'architecture
@@ -139,11 +139,64 @@ Conséquences :
   n'aboutit pas.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
   la même règle que la contrainte : la modifier aux deux endroits ensemble.
+- Les rendez-vous véhicule (`VehicleAppointment` : contrôle technique, garage…) bloquent aussi
+  le créneau. Aucune contrainte ne couvre deux tables : `createBooking` et `createAppointment`
+  (`src/server/appointments.ts`) verrouillent la ligne du véhicule (`lockVehicle`) puis vérifient
+  l'autre table. La recherche de disponibilité et le planning les excluent aussi.
 - Heures saisies = heure de l'agence (La Réunion, UTC+4 sans heure d'été) :
   `agencyDateTime()` dans `src/lib/rental-search.ts`. Jours facturés : `rentalDays()`,
   toute tranche de 24 h entamée compte pour un jour.
 - Chaque réservation a une référence client `LOC-XXXXXX` (`generateBookingReference()`),
   unique en base ; en cas de conflit à l'insertion, en générer une autre.
+
+## Prix et remises
+
+- Un seul calcul : `quoteRental()` (`src/lib/rental-quote.ts`), pur, utilisé par la simulation dans
+  le navigateur, le récapitulatif, la liste et `createBooking`. Ne jamais recalculer `jours × tarif`.
+- Remises (`/admin/discounts`, `src/lib/discount.ts`) : en pourcentage entier, jamais cumulées, la
+  meilleure pour le client est retenue. C'est la date de départ qui compte, pas celle de la commande.
+- Une remise peut être réservée à un client. Toujours passer par `listActiveDiscounts(userId, now)`,
+  avec l'id de la session : c'est cette requête qui l'empêche d'atteindre le navigateur d'un autre.
+- `totalCents` est **après remise**. La remise est copiée sur la réservation, le contrat et la facture :
+  modifier une règle ne change jamais un document émis.
+- Offre parue après la commande : le client la demande (`src/lib/discount-request.ts`), un admin
+  décide. Réservations `PENDING` seulement. Ne jamais parler de « rétractation » à l'écran : la
+  location de voiture n'y ouvre pas droit (L221-28 12°), c'est un geste commercial.
+- `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
+
+## Réservation prise par l'agence
+
+- `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique
+  qui l'a prise et déclaré l'acceptation des CGL. Un compte créé par l'agence n'a pas de mot de passe :
+  le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
+
+## Newsletter des offres
+
+- E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,
+  jamais par un admin). Tout envoi passe par `announceDiscount` (`src/server/newsletter.ts`) : adresses
+  confirmées seulement, lien de désabonnement obligatoire, déclenché par un admin, une fois par remise.
+
+## Entretien, à-faire et agenda
+
+- `src/lib/maintenance.ts` : alertes de contrôle technique et de révision. `src/lib/agenda.ts` : à-faire du
+  tableau de bord ; une tâche est faite quand l'état des lieux existe. Journées coupées à minuit à La Réunion.
+- Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
+  dedans, le texte part chez Google.
+- Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
+  du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
+- « Confirmée » veut dire caution déposée (`src/server/deposits.ts`), pas payée : la preuve du paiement est
+  la facture. Pas de remise des clés sans caution ni paiement (`checkInspectable`).
+- Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
+  `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
+- Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
+  contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
+- Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
+  à true. Hors service = jamais proposé, pas de remise des clés.
+- Disponibilité : `operationalVehicle` (`src/server/appointments.ts`) exclut une voiture sortie et non rendue,
+  quelle que soit la date de retour prévue, et une voiture avec un dégât majeur ouvert.
+- Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
+  pour le document courant, l'ancienne reste en base.
+- `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 
 ## À ne pas faire
 
@@ -157,9 +210,11 @@ Conséquences :
 ## Repères
 
 - Structure et rôle de chaque fichier : `docs/structure.md`. Démarrage : `README.md`.
+- Routes par profil (visiteur, client, admin, API) et liste des fonctionnalités : `docs/routes.md`.
+  À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
-- Données de test : `prisma/seed.ts` — 3 véhicules, `admin@example.com` (ADMIN) et
+- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
   `client@example.com` (CLIENT, 1 réservation), mot de passe `password123`.
 - Environnement Windows : utiliser des scripts Node (`scripts/*.mjs`) plutôt que bash
   pour tout ce qui doit tourner chez tous les développeurs.

@@ -1,0 +1,23 @@
+/**
+ * Class lists shared by several components, so the brand's few recurring shapes stay
+ * identical everywhere (docs/charte-graphique.md). Colours come from the semantic tokens.
+ */
+
+/** Header link: small capitals, an orange rule draws under it on hover. */
+export const NAV_LINK =
+  "relative py-2 text-xs font-medium tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
+
+/** Main call to action: brand gradient, ink text, lifts slightly on hover. */
+export const BUTTON_PRIMARY =
+  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-xs font-medium tracking-[0.12em] uppercase transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-safe:disabled:translate-y-0";
+
+/** Small version, for the header. */
+export const BUTTON_PRIMARY_SMALL =
+  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card inline-flex min-h-10 items-center px-4 text-xs font-medium tracking-[0.08em] uppercase";
+
+/** Field title, category, small heading: capitals with wide letter spacing. */
+export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
+
+/** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
+export const ACTION_LINK =
+  "inline-flex items-baseline gap-2 bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";

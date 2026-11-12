@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOOKING_REFERENCE_PATTERN, generateBookingReference } from "./booking-reference";
-import { agencyDateTime, parseRentalSearch, rentalDays } from "./rental-search";
+import { agencyDateTime, parseRentalSearch, rentalDays, TIME_SLOTS } from "./rental-search";
 
 const NOW = new Date("2026-10-08T06:00:00Z"); // 10:00 in Réunion
 
@@ -46,6 +46,14 @@ describe("parseRentalSearch", () => {
     expect(parseRentalSearch({ fuel: "STEAM" }, NOW)).toEqual({ kind: "none" });
   });
 
+  it("reads the gearbox and ignores an unknown one", () => {
+    expect(parseRentalSearch({ transmission: "AUTOMATIC" }, NOW)).toEqual({
+      kind: "none",
+      transmission: "AUTOMATIC",
+    });
+    expect(parseRentalSearch({ transmission: "CVT" }, NOW)).toEqual({ kind: "none" });
+  });
+
   it("ignores an unknown category instead of failing", () => {
     const r = parseRentalSearch({ category: "TANK" }, NOW);
     expect(r).toEqual({ kind: "none", category: undefined });
@@ -69,5 +77,14 @@ describe("generateBookingReference", () => {
   it("produces LOC- plus 6 unambiguous characters", () => {
     for (let i = 0; i < 200; i++)
       expect(generateBookingReference()).toMatch(BOOKING_REFERENCE_PATTERN);
+  });
+});
+
+describe("TIME_SLOTS", () => {
+  it("covers the day on a 24-hour clock, every 15 minutes", () => {
+    expect(TIME_SLOTS).toHaveLength(96);
+    expect(TIME_SLOTS.slice(0, 2)).toEqual(["00:00", "00:15"]);
+    expect(TIME_SLOTS).toContain("13:30");
+    expect(TIME_SLOTS.at(-1)).toBe("23:45");
   });
 });

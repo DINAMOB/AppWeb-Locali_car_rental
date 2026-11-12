@@ -1,0 +1,388 @@
+import { isDepositSecured } from "@/lib/deposit";
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { Prisma } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+import {
+  checkInspectable,
+  checkReturnMileage,
+  type DamageInput,
+  type FleetCareError,
+  type InspectionInput,
+  type InspectionKind,
+  type RepairInput,
+} from "@/lib/fleet-care";
+import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads";
+import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
+
+// Vehicle file: condition reports at handover and return, damage, repairs, their photos.
+// Writers are admins (callers pass the id from requireAdmin()); customers only read the
+// reports of their own bookings (getCustomerBookingFile, canViewPhoto).
+
+type Result = { ok: true } | { ok: false; error: FleetCareError };
+type StoredPhoto = { storageKey: string; contentType: string; sizeBytes: number };
+
+const photoIds = { select: { id: true }, orderBy: { createdAt: "asc" } } as const;
+
+/** A condition report as shown to staff and to the customer. */
+const inspectionDetails = {
+  orderBy: { createdAt: "asc" },
+  select: {
+    id: true,
+    kind: true,
+    mileageKm: true,
+    fuelEighths: true,
+    notes: true,
+    licenseChecked: true,
+    createdAt: true,
+    photos: photoIds,
+    damages: {
+      orderBy: { reportedAt: "asc" },
+      select: { id: true, location: true, description: true, severity: true, photos: photoIds },
+    },
+  },
+} as const;
+
+/**
+ * Checks the files (real type read from their bytes, size, count) and uploads them.
+ * Nothing is uploaded unless every file is valid. The empty part a file input sends when
+ * nothing was picked is ignored.
+ */
+async function uploadPhotos(
+  files: File[],
+): Promise<{ ok: true; photos: StoredPhoto[] } | { ok: false; error: FleetCareError }> {
+  const picked = files.filter((f) => f.size > 0);
+  if (picked.length > MAX_INSPECTION_PHOTOS) return { ok: false, error: "tooManyPhotos" };
+
+  const checked: (StoredPhoto & { bytes: Uint8Array })[] = [];
+  for (const file of picked) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const check = validateUpload(bytes.subarray(0, 16), bytes.length);
+    if (!check.ok || check.type === "application/pdf") return { ok: false, error: "invalidPhoto" };
+    const month = new Date().toISOString().slice(0, 7);
+    checked.push({
+      storageKey: `photos/${month}/${randomUUID()}.${EXTENSIONS[check.type]}`,
+      contentType: check.type,
+      sizeBytes: bytes.length,
+      bytes,
+    });
+  }
+
+  const done: string[] = [];
+  try {
+    for (const p of checked) {
+      await putObject(p.storageKey, p.bytes, p.contentType);
+      done.push(p.storageKey);
+    }
+  } catch (e) {
+    await deleteObjects(done);
+    if (e instanceof StorageUnavailableError) return { ok: false, error: "storageUnavailable" };
+    throw e;
+  }
+  return {
+    ok: true,
+    photos: checked.map((p) => ({
+      storageKey: p.storageKey,
+      contentType: p.contentType,
+      sizeBytes: p.sizeBytes,
+    })),
+  };
+}
+
+/** Uploads, then runs `save`; if saving fails, the uploaded objects are removed. */
+async function withPhotos(
+  files: File[],
+  save: (photos: StoredPhoto[]) => Promise<Result>,
+): Promise<Result> {
+  const upload = await uploadPhotos(files);
+  if (!upload.ok) return upload;
+  const keys = upload.photos.map((p) => p.storageKey);
+  try {
+    const result = await save(upload.photos);
+    if (!result.ok) await deleteObjects(keys);
+    return result;
+  } catch (e) {
+    await deleteObjects(keys);
+    throw e;
+  }
+}
+
+const isUniqueViolation = (e: unknown) =>
+  e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002";
+
+/**
+ * Records the handover or return report of a booking. The return report also closes the
+ * booking (COMPLETED): the car is back, its slot is free again for the remaining days.
+ */
+export async function recordInspection(
+  adminId: string,
+  bookingId: string,
+  kind: InspectionKind,
+  input: InspectionInput,
+  files: File[],
+): Promise<Result> {
+  const load = (tx: Prisma.TransactionClient = prisma) =>
+    tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        status: true,
+        depositStatus: true,
+        invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+        extensions: {
+          where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
+          select: { id: true },
+        },
+        user: { select: { licenseVerifiedAt: true } },
+        vehicle: { select: { id: true, inService: true } },
+        inspections: { select: { kind: true, mileageKm: true } },
+      },
+    });
+
+  // Checked before uploading (no orphan photos for a refused report), then again inside the
+  // transaction against a concurrent save.
+  const check = async (
+    booking: Awaited<ReturnType<typeof load>>,
+  ): Promise<Result & { vehicleId?: string }> => {
+    if (!booking) return { ok: false, error: "notInspectable" };
+    const licenseVerified = booking.user.licenseVerifiedAt !== null;
+    const error = checkInspectable(
+      {
+        ...booking,
+        licenseVerified,
+        depositSecured: isDepositSecured(booking.depositStatus),
+        paid: booking.invoices.length > 0,
+        extensionsPaid: booking.extensions.length === 0,
+        vehicleInService: booking.vehicle.inService,
+      },
+      kind,
+    );
+    if (error) return { ok: false, error };
+    const pickup = booking.inspections.find((i) => i.kind === "PICKUP");
+    if (kind === "RETURN" && pickup) {
+      const mileageError = checkReturnMileage(pickup.mileageKm, input.mileageKm);
+      if (mileageError) return { ok: false, error: mileageError };
+    }
+    return { ok: true, vehicleId: booking.vehicle.id };
+  };
+  const first = await check(await load());
+  if (!first.ok) return first;
+
+  try {
+    return await withPhotos(files, (photos) =>
+      prisma.$transaction(async (tx) => {
+        const again = await check(await load(tx));
+        if (!again.ok) return again;
+        await tx.inspection.create({
+          data: {
+            bookingId,
+            kind,
+            ...input,
+            createdById: adminId,
+            photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
+          },
+        });
+        if (kind === "RETURN") {
+          await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED" } });
+          // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
+          await tx.vehicle.update({
+            where: { id: again.vehicleId! },
+            data: { inService: false, outOfServiceSince: new Date() },
+          });
+        }
+        return { ok: true } as const;
+      }),
+    );
+  } catch (e) {
+    if (isUniqueViolation(e)) return { ok: false, error: "alreadyDone" }; // double submit
+    throw e;
+  }
+}
+
+/** New damage on a vehicle, optionally tied to the inspection where it was noticed. */
+export async function reportDamage(
+  adminId: string,
+  vehicleId: string,
+  input: DamageInput,
+  files: File[],
+  inspectionId?: string,
+): Promise<Result> {
+  const vehicle = await prisma.vehicle.findUnique({
+    where: { id: vehicleId },
+    select: { id: true },
+  });
+  if (!vehicle) return { ok: false, error: "invalidForm" };
+  if (inspectionId) {
+    const inspection = await prisma.inspection.findFirst({
+      where: { id: inspectionId, booking: { vehicleId } },
+      select: { id: true },
+    });
+    if (!inspection) return { ok: false, error: "invalidForm" };
+  }
+
+  return withPhotos(files, async (photos) => {
+    await prisma.damage.create({
+      data: {
+        vehicleId,
+        ...input,
+        inspectionId,
+        reportedById: adminId,
+        photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
+      },
+    });
+    return { ok: true };
+  });
+}
+
+/** Work done on a vehicle; the damage it fixed is closed (linked to the repair). */
+export async function logRepair(
+  adminId: string,
+  vehicleId: string,
+  input: RepairInput,
+  files: File[],
+): Promise<Result> {
+  const vehicle = await prisma.vehicle.findUnique({
+    where: { id: vehicleId },
+    select: { id: true },
+  });
+  if (!vehicle) return { ok: false, error: "invalidForm" };
+  const { damageIds, ...repair } = input;
+
+  return withPhotos(files, (photos) =>
+    prisma.$transaction(async (tx) => {
+      const created = await tx.repair.create({
+        data: {
+          vehicleId,
+          ...repair,
+          createdById: adminId,
+          photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
+        },
+      });
+      // Only open damage of this vehicle: an id from another car is ignored.
+      await tx.damage.updateMany({
+        where: { id: { in: damageIds }, vehicleId, repairId: null },
+        data: { repairId: created.id },
+      });
+      return { ok: true } as const;
+    }),
+  );
+}
+
+/** Everything the admin vehicle page shows, newest first. */
+export function getVehicleFile(vehicleId: string) {
+  return prisma.vehicle.findUnique({
+    where: { id: vehicleId },
+    include: {
+      damages: {
+        orderBy: { reportedAt: "desc" },
+        include: {
+          photos: photoIds,
+          reportedBy: { select: { name: true } },
+          inspection: { select: { kind: true, booking: { select: { reference: true } } } },
+          repair: { select: { performedAt: true } },
+        },
+      },
+      repairs: {
+        orderBy: { performedAt: "desc" },
+        include: {
+          photos: photoIds,
+          createdBy: { select: { name: true } },
+          damages: { select: { id: true, location: true, description: true } },
+        },
+      },
+      bookings: {
+        where: { inspections: { some: {} } },
+        orderBy: { startAt: "desc" },
+        select: {
+          id: true,
+          reference: true,
+          startAt: true,
+          endAt: true,
+          inspections: {
+            orderBy: { createdAt: "asc" },
+            select: { kind: true, mileageKm: true, fuelEighths: true, createdAt: true },
+          },
+        },
+      },
+    },
+  });
+}
+
+/** Admin inspection page: the booking, its vehicle, customer and both reports. */
+export function getBookingInspections(bookingId: string) {
+  return prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      id: true,
+      reference: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      totalCents: true,
+      dailyRateCents: true,
+      depositCents: true,
+      discountCents: true,
+      discountPercent: true,
+      createdByStaffName: true,
+      discountRequests: {
+        where: { status: "PENDING" },
+        select: { percent: true, totalCents: true },
+      },
+      cancelledAt: true,
+      cancelReason: true,
+      cancelNote: true,
+      youngDriver: true,
+      depositStatus: true,
+      depositHeldUntil: true,
+      depositCapturedCents: true,
+      invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+      payments: {
+        select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
+        orderBy: { paidAt: "asc" },
+      },
+      user: { select: { id: true, name: true, email: true, licenseVerifiedAt: true } },
+      vehicle: { select: { id: true, brand: true, model: true, plate: true, inService: true } },
+      inspections: inspectionDetails,
+    },
+  });
+}
+
+/**
+ * A customer's booking with its condition reports. Looked up with the user id from the
+ * session: null for someone else's booking.
+ */
+export function getCustomerBookingFile(userId: string, bookingId: string) {
+  return prisma.booking.findFirst({
+    where: { id: bookingId, userId },
+    select: {
+      id: true,
+      depositCents: true,
+      dailyRateCents: true,
+      depositStatus: true,
+      depositCapturedCents: true,
+      reference: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      vehicle: { select: { brand: true, model: true, plate: true } },
+      inspections: inspectionDetails,
+    },
+  });
+}
+
+/**
+ * Storage key of a photo if this user may see it: admins see every photo, a customer the
+ * photos of the reports (and damage found in them) of their own bookings. Repair photos and
+ * damage reported outside a rental stay staff-only.
+ */
+export async function findViewablePhoto(user: { id: string; isAdmin: boolean }, photoId: string) {
+  const ownBooking = { booking: { userId: user.id } };
+  return prisma.photo.findFirst({
+    where: {
+      id: photoId,
+      ...(!user.isAdmin && {
+        OR: [{ inspection: ownBooking }, { damage: { inspection: ownBooking } }],
+      }),
+    },
+    select: { storageKey: true, contentType: true },
+  });
+}

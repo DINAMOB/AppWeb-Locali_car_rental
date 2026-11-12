@@ -1,52 +1,103 @@
 @import "tailwindcss";
 
 /*
- * Locali palette. Roles were picked from measured contrast (WCAG AA = 4.5:1 for text),
- * see docs/charte-graphique.md:
- *   slate      #404D56  text, primary buttons (white on slate 8.7:1)
- *   brown      #835C45  links, selected states (5.9:1 on white)
- *   orange     #F4A75D  signature accent. NEVER behind white text (2:1).
- *   peach      #FBDBBD  soft surfaces (slate text on peach 6.6:1)
- *   terracotta #B8704D  form field borders (3.8:1, enough for UI outlines, not for text)
+ * Locali palette, taken from the Apps Script application (same system as the showcase site).
+ * Roles were picked from measured contrast (WCAG AA = 4.5:1 for text), see
+ * docs/charte-graphique.md:
+ *   ink        #1E2A36  text (14.6:1 on white), selected states, dark bands (hero, footer)
+ *   cream      #F3F0E8  soft surfaces (ink 12.8:1 on it)
+ *   orange     #F2641E  signature: buttons (ink text 4.6:1), accents. NEVER behind white text (3.2:1).
+ *   orange-ink #B84C17  links, orange text on white (5.1:1) or cream (4.5:1)
+ *   mango      #FBB117  dark backgrounds only (7.9:1 on ink); unreadable on white (1.8:1)
  */
 @theme {
-  --color-brand-slate: #404d56;
-  --color-brand-brown: #835c45;
-  --color-brand-orange: #f4a75d;
-  --color-brand-peach: #fbdbbd;
-  --color-brand-terracotta: #b8704d;
+  --color-brand-ink: #1e2a36;
+  --color-brand-cream: #f3f0e8;
+  --color-brand-orange: #f2641e;
+  --color-brand-orange-ink: #b84c17;
+  --color-brand-mango: #fbb117;
 
   /* Semantic tokens: use these in components, not the brand-* ones. Light values here,
      dark values in the [data-theme] blocks below. */
   --color-background: #ffffff;
-  --color-foreground: var(--color-brand-slate);
-  --color-muted: #5b6670; /* secondary text on background only, not on surface */
-  --color-primary: var(--color-brand-slate);
-  --color-primary-foreground: #ffffff;
+  --color-foreground: var(--color-brand-ink);
+  --color-muted: #5d666e; /* secondary text: 5.9:1 on background, 5.1:1 on surface */
+  --color-primary: var(--color-brand-orange);
+  --color-primary-foreground: var(--color-brand-ink);
   --color-accent: var(--color-brand-orange); /* non-text only */
-  --color-selected: var(--color-brand-brown);
+  --color-selected: var(--color-brand-ink);
   --color-selected-foreground: #ffffff;
-  --color-link: var(--color-brand-brown);
-  --color-surface: var(--color-brand-peach);
-  --color-line: var(--color-brand-peach); /* decorative separators */
-  --color-field: var(--color-brand-terracotta); /* input borders */
+  --color-link: var(--color-brand-orange-ink);
+  --color-surface: var(--color-brand-cream);
+  --color-line: #dbdddf; /* decorative separators (ink at 16 %) */
+  --color-field: #7d858d; /* input borders, 3.7:1: enough for UI outlines, not for text */
   --color-field-background: #ffffff;
-  --color-danger: #b91c1c;
-  --color-footer: var(--color-brand-slate);
-  --color-footer-foreground: #ffffff;
-  --color-footer-muted: var(--color-brand-peach);
+  --color-danger: #a3231a;
+  --color-inverse: var(--color-brand-ink);
+  --color-inverse-foreground: #ffffff;
+  --color-inverse-muted: #c0c3c7; /* 8.3:1 on inverse */
+  --color-inverse-accent: var(--color-brand-mango); /* titles on inverse */
+
+  /* Three radii, no more: beyond that nobody knows which one to use. */
+  --radius-control: 0.5rem; /* buttons, chips, small boxes */
+  --radius-card: 0.875rem; /* fields, photos, cards */
+  --radius-panel: 1.375rem; /* panels, dialogs */
+
+  /* Soft, ink-tinted shadows: they set a surface down, they do not make it float. */
+  --shadow-card: 0 1px 2px rgb(30 42 54 / 0.06), 0 8px 24px rgb(30 42 54 / 0.06);
+  --shadow-raised: 0 2px 4px rgb(30 42 54 / 0.08), 0 16px 40px rgb(30 42 54 / 0.1);
+
+  --ease-brand: cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* The brand gradient, on main calls to action only (with bg-primary as the fallback colour).
+   Ink text on it: 4.6:1 at the orange end, 7.9:1 at the mango end. */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(105deg, var(--color-brand-orange), var(--color-brand-mango));
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Home diagonal marquee (showcase-carousel.tsx, no longer on the home page): each row holds
+   its cards twice, so sliding by half loops seamlessly. Duration comes from
+   --marquee-duration, set per row. */
+@theme {
+  --animate-marquee-left: marquee-left var(--marquee-duration, 60s) linear infinite;
+  --animate-marquee-right: marquee-right var(--marquee-duration, 60s) linear infinite;
+  @keyframes marquee-left {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+  @keyframes marquee-right {
+    from {
+      transform: translate3d(-50%, 0, 0);
+    }
+    to {
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+/* Page column: full width up to 88rem, with a gutter that grows with the screen. */
+@utility wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 88rem;
+  padding-inline: clamp(1.25rem, 6vw, 5rem);
 }
 
 /*
  * Dark theme. Two triggers, same values:
  *  - explicit choice: <html data-theme="dark"> (set by ThemeSwitcher, stored in localStorage)
  *  - "system" choice (no data-theme): follows the OS setting
- * Contrasts on #232B31: text 13:1, orange links 7.2:1, dark text on orange buttons 7.2:1.
+ * Contrasts on #141C24: text 15:1, mango links 9.3:1, ink text on orange buttons 5.4:1.
  */
 @layer base {
   /* Must come before the dark blocks: same specificity, last one wins. */
@@ -55,42 +106,63 @@
   }
 
   [data-theme="dark"] {
-    --color-background: #232b31;
-    --color-foreground: #faf3ec;
-    --color-muted: #b9b2aa; /* 6.9:1 on background, 4.2:1 on surface: background only */
-    --color-primary: var(--color-brand-orange);
-    --color-primary-foreground: #232b31;
-    --color-selected: var(--color-brand-orange);
-    --color-selected-foreground: #232b31;
-    --color-link: var(--color-brand-orange);
-    --color-surface: var(--color-brand-slate);
-    --color-line: #3a454d;
-    --color-field-background: #2c353c;
-    --color-danger: #f87171;
-    --color-footer: #1a2126;
-    --color-footer-foreground: #faf3ec;
-    --color-footer-muted: var(--color-brand-peach);
+    --color-background: #141c24;
+    --color-foreground: var(--color-brand-cream);
+    --color-muted: #b3b6b8; /* 8.4:1 on background, 7.2:1 on surface */
+    --color-primary-foreground: #141c24;
+    --color-selected: var(--color-brand-cream);
+    --color-selected-foreground: var(--color-brand-ink);
+    --color-link: var(--color-brand-mango);
+    --color-surface: var(--color-brand-ink);
+    --color-line: #2e3b48;
+    --color-field: #6b7884;
+    --color-field-background: #1a242e;
+    --color-danger: #f28b82;
+    --color-inverse: #0e141a;
+    --color-inverse-foreground: var(--color-brand-cream);
+    --color-inverse-muted: #c0c3c7;
     color-scheme: dark; /* native date/time pickers, scrollbars */
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --color-background: #232b31;
-      --color-foreground: #faf3ec;
-      --color-muted: #b9b2aa;
-      --color-primary: var(--color-brand-orange);
-      --color-primary-foreground: #232b31;
-      --color-selected: var(--color-brand-orange);
-      --color-selected-foreground: #232b31;
-      --color-link: var(--color-brand-orange);
-      --color-surface: var(--color-brand-slate);
-      --color-line: #3a454d;
-      --color-field-background: #2c353c;
-      --color-danger: #f87171;
-      --color-footer: #1a2126;
-      --color-footer-foreground: #faf3ec;
-      --color-footer-muted: var(--color-brand-peach);
+      --color-background: #141c24;
+      --color-foreground: var(--color-brand-cream);
+      --color-muted: #b3b6b8;
+      --color-primary-foreground: #141c24;
+      --color-selected: var(--color-brand-cream);
+      --color-selected-foreground: var(--color-brand-ink);
+      --color-link: var(--color-brand-mango);
+      --color-surface: var(--color-brand-ink);
+      --color-line: #2e3b48;
+      --color-field: #6b7884;
+      --color-field-background: #1a242e;
+      --color-danger: #f28b82;
+      --color-inverse: #0e141a;
+      --color-inverse-foreground: var(--color-brand-cream);
+      --color-inverse-muted: #c0c3c7;
       color-scheme: dark;
+    }
+  }
+
+  /* Logo: colour version on light backgrounds, transparent one (logo-dark.png) on dark
+     ones. Both are in the page; the theme picks one, so the right logo shows from the
+     first paint, before any script runs. */
+  .logo-on-dark {
+    display: none;
+  }
+  [data-theme="dark"] .logo-on-light {
+    display: none;
+  }
+  [data-theme="dark"] .logo-on-dark {
+    display: block;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .logo-on-light {
+      display: none;
+    }
+    :root:not([data-theme="light"]) .logo-on-dark {
+      display: block;
     }
   }
 
@@ -104,7 +176,25 @@
   body {
     background: var(--color-background);
     color: var(--color-foreground);
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-sans), "Segoe UI", system-ui, sans-serif;
+    line-height: 1.62;
+    /* A long email or address must not widen the whole page on a 320 px screen. */
+    overflow-wrap: break-word;
+  }
+
+  /* A geometric sans holds a title by its weight: 600, slightly tightened. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+
+  ::selection {
+    background: var(--color-brand-orange);
+    color: var(--color-brand-ink);
   }
 
   /* High-contrast outline (follows the text colour), orange halo for the brand. */
@@ -112,5 +202,27 @@
     outline: 2px solid var(--color-foreground);
     outline-offset: 2px;
     box-shadow: 0 0 0 5px var(--color-accent);
+  }
+}
+
+/*
+ * Printing (rental contract, "Print / Save as PDF"): site chrome carries print:hidden in its
+ * components. Paper is white whatever the theme: the light values come back here (same
+ * specificity as the dark blocks above, declared after them, so they win).
+ */
+@layer base {
+  @media print {
+    :root,
+    :root[data-theme="dark"],
+    :root:not([data-theme="light"]) {
+      --color-background: #ffffff;
+      --color-foreground: var(--color-brand-ink);
+      --color-muted: #5d666e;
+      --color-link: var(--color-brand-orange-ink);
+      --color-surface: var(--color-brand-cream);
+      --color-line: #dbdddf;
+      --color-danger: #a3231a;
+      color-scheme: light;
+    }
   }
 }

@@ -1,0 +1,265 @@
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { Suspense } from "react";
+import { z } from "zod";
+import { ContractLink } from "@/components/contract-document";
+import { ExtensionForm } from "@/components/extension-form";
+import { InspectionView } from "@/components/fleet-care/views";
+import { InvoiceLinks } from "@/components/invoice-links";
+import { Loading } from "@/components/loading";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { agencyParts, isExtendable } from "@/lib/extension";
+import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { canHoldDepositOnline, depositHoldOpensAt, needsDeposit } from "@/lib/deposit";
+import { requireUser } from "@/server/auth";
+import { getCustomerContract } from "@/server/contracts";
+import { listBookingExtensions } from "@/server/extensions";
+import { isStripeConfigured } from "@/server/stripe";
+import { getBookingOfferState } from "@/server/discount-requests";
+import { getCustomerBookingFile } from "@/server/fleet-care";
+import {
+  holdDepositAction,
+  payExtensionAction,
+  requestDiscountAction,
+  requestExtensionAction,
+} from "./actions";
+
+export default function AccountBookingPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/account/bookings/[id]">) {
+  return (
+    <Suspense fallback={<Loading />}>
+      <BookingReports params={params} searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+/** The customer's copy of the condition reports of one of their bookings. */
+async function BookingReports({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[locale]/account/bookings/[id]">, "params" | "searchParams">) {
+  const { user } = await requireUser();
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
+  await connection(); // request-time work: "now" below must not be frozen at prerender
+  const [t, ta, tb, format, booking, offers] = await Promise.all([
+    getTranslations("FleetCare"),
+    getTranslations("Account"),
+    getTranslations("Booking"),
+    getFormatter(),
+    // Filtered by the session's user id: someone else's booking is a 404.
+    getCustomerBookingFile(user.id, id),
+    getBookingOfferState(user.id, id, new Date()),
+  ]);
+  if (!booking) notFound();
+  const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
+  const now = new Date();
+  const depositAmount = formatCents(format, booking.depositCents);
+  const extensions = await listBookingExtensions(booking.id);
+  const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  const canAskExtension =
+    isExtendable({ status: booking.status, returned }) &&
+    now < booking.endAt &&
+    !extensions.some((e) => e.status === "REQUESTED");
+  const extensionErrors = Object.fromEntries(
+    (
+      [
+        "extensionInvalidDate",
+        "extensionNotLater",
+        "extensionTooLong",
+        "extensionClosed",
+        "extensionPending",
+        "extensionUnavailable",
+        "statusChanged",
+      ] as const
+    ).map((k) => [k, tb(`extension.errors.${k}`)]),
+  );
+  // Set by the booking Server Action right after the order.
+  const justBooked = query.booked === "1" && booking.status === "PENDING";
+  const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
+    percent: r.percent,
+    total: formatCents(format, r.totalCents),
+    previous: formatCents(format, r.previousTotalCents),
+  });
+
+  return (
+    <article className="space-y-10">
+      {justBooked && (
+        <section
+          role="status"
+          className="bg-surface border-accent rounded-card space-y-2 border-l-4 p-4"
+        >
+          <h2 className="font-semibold">{tb("booked.title")}</h2>
+          <p>{tb("booked.text", { reference: booking.reference })}</p>
+          <p className="text-sm">{tb("booked.next")}</p>
+        </section>
+      )}
+      <header className="space-y-3">
+        <Link href="/account/bookings" className={ACTION_LINK}>
+          <span aria-hidden="true">←</span>
+          {ta("bookings")}
+        </Link>
+        <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
+        <h1 className="text-3xl">
+          {booking.vehicle.brand} {booking.vehicle.model}{" "}
+          <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
+        </h1>
+        <p className="text-sm">
+          {format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)} ·{" "}
+          {ta(`status.${booking.status}`)}
+        </p>
+        <InvoiceLinks bookingId={booking.id} customerId={user.id} />
+        <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
+        <ContractLink href={`/account/bookings/${booking.id}/contract`} />
+        {contract?.canSign && !contract.signatures.customer && (
+          <p className="text-danger text-sm">{tb("contractToSign")}</p>
+        )}
+      </header>
+
+      <section className="bg-surface rounded-card space-y-3 p-4">
+        <h2 className="font-semibold">{tb("depositHold.title", { amount: depositAmount })}</h2>
+        {query.deposit === "done" && booking.depositStatus !== "HELD" && (
+          <p role="status">{tb("depositHold.processing")}</p>
+        )}
+        {query.deposit === "error" && (
+          <p role="alert" className="text-danger">
+            {tb("depositHold.failed")}
+          </p>
+        )}
+        {booking.depositStatus === "HELD" && <p>{tb("depositHold.held")}</p>}
+        {booking.depositStatus === "ON_SITE" && <p>{tb("depositHold.onSite")}</p>}
+        {booking.depositStatus === "CAPTURED" && (
+          <p>
+            {tb("depositHold.captured", {
+              amount: formatCents(format, booking.depositCapturedCents ?? 0),
+            })}
+          </p>
+        )}
+        {booking.depositStatus === "RELEASED" && !needsDeposit(booking) && (
+          <p>{tb("depositHold.released")}</p>
+        )}
+        {needsDeposit(booking) &&
+          (!isStripeConfigured() ? (
+            <p>{tb("depositHold.counterOnly")}</p>
+          ) : canHoldDepositOnline(booking, now) ? (
+            <>
+              <p className="text-sm">{tb("depositHold.explain")}</p>
+              <form action={holdDepositAction.bind(null, booking.id, locale)}>
+                <button type="submit" className={BUTTON_PRIMARY}>
+                  {tb("depositHold.submit")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <p>
+              {tb("depositHold.later", {
+                date: format.dateTime(depositHoldOpensAt(booking), DATE_TIME_FORMAT),
+              })}
+            </p>
+          ))}
+      </section>
+
+      {(canAskExtension || extensions.length > 0) && (
+        <section className="bg-surface rounded-card space-y-3 p-4">
+          <h2 className="font-semibold">{tb("extension.title")}</h2>
+          {query.payment === "done" && <p role="status">{tb("extension.paymentProcessing")}</p>}
+          {query.payment === "error" && (
+            <p role="alert" className="text-danger">
+              {tb("extension.paymentFailed")}
+            </p>
+          )}
+          {extensions.map((e) => (
+            <div key={e.id} className="space-y-2">
+              <p>
+                {tb(`extension.status.${e.status}`, {
+                  to: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
+                  extra: formatCents(format, e.extraCents),
+                })}
+              </p>
+              {e.status === "APPROVED" &&
+                e.billedSeparately &&
+                (e.invoice ? (
+                  <p className="text-sm">{tb("extension.paid")}</p>
+                ) : isStripeConfigured() && booking.status === "CONFIRMED" ? (
+                  <form action={payExtensionAction.bind(null, booking.id, e.id, locale)}>
+                    <button type="submit" className={BUTTON_PRIMARY}>
+                      {tb("extension.payOnline", { amount: formatCents(format, e.extraCents) })}
+                    </button>
+                  </form>
+                ) : (
+                  <p className="text-sm">{tb("extension.payAtAgency")}</p>
+                ))}
+            </div>
+          ))}
+          {canAskExtension && (
+            <>
+              <p className="text-sm">
+                {tb("extension.explain", { rate: formatCents(format, booking.dailyRateCents) })}
+              </p>
+              <ExtensionForm
+                action={requestExtensionAction.bind(null, booking.id)}
+                defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+                labels={{
+                  date: tb("extension.date"),
+                  time: tb("extension.time"),
+                  submit: tb("extension.submit"),
+                  sent: tb(
+                    RENTAL_POLICY.autoApproveExtensions ? "extension.done" : "extension.sent",
+                  ),
+                  errors: { ...extensionErrors, default: tb("extension.errors.statusChanged") },
+                }}
+              />
+            </>
+          )}
+        </section>
+      )}
+
+      {offers?.offer && (
+        <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">
+          <h2 className="font-semibold">{tb("offerRequest.title")}</h2>
+          <p>
+            {tb("offerRequest.text", {
+              percent: offers.offer.discount.percent,
+              total: formatCents(format, offers.offer.totalCents),
+              previous: formatCents(format, offers.totalCents),
+              date: format.dateTime(offers.offer.deadline, DATE_TIME_FORMAT),
+            })}
+          </p>
+          <p className="text-muted text-sm">{tb("offerRequest.note")}</p>
+          <form action={requestDiscountAction.bind(null, booking.id)}>
+            <button type="submit" className={BUTTON_PRIMARY}>
+              {tb("offerRequest.submit")}
+            </button>
+          </form>
+        </section>
+      )}
+      {offers?.latest?.status === "PENDING" && booking.status === "PENDING" && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.pending", offerValues(offers.latest))}
+        </p>
+      )}
+      {offers?.latest?.status === "APPROVED" && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.approved", offerValues(offers.latest))}
+        </p>
+      )}
+      {offers?.latest?.status === "REJECTED" && !offers.offer && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+          {tb("offerRequest.rejected", offerValues(offers.latest))}
+        </p>
+      )}
+
+      {booking.inspections.length === 0 ? (
+        <p>{t("noReportYet")}</p>
+      ) : (
+        booking.inspections.map((i) => <InspectionView key={i.id} inspection={i} />)
+      )}
+    </article>
+  );
+}

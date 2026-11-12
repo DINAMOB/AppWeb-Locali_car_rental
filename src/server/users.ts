@@ -1,29 +1,174 @@
 import "server-only";
+import type { DriverInput } from "@/lib/driver-form";
+import type { UserFilter } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
+import { checkRoleChange, type Role, type RoleChangeError } from "./roles";
 
-export function listUsers() {
+/** Shown at most in the back office list; the search narrows it down. */
+export const USER_LIST_LIMIT = 100;
+
+const nameOrEmail = (q?: string) =>
+  q && {
+    OR: [
+      { name: { contains: q, mode: "insensitive" as const } },
+      { email: { contains: q, mode: "insensitive" as const } },
+    ],
+  };
+
+export function listUsers(filter: UserFilter = {}) {
   return prisma.user.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, role: filter.role, ...nameOrEmail(filter.q) },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
     orderBy: { createdAt: "desc" },
-    take: 100,
+    take: USER_LIST_LIMIT,
   });
 }
 
+/** Account and driver details (the DriverProfile fields of src/lib/driver.ts). */
 export function getUserProfile(userId: string) {
   return prisma.user.findUniqueOrThrow({
     where: { id: userId },
-    select: { name: true, email: true, phone: true, licenseNumber: true, licenseVerifiedAt: true },
+    select: {
+      name: true,
+      email: true,
+      phone: true,
+      birthDate: true,
+      addressLine: true,
+      postalCode: true,
+      city: true,
+      country: true,
+      licenseNumber: true,
+      licenseIssuedOn: true,
+      licenseExpiresOn: true,
+      licenseVerifiedAt: true,
+    },
   });
 }
 
-/** Licences submitted but not yet verified by an admin. */
-export function listPendingLicenseVerifications() {
+const sameDay = (a: Date | null, b: Date | null) =>
+  (a?.getTime() ?? null) === (b?.getTime() ?? null);
+
+/**
+ * Driver details entered by the customer. `userId` comes from requireUser().
+ * A different licence (number or dates) is a licence nobody has checked: the previous check
+ * is erased and the licence goes back to /admin/verifications (docs/legal.md section 5).
+ */
+export async function saveDriverDetails(userId: string, input: DriverInput) {
+  return prisma.$transaction(async (tx) => {
+    const stored = await tx.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { licenseNumber: true, licenseIssuedOn: true, licenseExpiresOn: true },
+    });
+    const licenseChanged =
+      stored.licenseNumber !== input.licenseNumber ||
+      !sameDay(stored.licenseIssuedOn, input.licenseIssuedOn) ||
+      !sameDay(stored.licenseExpiresOn, input.licenseExpiresOn);
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        ...input,
+        ...(licenseChanged && {
+          licenseVerifiedAt: null,
+          licenseVerifiedById: null,
+          licenseVerifiedByName: null,
+        }),
+      },
+    });
+    return { licenseChanged };
+  });
+}
+
+/** Licences submitted but not yet verified by an admin. Oldest first: first come, first served. */
+export function listPendingLicenseVerifications(q?: string) {
   return prisma.user.findMany({
-    where: { licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
-    select: { id: true, name: true, email: true, licenseNumber: true },
+    where: {
+      licenseNumber: { not: null },
+      licenseVerifiedAt: null,
+      deletedAt: null,
+      ...nameOrEmail(q),
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      birthDate: true,
+      licenseNumber: true,
+      licenseIssuedOn: true,
+      licenseExpiresOn: true,
+    },
     orderBy: { updatedAt: "asc" },
   });
+}
+
+/** Last licences checked, with who checked them (proof of the check, docs/legal.md section 3). */
+export function listRecentLicenseVerifications() {
+  return prisma.user.findMany({
+    where: { licenseVerifiedAt: { not: null }, deletedAt: null },
+    select: {
+      id: true,
+      name: true,
+      licenseVerifiedAt: true,
+      licenseVerifiedByName: true,
+    },
+    orderBy: { licenseVerifiedAt: "desc" },
+    take: 20,
+  });
+}
+
+export type LicenseResult = { ok: true } | { ok: false; error: "notPending" };
+
+/**
+ * Admin checked the licence (original seen, or details checked): records when and by whom.
+ * Conditional on it still being pending, so two admins cannot both sign the same check.
+ */
+export async function verifyLicense(
+  admin: { id: string; name: string },
+  userId: string,
+  now: Date,
+): Promise<LicenseResult> {
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
+    data: {
+      licenseVerifiedAt: now,
+      licenseVerifiedById: admin.id,
+      licenseVerifiedByName: admin.name,
+    },
+  });
+  return count === 1 ? { ok: true } : { ok: false, error: "notPending" };
+}
+
+/**
+ * Licence refused (unreadable, expired, wrong category): the number is erased rather than
+ * kept as invalid data (minimisation), the customer submits it again. The reason is not
+ * stored: it only goes to the customer, by email. Returns the customer to notify.
+ */
+export async function rejectLicense(userId: string) {
+  const { count } = await prisma.user.updateMany({
+    where: { id: userId, licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
+    data: { licenseNumber: null },
+  });
+  if (count !== 1) return { ok: false as const, error: "notPending" as const };
+  const customer = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { email: true, name: true, locale: true },
+  });
+  return { ok: true as const, customer };
+}
+
+/** Changes the role of another account. `adminId` comes from requireAdmin(). */
+export async function setUserRole(
+  adminId: string,
+  userId: string,
+  role: Role,
+): Promise<{ ok: true } | { ok: false; error: RoleChangeError }> {
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, deletedAt: true },
+  });
+  const error = checkRoleChange(adminId, target);
+  if (error) return { ok: false, error };
+  await prisma.user.update({ where: { id: userId }, data: { role } });
+  return { ok: true };
 }
 
 export async function getAdminStats() {
@@ -68,6 +213,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
 
     await tx.session.deleteMany({ where: { userId } });
     await tx.account.deleteMany({ where: { userId } });
+    await tx.discount.deleteMany({ where: { userId } }); // bookings keep the amounts they got
     await tx.user.update({
       where: { id: userId },
       data: {
@@ -75,6 +221,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
         // Unique and non-routable (.invalid TLD): the address can be used for a new account.
         email: `deleted-${userId}@deleted.invalid`,
         emailVerified: false,
+        offersOptInAt: null,
         phone: null,
         image: null,
       },

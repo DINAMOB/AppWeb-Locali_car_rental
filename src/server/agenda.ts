@@ -1,0 +1,213 @@
+import "server-only";
+import { createTranslator } from "next-intl";
+import { buildAgenda, type AgendaBooking } from "@/lib/agenda";
+import { env } from "@/lib/env";
+import { agencyToday } from "@/lib/fleet-care";
+import { buildICalendar, type CalendarEvent } from "@/lib/ical";
+import { currentMileage, maintenanceAlerts, nextServiceKm } from "@/lib/maintenance";
+import { prisma } from "@/lib/prisma";
+import { agencyDateTime } from "@/lib/rental-search";
+import fr from "../../messages/fr.json";
+import { expireStaleBookings } from "./bookings";
+
+const DAY_MS = 86_400_000;
+/** Days listed after today on the dashboard. */
+const UPCOMING_DAYS = 7;
+const FEED_DAYS_BACK = 30;
+const FEED_DAYS_AHEAD = 365;
+/** A departure or a return is a moment: shown as a short event in the calendar. */
+const FEED_EVENT_MINUTES = 30;
+
+const vehicleFields = { id: true, brand: true, model: true, plate: true } as const;
+
+/** Staff to-do list. Callers have run requireAdmin(). */
+export async function getAgenda(now: Date) {
+  await expireStaleBookings(now);
+  const today = agencyToday(now);
+  const start = agencyDateTime(today, "00:00")!;
+  const horizon = new Date(start.getTime() + (UPCOMING_DAYS + 1) * DAY_MS);
+  const [bookings, appointments] = await Promise.all([
+    prisma.booking.findMany({
+      where: {
+        OR: [
+          // Not closed yet, however old: a car not brought back must stay on the list.
+          { status: { in: ["PENDING", "CONFIRMED"] }, startAt: { lt: horizon } },
+          // Closed today: shown as done.
+          { status: "COMPLETED", endAt: { gte: start, lt: horizon } },
+        ],
+      },
+      select: {
+        id: true,
+        reference: true,
+        startAt: true,
+        endAt: true,
+        vehicle: { select: vehicleFields },
+        user: { select: { name: true, phone: true } },
+        inspections: { select: { kind: true } },
+      },
+    }),
+    prisma.vehicleAppointment.findMany({
+      where: { startAt: { gte: start, lt: horizon } },
+      select: { id: true, kind: true, startAt: true, vehicle: { select: vehicleFields } },
+    }),
+  ]);
+  const rows: AgendaBooking[] = bookings.map((b) => ({
+    id: b.id,
+    reference: b.reference,
+    startAt: b.startAt,
+    endAt: b.endAt,
+    vehicle: b.vehicle,
+    customer: b.user,
+    pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
+    returned: b.inspections.some((i) => i.kind === "RETURN"),
+  }));
+  return buildAgenda(rows, appointments, today, UPCOMING_DAYS);
+}
+
+/** Maintenance state of the active fleet, or of one vehicle (active or not). */
+export async function listMaintenance(now: Date, vehicleId?: string) {
+  const vehicles = await prisma.vehicle.findMany({
+    where: vehicleId ? { id: vehicleId } : { active: true },
+    select: {
+      ...vehicleFields,
+      technicalInspectionDueOn: true,
+      inService: true,
+      outOfServiceSince: true,
+      serviceIntervalKm: true,
+      lastServiceKm: true,
+      repairs: {
+        where: { mileageKm: { not: null } },
+        orderBy: { mileageKm: "desc" },
+        take: 1,
+        select: { mileageKm: true },
+      },
+      bookings: {
+        where: { inspections: { some: {} } },
+        orderBy: { startAt: "desc" },
+        take: 3,
+        select: { inspections: { select: { mileageKm: true } } },
+      },
+    },
+    orderBy: [{ brand: "asc" }, { model: "asc" }],
+  });
+  const today = agencyToday(now);
+  return vehicles.map((v) => {
+    const currentKm = currentMileage([
+      v.lastServiceKm,
+      ...v.repairs.map((r) => r.mileageKm),
+      ...v.bookings.flatMap((b) => b.inspections.map((i) => i.mileageKm)),
+    ]);
+    return {
+      vehicle: { id: v.id, brand: v.brand, model: v.model, plate: v.plate },
+      technicalInspectionDueOn: v.technicalInspectionDueOn,
+      inService: v.inService,
+      outOfServiceSince: v.outOfServiceSince,
+      currentKm,
+      nextServiceKm: nextServiceKm(v),
+      alerts: maintenanceAlerts(v, currentKm, today),
+    };
+  });
+}
+
+/**
+ * Fleet calendar as iCalendar, subscribed to from Google Calendar. No customer name, phone or
+ * staff note: the text ends up on Google's servers, the reference is enough to find the booking.
+ * Staff language is French (the default locale).
+ */
+export async function buildFleetCalendar(now: Date): Promise<string> {
+  const t = createTranslator({ locale: "fr", messages: fr, namespace: "Agenda.feed" });
+  const tKind = createTranslator({ locale: "fr", messages: fr, namespace: "Appointments.kind" });
+  const from = new Date(now.getTime() - FEED_DAYS_BACK * DAY_MS);
+  const to = new Date(now.getTime() + FEED_DAYS_AHEAD * DAY_MS);
+  const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  const [bookings, appointments, maintenance] = await Promise.all([
+    prisma.booking.findMany({
+      where: {
+        status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+        endAt: { gte: from },
+        startAt: { lt: to },
+      },
+      select: {
+        id: true,
+        reference: true,
+        startAt: true,
+        endAt: true,
+        vehicle: { select: vehicleFields },
+      },
+    }),
+    prisma.vehicleAppointment.findMany({
+      where: { endAt: { gte: from }, startAt: { lt: to } },
+      select: {
+        id: true,
+        kind: true,
+        startAt: true,
+        endAt: true,
+        vehicle: { select: vehicleFields },
+      },
+    }),
+    listMaintenance(now),
+  ]);
+  type Named = { brand: string; model: string; plate: string };
+  const name = (v: Named) => `${v.brand} ${v.model} (${v.plate})`;
+  const moment = (at: Date) => ({
+    start: at,
+    end: new Date(at.getTime() + FEED_EVENT_MINUTES * 60_000),
+  });
+  const events: CalendarEvent[] = [
+    ...bookings.flatMap((b): CalendarEvent[] => {
+      const url = `${site}/fr/admin/bookings/${b.id}`;
+      const values = { vehicle: name(b.vehicle), reference: b.reference };
+      return [
+        {
+          uid: `booking-${b.id}-start@locali`,
+          summary: t("departure", values),
+          url,
+          ...moment(b.startAt),
+        },
+        {
+          uid: `booking-${b.id}-end@locali`,
+          summary: t("return", values),
+          url,
+          ...moment(b.endAt),
+        },
+      ];
+    }),
+    ...appointments.map((a): CalendarEvent => ({
+      uid: `appointment-${a.id}@locali`,
+      summary: t("appointment", { kind: tKind(a.kind), vehicle: name(a.vehicle) }),
+      url: `${site}/fr/admin/vehicles/${a.vehicle.id}`,
+      start: a.startAt,
+      end: a.endAt,
+    })),
+    ...maintenance.flatMap((m): CalendarEvent[] => {
+      const url = `${site}/fr/admin/vehicles/${m.vehicle.id}`;
+      const vehicle = name(m.vehicle);
+      return [
+        ...(m.technicalInspectionDueOn
+          ? [
+              {
+                uid: `inspection-${m.vehicle.id}@locali`,
+                summary: t("inspection", { vehicle }),
+                url,
+                day: m.technicalInspectionDueOn.toISOString().slice(0, 10),
+              },
+            ]
+          : []),
+        // Mileage has no date: shown on the current day until staff records the servicing.
+        ...m.alerts.flatMap((alert) =>
+          alert.kind === "service"
+            ? [
+                {
+                  uid: `service-${m.vehicle.id}@locali`,
+                  summary: t("service", { vehicle, km: alert.dueKm }),
+                  url,
+                  day: agencyToday(now),
+                },
+              ]
+            : [],
+        ),
+      ];
+    }),
+  ];
+  return buildICalendar(t("name"), events, now);
+}

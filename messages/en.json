@@ -22,22 +22,46 @@
     "themeLabel": "Theme: {mode} (change)"
   },
   "Home": {
-    "title": "Rent a car in a few clicks",
+    "title": "Rent a car <em>in a few clicks</em>",
     "subtitle": "Pick your dates, book and pay online.",
-    "cta": "Browse cars"
+    "carouselTitle": "Available today",
+    "noneToday": "No vehicle free today: try other dates.",
+    "facts": {
+      "online": {
+        "value": "24/7",
+        "label": "Online booking, any time"
+      },
+      "fees": {
+        "label": "Booking fee"
+      },
+      "mileage": {
+        "value": "Unlimited",
+        "label": "Mileage, on every rental"
+      },
+      "age": {
+        "value": "{age} years",
+        "label": "Minimum age, licence held for {years} years"
+      }
+    },
+    "tag": "Car rental · Réunion Island",
+    "photoPlace": "Boucan Canot, Saint-Gilles-les-Bains",
+    "fleet": {
+      "label": "The fleet",
+      "intro": "Free in the next 24 hours. Pick your dates to see the total price.",
+      "previous": "Previous vehicles",
+      "next": "Next vehicles",
+      "seeAll": "See the whole fleet"
+    }
   },
   "Cars": {
     "title": "Our cars",
     "empty": "No cars available right now.",
     "perDay": "{price} / day",
     "seats": "{count, plural, one {# seat} other {# seats}}",
-    "deposit": "Deposit: {amount}",
-    "year": "Year {year}",
     "transmission": {
       "MANUAL": "Manual",
       "AUTOMATIC": "Automatic"
     },
-    "book": "Book",
     "back": "Back to the list",
     "category": {
       "CITY": "City car",
@@ -50,6 +74,20 @@
       "ELECTRIC": "Electric",
       "PETROL": "Petrol",
       "DIESEL": "Diesel"
+    },
+    "rating": {
+      "label": "Average rating: {average} out of 5, {count, plural, one {# rating} other {# ratings}}",
+      "none": "No rating yet.",
+      "verified": "Verified ratings: only customers who rented this car can rate it, once the rental is over."
+    },
+    "label": "The fleet",
+    "dayUnit": "per day",
+    "spec": {
+      "year": "Year",
+      "seats": "Seats",
+      "transmission": "Gearbox",
+      "fuel": "Fuel",
+      "deposit": "Deposit"
     }
   },
   "Auth": {
@@ -74,7 +112,40 @@
     "googleAccountNotLinked": "An account already exists with this email. Sign in with your email and password.",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "privacyNotice": "Your data is processed according to our <privacy>privacy policy</privacy>."
+    "privacyNotice": "Your data is processed according to our <privacy>privacy policy</privacy>.",
+    "forgotPassword": "Forgot password?",
+    "forgotTitle": "Forgot password",
+    "forgotIntro": "Enter your account's email address: we will send you a link to choose a new password.",
+    "forgotSubmit": "Send the link",
+    "forgotSent": "If an account exists with this address, an email has just been sent to it. Check your spam folder too.",
+    "resetTitle": "Choose a new password",
+    "newPassword": "New password",
+    "resetSubmit": "Save the password",
+    "resetInvalid": "This link is no longer valid: it expired or was already used. Make a new request.",
+    "resetAgain": "Request a new link",
+    "resetDone": "Your password has been changed. You can sign in.",
+    "requestFailed": "The request failed. Try again in a few minutes.",
+    "backToSignIn": "Back to sign in",
+    "testAccountsTitle": "Test accounts (development)",
+    "testAccountsHint": "One-click sign-in with the seeded accounts. Password: {password}",
+    "testAccountAdmin": "Administrator",
+    "testAccountClient": "Customer",
+    "testAccountsFailed": "Sign-in failed. Has the database been seeded (npm run db:seed)?",
+    "twoFactorTitle": "Two-step verification",
+    "twoFactorIntro": "Enter the 6-digit code shown by your authenticator app.",
+    "twoFactorBackupIntro": "Enter one of your backup codes. Each code works only once.",
+    "twoFactorCode": "6-digit code",
+    "twoFactorBackupCode": "Backup code",
+    "twoFactorSubmit": "Verify",
+    "useBackupCode": "Use a backup code",
+    "useAuthenticator": "Use the authenticator app",
+    "trustDevice": "Trust this device",
+    "trustDeviceHint": "The code will not be asked again on this device for 30 days. Avoid on a shared computer.",
+    "invalidCode": "Wrong code. Check your phone's clock and try again.",
+    "invalidBackupCode": "Wrong or already used backup code.",
+    "challengeExpired": "The verification expired or too many attempts failed. Sign in again.",
+    "accountLocked": "Too many wrong attempts: the account is locked for 15 minutes.",
+    "twoFactorFailed": "Verification failed. Try again in a few minutes."
   },
   "Account": {
     "title": "My account",
@@ -86,7 +157,7 @@
     "noBookings": "You have no bookings yet.",
     "period": "From {start} to {end}",
     "status": {
-      "PENDING": "Awaiting payment",
+      "PENDING": "Awaiting confirmation",
       "CONFIRMED": "Confirmed",
       "CANCELLED": "Cancelled",
       "COMPLETED": "Completed"
@@ -111,7 +182,24 @@
       "doneTitle": "Account deleted",
       "doneText": "Your account has been deleted. Thank you for using Locali.",
       "backHome": "Back to home"
-    }
+    },
+    "emailStatus": "Email address",
+    "emailVerified": "Verified",
+    "emailNotVerified": "Not verified",
+    "resendVerification": "Resend the confirmation email",
+    "verificationSent": "Email sent. The link is valid for one hour.",
+    "verificationFailed": "Sending failed. Try again in a few minutes.",
+    "verifyLinkInvalid": "This confirmation link is no longer valid. Request a new one below.",
+    "verifyDone": "Your email address is confirmed.",
+    "rating": {
+      "prompt": "Rate this car",
+      "yours": "Your rating (you can change it)",
+      "give": "{n, plural, one {Give # star} other {Give # stars}} out of 5",
+      "thanks": "Thank you, your rating is saved.",
+      "notRateable": "This car can only be rated once the rental is over."
+    },
+    "inspectionLink": "See the condition reports",
+    "bookingLink": "View booking"
   },
   "Admin": {
     "title": "Admin",
@@ -120,7 +208,7 @@
     "bookings": "Bookings",
     "users": "Users",
     "verifications": "Verifications",
-    "payments": "Payments",
+    "payments": "Invoices",
     "stats": {
       "vehicles": "Active vehicles",
       "bookings": "Upcoming bookings",
@@ -143,11 +231,200 @@
       "email": "Email",
       "role": "Role",
       "licenseNumber": "Licence no.",
-      "reference": "Reference"
+      "reference": "Reference",
+      "openDamages": "Open damage",
+      "inspections": "Condition reports",
+      "verifiedAt": "Verified on",
+      "verifiedBy": "Verified by"
     },
     "yes": "Yes",
     "no": "No",
-    "noPendingVerifications": "No licence awaiting verification."
+    "noPendingVerifications": "No licence awaiting verification.",
+    "errors": {
+      "invalidForm": "Invalid request. Reload the page.",
+      "statusChanged": "The status has changed in the meantime. Reload the page.",
+      "alreadyPickedUp": "The keys have already been handed over (handover report saved): it can no longer be cancelled.",
+      "notPending": "This licence is no longer pending. Reload the page.",
+      "self": "You cannot change your own role.",
+      "unknownUser": "Account not found or deleted.",
+      "noteRequired": "Explain the reason in the “Note” field.",
+      "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab).",
+      "paymentNotDue": "This payment is not or no longer expected. Reload the page.",
+      "depositNotHeld": "No deposit is held on this booking. Reload the page.",
+      "depositUnavailable": "Stripe could not process the request. Try again in a moment.",
+      "depositVehicleOut": "The vehicle is out: the deposit stays held until it is back.",
+      "invalidAmount": "The amount must be above zero and not exceed the deposit.",
+      "extensionInvalidDate": "Enter a valid return date and time.",
+      "extensionNotLater": "The new return must be after the planned return, and in the future.",
+      "extensionTooLong": "An extension cannot exceed 90 days. Beyond that, make a new booking.",
+      "extensionClosed": "This rental can no longer be extended online. Contact the agency.",
+      "extensionPending": "An extension request is already in progress.",
+      "extensionUnavailable": "The vehicle is not free on the requested days."
+    },
+    "bookingActions": {
+      "cancel": "Cancel booking",
+      "cancelSubmit": "Cancel and notify the customer",
+      "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
+      "cancelledOn": "Cancelled on {date}: {reason}.",
+      "discount": "{percent}% discount ({amount})",
+      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before confirming.",
+      "discountRequestLink": "Answer the request",
+      "createdByStaff": "Booking taken by the agency: {name}."
+    },
+    "licenseCheck": {
+      "intro": "Check the original licence (valid, category B, expiry date) before approving it. Your name and the date are recorded as proof of the check. A refused licence is erased and the customer receives the reason by email.",
+      "verify": "Approve",
+      "verifyConfirm": "Confirm that you have checked {name}'s licence?",
+      "reject": "Refuse",
+      "recent": "Latest checks",
+      "rejectSubmit": "Refuse and notify the customer"
+    },
+    "roleChange": {
+      "you": "You",
+      "makeAdmin": "Make administrator",
+      "makeClient": "Remove admin access",
+      "makeAdminConfirm": "Give {name} full access to the back office?",
+      "makeClientConfirm": "Remove {name}'s access to the back office?"
+    },
+    "vehicleForm": {
+      "newTitle": "Add a vehicle",
+      "editTitle": "Edit vehicle",
+      "edit": "Edit",
+      "perDay": "/ day",
+      "isActive": "Visible to customers",
+      "isInactive": "Hidden (deactivated)",
+      "brand": "Make",
+      "model": "Model",
+      "year": "Year",
+      "plate": "Registration",
+      "plateHint": "AB-123-CD format, dashes are added automatically.",
+      "category": "Category",
+      "seats": "Seats",
+      "fuel": "Fuel",
+      "transmission": "Gearbox",
+      "dailyRate": "Daily rate (€)",
+      "deposit": "Deposit (€)",
+      "imageUrl": "Photo (optional)",
+      "imageUrlHint": "JPG, PNG or WebP. The photo is shrunk automatically before upload.",
+      "active": "Active vehicle",
+      "activeHint": "Untick to take the vehicle out of rental. Its existing bookings are not cancelled.",
+      "saving": "Saving…",
+      "save": "Save",
+      "create": "Add vehicle",
+      "errors": {
+        "invalidForm": "Check the form fields.",
+        "invalidYear": "Invalid year.",
+        "invalidPlate": "Invalid registration: e.g. AB-123-CD.",
+        "invalidSeats": "Seats between 1 and 9.",
+        "invalidRate": "Invalid rate: e.g. 45 or 39.90.",
+        "invalidDeposit": "Invalid deposit: e.g. 800 or 0.",
+        "invalidImage": "The photo must be a JPG, PNG or WebP file of 8 MB at most.",
+        "plateTaken": "A vehicle already has this registration.",
+        "photoUnavailable": "Photo storage is not available. Try again, or save without a photo.",
+        "invalidInspectionDate": "The technical inspection date is not valid.",
+        "invalidServiceInterval": "The servicing interval must be a whole number from 1,000 to 100,000 km.",
+        "invalidServiceKm": "The last servicing mileage must be a positive whole number.",
+        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit."
+      },
+      "removePhoto": "Remove the current photo",
+      "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
+      "maintenance": "Maintenance",
+      "technicalInspectionDueOn": "Next technical inspection",
+      "technicalInspectionHint": "Taken from the last inspection report.",
+      "serviceIntervalKm": "Servicing every (km)",
+      "lastServiceKm": "Last servicing at (km)",
+      "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing.",
+      "youngDriverDeposit": "Young driver deposit (€)",
+      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle."
+    },
+    "reasonForm": {
+      "reason": "Reason",
+      "choose": "Choose a reason…",
+      "note": "Note (optional)",
+      "noteHint": "Sent as written to the customer by email. Required with “Other reason”."
+    },
+    "vehicleFilters": {
+      "searchPlaceholder": "Make, model or registration",
+      "status": "Status",
+      "statuses": {
+        "all": "All",
+        "active": "Active",
+        "inactive": "Hidden"
+      },
+      "damaged": "Only with open damage",
+      "type": "Type",
+      "empty": "No vehicle matches these filters."
+    },
+    "filters": {
+      "search": "Search",
+      "any": "All",
+      "apply": "Filter",
+      "reset": "Reset",
+      "from": "From",
+      "to": "To",
+      "count": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "capped": "only the first {max} are shown, narrow the search",
+      "empty": "No results for these filters.",
+      "placeholders": {
+        "bookings": "Reference, customer, email, vehicle or registration",
+        "users": "Name or email",
+        "verifications": "Customer name or email",
+        "invoices": "Number, booking reference, customer"
+      }
+    },
+    "newBooking": "New booking",
+    "payment": {
+      "methodLabel": "Paid by",
+      "choose": "Choose",
+      "submit": "Take {total} (vehicle collection)",
+      "recorded": "Paid on site on {date}: {amount}, {method}. Recorded by {name}.",
+      "method": {
+        "CARD": "Bank card",
+        "CASH": "Cash",
+        "CHECK": "Cheque",
+        "TRANSFER": "Bank transfer",
+        "ONLINE": "Online card"
+      },
+      "recordedOnline": "Paid online by card on {date}: {amount}."
+    },
+    "deposit": {
+      "status": {
+        "NONE": "{amount} deposit: not left yet.",
+        "ON_SITE": "{amount} deposit: at the counter, at collection.",
+        "HELD": "{amount} deposit: held online on the customer's card.",
+        "RELEASED": "{amount} deposit: released.",
+        "CAPTURED": "{amount} deposit: {kept} kept, the rest released."
+      },
+      "youngDriver": "Raised deposit: young driver.",
+      "holdEnds": "Card hold valid until {date}.",
+      "holdEndsEarly": "Warning: the card hold ends on {date}, before the planned return.",
+      "allowOnSite": "Allow the deposit on site",
+      "allowOnSiteConfirm": "The customer will leave the deposit at the counter, and the booking becomes confirmed. Continue?",
+      "release": "Release the deposit",
+      "releaseConfirm": "Release the deposit held on the card for good?",
+      "capture": "Keep this amount",
+      "captureAmount": "Amount to keep (€)",
+      "captureConfirm": "Keep this amount on the customer's card? The rest is released, with no way back."
+    },
+    "contractNotSigned": "The customer has not signed the contract yet.",
+    "extension": {
+      "title": "Extension",
+      "line": {
+        "REQUESTED": "Customer request: return moved from {from} to {to}, {days, plural, =0 {no extra day} one {# extra day} other {# extra days}}, {extra} extra.",
+        "APPROVED": "Extended: return moved from {from} to {to}, {days, plural, =0 {no extra day} one {# extra day} other {# extra days}}, {extra} extra.",
+        "REJECTED": "Refused: return on {to} requested."
+      },
+      "decidedBy": "({name})",
+      "approve": "Accept the extension",
+      "reject": "Refuse",
+      "rejectConfirm": "Refuse this extension? The customer is told by email.",
+      "paid": "Extra amount taken, invoice issued.",
+      "pay": "Take the {total} extra",
+      "date": "New return",
+      "time": "Time",
+      "submit": "Extend the rental",
+      "automatic": "(accepted automatically)"
+    }
   },
   "NotFound": {
     "title": "Page not found",
@@ -172,7 +449,14 @@
       "invalidDates": "Enter a pick-up date and a return date.",
       "endBeforeStart": "The return must be after the pick-up.",
       "startInPast": "The pick-up cannot be in the past."
-    }
+    },
+    "filters": "Your search",
+    "transmission": "Gearbox",
+    "headline": "Your dates, and off you go",
+    "forDays": "for {days, plural, one {# day} other {# days}}",
+    "checkVehicle": "See price and availability",
+    "discounted": "{percent}% discount",
+    "filtersActive": "Your search ({count})"
   },
   "Tabs": {
     "home": "Home",
@@ -190,7 +474,9 @@
     "region": "Car rental — Réunion Island",
     "legal": "Legal notice",
     "terms": "Rental terms",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "place": "Réunion Island",
+    "offers": "Get our offers"
   },
   "Legal": {
     "title": "Legal notice",
@@ -308,14 +594,14 @@
       "data": "Data",
       "purpose": "Why",
       "basis": "Legal basis",
-      "duration": "Retention"
+      "duration": "Retention period"
     },
     "rows": {
       "identity": {
-        "data": "Name, email, phone, language",
-        "purpose": "Manage your account and contact you about your bookings",
+        "data": "Account: name, email, phone, language, driver's address and date of birth, date of last activity",
+        "purpose": "Manage your account, contact you about your bookings, check that you can rent",
         "basis": "Contract",
-        "duration": "While the account is active; deleted after 3 years of inactivity"
+        "duration": "While the account is active. Deleted after 3 years without sign-in or booking (see “Deleting your account”)"
       },
       "password": {
         "data": "Password (hashed, unreadable to us)",
@@ -330,28 +616,76 @@
         "duration": "Until the account is deleted"
       },
       "sessions": {
-        "data": "Sessions: IP address, browser",
+        "data": "Sign-in sessions: IP address, browser",
         "purpose": "Keep your account secure",
         "basis": "Legitimate interest",
-        "duration": "Length of the session"
+        "duration": "Deleted automatically when they expire; only the date of last activity stays on the account"
       },
       "license": {
-        "data": "Licence number, verification date",
-        "purpose": "Check that you can drive; name the driver for traffic fines",
+        "data": "Driving licence: number, issue and expiry dates, date and author of the check",
+        "purpose": "Check that you can drive; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
-        "duration": "End of rental + 1 year"
+        "duration": "1 year after the end of your last rental, if no booking is in progress or upcoming (see “Driving licence”)"
       },
       "bookings": {
-        "data": "Bookings: dates, vehicle, amount, accepted terms",
-        "purpose": "Carry out the rental, keep the accounts",
+        "data": "Bookings: dates, vehicle, amount, accepted terms, driver (name, address, date of birth, licence number)",
+        "purpose": "Perform the rental; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
-        "duration": "5 years (contracts), 10 years (invoices)"
+        "duration": "Driver's licence number and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Deleting your account”"
+      },
+      "contract": {
+        "data": "Rental contract: frozen copy of the booking, the driver (including the licence number), the prices and the accepted terms",
+        "purpose": "Prove what was agreed; you can read it in your account",
+        "basis": "Legal obligation (French Consumer Code, L213-1)",
+        "duration": "10 years after the end of the rental"
+      },
+      "invoices": {
+        "data": "Invoices and credit notes: name, email, address, vehicle, dates, amounts",
+        "purpose": "Keep the accounts",
+        "basis": "Legal obligation (French Commercial Code, L123-22)",
+        "duration": "10 years after the close of the financial year (end of the year of issue)"
+      },
+      "inspections": {
+        "data": "Condition reports: mileage, fuel, damage found, photos of the vehicle, licence check at key handover",
+        "purpose": "Record the condition of the vehicle at pickup and return; settle a disagreement about damage",
+        "basis": "Contract; legitimate interest",
+        "duration": "5 years after the end of the rental"
       },
       "payment": {
-        "data": "Stripe payment ID",
+        "data": "Stripe payment identifier",
         "purpose": "Find your payment",
         "basis": "Contract",
         "duration": "With the booking"
+      },
+      "ratings": {
+        "data": "Ratings given to vehicles",
+        "purpose": "Show each vehicle's average rating (your name is never shown)",
+        "basis": "Legitimate interest",
+        "duration": "With the rated booking"
+      },
+      "staffLog": {
+        "data": "Staff action log: who viewed or changed which data, and when (e.g. a licence check, a driver lookup)",
+        "purpose": "Detect and prove misuse of your data",
+        "basis": "Legitimate interest; data security",
+        "duration": "1 year"
+      },
+      "discounts": {
+        "data": "Personal discounts granted to your account by the agency",
+        "purpose": "Let you benefit from an offer",
+        "basis": "Legitimate interest",
+        "duration": "Until the account is deleted"
+      },
+      "newsletter": {
+        "data": "Subscription to offers by email: email address and date of your consent",
+        "purpose": "Send you the agency's new discounts",
+        "basis": "Consent",
+        "duration": "Until you unsubscribe or delete your account"
+      },
+      "signatures": {
+        "data": "Contract signature: typed name, date, IP address, browser",
+        "purpose": "Prove that the rental contract was signed",
+        "basis": "Contract; legitimate interest",
+        "duration": "Same as the contract"
       }
     },
     "sections": {
@@ -361,7 +695,8 @@
       },
       "data": {
         "title": "Data collected, purposes and retention",
-        "p1": "We only collect the data needed for the rental. <todo>Retention periods to be validated with the lawyer.</todo>"
+        "p1": "We only collect the data needed for the rental. <todo>Retention periods to be validated with the lawyer.</todo>",
+        "p2": "These periods are enforced by an automatic task, run regularly, that deletes or anonymises data once its period has ended."
       },
       "card": {
         "title": "Payment",
@@ -369,13 +704,27 @@
       },
       "license": {
         "title": "Driving licence",
-        "p1": "We keep your licence details (number, verification date), not an image of it.",
-        "p2": "<todo>To be decided: uploading a photo of the licence before the rental, deleted once checked.</todo>"
+        "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check), not its image.",
+        "p2": "They are used to name the driver if a traffic fine arrives after the rental. That is why they are erased from your account 1 year after the end of your last rental, if you have no other booking in progress or upcoming, and from each booking 1 year after it ends. If you have never rented yet, they stay on your account while it is active, for your next bookings.",
+        "p3": "The rental contract, kept 10 years, contains a copy of the driver's licence number and date of birth. <todo>To be confirmed with the lawyer: keep these details in the contract for 10 years, or erase them after 1 year.</todo>",
+        "p4": "<todo>To be decided: sending a photo of the licence before the rental, and deleting it as soon as it has been checked.</todo>"
+      },
+      "photos": {
+        "title": "Condition report photos",
+        "p1": "At key handover and at return, our staff photograph the vehicle (bodywork, odometer, damage). These photos record its condition and help settle any disagreement about damage. They show the vehicle, not people.",
+        "p2": "You can see the condition reports and photos of your rentals in your account. They are kept for 5 years after the end of the rental, in private storage, then deleted. Damage not yet repaired by then stays in the vehicle's history, no longer linked to your rental."
       },
       "recipients": {
         "title": "Recipients",
-        "p1": "Your data is available to the Locali staff who need it, and to our processors: the site's hosting provider, Stripe (payment) and Google (if you use Google sign-in).",
-        "p2": "<todo>To be completed: email service, transfers outside the European Union and related safeguards.</todo>"
+        "p1": "Within Locali, only the staff who need it can access your data. Their viewing and changes of personal data are recorded in a log kept for 1 year.",
+        "p2": "Our providers process your data on our behalf and on our instructions: the hosting provider of the site and database, the email sending service (SMTP), the photo storage service (private S3-compatible storage) and Stripe for payment.",
+        "p3": "If you sign in with Google, Google acts as an independent controller for its own processing. Your data may then be transferred to the United States, under the EU–US Data Privacy Framework.",
+        "p4": "<todo>To be completed: name and hosting country of each provider once chosen.</todo>"
+      },
+      "staff": {
+        "title": "Data about our staff",
+        "p1": "The name of the staff member who made a condition report, reported damage, logged a repair, added a photo or checked a licence is kept with that record, for the same period. It proves who did the check.",
+        "p2": "The log of their actions on personal data is kept for 1 year. Staff accounts are not subject to the automatic deletion for inactivity."
       },
       "cookies": {
         "title": "Cookies",
@@ -389,8 +738,990 @@
       },
       "deletion": {
         "title": "Deleting your account",
-        "p1": "You can delete your account yourself from <profile>My profile</profile>. Your sign-in methods and contact details are erased. If you have rented from us before, your name, licence number and past bookings are kept for the legal periods above, then deleted."
+        "p1": "You can delete your account yourself from <profile>My profile</profile>. An account without sign-in or booking for 3 years is deleted automatically, in the same way.",
+        "p2": "If you have never booked, the account is erased entirely. Otherwise your sign-in methods, email and phone are erased straight away; your name, bookings, contracts, invoices and condition reports are kept for the periods above. Once no contract or invoice is kept any more, and at the earliest 10 years after your last rental, your name, address and date of birth are erased too."
       }
     }
+  },
+  "Email": {
+    "footer": "Locali · Vehicle rental in Réunion. This email was sent automatically, please do not reply.",
+    "test": {
+      "subject": "Email sending test",
+      "title": "Email sending works",
+      "body": "If you can read this message, Locali's SMTP configuration is correct."
+    },
+    "verifyEmail": {
+      "subject": "Confirm your email address",
+      "title": "Welcome to Locali, {name}",
+      "body": "To finish signing up, confirm your email address with the button below. The link is valid for one hour.",
+      "note": "If you did not create a Locali account, ignore this email.",
+      "button": "Confirm my address"
+    },
+    "resetPassword": {
+      "subject": "Reset your password",
+      "title": "New password",
+      "body": "Hello {name}, you asked to change your password. Use the button below to choose a new one. The link is valid for one hour.",
+      "note": "If you did not make this request, ignore this email: your current password still works.",
+      "button": "Choose a new password"
+    },
+    "passwordChanged": {
+      "subject": "Your password was changed",
+      "title": "Password changed",
+      "body": "Hello {name}, the password of your Locali account has just been changed.",
+      "note": "If you did not make this change, use “Forgot password” on the sign-in page to take back control of your account."
+    },
+    "accountDeleted": {
+      "subject": "Your Locali account was deleted",
+      "title": "Account deleted",
+      "body": "Hello {name}, your Locali account has been deleted, as you asked.",
+      "note": "If you have rented from us before, your past bookings are kept for the period required by law, then deleted. This is the last email you will receive from us."
+    },
+    "reasonLine": "Reason: {reason}.",
+    "noteLine": "Note from the agency: {note}",
+    "bookingCancelled": {
+      "subject": "Your booking {reference} is cancelled",
+      "title": "Booking cancelled",
+      "body": "Hello {name}, your booking {reference} has been cancelled by the agency.",
+      "note": "If you made a payment, its refund follows the rental terms; the agency will contact you if needed. For any question, quote reference {reference}."
+    },
+    "licenseRejected": {
+      "subject": "Your driving licence could not be approved",
+      "title": "Licence not approved",
+      "body": "Hello {name}, the agency could not approve the driving licence saved on your account. It has been removed from your account.",
+      "note": "You can save it again from your account. Without an approved licence, the vehicle cannot be handed over to you."
+    },
+    "bookingReceived": {
+      "subject": "Booking {reference} received",
+      "title": "Your booking is recorded",
+      "body": "Hello {name}, we have received your booking {reference}. Here is its summary, keep it for your records.",
+      "vehicle": "Vehicle: {vehicle}.",
+      "dates": "From {start} to {end} (Réunion time), {days, plural, one {# day billed} other {# days billed}}.",
+      "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
+      "deposit": "Deposit: {deposit}, not charged, to hold on your card from your account a few days before pick-up, or at the counter if the agency agrees.",
+      "status": "Status: waiting for the deposit. You will be told by email if it is cancelled.",
+      "terms": "You accepted the rental terms and conditions, version {version}: {url}",
+      "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
+      "button": "View my booking",
+      "note": "For any question, quote the reference {reference}.",
+      "discount": "{percent}% discount included: {amount} off the price."
+    },
+    "bookingConfirmed": {
+      "subject": "Your booking {reference} is confirmed",
+      "title": "Booking confirmed",
+      "body": "Hello {name}, your booking {reference} is confirmed, your deposit is recorded.",
+      "note": "On the day of pick-up, come to the counter with your original driving licence: the total is paid when you collect the vehicle, your invoice will then be in your account.",
+      "button": "See my booking"
+    },
+    "discountRequestApproved": {
+      "subject": "Your discount is accepted for booking {reference}",
+      "title": "Discount accepted",
+      "body": "Hello {name}, the agency accepted your request for booking {reference}.",
+      "detail": "{percent}% discount: new total of {total} incl. taxes, to be paid at the agency counter.",
+      "button": "See my booking"
+    },
+    "discountRequestRejected": {
+      "subject": "Your discount request for booking {reference}",
+      "title": "Discount request not accepted",
+      "body": "Hello {name}, the agency did not accept your request for booking {reference}.",
+      "detail": "The {percent}% discount does not apply. Your booking stays valid, at its original price.",
+      "button": "See my booking"
+    },
+    "discountOffer": {
+      "subject": "New Locali offer",
+      "title": "A new offer is available",
+      "body": "Hello {name}, the agency has just published a discount.",
+      "scopeAll": "It covers the whole fleet.",
+      "scopeCategory": "It covers this category: {category}.",
+      "scopeVehicle": "It covers this vehicle: {vehicle}.",
+      "personal": "This offer is reserved for your account.",
+      "alreadyBooked": "It applies automatically to your new orders. If you already have a pending booking, you can ask for it from there.",
+      "unsubscribe": "You are receiving this email because you subscribed to our offers. To unsubscribe: {url}",
+      "button": "See the cars"
+    },
+    "extensionApproved": {
+      "subject": "Your rental {reference} is extended",
+      "title": "Rental extended",
+      "body": "Hello {name}, the extension of your rental {reference} is confirmed.",
+      "detail": "New return: {end} (Réunion time). Extra amount: {extra}, to be paid at the agency.",
+      "button": "See my booking"
+    },
+    "extensionRejected": {
+      "subject": "Your extension request for {reference}",
+      "title": "Extension not accepted",
+      "body": "Hello {name}, the agency cannot extend your rental {reference}. The return stays at the original date.",
+      "button": "See my booking"
+    }
+  },
+  "FleetCare": {
+    "kind": {
+      "PICKUP": "Handover report",
+      "RETURN": "Return report"
+    },
+    "severityLabel": "Severity",
+    "severity": {
+      "MINOR": "Minor",
+      "MODERATE": "To repair",
+      "MAJOR": "Off the road"
+    },
+    "mileage": "Mileage",
+    "mileageOptional": "Mileage (optional)",
+    "km": "{km} km",
+    "fuel": "Fuel / battery",
+    "fuelLevel": "{n}/{max}",
+    "notes": "Remarks",
+    "photos": "Photos (up to {max})",
+    "photoAlt": "Photo {n}",
+    "location": "Location",
+    "locationExample": "Rear bumper, left",
+    "description": "Description",
+    "performedOn": "Date of work",
+    "cost": "Cost (€)",
+    "work": "Work done",
+    "garage": "Garage or contractor",
+    "fixedDamages": "Damage fixed by this work",
+    "savePickup": "Save handover",
+    "saveReturn": "Save return",
+    "saveDamage": "Save damage",
+    "saveRepair": "Save repair",
+    "saving": "Saving…",
+    "preparingPhotos": "Preparing photos…",
+    "saved": "Saved.",
+    "returnCloses": "Saving the return closes the booking (status “Completed”) and frees the vehicle.",
+    "openDamages": "Open damage",
+    "noOpenDamage": "No open damage.",
+    "addDamage": "Report damage",
+    "addDamageFound": "Report damage found at return",
+    "damagesFound": "Damage found",
+    "repairs": "Repairs and servicing",
+    "noRepair": "No repair recorded.",
+    "addRepair": "Add a repair",
+    "fixed": "Fixes:",
+    "loggedBy": "Logged by {name}",
+    "damageHistory": "History of repaired damage",
+    "inspections": "Condition reports",
+    "noInspection": "No condition report for this vehicle.",
+    "reportedOn": "Reported on {date}",
+    "repairedOn": "repaired on {date}",
+    "foundAt": "{kind}, {reference}",
+    "customerIntro": "The condition reports recorded by the agency at key handover and at return, with their photos. Keep them: they are the reference if there is a disagreement about damage.",
+    "noReportYet": "No condition report has been recorded for this booking yet.",
+    "errors": {
+      "invalidForm": "Check the form fields.",
+      "invalidMileage": "Enter the mileage in digits, without spaces.",
+      "mileageBelowPickup": "The return mileage is lower than at handover.",
+      "invalidCost": "Invalid amount: for example 120 or 89.90.",
+      "notInspectable": "Only possible for a confirmed booking.",
+      "alreadyDone": "This condition report is already recorded.",
+      "pickupMissing": "Record the handover report first.",
+      "tooManyPhotos": "{max} photos at most.",
+      "invalidPhoto": "One of the photos is not a JPEG, PNG or WebP image, or is over 8 MB.",
+      "storageUnavailable": "Photo storage is not available (S3_BUCKET). Try again later or tell the technical administrator.",
+      "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
+      "licenseNotChecked": "Tick the original licence check box before handing over the keys.",
+      "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
+      "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
+      "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
+      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys."
+    },
+    "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
+    "licenseCheckedLabel": "Original licence",
+    "licenseCheckedYes": "Checked at key handover",
+    "licenseCheckedNo": "Not checked (report made before this check existed)"
+  },
+  "Reasons": {
+    "cancel": {
+      "customerRequest": "Cancellation requested by the customer",
+      "paymentMissing": "Payment not received",
+      "vehicleUnavailable": "Vehicle unavailable (breakdown, accident, off the road)",
+      "licenseInvalid": "Driving licence not valid",
+      "other": "Other reason"
+    },
+    "license": {
+      "unreadable": "Details unreadable or incomplete",
+      "expired": "Licence expired",
+      "wrongCategory": "Licence category not sufficient (B required)",
+      "tooRecent": "Licence not held for long enough",
+      "nameMismatch": "The name does not match the account",
+      "other": "Other reason"
+    }
+  },
+  "Driver": {
+    "intro": "These details appear on the rental agreement. They must match your driving licence.",
+    "conditions": "To rent, you must be at least {age} and have held your licence for at least {years} years. Below that, some vehicles remain possible with a higher deposit.",
+    "licenseMissing": "Not entered",
+    "requiredToBook": "These details are required to book.",
+    "contact": "Contact details",
+    "phone": "Phone",
+    "birthDate": "Date of birth",
+    "addressLine": "Address",
+    "postalCode": "Postcode",
+    "city": "City",
+    "country": "Country",
+    "license": "Driving licence",
+    "licenseNumber": "Licence number",
+    "licenseNumberHint": "As written on the licence (field 5).",
+    "licenseIssuedOn": "Date obtained",
+    "licenseIssuedOnHint": "Date your category B licence was obtained (field 10).",
+    "licenseExpiresOn": "Expiry date",
+    "licenseExpiresOnHint": "Leave empty if your licence has none (old French pink licence).",
+    "licenseChangeNote": "If you change your licence, the agency will have to check it again.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Details saved.",
+    "errors": {
+      "invalidPhone": "Invalid phone number.",
+      "invalidBirthDate": "Invalid date of birth.",
+      "invalidAddress": "Enter your address.",
+      "invalidPostalCode": "Enter your postcode.",
+      "invalidCity": "Enter your city.",
+      "invalidCountry": "Enter your country.",
+      "invalidLicenseNumber": "Invalid licence number: 6 to 20 letters or digits.",
+      "invalidIssueDate": "Invalid licence date.",
+      "invalidExpiryDate": "The expiry date must be after the date obtained.",
+      "profileIncomplete": "Complete your driver details to book.",
+      "tooYoung": "You are under the minimum age to rent.",
+      "licenseTooRecent": "Your licence is too recent to rent.",
+      "licenseExpired": "Your licence expires before the end of the rental."
+    },
+    "admin": {
+      "birthDate": "Date of birth",
+      "issuedOn": "Obtained on",
+      "expiresOn": "Expires on",
+      "noExpiry": "No expiry"
+    }
+  },
+  "Booking": {
+    "title": "Your booking",
+    "intro": "Check the summary below before ordering. Nothing is paid online.",
+    "back": "Back to the vehicle",
+    "summary": "Summary",
+    "vehicle": "Vehicle",
+    "pickup": "Pick-up",
+    "return": "Return",
+    "timeZone": "Agency time (Réunion).",
+    "daysBilled": "Days billed",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "daysRule": "Every started 24 hours counts as one day.",
+    "dailyRate": "Daily rate",
+    "total": "Total incl. taxes",
+    "totalNote": "All taxes included. Unlimited mileage, no booking fee and no hidden fees.",
+    "deposit": "Deposit",
+    "depositNote": "Not charged: held on your bank card a few days before pick-up, online, or at the counter if the agency agrees.",
+    "payment": "Payment",
+    "paymentNote": "The total is paid at the agency counter, when you collect the vehicle.",
+    "cancellation": "Cancellation",
+    "cancellationNote": "Cancellation conditions are those of the <terms>rental terms and conditions</terms>.",
+    "noWithdrawal": "No right of withdrawal: car rental on fixed dates is excluded from the 14-day withdrawal period (article L221-28, 12° of the French Consumer Code). The cancellation conditions above apply.",
+    "driver": "Driver",
+    "driverOk": "Your driver details are complete. Bring your original licence when you collect the keys.",
+    "driverFix": "Complete my driver details",
+    "submit": "Order with obligation to pay",
+    "submitting": "Sending…",
+    "afterSubmit": "Your booking stays pending until the deposit is held. You will receive a summary by email.",
+    "chooseDates": "Choose your pick-up and return dates to see the price and book.",
+    "errors": {
+      "invalidForm": "The form is incomplete. Reload the page and try again.",
+      "termsRequired": "Tick the box to accept the rental terms (they may have changed: reload the page).",
+      "vehicleNotFound": "This vehicle is no longer available for rent.",
+      "invalidDates": "The rental dates are not valid.",
+      "startInPast": "The pick-up cannot be in the past.",
+      "unavailable": "This vehicle is no longer available on these dates. Choose other dates or another vehicle.",
+      "profileIncomplete": "Your driver details are incomplete (phone, date of birth, address, licence).",
+      "tooYoung": "The driver must be at least {age} on the pick-up day.",
+      "licenseTooRecent": "The licence must be at least {years} years old on the pick-up day.",
+      "licenseExpired": "Your licence expires before the end of the rental.",
+      "priceChanged": "The price has changed since this summary was displayed. Reload the page to see the new total, then order again."
+    },
+    "booked": {
+      "title": "Booking received",
+      "text": "Your booking {reference} is recorded. It stays pending until the deposit is held; a summary has been sent to you by email.",
+      "next": "On the day of pick-up, come to the counter with your original driving licence, an ID and your bank card: the total is paid when you collect the vehicle."
+    },
+    "chooseDatesLink": "Choose my dates",
+    "discount": "{percent}% discount",
+    "offerRequest": {
+      "title": "A new offer applies to your booking",
+      "text": "{percent}% discount: {total} instead of {previous}. You can ask for it until {date}.",
+      "note": "The agency reviews your request and replies by email. Your booking stays valid, whatever the answer.",
+      "submit": "Ask for this offer",
+      "pending": "Your request for a {percent}% discount ({total} instead of {previous}) is being reviewed by the agency.",
+      "approved": "The agency accepted your request: {percent}% discount, new total {total} instead of {previous}.",
+      "rejected": "The agency did not accept your request for a {percent}% discount. Your booking stays valid at {previous}."
+    },
+    "contractToSign": "Your contract is waiting for your signature.",
+    "depositHold": {
+      "title": "Deposit: {amount}",
+      "explain": "The amount is held on your card, not charged. It is released after the vehicle is returned.",
+      "submit": "Hold my deposit",
+      "later": "You can hold your deposit online from {date}: a card hold only lasts a few days.",
+      "counterOnly": "The agency will tell you how to leave your deposit.",
+      "processing": "Thank you, your deposit is being recorded. Reload the page in a moment.",
+      "failed": "The secure payment page could not open. Try again in a moment or contact the agency.",
+      "held": "Your deposit is held on your card, not charged. Your booking is confirmed.",
+      "onSite": "The agency agreed that you leave your deposit at the counter, when you collect the vehicle.",
+      "captured": "The agency kept {amount} of your deposit. The rest has been released.",
+      "released": "Your deposit has been released.",
+      "stripeLabel": "Deposit, booking {reference}"
+    },
+    "extension": {
+      "title": "Extend my rental",
+      "explain": "Choose the new return date. Added days are billed {rate} per day, at your booking's rate and discount. If the vehicle is free, the extension is confirmed at once.",
+      "date": "New return",
+      "time": "Time",
+      "submit": "Ask for an extension",
+      "sent": "Request sent. The agency answers by email.",
+      "status": {
+        "REQUESTED": "Request in progress: return on {to}, {extra} extra.",
+        "APPROVED": "Rental extended until {to}, {extra} extra.",
+        "REJECTED": "Extension until {to} refused by the agency."
+      },
+      "errors": {
+        "extensionInvalidDate": "Enter a valid return date and time.",
+        "extensionNotLater": "The new return must be after the planned return, and in the future.",
+        "extensionTooLong": "An extension cannot exceed 90 days. Beyond that, make a new booking.",
+        "extensionClosed": "This rental can no longer be extended online. Contact the agency.",
+        "extensionPending": "An extension request is already in progress.",
+        "extensionUnavailable": "The vehicle is not free on the requested days.",
+        "statusChanged": "The booking changed in the meantime. Reload the page."
+      },
+      "done": "Extension confirmed. You receive the confirmation by email.",
+      "payOnline": "Pay the {amount} extra online",
+      "payAtAgency": "Extra amount to be paid at the agency.",
+      "paid": "Extra amount paid, invoice available above.",
+      "paymentProcessing": "Thank you, your payment is being recorded. Reload the page in a moment.",
+      "paymentFailed": "The secure payment page could not open. Try again in a moment or pay at the agency.",
+      "stripeLabel": "Extension, booking {reference}"
+    }
+  },
+  "Antai": {
+    "title": "Drivers (ANTAI)",
+    "intro": "For a traffic fine notice: enter the registration, date and time of the offence to find the driver to designate on antai.gouv.fr, within 45 days. Actual key handover and return times take precedence over booked times.",
+    "plate": "Registration",
+    "date": "Date of the offence",
+    "time": "Time",
+    "search": "Search",
+    "invalid": "Invalid registration or date.",
+    "none": "No rental of this vehicle on that date (within a day).",
+    "atOffence": "Driver at the time of the offence",
+    "nearby": "Nearby rental (within a day)",
+    "booked": "Booked from {start} to {end}",
+    "pickedUp": "keys handed over on {date}",
+    "returned": "returned on {date}",
+    "driver": "Driver",
+    "birthDate": "Date of birth",
+    "address": "Address",
+    "licenseNumber": "Licence no.",
+    "noSnapshot": "Booking made before drivers were recorded: name and licence taken from the current account, to be checked."
+  },
+  "Invoice": {
+    "kind": {
+      "INVOICE": "Invoice",
+      "CREDIT_NOTE": "Credit note"
+    },
+    "number": "No. {number}",
+    "issuedOn": "Issued on {date}",
+    "seller": "Supplier",
+    "buyer": "Customer",
+    "sellerFields": {
+      "legalForm": "Legal form",
+      "registration": "Registration",
+      "vatNumber": "VAT number",
+      "email": "Email",
+      "phone": "Phone"
+    },
+    "companyName": "Company name",
+    "address": "Address",
+    "toComplete": "To be completed",
+    "booking": "Booking {reference}",
+    "credits": "Credit note cancelling invoice {number} of {date}.",
+    "columns": {
+      "description": "Description",
+      "quantity": "Quantity",
+      "unitNet": "Unit price excl. VAT",
+      "unitPrice": "Unit price incl. VAT",
+      "vatRate": "VAT",
+      "net": "Total excl. VAT",
+      "total": "Total incl. VAT"
+    },
+    "line": "Rental of vehicle {vehicle} ({plate}) from {start} to {end}",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "totals": {
+      "net": "Total excl. VAT",
+      "vat": "VAT {rate}",
+      "total": "Total incl. VAT",
+      "totalCredit": "Total incl. VAT to deduct"
+    },
+    "paidAtCounter": "Paid at the counter on {date}.",
+    "mentions": {
+      "service": "Supply of services: vehicle rental without driver.",
+      "vat": "Prices include all taxes, VAT at {rate} (La Réunion)."
+    },
+    "print": "Print / Save as PDF",
+    "backToBooking": "Back to the booking",
+    "documents": "Billing",
+    "list": {
+      "empty": "No invoices yet.",
+      "intro": "An invoice is issued when the booking is confirmed (payment received); cancelling an invoiced booking issues a credit note.",
+      "columns": {
+        "number": "Number",
+        "kind": "Type",
+        "date": "Date",
+        "booking": "Booking",
+        "customer": "Customer",
+        "total": "Total incl. VAT"
+      },
+      "view": "View"
+    },
+    "export": {
+      "title": "Accounting export",
+      "from": "From",
+      "to": "To",
+      "submit": "Download CSV",
+      "hint": "CSV file (semicolon-separated) for Excel. Leave the dates empty to export everything."
+    },
+    "csv": {
+      "number": "Number",
+      "kind": "Type",
+      "date": "Date",
+      "booking": "Booking",
+      "customer": "Customer",
+      "net": "Amount excl. VAT",
+      "vatRate": "VAT rate",
+      "vat": "VAT",
+      "total": "Amount incl. VAT",
+      "credits": "Cancelled invoice",
+      "payment": "Payment method"
+    },
+    "discountLine": "{percent}% commercial discount",
+    "paidAtCounterWith": "Paid at the counter on {date}, by {method}.",
+    "paymentMethod": {
+      "CARD": "bank card",
+      "CASH": "cash",
+      "CHECK": "cheque",
+      "TRANSFER": "bank transfer",
+      "ONLINE": "online bank card"
+    },
+    "paidOnline": "Paid online by bank card on {date}."
+  },
+  "Contract": {
+    "title": "Rental contract",
+    "link": "Rental contract",
+    "back": "Back to the booking",
+    "print": "Print / Save as PDF",
+    "none": "No archived contract for this booking: it was made before contracts were archived. The accepted terms are those of the version shown on the booking.",
+    "intro": "Contract concluded online. This document reproduces exactly what you accepted when booking; Locali keeps it and it stays available in your account.",
+    "issuedOn": "Issued on {date}",
+    "toComplete": "To be completed",
+    "notProvided": "Not provided",
+    "parties": "Parties",
+    "seller": {
+      "title": "Lessor",
+      "companyName": "Company name",
+      "legalForm": "Legal form and share capital",
+      "address": "Registered office",
+      "registration": "Registration",
+      "vatNumber": "EU VAT number",
+      "email": "Email",
+      "phone": "Phone",
+      "mediator": "Consumer mediator"
+    },
+    "customer": {
+      "title": "Customer",
+      "name": "Name",
+      "email": "Email"
+    },
+    "vehicle": {
+      "title": "Vehicle",
+      "vehicle": "Model",
+      "year": "Year",
+      "plate": "Registration plate",
+      "category": "Category",
+      "fuel": "Fuel",
+      "transmission": "Gearbox",
+      "seats": "Seats"
+    },
+    "period": {
+      "title": "Rental period",
+      "start": "Pick-up",
+      "end": "Return",
+      "timeZone": "Agency times (Réunion).",
+      "daysBilled": "Days billed",
+      "days": "{days, plural, one {# day} other {# days}}"
+    },
+    "price": {
+      "title": "Price and payment",
+      "dailyRate": "Daily rate",
+      "total": "Total incl. taxes",
+      "payment": "Payment",
+      "deposit": "Deposit",
+      "cancellation": "Cancellation",
+      "discount": "{percent}% discount",
+      "youngDriver": "Raised deposit: young driver."
+    },
+    "driver": {
+      "title": "Driver",
+      "name": "Name",
+      "birthDate": "Date of birth",
+      "address": "Address",
+      "licenseNumber": "Licence number"
+    },
+    "acceptance": {
+      "title": "Acceptance",
+      "accepted": "Rental terms and conditions accepted (version {version}) on {date}.",
+      "missing": "Acceptance of the terms not recorded.",
+      "acceptedAtAgency": "Rental terms accepted (version {version}) on {date}, acceptance recorded by the agency."
+    },
+    "termsVersion": "Version {version} of {date}",
+    "amendment": "Amendment of {date}: {percent}% discount granted at the customer's request. New total incl. taxes: {total}, instead of {previous}. The price shown below is the one of the order.",
+    "signature": {
+      "title": "Signatures",
+      "customer": "Customer",
+      "agency": "Agency",
+      "signed": "Signed by {name} on {date}",
+      "missing": "To be signed",
+      "note": "Electronic signature: the name, date, IP address and a digest of the document are kept with the contract. Any amendment asks for a new signature.",
+      "name": "Your first and last name",
+      "consent": "I have read this contract and the terms, and I sign it electronically. This signature binds me like a handwritten one.",
+      "submit": "Sign the contract",
+      "error": "The signature could not be recorded. Check the form and try again.",
+      "signForAgency": "Sign for the agency"
+    },
+    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}."
+  },
+  "Audit": {
+    "title": "Audit log",
+    "intro": "Staff actions and consultations of personal data (licences, drivers, contracts, invoices). Kept for one year at most. No licence number is ever stored here.",
+    "filters": {
+      "from": "From",
+      "to": "To",
+      "action": "Action",
+      "actor": "Staff member",
+      "all": "All",
+      "submit": "Filter",
+      "reset": "Reset"
+    },
+    "columns": {
+      "time": "Date",
+      "actor": "By",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    },
+    "empty": "No entries for these filters.",
+    "next": "Older entries",
+    "newest": "Back to the newest",
+    "actions": {
+      "vehicle": {
+        "create": "Vehicle added",
+        "update": "Vehicle edited",
+        "release": "Vehicle put back in service",
+        "hold": "Vehicle taken out of service"
+      },
+      "booking": {
+        "confirm": "Booking confirmed",
+        "cancel": "Booking cancelled",
+        "create": "Booking created by the agency",
+        "payment": "Payment taken",
+        "depositOnSite": "Deposit on site allowed",
+        "depositRelease": "Deposit released",
+        "depositCapture": "Deposit kept"
+      },
+      "license": {
+        "verify": "Licence verified",
+        "reject": "Licence refused",
+        "view": "Licences viewed"
+      },
+      "user": {
+        "role": "Role changed",
+        "create": "Customer account created by the agency"
+      },
+      "driver": {
+        "lookup": "Driver lookup (ANTAI)",
+        "update": "Driver details edited by the agency"
+      },
+      "contract": {
+        "view": "Contract viewed",
+        "sign": "Contract signed for the agency"
+      },
+      "invoice": {
+        "view": "Invoice viewed",
+        "export": "Invoice export (CSV)"
+      },
+      "appointment": {
+        "create": "Vehicle appointment added",
+        "delete": "Vehicle appointment deleted"
+      },
+      "discount": {
+        "create": "Discount created",
+        "update": "Discount activated or deactivated",
+        "approve": "Discount request accepted",
+        "reject": "Discount request refused",
+        "announce": "Discount announced to subscribers"
+      },
+      "extension": {
+        "create": "Rental extended by the agency",
+        "approve": "Extension accepted",
+        "reject": "Extension refused",
+        "payment": "Extension extra amount taken"
+      }
+    },
+    "targets": {
+      "licenses": "Pending licences",
+      "invoices": "Invoices",
+      "deleted": "Deleted"
+    },
+    "detail": {
+      "plate": "Plate",
+      "fields": "Fields",
+      "reference": "Reference",
+      "reason": "Reason",
+      "from": "From",
+      "to": "To",
+      "count": "Count",
+      "date": "Date",
+      "time": "Time",
+      "bookings": "Bookings found",
+      "booking": "Booking",
+      "percent": "Discount (%)",
+      "minDays": "Minimum length (days)",
+      "active": "Active",
+      "maxDays": "Maximum length (days)",
+      "personal": "Personal discount",
+      "recipients": "Recipients",
+      "licenseChanged": "Licence changed",
+      "method": "Paid by",
+      "amount": "Amount"
+    },
+    "fields": {
+      "brand": "brand",
+      "model": "model",
+      "year": "year",
+      "plate": "plate",
+      "category": "category",
+      "fuel": "fuel",
+      "transmission": "gearbox",
+      "seats": "seats",
+      "dailyRateCents": "daily rate",
+      "depositCents": "deposit",
+      "imageUrl": "photo",
+      "active": "active",
+      "technicalInspectionDueOn": "technical inspection",
+      "serviceIntervalKm": "servicing interval",
+      "lastServiceKm": "last servicing"
+    },
+    "none": "none",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "Security": {
+    "title": "Security",
+    "navLabel": "Security",
+    "intro": "Two-step verification protects your account even if your password is found out: each time you sign in, you are asked for a 6-digit code generated by an app on your phone.",
+    "requiredNotice": "Administrator accounts must turn on two-step verification before accessing the back office. Turn it on below.",
+    "status": "Two-step verification",
+    "enabled": "On",
+    "disabled": "Off",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "regenerate": "Generate new backup codes",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "confirmPassword": "Confirm your password to start.",
+    "addKey": "Add this key to your authenticator app:",
+    "appsHint": "The key can be typed into Google Authenticator, Microsoft Authenticator or any other TOTP app (choose “Enter a setup key”).",
+    "keyDetails": "Type: time-based, 6 digits, 30 seconds. Spaces are optional.",
+    "openInApp": "Or open it directly in the app (on this phone)",
+    "firstCode": "Enter the 6-digit code shown by the app",
+    "activate": "Turn on verification",
+    "backupCodesTitle": "Your backup codes",
+    "backupCodesHint": "Keep these codes somewhere safe (password manager, paper): they let you sign in if you lose your phone. Each code works only once and they will not be shown again.",
+    "codesSaved": "I have saved my codes",
+    "toAdmin": "Go to the back office",
+    "disableHint": "Confirm your password to turn off two-step verification.",
+    "regenerateHint": "Your previous backup codes will stop working. Confirm your password.",
+    "errors": {
+      "wrongPassword": "Wrong password.",
+      "invalidCode": "Wrong code. Check your phone's clock and try again.",
+      "failed": "The operation failed. Try again in a few minutes."
+    }
+  },
+  "Planning": {
+    "title": "Planning",
+    "intro": "Fleet availability day by day, in agency time. A coloured cell may be booked for part of the day only: hover a booking to see the exact times.",
+    "range": "{from} to {to}",
+    "previous": "Previous period",
+    "next": "Next period",
+    "today": "Today",
+    "todayColumn": "(today)",
+    "days": "Period shown",
+    "daysOption": "{count} days",
+    "category": "Category",
+    "fuel": "Fuel",
+    "any": "All",
+    "showInactive": "Include deactivated vehicles",
+    "apply": "Show",
+    "vehicle": "Vehicle",
+    "inactive": "Deactivated",
+    "majorDamage": "{count, plural, one {# major damage} other {# major damages}}",
+    "majorDamageHint": "Must not go out before repair",
+    "count": "{count, plural, =0 {No vehicles} one {# vehicle} other {# vehicles}}",
+    "empty": "No vehicle matches these filters.",
+    "legend": "Legend",
+    "status": {
+      "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
+      "COMPLETED": "Completed"
+    },
+    "clippedHint": "Arrow: the booking starts before or ends after the period shown.",
+    "bar": "{reference} · {customer} · {status} · from {start} to {end}",
+    "startsBefore": "starts before the period",
+    "endsAfter": "ends after the period",
+    "openPlanning": "View planning"
+  },
+  "Appointments": {
+    "title": "Availability",
+    "intro": "Bookings and appointments of this vehicle. An appointment makes the vehicle unavailable for booking during that time.",
+    "previous": "Previous month",
+    "next": "Next month",
+    "today": "Today",
+    "free": "Free",
+    "legend": {
+      "booking": "Booked",
+      "pending": "Pending",
+      "completed": "Completed",
+      "appointment": "Appointment"
+    },
+    "kind": {
+      "TECHNICAL_INSPECTION": "Technical inspection",
+      "INSURANCE": "Insurance",
+      "SERVICE": "Servicing",
+      "REPAIR": "Garage",
+      "OTHER": "Other"
+    },
+    "add": "Add an appointment",
+    "kindLabel": "Type",
+    "start": "Start",
+    "end": "End",
+    "date": "Date",
+    "time": "Time",
+    "notes": "Details (garage, address, contact)",
+    "save": "Save appointment",
+    "saving": "Saving…",
+    "saved": "Appointment saved.",
+    "upcoming": "Upcoming appointments",
+    "noUpcoming": "No upcoming appointments.",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this appointment? The slot will be bookable again.",
+    "createdBy": "added by {name}",
+    "period": "from {start} to {end}",
+    "errors": {
+      "invalidForm": "Check the form fields.",
+      "invalidDates": "Invalid dates: the end must be after the start.",
+      "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
+    }
+  },
+  "Quote": {
+    "title": "Your rental estimate",
+    "chooseDates": "Choose your pick-up and return dates to see the price and book.",
+    "dayUnit": "per day",
+    "perDay": "{price} / day",
+    "forDays": "for {days, plural, one {# day} other {# days}}",
+    "rateLine": "{days, plural, one {# day} other {# days}} × {price}",
+    "mileage": "Mileage",
+    "unlimited": "Unlimited",
+    "bookingFee": "Booking fee",
+    "total": "Total incl. taxes",
+    "vat": "including {rate} VAT: {amount}",
+    "deposit": "Deposit",
+    "depositNote": "Not charged: card hold before pick-up, or at the counter if the agency agrees.",
+    "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter, when you collect the vehicle.",
+    "checking": "Checking availability…",
+    "available": "Available on these dates.",
+    "unavailable": "This car is not available on these dates.",
+    "unknown": "Availability not checked for now: it will be checked when you order.",
+    "seeOthers": "See the cars free on these dates",
+    "book": "Book",
+    "errors": {
+      "endBeforeStart": "The return must be after the pick-up.",
+      "startInPast": "The pick-up cannot be in the past."
+    },
+    "discount": "{percent}% discount",
+    "offer": "Offer: -{percent}%",
+    "offerBetween": ", for a pick-up from {from} to {until}",
+    "offerFrom": ", for a pick-up from {from}",
+    "offerUntil": ", for a pick-up until {until}",
+    "offerPersonal": " (reserved for your account)",
+    "duration": {
+      "from": " from {min} days",
+      "upTo": " up to {max, plural, one {# day} other {# days}}",
+      "exact": " for {min, plural, one {# day} other {# days}}",
+      "between": " for {min} to {max} days"
+    },
+    "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit."
+  },
+  "Discounts": {
+    "title": "Discounts",
+    "intro": "A discount applies automatically to new orders: simulation, summary, contract and invoice. It can target a vehicle, a length, a customer, or all three at once. If several qualify, only the best one for the customer counts: they do not add up. Existing bookings do not change.",
+    "new": "New discount",
+    "nameHint": "For the team only, customers do not see it.",
+    "percentHint": "Whole number, from 1 to {max}%.",
+    "datesHint": "Pick-up date of the rental. Empty: no limit.",
+    "from": "Pick-up from",
+    "to": "Pick-up until",
+    "scopeAll": "Whole fleet",
+    "scopeCategories": "One category",
+    "scopeVehicles": "One vehicle",
+    "save": "Create discount",
+    "saving": "Saving…",
+    "saved": "Discount created.",
+    "empty": "No discount yet.",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "percentValue": "{percent}%",
+    "periodAlways": "No limit",
+    "periodBetween": "From {from} to {until}",
+    "periodFrom": "From {from}",
+    "periodUntil": "Until {until}",
+    "columns": {
+      "name": "Name",
+      "percent": "Discount (%)",
+      "scope": "Applies to",
+      "period": "Pick-up",
+      "bookings": "Bookings",
+      "status": "Status",
+      "duration": "Length",
+      "client": "Customer",
+      "announce": "Announcement"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Deactivated",
+      "ended": "Ended"
+    },
+    "errors": {
+      "invalidForm": "The form is incomplete. Check the name, the length and the \"Applies to\" choice.",
+      "invalidPercent": "The discount must be a whole number between 1 and {max}%.",
+      "invalidDates": "The dates are not valid: the end must be after the start.",
+      "invalidDuration": "The maximum length must be a whole number, at least equal to the minimum length.",
+      "clientNotFound": "No customer account with this email. Check the address (the customer must have an account)."
+    },
+    "minDays": "Minimum length (days)",
+    "maxDays": "Maximum length (days)",
+    "maxDaysHint": "Empty: no maximum. Same value as the minimum: that exact length.",
+    "clientHint": "Account email. Empty: every customer. A personal discount is only visible to that customer.",
+    "clientAll": "All",
+    "duration": {
+      "any": "Any length",
+      "from": "From {min} days",
+      "upTo": "Up to {max, plural, one {# day} other {# days}}",
+      "exact": "Exactly {min, plural, one {# day} other {# days}}",
+      "between": "{min} to {max} days"
+    },
+    "requests": {
+      "title": "Customer requests",
+      "intro": "These customers have already booked and ask for an offer that came out since. Answer before confirming the booking: the customer gets the answer by email.",
+      "booking": "Booking",
+      "vehicle": "Vehicle",
+      "price": "Requested price",
+      "priceValue": "-{percent}%: {total} instead of {previous}",
+      "approve": "Accept",
+      "reject": "Refuse",
+      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again."
+    },
+    "announce": "Announce ({count})",
+    "announceConfirm": "Email this offer to {count, plural, one {# subscriber} other {# subscribers}}? This can only be sent once.",
+    "announcedOn": "Announced on {date}",
+    "noSubscribers": "No subscriber",
+    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter."
+  },
+  "Errors": {
+    "title": "Something went wrong",
+    "text": "This page could not be displayed. Try again in a moment; your bookings are not affected.",
+    "retry": "Try again",
+    "home": "Back to home"
+  },
+  "Newsletter": {
+    "title": "Offers and discounts by email",
+    "text": "Get an email when the agency publishes a new discount. No other advertising, and you can stop at any time.",
+    "subscribe": "Get offers by email",
+    "subscribedSince": "You have been subscribed since {date}.",
+    "unsubscribe": "Unsubscribe",
+    "needsVerifiedEmail": "Confirm your email address above: offers are only sent to confirmed addresses.",
+    "legal": "Your address is only used for these emails and is never passed on to a third party for its own marketing.",
+    "unsubscribeTitle": "Offers and discounts by email",
+    "unsubscribeText": "Confirm to stop receiving our offers. Emails about your bookings will keep coming.",
+    "unsubscribed": "Done: you no longer receive our offers. Emails about your bookings keep coming.",
+    "invalidLink": "This link is not valid. You can manage your subscription from your profile."
+  },
+  "AgencyBooking": {
+    "title": "New booking (agency)",
+    "intro": "For a customer at the counter or on the phone. Same rules as online: price, discounts, driver check and availability.",
+    "back": "Bookings",
+    "clientStep": "1. The customer",
+    "rentalStep": "2. The rental",
+    "summaryStep": "3. Summary",
+    "email": "Customer's email",
+    "search": "Search",
+    "invalidClient": "Check the name and the email address.",
+    "noAccount": "No account for {email}. Create it to continue.",
+    "name": "Full name",
+    "noAccountNote": "The customer will get an email to choose their password: the agency never knows it. Check the address with them before validating.",
+    "createClient": "Create the customer account",
+    "driverComplete": "Driver details complete (edit)",
+    "driverIncomplete": "Driver details to complete",
+    "vehicle": "Vehicle",
+    "chooseVehicle": "Choose a vehicle",
+    "pickup": "Pick-up",
+    "return": "Return",
+    "date": "Date",
+    "time": "Time",
+    "seePrice": "See the price",
+    "period": "Period",
+    "unavailable": "This vehicle is not available on these dates.",
+    "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
+    "submit": "Create the booking",
+    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online."
+  },
+  "Agenda": {
+    "late": "Overdue",
+    "today": "Today{count, plural, =0 {} one {: # thing to do} other {: # things to do}}",
+    "nothingToday": "Nothing planned today.",
+    "done": "Done",
+    "upcoming": "Coming days",
+    "maintenance": "Maintenance to plan",
+    "task": {
+      "departure": "Pick-up",
+      "return": "Return",
+      "lateDeparture": "Keys not handed over",
+      "lateReturn": "Vehicle not returned"
+    },
+    "inspectionDue": "Technical inspection due before {date}.",
+    "inspectionOverdue": "Technical inspection overdue since {date}: do not rent before it is done.",
+    "serviceDue": "Servicing at {due} km (odometer: {km} km).",
+    "serviceOverdue": "Servicing overdue: planned at {due} km, odometer at {km} km.",
+    "notFilled": "not filled in",
+    "vehicleLine": "Technical inspection: {inspection} · Odometer: {km} km · Next servicing: {next} km",
+    "calendarTitle": "Google Calendar",
+    "calendarHelp": "In Google Calendar: Other calendars, +, From URL, then paste this address. Pick-ups, returns, appointments, inspections and servicing will show there. Google takes several hours to pick up a change: for real time, use this page.",
+    "calendarSecret": "This address opens the calendar without signing in: only share it with the team. It holds no customer name or phone number.",
+    "calendarOff": "The feed is off: set the CALENDAR_FEED_SECRET variable.",
+    "openPlanning": "See the planning",
+    "feed": {
+      "name": "Locali: fleet",
+      "departure": "Pick-up: {vehicle}, {reference}",
+      "return": "Return: {vehicle}, {reference}",
+      "appointment": "{kind}: {vehicle}",
+      "inspection": "Technical inspection due: {vehicle}",
+      "service": "Servicing due ({km} km): {vehicle}"
+    },
+    "extensionRequests": "Extension requests",
+    "extensionRequest": "{name} asks for a return on {to}",
+    "inService": "In service: offered to customers.",
+    "outOfService": "Out of service since {date}: not offered to customers.",
+    "putInService": "Put back in service",
+    "takeOutOfService": "Take out of service",
+    "takeOutOfServiceConfirm": "Take this vehicle out of service? It will no longer be offered to customers.",
+    "toRelease": "To put back in service",
+    "toReleaseSince": "returned or taken out on {date}"
   }
 }

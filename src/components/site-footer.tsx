@@ -1,35 +1,58 @@
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { LABEL } from "./ui";
 
 // Contact column comes with the agency details: see docs/legal.md, section 7.
 export function SiteFooter() {
   const t = useTranslations("Footer");
-  const col = "flex flex-col gap-2 text-sm";
-  const head = "text-footer-muted mb-1 text-xs tracking-widest uppercase";
+  const tn = useTranslations("Nav");
+  const col = "flex flex-col gap-3 text-sm";
+  const head = `${LABEL} text-inverse-accent mb-1`;
+  const link = "text-inverse-muted hover:text-inverse-foreground transition-colors";
 
   return (
-    <footer className="bg-footer text-footer-foreground border-t-accent border-t-4">
-      <div className="mx-auto grid w-full max-w-5xl gap-8 px-4 py-10 sm:grid-cols-3">
-        <div className={col}>
-          <p className="text-lg font-semibold">Locali</p>
-          <p className="text-footer-muted">{t("tagline")}</p>
+    <footer className="bg-inverse text-inverse-muted print:hidden">
+      <div className="wrap grid gap-10 pt-16 pb-12 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,0.8fr))] md:gap-6 md:pt-24">
+        <div className="space-y-4">
+          {/* Transparent logo: the regular one has an opaque white background. */}
+          <Link href="/" className="flex items-end gap-3">
+            <Image src="/brand/logo-dark.png" alt={tn("logoAlt")} width={66} height={56} />
+            <span className={`${LABEL} pb-1`}>{t("place")}</span>
+          </Link>
+          <p className="max-w-[32ch] text-sm">{t("tagline")}</p>
         </div>
         <div className={col}>
           <p className={head}>{t("site")}</p>
-          <Link href="/cars">{t("fleet")}</Link>
-          <Link href="/legal">{t("legal")}</Link>
-          <Link href="/terms">{t("terms")}</Link>
-          <Link href="/privacy">{t("privacy")}</Link>
+          <Link href="/cars" className={link}>
+            {t("fleet")}
+          </Link>
+          <Link href="/legal" className={link}>
+            {t("legal")}
+          </Link>
+          <Link href="/terms" className={link}>
+            {t("terms")}
+          </Link>
+          <Link href="/privacy" className={link}>
+            {t("privacy")}
+          </Link>
         </div>
         <div className={col}>
           <p className={head}>{t("book")}</p>
-          <Link href="/cars">{t("chooseCar")}</Link>
-          <Link href="/account/bookings">{t("trackBooking")}</Link>
+          <Link href="/cars" className={link}>
+            {t("chooseCar")}
+          </Link>
+          <Link href="/account/bookings" className={link}>
+            {t("trackBooking")}
+          </Link>
+          <Link href="/account/profile" className={link}>
+            {t("offers")}
+          </Link>
         </div>
       </div>
-      <p className="text-footer-muted mx-auto w-full max-w-5xl px-4 pb-6 text-xs">
-        Locali · {t("region")}
-      </p>
+      <div className="wrap">
+        <p className="border-inverse-muted/25 border-t py-6 text-xs">Locali · {t("region")}</p>
+      </div>
     </footer>
   );
 }

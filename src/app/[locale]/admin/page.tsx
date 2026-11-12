@@ -1,5 +1,7 @@
+import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { AdminAgenda } from "@/components/admin/agenda";
 import { Loading } from "@/components/loading";
 import { requireAdmin } from "@/server/auth";
 import { getAdminStats } from "@/server/users";
@@ -11,9 +13,16 @@ export default async function AdminPage() {
       <h1 className="text-2xl font-semibold">{t("dashboard")}</h1>
       <Suspense fallback={<Loading />}>
         <Stats />
+        <Agenda />
       </Suspense>
     </section>
   );
+}
+
+async function Agenda() {
+  await requireAdmin();
+  await connection(); // "today" must not be frozen at prerender
+  return <AdminAgenda now={new Date()} />;
 }
 
 async function Stats() {

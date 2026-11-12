@@ -1,0 +1,94 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+import { redirect as redirectExternal } from "next/navigation";
+import { redirect } from "@/i18n/navigation";
+import { toLocale } from "@/i18n/routing";
+import type { ExtensionFormState } from "@/components/extension-form";
+import { parseNewEnd } from "@/lib/extension";
+import { requireUser } from "@/server/auth";
+import { sendEmailAfterResponse } from "@/server/email";
+import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import { extensionCustomer, requestExtension, startExtensionPayment } from "@/server/extensions";
+import { startDepositHold } from "@/server/deposits";
+import { requestDiscount } from "@/server/discount-requests";
+
+/**
+ * Bound to a booking in the page. The user comes from the session, the price is recomputed: the
+ * page shows the outcome after the refresh, including when the offer has gone in the meantime.
+ */
+export async function requestDiscountAction(bookingId: string) {
+  const { user } = await requireUser();
+  if (!z.uuid().safeParse(bookingId).success) return;
+  await requestDiscount(user.id, bookingId, new Date());
+  refresh();
+}
+
+/** Bound in the page. Sends the customer to the Stripe page that holds the deposit on their card. */
+export async function holdDepositAction(bookingId: string, pageLocale: string) {
+  const { user } = await requireUser();
+  if (!z.uuid().safeParse(bookingId).success) return;
+  const locale = toLocale(pageLocale);
+  let url: string | null = null;
+  try {
+    url = await startDepositHold(user.id, bookingId, locale, new Date());
+  } catch (e) {
+    console.error("[deposit] checkout failed:", e instanceof Error ? e.message : e);
+  }
+  // External address: next/navigation, the localised redirect only knows the site's own pages.
+  if (url) redirectExternal(url);
+  redirect({
+    href: { pathname: `/account/bookings/${bookingId}`, query: { deposit: "error" } },
+    locale,
+  });
+}
+
+/** Bound in the page. The customer asks; staff decides and the customer is told by email. */
+export async function requestExtensionAction(
+  bookingId: string,
+  _prev: ExtensionFormState,
+  formData: FormData,
+): Promise<ExtensionFormState> {
+  const { user } = await requireUser();
+  const newEnd = parseNewEnd(formData);
+  if (!z.uuid().safeParse(bookingId).success || !newEnd) return { error: "extensionInvalidDate" };
+  const result = await requestExtension(user.id, bookingId, newEnd, new Date());
+  if (!result.ok) return { error: result.error };
+  // Accepted at once: the confirmation on a durable medium, like a decision by staff.
+  if (result.approved) {
+    const { newEndAt, extraCents, booking } = await extensionCustomer(bookingId);
+    sendEmailAfterResponse(
+      extensionDecidedEmail(user.email, emailLocale(user.locale), user.name, true, {
+        reference: booking.reference,
+        bookingId,
+        newEndAt,
+        extraCents,
+      }),
+    );
+  }
+  refresh();
+  return { sent: true };
+}
+
+/** Bound in the page. Sends the customer to the Stripe page that takes an extension's extra amount. */
+export async function payExtensionAction(
+  bookingId: string,
+  extensionId: string,
+  pageLocale: string,
+) {
+  const { user } = await requireUser();
+  if (!z.uuid().safeParse(bookingId).success || !z.uuid().safeParse(extensionId).success) return;
+  const locale = toLocale(pageLocale);
+  let url: string | null = null;
+  try {
+    url = await startExtensionPayment(user.id, extensionId, locale);
+  } catch (e) {
+    console.error("[extension] checkout failed:", e instanceof Error ? e.message : e);
+  }
+  if (url) redirectExternal(url);
+  redirect({
+    href: { pathname: `/account/bookings/${bookingId}`, query: { payment: "error" } },
+    locale,
+  });
+}

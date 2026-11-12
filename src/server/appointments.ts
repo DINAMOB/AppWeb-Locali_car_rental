@@ -1,0 +1,143 @@
+import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
+import type { AppointmentInput } from "@/lib/appointments";
+import { prisma } from "@/lib/prisma";
+import { expireStaleBookings } from "./bookings";
+
+// Vehicle appointments (technical inspection, insurance, garage…). They block bookings, but
+// live in their own table, so no single exclusion constraint covers "booking vs appointment".
+// Both writers take a row lock on the vehicle first (lockVehicle), then check the other
+// table: two concurrent writes on the same car are serialised and cannot both pass.
+
+type Tx = Prisma.TransactionClient;
+
+/** Blocks other booking/appointment writes on this vehicle until the transaction ends. */
+export async function lockVehicle(tx: Tx, vehicleId: string) {
+  await tx.$queryRaw`SELECT id FROM "Vehicle" WHERE id = ${vehicleId}::uuid FOR UPDATE`;
+}
+
+/**
+ * The car is at the agency and fit to go out: put back in service by staff after its last
+ * return, no rental picked up and not brought back (whatever its planned end: a late car stays
+ * out), no open major damage. Pass the booking being extended,
+ * whose car is out by definition.
+ */
+export const operationalVehicle = (exceptBookingId?: string) => ({
+  AND: [
+    // Out by the booking being extended: in service again only after its return.
+    ...(exceptBookingId ? [] : [{ inService: true }]),
+    {
+      bookings: {
+        none: {
+          status: "CONFIRMED" as const,
+          ...(exceptBookingId && { id: { not: exceptBookingId } }),
+          inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
+        },
+      },
+    },
+    { damages: { none: { repairId: null, severity: "MAJOR" as const } } },
+  ],
+});
+
+export async function isVehicleOperational(tx: Tx, vehicleId: string) {
+  return (await tx.vehicle.count({ where: { id: vehicleId, ...operationalVehicle() } })) === 1;
+}
+
+/** An appointment overlaps [start, end): same rule as Booking_no_overlap, back to back allowed. */
+export async function hasAppointmentOverlap(tx: Tx, vehicleId: string, start: Date, end: Date) {
+  const count = await tx.vehicleAppointment.count({
+    where: { vehicleId, startAt: { lt: end }, endAt: { gt: start } },
+  });
+  return count > 0;
+}
+
+export type CreateAppointmentResult =
+  { ok: true; id: string } | { ok: false; error: "bookingConflict"; references: string[] };
+
+/**
+ * Staff books the vehicle out. Refused when a PENDING or CONFIRMED booking overlaps: staff
+ * cancels or moves it first (the customer must be told), it is never silently overridden.
+ */
+export async function createAppointment(
+  adminId: string,
+  vehicleId: string,
+  input: AppointmentInput,
+  now: Date,
+): Promise<CreateAppointmentResult> {
+  await expireStaleBookings(now); // an unpaid, expired booking does not hold the slot
+  return prisma.$transaction(async (tx) => {
+    await lockVehicle(tx, vehicleId);
+    const conflicts = await tx.booking.findMany({
+      where: {
+        vehicleId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        startAt: { lt: input.endAt },
+        endAt: { gt: input.startAt },
+      },
+      select: { reference: true },
+      orderBy: { startAt: "asc" },
+    });
+    if (conflicts.length > 0) {
+      return {
+        ok: false as const,
+        error: "bookingConflict" as const,
+        references: conflicts.map((b) => b.reference),
+      };
+    }
+    const created = await tx.vehicleAppointment.create({
+      data: { ...input, vehicleId, createdById: adminId },
+      select: { id: true },
+    });
+    return { ok: true as const, id: created.id };
+  });
+}
+
+/** Returns what was deleted (for the audit log), or null if it no longer exists. */
+export async function deleteAppointment(appointmentId: string) {
+  const found = await prisma.vehicleAppointment.findUnique({
+    where: { id: appointmentId },
+    select: { id: true, vehicleId: true, kind: true, startAt: true },
+  });
+  if (!found) return null;
+  await prisma.vehicleAppointment.delete({ where: { id: appointmentId } });
+  return found;
+}
+
+/** What occupies one vehicle in [from, to): bookings that hold or held it, and appointments. */
+export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date, now: Date) {
+  await expireStaleBookings(now);
+  const overlap = { startAt: { lt: to }, endAt: { gt: from } };
+  const [bookings, appointments, upcoming] = await Promise.all([
+    prisma.booking.findMany({
+      where: { vehicleId, status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] }, ...overlap },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        user: { select: { name: true } },
+      },
+      orderBy: { startAt: "asc" },
+    }),
+    prisma.vehicleAppointment.findMany({
+      where: { vehicleId, ...overlap },
+      select: { id: true, kind: true, startAt: true, endAt: true, notes: true },
+      orderBy: { startAt: "asc" },
+    }),
+    // Management list: everything not over yet, whatever month is displayed.
+    prisma.vehicleAppointment.findMany({
+      where: { vehicleId, endAt: { gt: now } },
+      select: {
+        id: true,
+        kind: true,
+        startAt: true,
+        endAt: true,
+        notes: true,
+        createdBy: { select: { name: true } },
+      },
+      orderBy: { startAt: "asc" },
+    }),
+  ]);
+  return { bookings, appointments, upcoming };
+}

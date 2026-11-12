@@ -1,7 +1,10 @@
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
+import { TestAccounts } from "@/components/auth/test-accounts";
 import { isGoogleEnabled } from "@/lib/auth";
+import { env } from "@/lib/env";
+import { TEST_ACCOUNTS, TEST_PASSWORD } from "@/lib/test-accounts";
 
 export async function generateMetadata() {
   const t = await getTranslations("Auth");
@@ -17,6 +20,10 @@ export default async function SignInPage() {
       <Suspense>
         <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled} />
       </Suspense>
+      {/* Seeded accounts: the credentials never reach a production page. */}
+      {env.NODE_ENV === "development" && (
+        <TestAccounts accounts={TEST_ACCOUNTS} password={TEST_PASSWORD} />
+      )}
     </section>
   );
 }
