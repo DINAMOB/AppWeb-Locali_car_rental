@@ -146,6 +146,20 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Liste des heures** illisible en mode sombre sous Windows (texte clair sur liste blanche) :
   fond et couleur des `option` fixés par les jetons dans `globals.css`.
 
+### D19. Sélecteur de date et d'heure fait maison — Pris (demande du porteur)
+
+- **Choix** : `DateTimeField` (`src/components/date-time-field.tsx`) : un bouton ouvre un panneau
+  avec le mois et les créneaux de 15 minutes, aux couleurs de la charte, en clair et en sombre ;
+  sur téléphone, un panneau en bas d'écran. Jours passés barrés, heures d'aujourd'hui avant
+  le délai de 2 h désactivées, retour décalé au lendemain du départ si besoin. Clavier : flèches,
+  Début/Fin, Page préc./suiv., Échap. Les valeurs partent dans des champs cachés aux mêmes noms :
+  serveur et simulation de prix inchangés ; sans JavaScript, les champs natifs reprennent la main.
+- **Écartés** :
+  - _Calendrier natif du navigateur_ : aspect différent par navigateur, liste des heures
+    illisible en mode sombre sous Windows, jugé laid par le porteur.
+  - _Bibliothèque (react-day-picker…)_ : une dépendance de plus à suivre et à habiller pour un
+    seul composant ; le besoin (un mois, des créneaux fixes) reste petit.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

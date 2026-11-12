@@ -1,12 +1,11 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { PickerInput } from "@/components/picker-input";
+import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-field";
 import { getPathname } from "@/i18n/navigation";
 import { VehicleFilters } from "@/components/vehicle-filters";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import {
   DEFAULT_PICKUP_TIME,
   DEFAULT_RETURN_TIME,
-  TIME_SLOTS,
   FUEL_TYPES,
   TRANSMISSIONS,
   VEHICLE_CATEGORIES,
@@ -57,77 +56,46 @@ export async function RentalSearchForm({
   ]);
   const sidebar = variant === "sidebar";
 
-  // A time typed in the URL that is not a quarter hour stays selectable instead of
-  // being silently replaced by the first slot.
-  const slotsFor = (time: string) =>
-    TIME_SLOTS.includes(time) ? TIME_SLOTS : [...TIME_SLOTS, time].sort();
+  const labels = (legend: string): DateTimeFieldLabels => ({
+    legend,
+    choose: t("chooseDate"),
+    date: t("date"),
+    time: t("time"),
+    previousMonth: t("previousMonth"),
+    nextMonth: t("nextMonth"),
+    close: t("close"),
+  });
 
-  // Time: a list, not <input type="time">: that one follows the browser language and
-  // shows AM/PM in English. Slots are 24-hour, every 15 minutes.
-  const timeSelect = (prefix: "start" | "end", time: string, className: string) => (
-    <label className="min-w-0">
-      <span className="sr-only">{t("time")}</span>
-      <select name={`${prefix}Time`} defaultValue={time} className={`${className} cursor-pointer`}>
-        {slotsFor(time).map((s) => (
-          <option key={s} value={s}>
-            {s}
-          </option>
-        ))}
-      </select>
-    </label>
+  /** Home: a cream tile per moment, date on top and time underneath. */
+  const tile = (prefix: "start" | "end", label: string, defaultTime: string) => (
+    <fieldset className="bg-surface rounded-card focus-within:border-accent flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
+      {/* float: a legend otherwise sits on the fieldset border. */}
+      <legend className={`${LABEL} float-left w-full`}>{label}</legend>
+      <DateTimeField
+        name={prefix}
+        look="tile"
+        defaultDate={values[prefix]}
+        defaultTime={values[`${prefix}Time`] ?? defaultTime}
+        minDay={minDay}
+        labels={labels(label)}
+      />
+    </fieldset>
   );
 
-  /** Home: a cream tile per moment, date on top and time underneath, split by a rule. */
-  const tile = (prefix: "start" | "end", label: string, defaultTime: string) => {
-    const field =
-      // Phones: two tiles side by side leave ~120 px for "jj/mm/aaaa" and its icon.
-      "w-full min-w-0 bg-transparent font-medium tabular-nums text-sm sm:text-lg py-1";
-    return (
-      <fieldset className="bg-surface rounded-card focus-within:border-accent flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
-        {/* float: a legend otherwise sits on the fieldset border. */}
-        <legend className={`${LABEL} float-left w-full`}>{label}</legend>
-        <label className="min-w-0">
-          <span className="sr-only">{t("date")}</span>
-          <PickerInput
-            type="date"
-            name={prefix}
-            defaultValue={values[prefix]}
-            min={minDay}
-            className={field}
-          />
-        </label>
-        <div className="border-t pt-2">
-          {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, field)}
-        </div>
-      </fieldset>
-    );
-  };
-
-  /** /cars sidebar: in the narrow column (lg+), date and time stack. */
-  const moment = (prefix: "start" | "end", label: string, defaultTime: string) => {
-    const input =
-      "w-full rounded-control border border-field bg-field-background px-3 py-2 tabular-nums lg:py-1.5 lg:text-sm";
-    return (
-      <fieldset
-        // Date takes the free width, time a fixed one ("23:45" + arrow): an even split
-        // clipped the date ("jj/mm/aaaa" + calendar icon needs ~150 px).
-        className="grid min-w-0 grid-cols-[minmax(0,1fr)_7rem] gap-2 lg:grid-cols-1 lg:gap-1.5"
-      >
-        <legend className={`${LABEL} text-muted mb-1`}>{label}</legend>
-        <label className="min-w-0">
-          <span className="sr-only">{t("date")}</span>
-          <PickerInput
-            type="date"
-            name={prefix}
-            defaultValue={values[prefix]}
-            min={minDay}
-            className={input}
-          />
-        </label>
-        {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, input)}
-      </fieldset>
-    );
-  };
+  /** /cars sidebar and vehicle page: an outlined field per moment. */
+  const moment = (prefix: "start" | "end", label: string, defaultTime: string) => (
+    <fieldset className="min-w-0">
+      <legend className={`${LABEL} text-muted mb-1`}>{label}</legend>
+      <DateTimeField
+        name={prefix}
+        look="field"
+        defaultDate={values[prefix]}
+        defaultTime={values[`${prefix}Time`] ?? defaultTime}
+        minDay={minDay}
+        labels={labels(label)}
+      />
+    </fieldset>
+  );
 
   const action = getPathname({
     href: variant === "vehicle" ? (vehiclePath ?? "/cars") : "/cars",

@@ -479,7 +479,11 @@
     "forDays": "for {days, plural, one {# day} other {# days}}",
     "checkVehicle": "See price and availability",
     "discounted": "{percent}% discount",
-    "filtersActive": "Your search ({count})"
+    "filtersActive": "Your search ({count})",
+    "chooseDate": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "close": "Close"
   },
   "Tabs": {
     "home": "Home",
