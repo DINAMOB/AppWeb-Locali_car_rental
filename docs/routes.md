@@ -214,4 +214,4 @@ L'admin peut tout ce que peut le client, plus :
 Ces opérations ne passent par aucune page :
 
 - **Purge des données** : `npm run purge` (ou `npm run purge:dry` pour simuler), ou un appel quotidien à `/api/cron/purge` par l'hébergeur.
-- **Premier admin** : créé par le seed en développement. En production, il faut le créer une fois en base, puis les admins suivants sont nommés depuis `/admin/users`.
+- **Premier admin** : créé par le seed en développement. En production : `npm run make-admin -- <e-mail>` sur le serveur (`docs/deploy-ovh.md` §6), puis les admins suivants sont nommés depuis `/admin/users`.

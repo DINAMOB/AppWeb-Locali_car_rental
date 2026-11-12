@@ -1,0 +1,74 @@
+# Production on one server (OVHcloud VPS, or any Linux host with Docker): docs/deploy-ovh.md.
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Only Caddy is reachable from the internet (80/443). The app and the database have no
+# published port: Caddy is the only client that can set X-Forwarded-For, which the sign-in
+# rate limit and the contract signature read.
+name: locali
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: locali
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
+      POSTGRES_DB: locali
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U locali -d locali"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: run
+    image: locali-app
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      # Built here so the password is written once (hex, nothing to escape in the URL).
+      DATABASE_URL: postgresql://locali:${POSTGRES_PASSWORD}@db:5432/locali
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # One-off jobs, never running: migrations before each release, first admin.
+  #   docker compose -f docker-compose.prod.yml --env-file .env.production run --rm tools
+  #   ... run --rm tools npm run make-admin -- you@locali.re
+  tools:
+    build:
+      context: .
+      target: tools
+    image: locali-tools
+    profiles: ["tools"]
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://locali:${POSTGRES_PASSWORD}@db:5432/locali
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # HTTPS with automatic Let's Encrypt certificates for DOMAIN and www.DOMAIN.
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - app
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

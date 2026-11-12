@@ -203,7 +203,7 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 - [x] Purge selon les durées de conservation (`src/lib/retention.ts`), photos d'états des lieux
       comprises (objet du bucket supprimé avant la ligne) : `POST /api/cron/purge` avec `CRON_SECRET`,
-      ou `npm run purge`. **Reste à brancher un déclencheur quotidien chez l'hébergeur.** À trancher
+      ou `npm run purge`. Déclencheur quotidien : tâche cron sur le VPS ([docs/deploy-ovh.md](deploy-ovh.md) §7). À trancher
       avec le juriste : le contrat figé garde le numéro de permis 10 ans, la règle permis dit 1 an ;
       prévenir le client avant la suppression d'un compte inactif (recommandation CNIL)
 - [ ] Procédure écrite en cas de fuite de données (notification CNIL sous 72 h)

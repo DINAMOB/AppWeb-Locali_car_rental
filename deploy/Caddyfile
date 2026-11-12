@@ -1,0 +1,21 @@
+# Reverse proxy in front of the Next.js server (docker-compose.prod.yml, docs/deploy-ovh.md).
+# Caddy gets and renews the HTTPS certificates by itself once DNS points to the server.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# Photo forms send up to 16 MB (serverActions.bodySizeLimit in next.config.ts).
+	request_body {
+		max_size 20MB
+	}
+
+	reverse_proxy app:3000 {
+		# Pages stream in chunks (Suspense): no buffering, as the Next.js self-hosting guide asks.
+		flush_interval -1
+	}
+}
+
+# One address only: www redirects to the bare domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

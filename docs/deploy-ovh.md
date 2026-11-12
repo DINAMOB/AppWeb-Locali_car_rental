@@ -1,0 +1,170 @@
+# Mise en ligne chez OVHcloud (locali.re)
+
+Un seul serveur (VPS) fait tout tourner avec Docker : le site, la base PostgreSQL et Caddy, qui
+gère le HTTPS. Les photos vont dans un bucket Object Storage, les e-mails passent par la boîte
+mail OVHcloud du domaine. Les choix et leurs alternatives sont expliqués dans
+[docs/decisions.md](decisions.md).
+
+```
+Internet ──443──> Caddy (HTTPS, certificats automatiques)
+                    └──> app (Next.js, port 3000, non exposé)
+                           ├──> db (PostgreSQL 18, non exposé, volume db-data)
+                           ├──> Object Storage OVHcloud (photos, bucket privé)
+                           └──> ssl0.ovh.net (e-mails)
+```
+
+Fichiers concernés : [`docker-compose.prod.yml`](../docker-compose.prod.yml),
+[`deploy/Caddyfile`](../deploy/Caddyfile), [`deploy/env.production.example`](../deploy/env.production.example),
+[`deploy/backup.sh`](../deploy/backup.sh), l'étape `tools` du [`Dockerfile`](../Dockerfile).
+
+## 1. Commander chez OVHcloud
+
+| Service        | Choix                                                                                     | Pourquoi                                                       |
+| -------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| VPS            | 2 vCPU, **4 Go de RAM** minimum, Ubuntu LTS, centre de données en France                  | La construction de l'image Next demande ~3 Go ; RGPD (UE)      |
+| Object Storage | Un bucket **privé** `locali-photos` dans une région France, et un second `locali-backups` | Photos des états des lieux ; copie des sauvegardes hors du VPS |
+| E-mail         | Une boîte `no-reply@locali.re` (offre e-mail du domaine)                                  | Envoi des e-mails du site (comptes, réservations)              |
+| Domaine        | `locali.re`, zone DNS gérée chez OVHcloud                                                 | —                                                              |
+
+Option du VPS à activer : les **sauvegardes automatiques** (instantané du disque), en plus des
+sauvegardes de la base décrites au §7.
+
+Pour l'Object Storage, créer un utilisateur S3 qui n'a accès qu'à ces deux buckets, et noter sa
+clé d'accès, son secret, la région et l'adresse (endpoint) S3 affichées dans l'espace client.
+
+## 2. DNS de locali.re
+
+Dans la zone DNS du domaine :
+
+| Type  | Nom    | Valeur                   |
+| ----- | ------ | ------------------------ |
+| A     | (vide) | IPv4 du VPS              |
+| AAAA  | (vide) | IPv6 du VPS (si fournie) |
+| CNAME | www    | `locali.re.`             |
+
+Pour que les e-mails n'arrivent pas en spam : garder les enregistrements **MX** et **SPF** créés
+par OVHcloud pour la boîte mail, activer **DKIM** dans l'espace e-mail, et ajouter un
+enregistrement DMARC `TXT _dmarc "v=DMARC1; p=quarantine; rua=mailto:no-reply@locali.re"`.
+
+Attendre que `locali.re` réponde avec l'IP du VPS (`ping locali.re`) avant l'étape 5 : Caddy en a
+besoin pour obtenir le certificat HTTPS.
+
+## 3. Préparer le serveur
+
+Connecté en SSH avec l'utilisateur fourni par OVHcloud :
+
+```bash
+sudo apt update && sudo apt upgrade -y
+# Pare-feu : SSH, HTTP (pour le certificat et la redirection), HTTPS
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw enable
+# Docker (dépôt officiel)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker "$USER"   # puis se déconnecter et se reconnecter
+```
+
+Désactiver la connexion SSH par mot de passe une fois la clé SSH en place
+(`PasswordAuthentication no` dans `/etc/ssh/sshd_config`).
+
+## 4. Code et configuration
+
+```bash
+sudo mkdir -p /srv/locali && sudo chown "$USER" /srv/locali
+git clone <adresse du dépôt> /srv/locali   # clé de déploiement en lecture seule sur GitHub
+cd /srv/locali
+cp deploy/env.production.example .env.production
+chmod 600 .env.production
+nano .env.production
+```
+
+Dans `.env.production` : générer chaque secret avec `openssl rand -hex 32` (`POSTGRES_PASSWORD`,
+`BETTER_AUTH_SECRET`, `CRON_SECRET`, `CALENDAR_FEED_SECRET`), renseigner le mot de passe de la
+boîte mail, les accès Object Storage et, plus tard, Stripe. Ce fichier ne quitte jamais le serveur.
+
+Raccourci utilisé dans la suite :
+
+```bash
+alias dc='docker compose -f docker-compose.prod.yml --env-file .env.production'
+```
+
+## 5. Premier lancement
+
+```bash
+dc build                        # images app et tools (quelques minutes)
+dc up -d db                     # la base d'abord
+dc run --rm tools               # applique les migrations (prisma migrate deploy)
+dc up -d                        # app + Caddy ; le certificat HTTPS arrive en ~30 s
+dc logs -f caddy app            # Ctrl+C pour quitter
+```
+
+Ouvrir https://locali.re : la page d'accueil doit s'afficher, avec le cadenas.
+
+## 6. Premier administrateur
+
+1. Créer son compte normalement sur https://locali.re/fr/sign-up et confirmer l'e-mail.
+2. Sur le serveur : `dc run --rm tools npm run make-admin -- votre@adresse.fr`
+3. Se reconnecter : la double authentification est demandée avant d'entrer dans `/admin`.
+
+Les admins suivants se nomment depuis `/admin/users`. Le changement est inscrit au journal d'audit.
+
+## 7. Tâches planifiées (cron)
+
+`crontab -e` sur le serveur (heures en UTC ; 23 h UTC = 3 h à La Réunion) :
+
+```cron
+# Sauvegarde de la base, chaque nuit
+0 23 * * * /srv/locali/deploy/backup.sh >> /var/log/locali-backup.log 2>&1
+# Purge RGPD des données expirées (docs/legal.md §4)
+30 23 * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/purge > /dev/null
+```
+
+Créer le dossier de sauvegarde une fois : `sudo mkdir -p /srv/locali-backups && sudo chown "$USER" /srv/locali-backups`.
+
+**Copie hors du serveur** (indispensable : une sauvegarde sur le même disque disparaît avec lui).
+Installer rclone (`sudo apt install rclone`), le configurer pour l'Object Storage
+(`rclone config`, type « s3 », fournisseur « Other », avec l'endpoint et les clés du §1), puis
+ajouter au crontab :
+
+```cron
+15 23 * * * rclone copy /srv/locali-backups ovh:locali-backups --max-age 48h
+```
+
+**Restaurer** une sauvegarde (à tester une fois avant le lancement) :
+
+```bash
+dc exec -T db pg_restore -U locali -d locali --clean --if-exists < /srv/locali-backups/<fichier>.dump
+```
+
+## 8. Mettre à jour le site
+
+```bash
+cd /srv/locali && git pull
+dc build
+dc run --rm tools     # nouvelles migrations, s'il y en a
+dc up -d              # remplace l'app ; quelques secondes d'interruption
+docker image prune -f
+```
+
+Revenir en arrière : `git checkout <commit précédent>`, puis les mêmes commandes. Une migration
+déjà appliquée ne s'annule pas toute seule : restaurer la sauvegarde de la nuit si elle a abîmé
+des données.
+
+## 9. Brancher les services externes
+
+| Service | À faire                                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Stripe  | Webhook vers `https://locali.re/api/stripe/webhook` (événements : `docs/payments.md`), clés dans `.env.production`, puis `dc up -d` |
+| Google  | Ajouter `https://locali.re/api/auth/callback/google` aux URI autorisées (`docs/google-sign-in.md`)                                  |
+| Agenda  | Le flux Google Agenda s'affiche dans `/admin` une fois `CALENDAR_FEED_SECRET` rempli                                                |
+
+## 10. Vérifications après la mise en ligne
+
+- [ ] https://locali.re s'ouvre avec le cadenas, http:// et www redirigent vers https://locali.re
+- [ ] Inscription : l'e-mail de confirmation arrive (et pas en spam)
+- [ ] Admin : double authentification activée, `/admin` accessible
+- [ ] Ajout d'une photo de véhicule : elle s'affiche (bucket privé, servie par le site)
+- [ ] `/fr/legal` : l'hébergeur s'affiche ; les informations de la société sont remplies
+      (`src/lib/legal-info.ts`, bloquant avant la première vraie commande)
+- [ ] `crontab -l` liste les trois tâches ; le lendemain, un fichier `.dump` existe dans
+      `/srv/locali-backups` et dans le bucket `locali-backups`
+- [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles
