@@ -14,6 +14,8 @@ const CONTENT_SECURITY_POLICY = [
   "img-src 'self' blob: data:",
   "font-src 'self'",
   `connect-src 'self'${isDev ? " ws:" : ""}`,
+  // The agency map on the home page (src/components/agency-location.tsx): OpenStreetMap only.
+  "frame-src https://www.openstreetmap.org",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

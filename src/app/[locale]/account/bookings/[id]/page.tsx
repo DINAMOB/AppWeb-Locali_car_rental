@@ -1,3 +1,4 @@
+import { AgencyLocation } from "@/components/agency-location";
 import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -123,6 +124,8 @@ async function BookingReports({
           <p className="text-danger text-sm">{tb("contractToSign")}</p>
         )}
       </header>
+
+      <AgencyLocation variant="compact" />
 
       <section className="bg-surface rounded-card space-y-3 p-4">
         <h2 className="font-semibold">{tb("depositHold.title", { amount: depositAmount })}</h2>

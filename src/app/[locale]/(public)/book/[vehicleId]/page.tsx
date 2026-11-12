@@ -1,3 +1,4 @@
+import { AgencyLocation } from "@/components/agency-location";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -170,6 +171,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
         </dl>
         <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
       </section>
+
+      <AgencyLocation variant="compact" />
 
       <section aria-labelledby="driver" className="space-y-5 border-t pt-6">
         <h2 id="driver" className={`${LABEL} text-muted`}>

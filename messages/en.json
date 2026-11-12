@@ -147,7 +147,9 @@
     "challengeExpired": "The verification expired or too many attempts failed. Sign in again.",
     "accountLocked": "Too many wrong attempts: the account is locked for 15 minutes.",
     "twoFactorFailed": "Verification failed. Try again in a few minutes.",
-    "submitting": "Sending…"
+    "submitting": "Sending…",
+    "bookingKeptSignIn": "Your car and dates are kept: sign in or create an account to complete the booking.",
+    "bookingKeptSignUp": "Your car and dates are kept: once the account is created, you go straight back to the booking."
   },
   "Account": {
     "title": "My account",
@@ -756,7 +758,8 @@
       },
       "cookies": {
         "title": "Cookies",
-        "p1": "We only use essential cookies (sign-in, language), listed in the <legal>legal notice</legal>. No analytics or advertising cookies."
+        "p1": "We only use essential cookies (sign-in, language), listed in the <legal>legal notice</legal>. No analytics or advertising cookies.",
+        "p2": "The agency map on the home page is shown by OpenStreetMap: your browser asks it for the map images (so it receives your IP address), with no cookie and no account."
       },
       "rights": {
         "title": "Your rights",
@@ -1774,5 +1777,18 @@
     "toRelease": "To put back in service",
     "toReleaseSince": "returned or taken out on {date}",
     "putInServiceConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is cleaned and inspected."
+  },
+  "Agency": {
+    "label": "The agency",
+    "title": "Where to collect your car",
+    "intro": "You collect and return the car at the agency, where the condition report and the payment take place.",
+    "toComplete": "Agency address to be completed",
+    "route": "Directions",
+    "googleMaps": "Google Maps",
+    "waze": "Waze",
+    "openStreetMap": "Larger map",
+    "newTab": " (new tab)",
+    "mapTitle": "Map of the Locali agency location",
+    "pickupPlace": "Pick-up place"
   }
 }

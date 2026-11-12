@@ -101,7 +101,10 @@ export default function PrivacyPage() {
         {p("staff.p1")}
         {p("staff.p2")}
       </LegalSection>
-      <LegalSection title={t("sections.cookies.title")}>{p("cookies.p1")}</LegalSection>
+      <LegalSection title={t("sections.cookies.title")}>
+        {p("cookies.p1")}
+        {p("cookies.p2")}
+      </LegalSection>
       <LegalSection title={t("sections.rights.title")}>
         {p("rights.p1")}
         {p("rights.p2")}

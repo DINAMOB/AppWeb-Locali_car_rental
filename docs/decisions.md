@@ -160,6 +160,27 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   - _Bibliothèque (react-day-picker…)_ : une dépendance de plus à suivre et à habiller pour un
     seul composant ; le besoin (un mois, des créneaux fixes) reste petit.
 
+### D20. La réservation d'un visiteur sans compte survit à l'inscription — Pris (bug signalé)
+
+- **Cause** : la page de réservation envoyait bien vers la connexion avec `?next=` (véhicule et
+  dates), mais le lien « Créer mon compte » de cette page le perdait : après l'inscription, le
+  visiteur arrivait sur son espace, sans sa réservation.
+- **Correction** : le lien entre connexion et inscription garde `next` ; un message rassure le
+  visiteur (« votre véhicule et vos dates sont gardés »). Vérifié de bout en bout dans Edge.
+- **Écarté** : _réserver sans compte_ (commande invitée) : le permis vérifié, la caution, le contrat
+  signé et l'espace client en dépendent ; c'est le compte qui les relie.
+
+### D21. Carte de l'agence : OpenStreetMap en cadre, et liens d'itinéraire — Pris
+
+- **Choix** : section « Où récupérer votre voiture » sur l'accueil (adresse, carte, liens Google
+  Maps, Waze et carte en grand) ; adresse et liens seuls sur la page de commande et la page de la
+  réservation. Données : `src/lib/agency.ts` (adresse et coordonnées, vides tant que l'agence ne
+  les a pas données : adresse « à compléter » en rouge, pas de carte).
+- **Écartés** : _Google Maps intégré_ (clé d'API, cookies, consentement à recueillir) ;
+  _carte dessinée par le site_ (bibliothèque et fournisseur de tuiles à gérer).
+- **Conséquences** : la politique de sécurité autorise les cadres d'`openstreetmap.org` seulement ;
+  la politique de confidentialité dit que l'IP du visiteur part chez OpenStreetMap (sans cookie).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

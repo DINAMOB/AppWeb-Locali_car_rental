@@ -147,7 +147,9 @@
     "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
     "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
     "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
-    "submitting": "Envoi…"
+    "submitting": "Envoi…",
+    "bookingKeptSignIn": "Votre véhicule et vos dates sont gardés : connectez-vous ou créez un compte pour finaliser la réservation.",
+    "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation."
   },
   "Account": {
     "title": "Mon compte",
@@ -756,7 +758,8 @@
       },
       "cookies": {
         "title": "Cookies",
-        "p1": "Nous n'utilisons que des cookies indispensables (connexion, langue), détaillés dans les <legal>mentions légales</legal>. Aucun cookie de mesure d'audience ou de publicité."
+        "p1": "Nous n'utilisons que des cookies indispensables (connexion, langue), détaillés dans les <legal>mentions légales</legal>. Aucun cookie de mesure d'audience ou de publicité.",
+        "p2": "La carte de l'agence, sur la page d'accueil, est affichée par OpenStreetMap : votre navigateur lui demande les images de la carte (votre adresse IP lui est donc transmise), sans cookie ni compte."
       },
       "rights": {
         "title": "Vos droits",
@@ -1774,5 +1777,18 @@
     "toRelease": "À remettre en service",
     "toReleaseSince": "rendu ou mis hors service le {date}",
     "putInServiceConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
+  },
+  "Agency": {
+    "label": "L'agence",
+    "title": "Où récupérer votre voiture",
+    "intro": "La voiture se récupère et se rend à l'agence, où se font l'état des lieux et le paiement.",
+    "toComplete": "Adresse de l'agence à compléter",
+    "route": "Itinéraire",
+    "googleMaps": "Google Maps",
+    "waze": "Waze",
+    "openStreetMap": "Carte en grand",
+    "newTab": " (nouvel onglet)",
+    "mapTitle": "Carte de l'emplacement de l'agence Locali",
+    "pickupPlace": "Lieu de récupération"
   }
 }

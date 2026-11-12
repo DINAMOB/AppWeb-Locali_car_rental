@@ -3,6 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { FleetCarousel } from "@/components/fleet-carousel";
+import { AgencyLocation } from "@/components/agency-location";
 import { HomeBackground } from "@/components/home-background";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm } from "@/components/rental-search-form";
@@ -72,6 +73,10 @@ export default function HomePage() {
           <Fleet />
         </Suspense>
       </section>
+
+      <div className="pt-16 md:pt-24">
+        <AgencyLocation variant="full" />
+      </div>
     </>
   );
 }
