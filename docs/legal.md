@@ -184,9 +184,16 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
       (RFC 8058), effacée à la suppression du compte. À faire : la déclarer au registre des
       traitements, vérifier le prestataire d'envoi en masse
 - [ ] E-mail de contact pour les demandes RGPD (à renseigner dans `messages/*.json`, Privacy)
-- [ ] Export de ses données par le client (droit à la portabilité)
-- [ ] Assurance par véhicule : n° de contrat et franchise (section 5), aucun champ pour l'instant
-- [ ] Aucun permis ni donnée sensible dans les logs et les e-mails
+- [x] Export de ses données par le client (droits d'accès et de portabilité) : fichier JSON depuis
+      `/account/profile` (`/api/account/export`) ; sans mot de passe, jeton, identifiant interne ni
+      nom du personnel
+- [x] Assurance par véhicule (section 5) : assureur, n° de contrat, franchise et fin de validité sur la
+      fiche du véhicule, recopiés sur le contrat (sauf la date) ; alerte 30 jours avant l'échéance ;
+      pas de remise des clés si l'assurance se termine avant le retour prévu
+- [x] Aucun permis ni donnée sensible dans les logs et les e-mails (vérifié le 12/11/2026). Reste :
+      les recherches du back-office passent l'e-mail ou le nom du client dans l'URL (`?q=`, `?email=`) ;
+      au déploiement, ne pas conserver les paramètres d'URL dans les journaux d'accès de l'hébergeur.
+      Le motif libre d'un refus de permis part dans l'e-mail au client : ne jamais y recopier le numéro
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
       consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom, date, IP, empreinte
       du document). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les

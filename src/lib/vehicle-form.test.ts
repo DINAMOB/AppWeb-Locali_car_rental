@@ -56,6 +56,10 @@ describe("parseVehicleForm", () => {
         technicalInspectionDueOn: null,
         serviceIntervalKm: 10_000,
         lastServiceKm: null,
+        insurerName: null,
+        insurancePolicyNumber: null,
+        insuranceExcessCents: null,
+        insuranceExpiresOn: null,
       },
     });
   });
@@ -83,6 +87,33 @@ describe("parseVehicleForm", () => {
     expect(error({ technicalInspectionDueOn: "2027-02-31" })).toBe("invalidInspectionDate");
     expect(error({ serviceIntervalKm: "10" })).toBe("invalidServiceInterval");
     expect(error({ lastServiceKm: "-1" })).toBe("invalidServiceKm");
+  });
+  it("reads the insurance fields, all optional", () => {
+    const r = parseVehicleForm(
+      form({
+        ...ok,
+        insurerName: " Assureur Réunion ",
+        insurancePolicyNumber: "FLT-2026-42",
+        insuranceExcess: "1 000,00",
+        insuranceExpiresOn: "2027-06-30",
+      }),
+      2026,
+    );
+    expect(r.ok && r.value).toMatchObject({
+      insurerName: "Assureur Réunion",
+      insurancePolicyNumber: "FLT-2026-42",
+      insuranceExcessCents: 100_000,
+      insuranceExpiresOn: new Date("2027-06-30T00:00:00Z"),
+    });
+  });
+  it("refuses wrong insurance values", () => {
+    const error = (over: Record<string, string>) => {
+      const r = parseVehicleForm(form({ ...ok, ...over }), 2026);
+      return r.ok ? null : r.error;
+    };
+    expect(error({ insuranceExcess: "abc" })).toBe("invalidExcess");
+    expect(error({ insuranceExpiresOn: "2027-02-30" })).toBe("invalidInsuranceDate");
+    expect(error({ insurancePolicyNumber: "X".repeat(41) })).toBe("invalidInsurance");
   });
   it("takes a young driver deposit only if higher than the normal one", () => {
     const parse = (youngDriverDeposit: string) =>

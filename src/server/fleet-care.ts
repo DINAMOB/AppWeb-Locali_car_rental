@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
+  agencyToday,
   checkInspectable,
   checkReturnMileage,
   type DamageInput,
@@ -12,6 +13,7 @@ import {
   type InspectionKind,
   type RepairInput,
 } from "@/lib/fleet-care";
+import { insuranceCovers } from "@/lib/maintenance";
 import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads";
 import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 
@@ -126,6 +128,7 @@ export async function recordInspection(
       where: { id: bookingId },
       select: {
         status: true,
+        endAt: true,
         depositStatus: true,
         invoices: { where: { kind: "INVOICE" }, select: { id: true } },
         extensions: {
@@ -133,7 +136,7 @@ export async function recordInspection(
           select: { id: true },
         },
         user: { select: { licenseVerifiedAt: true } },
-        vehicle: { select: { id: true, inService: true } },
+        vehicle: { select: { id: true, inService: true, insuranceExpiresOn: true } },
         inspections: { select: { kind: true, mileageKm: true } },
       },
     });
@@ -153,6 +156,10 @@ export async function recordInspection(
         paid: booking.invoices.length > 0,
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
+        insuranceValid: insuranceCovers(
+          booking.vehicle.insuranceExpiresOn,
+          agencyToday(booking.endAt),
+        ),
       },
       kind,
     );
@@ -340,7 +347,16 @@ export function getBookingInspections(bookingId: string) {
         orderBy: { paidAt: "asc" },
       },
       user: { select: { id: true, name: true, email: true, licenseVerifiedAt: true } },
-      vehicle: { select: { id: true, brand: true, model: true, plate: true, inService: true } },
+      vehicle: {
+        select: {
+          id: true,
+          brand: true,
+          model: true,
+          plate: true,
+          inService: true,
+          insuranceExpiresOn: true,
+        },
+      },
       inspections: inspectionDetails,
     },
   });

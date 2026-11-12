@@ -17,7 +17,8 @@ import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition } from "@/lib/booking-status";
-import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { insuranceCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
@@ -332,6 +333,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             paid,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
+            insuranceValid: insuranceCovers(
+              booking.vehicle.insuranceExpiresOn,
+              agencyToday(booking.endAt),
+            ),
           },
           kind,
         );

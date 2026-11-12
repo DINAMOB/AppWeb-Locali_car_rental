@@ -215,6 +215,29 @@ async function ContractBody({
         />
       </Block>
 
+      {/* Absent before schema 5; null when the vehicle had no policy filled in. */}
+      {c.insurance && (
+        <Block title={t("insurance.title")}>
+          <Fields
+            rows={[
+              [t("insurance.insurer"), orMissing(c.insurance.insurerName)],
+              [t("insurance.policyNumber"), c.insurance.policyNumber],
+              [
+                t("insurance.excess"),
+                <>
+                  {orMissing(
+                    c.insurance.excessCents === null
+                      ? null
+                      : formatCents(format, c.insurance.excessCents),
+                  )}
+                  <span className="text-muted block text-xs">{t("insurance.excessNote")}</span>
+                </>,
+              ],
+            ]}
+          />
+        </Block>
+      )}
+
       <Block title={t("period.title")}>
         <Fields
           rows={[

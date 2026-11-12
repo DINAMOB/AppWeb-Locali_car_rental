@@ -1,0 +1,214 @@
+// Customer data export (GDPR art. 15 access and art. 20 portability), downloaded from
+// /account/profile. Pure: the server loads the rows (src/server/data-export.ts), this shapes them.
+//
+// What is left out on purpose:
+// - secrets: password hash, session tokens, 2FA secrets, OAuth tokens;
+// - internal ids (database uuids, Stripe ids): meaningless outside Locali;
+// - staff names (who recorded a payment, who took the booking): another person's data.
+
+export const DATA_EXPORT_VERSION = 1;
+
+/** A @db.Date column (midnight UTC) as YYYY-MM-DD. */
+const day = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+const instant = (d: Date | null) => d?.toISOString() ?? null;
+
+export type DataExportSource = {
+  user: {
+    name: string;
+    email: string;
+    emailVerified: boolean;
+    phone: string | null;
+    locale: string;
+    role: string;
+    twoFactorEnabled: boolean;
+    offersOptInAt: Date | null;
+    birthDate: Date | null;
+    addressLine: string | null;
+    postalCode: string | null;
+    city: string | null;
+    country: string | null;
+    licenseNumber: string | null;
+    licenseIssuedOn: Date | null;
+    licenseExpiresOn: Date | null;
+    licenseVerifiedAt: Date | null;
+    createdAt: Date;
+  };
+  /** Sign-in methods: "credential" (password) or a provider such as "google". */
+  accounts: { providerId: string; createdAt: Date }[];
+  sessions: {
+    createdAt: Date;
+    expiresAt: Date;
+    ipAddress: string | null;
+    userAgent: string | null;
+  }[];
+  bookings: {
+    reference: string;
+    status: string;
+    startAt: Date;
+    endAt: Date;
+    vehicle: { brand: string; model: string; plate: string };
+    dailyRateCents: number;
+    discountPercent: number | null;
+    discountCents: number;
+    totalCents: number;
+    depositCents: number;
+    depositStatus: string;
+    depositCapturedCents: number | null;
+    youngDriver: boolean;
+    driverName: string | null;
+    driverBirthDate: Date | null;
+    driverAddress: string | null;
+    driverLicenseNumber: string | null;
+    termsVersion: string | null;
+    termsAcceptedAt: Date | null;
+    cancelledAt: Date | null;
+    cancelReason: string | null;
+    cancelNote: string | null;
+    createdAt: Date;
+    rating: { stars: number } | null;
+    payments: { method: string; amountCents: number; paidAt: Date }[];
+    invoices: { number: string; kind: string; issuedAt: Date; totalCents: number }[];
+    extensions: {
+      status: string;
+      previousEndAt: Date;
+      newEndAt: Date;
+      extraCents: number;
+      createdAt: Date;
+    }[];
+    discountRequests: { status: string; percent: number; createdAt: Date }[];
+    inspections: {
+      kind: string;
+      mileageKm: number;
+      fuelEighths: number;
+      notes: string | null;
+      createdAt: Date;
+      _count: { photos: number };
+      damages: { location: string; description: string; severity: string }[];
+    }[];
+    contract: {
+      locale: string;
+      createdAt: Date;
+      content: unknown;
+      signatures: { role: string; signerName: string; signedAt: Date; ipAddress: string | null }[];
+    } | null;
+  }[];
+};
+
+export function buildDataExport(source: DataExportSource, now: Date) {
+  const { user } = source;
+  return {
+    format: "locali-data-export",
+    version: DATA_EXPORT_VERSION,
+    exportedAt: now.toISOString(),
+    currency: "EUR",
+    note: "Amounts in cents. Instants in UTC (ISO 8601), calendar days as YYYY-MM-DD.",
+    profile: {
+      name: user.name,
+      email: user.email,
+      emailVerified: user.emailVerified,
+      phone: user.phone,
+      locale: user.locale,
+      role: user.role,
+      twoFactorEnabled: user.twoFactorEnabled,
+      offersNewsletterSince: instant(user.offersOptInAt),
+      createdAt: instant(user.createdAt),
+    },
+    driver: {
+      birthDate: day(user.birthDate),
+      address: {
+        line: user.addressLine,
+        postalCode: user.postalCode,
+        city: user.city,
+        country: user.country,
+      },
+      licence: {
+        number: user.licenseNumber,
+        issuedOn: day(user.licenseIssuedOn),
+        expiresOn: day(user.licenseExpiresOn),
+        verifiedAt: instant(user.licenseVerifiedAt),
+      },
+    },
+    signInMethods: source.accounts.map((a) => ({
+      provider: a.providerId,
+      since: instant(a.createdAt),
+    })),
+    sessions: source.sessions.map((s) => ({
+      createdAt: instant(s.createdAt),
+      expiresAt: instant(s.expiresAt),
+      ipAddress: s.ipAddress,
+      userAgent: s.userAgent,
+    })),
+    bookings: source.bookings.map((b) => ({
+      reference: b.reference,
+      status: b.status,
+      startAt: instant(b.startAt),
+      endAt: instant(b.endAt),
+      vehicle: b.vehicle,
+      price: {
+        dailyRateCents: b.dailyRateCents,
+        discountPercent: b.discountPercent,
+        discountCents: b.discountCents,
+        totalCents: b.totalCents,
+      },
+      deposit: {
+        amountCents: b.depositCents,
+        status: b.depositStatus,
+        keptCents: b.depositCapturedCents,
+        youngDriver: b.youngDriver,
+      },
+      driver: {
+        name: b.driverName,
+        birthDate: day(b.driverBirthDate),
+        address: b.driverAddress,
+        licenceNumber: b.driverLicenseNumber,
+      },
+      terms: { version: b.termsVersion, acceptedAt: instant(b.termsAcceptedAt) },
+      cancellation: b.cancelledAt
+        ? { at: instant(b.cancelledAt), reason: b.cancelReason, note: b.cancelNote }
+        : null,
+      createdAt: instant(b.createdAt),
+      rating: b.rating?.stars ?? null,
+      payments: b.payments.map((p) => ({
+        method: p.method,
+        amountCents: p.amountCents,
+        paidAt: instant(p.paidAt),
+      })),
+      invoices: b.invoices.map((i) => ({
+        number: i.number,
+        kind: i.kind,
+        issuedAt: instant(i.issuedAt),
+        totalCents: i.totalCents,
+      })),
+      extensions: b.extensions.map((e) => ({
+        status: e.status,
+        previousEndAt: instant(e.previousEndAt),
+        newEndAt: instant(e.newEndAt),
+        extraCents: e.extraCents,
+        askedAt: instant(e.createdAt),
+      })),
+      discountRequests: b.discountRequests.map((r) => ({
+        status: r.status,
+        percent: r.percent,
+        askedAt: instant(r.createdAt),
+      })),
+      conditionReports: b.inspections.map((i) => ({
+        kind: i.kind,
+        mileageKm: i.mileageKm,
+        fuelEighths: i.fuelEighths,
+        notes: i.notes,
+        at: instant(i.createdAt),
+        photos: i._count.photos,
+        damages: i.damages,
+      })),
+      contract: b.contract && {
+        language: b.contract.locale,
+        issuedAt: instant(b.contract.createdAt),
+        // Customer signatures only: the agency signer is a member of staff.
+        signatures: b.contract.signatures
+          .filter((s) => s.role === "CUSTOMER")
+          .map((s) => ({ name: s.signerName, at: instant(s.signedAt), ipAddress: s.ipAddress })),
+        content: b.contract.content,
+      },
+    })),
+  };
+}

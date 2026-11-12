@@ -54,8 +54,10 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 - **Back-office** : véhicules et photos, planning, rendez-vous, entretien (contrôle technique, révision),
   à-faire du jour, flux Google Agenda, remises, réservations, états des lieux, dégâts, réparations, remise en
   service après retour, permis, recherche ANTAI, factures et avoirs, export CSV, journal d'audit.
-- **Comptes** : e-mail et Google, 2FA (obligatoire pour les admins en production), suppression de
-  compte, purge des données.
+- **Assurance par véhicule** : assureur, n° de contrat, franchise, échéance ; alerte, recopiée sur le
+  contrat, bloque la remise des clés si elle finit avant le retour.
+- **Comptes** : e-mail et Google, 2FA (obligatoire pour les admins en production), export de ses données
+  (JSON), suppression de compte, purge des données.
 
 ## 5. Ce qui reste, par ordre de priorité
 
@@ -69,10 +71,8 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 5. **Stripe en vrai** : clés et webhook (`docs/payments.md`), test avec de vraies cartes de test ;
    autorisation étendue pour les cautions au-delà de 7 jours (`docs/legal.md` §6). Paiement de la location
    en ligne (et non au comptoir) : à décider ; il faudrait alors fixer `expiresAt` dans `createBooking`.
-6. **Back-office** : assurance par véhicule (n° de contrat, franchise).
-7. **RGPD** : export de ses données par le client, e-mail de contact RGPD, envoi du scan du permis (selon
-   la décision §7).
-8. **Technique** : surveiller la CI au premier passage sur GitHub.
+6. **RGPD** : e-mail de contact RGPD, envoi du scan du permis (selon la décision §7).
+7. **Technique** : surveiller la CI au premier passage sur GitHub.
 
 ## 6. Pièges connus
 

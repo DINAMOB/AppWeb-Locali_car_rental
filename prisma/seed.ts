@@ -189,9 +189,26 @@ async function upsertUser(
   return user;
 }
 
+/**
+ * Demo insurance, valid one year from today. The Kangoo has none, so the dashboard shows the
+ * "insurance not filled in" alert.
+ */
+function demoInsurance(plate: string) {
+  if (plate === "GD-012-DD") return {};
+  const until = new Date();
+  until.setUTCFullYear(until.getUTCFullYear() + 1);
+  return {
+    insurerName: "Assureur démo",
+    insurancePolicyNumber: `DEMO-${plate}`,
+    insuranceExcessCents: 100000,
+    insuranceExpiresOn: new Date(until.toISOString().slice(0, 10)),
+  };
+}
+
 async function main() {
   for (const v of fleet) {
-    await prisma.vehicle.upsert({ where: { plate: v.plate }, update: v, create: v });
+    const data = { ...v, ...demoInsurance(v.plate) };
+    await prisma.vehicle.upsert({ where: { plate: v.plate }, update: data, create: data });
   }
 
   const [admin, customer] = TEST_ACCOUNTS;

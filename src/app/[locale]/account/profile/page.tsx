@@ -88,6 +88,16 @@ async function Profile({
         )}
         <p className="text-muted text-xs">{tn("legal")}</p>
       </section>
+      <section aria-labelledby="my-data" className="max-w-prose space-y-3 border-t pt-6">
+        <h2 id="my-data" className="font-semibold">
+          {t("dataExport.title")}
+        </h2>
+        <p className="text-sm">{t("dataExport.text")}</p>
+        {/* An API download, not a page: a plain link, without the locale prefix. */}
+        <a href="/api/account/export" download className={ACTION_LINK}>
+          {t("dataExport.download")}
+        </a>
+      </section>
       <p className="text-muted text-sm">{tc("comingSoon")}</p>
       <DeleteAccount />
     </div>

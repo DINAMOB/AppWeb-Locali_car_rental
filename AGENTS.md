@@ -192,6 +192,10 @@ Conséquences :
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
 - Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
   à true. Hors service = jamais proposé, pas de remise des clés.
+- Assurance : `Vehicle.insurance*`, copiée sur le contrat (schéma 5). `insuranceCovers` (`src/lib/maintenance.ts`)
+  bloque la remise des clés si elle finit avant le retour prévu ; non renseignée = alerte, pas de blocage.
+- Export RGPD du client : `src/server/data-export.ts`, `select` explicites. Une nouvelle donnée client s'y ajoute ;
+  jamais de secret, d'identifiant interne ni de nom du personnel.
 - Disponibilité : `operationalVehicle` (`src/server/appointments.ts`) exclut une voiture sortie et non rendue,
   quelle que soit la date de retour prévue, et une voiture avec un dégât majeur ouvert.
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature

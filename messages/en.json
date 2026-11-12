@@ -199,7 +199,12 @@
       "notRateable": "This car can only be rated once the rental is over."
     },
     "inspectionLink": "See the condition reports",
-    "bookingLink": "View booking"
+    "bookingLink": "View booking",
+    "dataExport": {
+      "title": "My data",
+      "text": "Download everything Locali keeps about you: profile, licence, bookings, payments, invoices, condition reports and contracts, in a JSON file other services can read (GDPR right of access and portability).",
+      "download": "Download my data"
+    }
   },
   "Admin": {
     "title": "Admin",
@@ -324,7 +329,10 @@
         "invalidInspectionDate": "The technical inspection date is not valid.",
         "invalidServiceInterval": "The servicing interval must be a whole number from 1,000 to 100,000 km.",
         "invalidServiceKm": "The last servicing mileage must be a positive whole number.",
-        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit."
+        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit.",
+        "invalidInsurance": "Insurer (80 characters) or policy number (40 characters) too long.",
+        "invalidExcess": "Invalid excess: an amount in euros, for example 800 or 800.00.",
+        "invalidInsuranceDate": "Invalid insurance end date."
       },
       "removePhoto": "Remove the current photo",
       "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
@@ -335,7 +343,14 @@
       "lastServiceKm": "Last servicing at (km)",
       "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing.",
       "youngDriverDeposit": "Young driver deposit (€)",
-      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle."
+      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle.",
+      "insurance": "Insurance",
+      "insurerName": "Insurer",
+      "insurancePolicyNumber": "Policy number",
+      "insuranceExcess": "Excess (€)",
+      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract.",
+      "insuranceExpiresOn": "Covered until",
+      "insuranceExpiresHint": "Last day of the certificate. No handover if it ends before the planned return."
     },
     "reasonForm": {
       "reason": "Reason",
@@ -921,7 +936,8 @@
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
-      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys."
+      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
+      "insuranceExpired": "The vehicle's insurance ends before the planned return: update its certificate on its page before handing over the keys."
     },
     "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
@@ -1286,7 +1302,14 @@
       "error": "The signature could not be recorded. Check the form and try again.",
       "signForAgency": "Sign for the agency"
     },
-    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}."
+    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
+    "insurance": {
+      "title": "Insurance",
+      "insurer": "Insurer",
+      "policyNumber": "Policy number",
+      "excess": "Excess",
+      "excessNote": "Maximum amount left to the renter after a claim, under the terms and conditions."
+    }
   },
   "Audit": {
     "title": "Audit log",
@@ -1697,6 +1720,10 @@
     },
     "inspectionDue": "Technical inspection due before {date}.",
     "inspectionOverdue": "Technical inspection overdue since {date}: do not rent before it is done.",
+    "insuranceDue": "Insurance to renew before {date}.",
+    "insuranceExpired": "Insurance ended on {date}: do not rent without a new certificate.",
+    "insuranceMissing": "Insurance not filled in (policy number and end date).",
+    "insuranceLine": "Insurance: {insurer} · No. {policy} · Excess: {excess} · Until {until}",
     "serviceDue": "Servicing at {due} km (odometer: {km} km).",
     "serviceOverdue": "Servicing overdue: planned at {due} km, odometer at {km} km.",
     "notFilled": "not filled in",
@@ -1712,6 +1739,7 @@
       "return": "Return: {vehicle}, {reference}",
       "appointment": "{kind}: {vehicle}",
       "inspection": "Technical inspection due: {vehicle}",
+      "insurance": "Insurance ends: {vehicle}",
       "service": "Servicing due ({km} km): {vehicle}"
     },
     "extensionRequests": "Extension requests",

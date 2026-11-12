@@ -37,6 +37,11 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
     transmission: "MANUAL",
     seats: 5,
   },
+  insurance: {
+    insurerName: "Assureur Réunion",
+    insurancePolicyNumber: "FLT-2026-42",
+    insuranceExcessCents: 100_000,
+  },
   customer: { name: "Marie Payet", email: "marie@example.com" },
   ...overrides,
 });
@@ -44,7 +49,7 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(4);
+    expect(c.schema).toBe(5);
     expect(c.acceptance.recordedByStaff).toBe(false);
     expect(c.price.discount).toBeNull();
     expect(c.reference).toBe("LOC-ABC123");
@@ -70,6 +75,20 @@ describe("buildContractContent", () => {
       recordedByStaff: false,
     });
     expect(c.terms.version).toBe(TERMS.version);
+  });
+
+  it("freezes the vehicle insurance, or null without a policy number", () => {
+    expect(buildContractContent(input()).insurance).toEqual({
+      insurerName: "Assureur Réunion",
+      policyNumber: "FLT-2026-42",
+      excessCents: 100_000,
+    });
+    const none = buildContractContent(
+      input({
+        insurance: { insurerName: null, insurancePolicyNumber: null, insuranceExcessCents: null },
+      }),
+    );
+    expect(none.insurance).toBeNull();
   });
 
   it("keeps unknown seller details as null", () => {

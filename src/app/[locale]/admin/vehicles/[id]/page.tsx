@@ -138,6 +138,26 @@ async function VehicleFile({
             })}
           </p>
         )}
+        {maintenance && (
+          <p
+            className={`text-sm tabular-nums ${maintenance.alerts.some((a) => a.kind === "insurance" && a.overdue) ? "text-danger" : ""}`}
+          >
+            {tag("insuranceLine", {
+              insurer: maintenance.insurance.insurerName ?? tag("notFilled"),
+              policy: maintenance.insurance.policyNumber ?? tag("notFilled"),
+              excess:
+                maintenance.insurance.excessCents === null
+                  ? tag("notFilled")
+                  : formatCents(format, maintenance.insurance.excessCents),
+              until: maintenance.insurance.expiresOn
+                ? format.dateTime(maintenance.insurance.expiresOn, {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  })
+                : tag("notFilled"),
+            })}
+          </p>
+        )}
         {!isStorageConfigured() && (
           <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4 text-sm">
             {t("errors.storageUnavailable")}

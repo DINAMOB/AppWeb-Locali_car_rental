@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMileage, maintenanceAlerts, nextServiceKm } from "./maintenance";
+import { currentMileage, insuranceCovers, maintenanceAlerts, nextServiceKm } from "./maintenance";
 
 const vehicle = {
   technicalInspectionDueOn: null,
@@ -44,5 +44,36 @@ describe("maintenanceAlerts", () => {
     ]);
     expect(maintenanceAlerts(due(TODAY), null, TODAY)[0]).toMatchObject({ overdue: false });
     expect(maintenanceAlerts(due("2026-11-04"), null, TODAY)[0]).toMatchObject({ overdue: true });
+  });
+});
+
+describe("insurance", () => {
+  const insured = (day: string | null, policy: string | null = "POL-1") => ({
+    ...vehicle,
+    insuranceExpiresOn: day === null ? null : new Date(day + "T00:00:00Z"),
+    insurancePolicyNumber: policy,
+  });
+  it("asks for a policy that is not filled in", () => {
+    const missing = { kind: "insurance", expiresOn: null, overdue: true };
+    expect(maintenanceAlerts(insured(null), null, TODAY)).toEqual([missing]);
+    expect(maintenanceAlerts(insured("2027-06-30", null), null, TODAY)).toEqual([missing]);
+  });
+  it("warns from 30 days before the end, overdue once the last day is past", () => {
+    expect(maintenanceAlerts(insured("2026-12-06"), null, TODAY)).toEqual([]);
+    expect(maintenanceAlerts(insured("2026-12-05"), null, TODAY)).toEqual([
+      { kind: "insurance", expiresOn: "2026-12-05", overdue: false },
+    ]);
+    expect(maintenanceAlerts(insured("2026-11-04"), null, TODAY)[0]).toMatchObject({
+      overdue: true,
+    });
+  });
+  it("stays silent for callers that do not load the insurance", () => {
+    expect(maintenanceAlerts(vehicle, null, TODAY)).toEqual([]);
+  });
+  it("covers a rental only up to its last day, return day included", () => {
+    const day = new Date("2026-11-20T00:00:00Z");
+    expect(insuranceCovers(day, "2026-11-20")).toBe(true);
+    expect(insuranceCovers(day, "2026-11-21")).toBe(false);
+    expect(insuranceCovers(null, "2030-01-01")).toBe(true);
   });
 });

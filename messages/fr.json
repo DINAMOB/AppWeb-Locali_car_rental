@@ -199,7 +199,12 @@
       "notRateable": "Ce véhicule ne peut être noté qu'une fois la location terminée."
     },
     "inspectionLink": "Voir les états des lieux",
-    "bookingLink": "Voir la réservation"
+    "bookingLink": "Voir la réservation",
+    "dataExport": {
+      "title": "Mes données",
+      "text": "Téléchargez tout ce que Locali conserve sur vous : profil, permis, réservations, paiements, factures, états des lieux et contrats, dans un fichier JSON lisible par d'autres services (droit d'accès et de portabilité, RGPD).",
+      "download": "Télécharger mes données"
+    }
   },
   "Admin": {
     "title": "Administration",
@@ -324,7 +329,10 @@
         "invalidInspectionDate": "La date du contrôle technique n'est pas valide.",
         "invalidServiceInterval": "L'intervalle de révision doit être un nombre entier de 1 000 à 100 000 km.",
         "invalidServiceKm": "Le kilométrage de la dernière révision doit être un nombre entier positif.",
-        "invalidYoungDeposit": "La caution jeune conducteur doit être au moins égale à la caution normale."
+        "invalidYoungDeposit": "La caution jeune conducteur doit être au moins égale à la caution normale.",
+        "invalidInsurance": "Assureur (80 caractères) ou n° de contrat (40 caractères) trop long.",
+        "invalidExcess": "Franchise invalide : un montant en euros, par exemple 800 ou 800,00.",
+        "invalidInsuranceDate": "Date de fin d'assurance invalide."
       },
       "removePhoto": "Retirer la photo actuelle",
       "suggestedRate": "Prix conseillé : {price} ({category}, {age, plural, =0 {neuf} one {# an} other {# ans}}). Indicatif : c'est vous qui décidez.",
@@ -335,7 +343,14 @@
       "lastServiceKm": "Dernière révision à (km)",
       "lastServiceHint": "Vide : aucune encore (véhicule neuf). À mettre à jour après chaque révision.",
       "youngDriverDeposit": "Caution jeune conducteur (€)",
-      "youngDriverDepositHint": "Vide : jeunes conducteurs refusés sur ce véhicule."
+      "youngDriverDepositHint": "Vide : jeunes conducteurs refusés sur ce véhicule.",
+      "insurance": "Assurance",
+      "insurerName": "Assureur",
+      "insurancePolicyNumber": "N° de contrat",
+      "insuranceExcess": "Franchise (€)",
+      "insuranceExcessHint": "Reste à la charge du client en cas de sinistre ; recopiée sur le contrat.",
+      "insuranceExpiresOn": "Couvert jusqu'au",
+      "insuranceExpiresHint": "Dernier jour de l'attestation. Pas de remise des clés si elle finit avant le retour prévu."
     },
     "reasonForm": {
       "reason": "Motif",
@@ -921,7 +936,8 @@
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
-      "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés."
+      "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
+      "insuranceExpired": "L'assurance du véhicule se termine avant le retour prévu : mettez à jour son attestation sur sa fiche avant de remettre les clés."
     },
     "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
@@ -1286,7 +1302,14 @@
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
       "signForAgency": "Signer pour l'agence"
     },
-    "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}."
+    "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
+    "insurance": {
+      "title": "Assurance",
+      "insurer": "Assureur",
+      "policyNumber": "N° de contrat",
+      "excess": "Franchise",
+      "excessNote": "Montant maximal restant à la charge du locataire en cas de sinistre, dans les conditions des CGL."
+    }
   },
   "Audit": {
     "title": "Journal d'audit",
@@ -1697,6 +1720,10 @@
     },
     "inspectionDue": "Contrôle technique à faire avant le {date}.",
     "inspectionOverdue": "Contrôle technique dépassé depuis le {date} : à ne pas louer sans le refaire.",
+    "insuranceDue": "Assurance à renouveler avant le {date}.",
+    "insuranceExpired": "Assurance terminée depuis le {date} : à ne pas louer sans nouvelle attestation.",
+    "insuranceMissing": "Assurance non renseignée (n° de contrat et date de fin).",
+    "insuranceLine": "Assurance : {insurer} · N° {policy} · Franchise : {excess} · Jusqu'au {until}",
     "serviceDue": "Révision à {due} km (compteur : {km} km).",
     "serviceOverdue": "Révision dépassée : prévue à {due} km, compteur à {km} km.",
     "notFilled": "non renseigné",
@@ -1712,6 +1739,7 @@
       "return": "Retour : {vehicle}, {reference}",
       "appointment": "{kind} : {vehicle}",
       "inspection": "Contrôle technique à faire : {vehicle}",
+      "insurance": "Fin d'assurance : {vehicle}",
       "service": "Révision à faire ({km} km) : {vehicle}"
     },
     "extensionRequests": "Demandes de prolongation",

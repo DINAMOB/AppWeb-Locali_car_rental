@@ -50,6 +50,10 @@ export type VehicleFormValues = {
   technicalInspectionDueOn: Date | null;
   serviceIntervalKm: number;
   lastServiceKm: number | null;
+  insurerName: string | null;
+  insurancePolicyNumber: string | null;
+  insuranceExcessCents: number | null;
+  insuranceExpiresOn: Date | null;
 };
 
 export function VehicleForm({
@@ -265,6 +269,45 @@ export function VehicleForm({
             pattern="[0-9]*"
             defaultValue={values?.lastServiceKm ?? ""}
             className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+      </fieldset>
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className={`${LABEL} mb-2`}>{t("insurance")}</legend>
+        <Field label={t("insurerName")}>
+          <input
+            name="insurerName"
+            maxLength={80}
+            defaultValue={values?.insurerName ?? ""}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("insurancePolicyNumber")}>
+          <input
+            name="insurancePolicyNumber"
+            maxLength={40}
+            autoComplete="off"
+            defaultValue={values?.insurancePolicyNumber ?? ""}
+            className={`${INPUT} font-mono`}
+          />
+        </Field>
+        <Field label={t("insuranceExcess")} hint={t("insuranceExcessHint")}>
+          <input
+            name="insuranceExcess"
+            inputMode="decimal"
+            placeholder="0,00"
+            defaultValue={
+              values?.insuranceExcessCents != null ? euros(values.insuranceExcessCents) : ""
+            }
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+        <Field label={t("insuranceExpiresOn")} hint={t("insuranceExpiresHint")}>
+          <input
+            type="date"
+            name="insuranceExpiresOn"
+            defaultValue={values?.insuranceExpiresOn?.toISOString().slice(0, 10)}
+            className={INPUT}
           />
         </Field>
       </fieldset>

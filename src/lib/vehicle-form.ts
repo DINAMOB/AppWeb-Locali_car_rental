@@ -19,6 +19,9 @@ export type VehicleFormError =
   | "invalidInspectionDate"
   | "invalidServiceInterval"
   | "invalidServiceKm"
+  | "invalidInsurance"
+  | "invalidExcess"
+  | "invalidInsuranceDate"
   | "photoUnavailable"
   | "plateTaken";
 
@@ -39,6 +42,10 @@ export type VehicleInput = {
   technicalInspectionDueOn: Date | null;
   serviceIntervalKm: number;
   lastServiceKm: number | null;
+  insurerName: string | null;
+  insurancePolicyNumber: string | null;
+  insuranceExcessCents: number | null;
+  insuranceExpiresOn: Date | null;
 };
 
 /** Oldest model year accepted: anything before is a typo. */
@@ -140,6 +147,19 @@ export function parseVehicleForm(
     return { ok: false, error: "invalidServiceKm" };
   }
 
+  // Insurance: every field optional (the dashboard asks for the missing ones).
+  const insurerName = field(formData, "insurerName").trim();
+  const insurancePolicyNumber = field(formData, "insurancePolicyNumber").trim();
+  if (insurerName.length > 80 || insurancePolicyNumber.length > 40) {
+    return { ok: false, error: "invalidInsurance" };
+  }
+  const excessText = field(formData, "insuranceExcess").trim();
+  const insuranceExcessCents = excessText ? parseEurosToCents(excessText) : null;
+  if (excessText && insuranceExcessCents === null) return { ok: false, error: "invalidExcess" };
+  const insuranceText = field(formData, "insuranceExpiresOn").trim();
+  const insuranceExpiresOn = insuranceText ? parseCalendarDay(insuranceText) : null;
+  if (insuranceText && !insuranceExpiresOn) return { ok: false, error: "invalidInsuranceDate" };
+
   return {
     ok: true,
     value: {
@@ -147,6 +167,10 @@ export function parseVehicleForm(
       technicalInspectionDueOn,
       serviceIntervalKm,
       lastServiceKm,
+      insurerName: insurerName || null,
+      insurancePolicyNumber: insurancePolicyNumber || null,
+      insuranceExcessCents,
+      insuranceExpiresOn,
       year,
       plate,
       seats,

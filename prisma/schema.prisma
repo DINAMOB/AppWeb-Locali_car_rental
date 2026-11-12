@@ -216,6 +216,14 @@ model Vehicle {
   lastServiceKm            Int?
   /// Deposit for a young driver (RENTAL_POLICY). Null: young drivers are refused on this car.
   youngDriverDepositCents  Int?
+  /// Third-party liability insurance, mandatory per vehicle (code des assurances L211-1,
+  /// docs/legal.md section 5). Copied on the contract at booking time. Null: not filled in yet.
+  insurerName              String?
+  insurancePolicyNumber    String?
+  /// Excess left to the customer after a claim (franchise).
+  insuranceExcessCents     Int?
+  /// Last day covered (calendar day). No handover when it ends before the planned return.
+  insuranceExpiresOn       DateTime?       @db.Date
   /// False from the return report until staff puts the car back in service (cleaning, checks),
   /// or whenever staff takes it out. Never offered to customers while false.
   inService                Boolean         @default(true)
