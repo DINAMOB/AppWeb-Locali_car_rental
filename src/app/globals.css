@@ -205,6 +205,14 @@
     letter-spacing: -0.015em;
   }
 
+  /* Native lists (time slots, filters): the open list is drawn by the system, which keeps
+     the inherited text colour but not the background. Without this, light text on a white
+     list in dark mode (Windows). */
+  option {
+    background-color: var(--color-field-background);
+    color: var(--color-foreground);
+  }
+
   ::selection {
     background: var(--color-brand-orange);
     color: var(--color-brand-ink);

@@ -38,6 +38,7 @@ export async function RentalSearchForm({
   values = {},
   variant,
   vehiclePath,
+  minDay,
 }: {
   /** Filters offered in the sidebar; the home panel has dates only. */
   options?: FleetOption[];
@@ -46,6 +47,8 @@ export async function RentalSearchForm({
   variant: "express" | "sidebar" | "vehicle";
   /** variant "vehicle": the page the form comes back to, e.g. "/cars/<id>". */
   vehiclePath?: string;
+  /** Agency day "YYYY-MM-DD": earlier days are greyed out in the date picker. */
+  minDay?: string;
 }) {
   const [t, tc, locale] = await Promise.all([
     getTranslations("Search"),
@@ -85,7 +88,13 @@ export async function RentalSearchForm({
         <legend className={`${LABEL} float-left w-full`}>{label}</legend>
         <label className="min-w-0">
           <span className="sr-only">{t("date")}</span>
-          <PickerInput type="date" name={prefix} defaultValue={values[prefix]} className={field} />
+          <PickerInput
+            type="date"
+            name={prefix}
+            defaultValue={values[prefix]}
+            min={minDay}
+            className={field}
+          />
         </label>
         <div className="border-t pt-2">
           {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, field)}
@@ -107,7 +116,13 @@ export async function RentalSearchForm({
         <legend className={`${LABEL} text-muted mb-1`}>{label}</legend>
         <label className="min-w-0">
           <span className="sr-only">{t("date")}</span>
-          <PickerInput type="date" name={prefix} defaultValue={values[prefix]} className={input} />
+          <PickerInput
+            type="date"
+            name={prefix}
+            defaultValue={values[prefix]}
+            min={minDay}
+            className={input}
+          />
         </label>
         {timeSelect(prefix, values[`${prefix}Time`] ?? defaultTime, input)}
       </fieldset>

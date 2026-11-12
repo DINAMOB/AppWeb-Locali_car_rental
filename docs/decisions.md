@@ -135,6 +135,17 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   ICU), titres d'onglet des pages admin, pagination des réservations et factures.
 - Refonte visuelle (police de titres, photo du hero, étiquettes en capitales) : attend P8.
 
+### D18. Dates proposées par défaut sur l'accueil — Pris (demande du porteur)
+
+- **Choix** : départ dans **2 heures**, arrondi au quart d'heure suivant, retour le lendemain à la
+  même heure (un jour facturé) ; les jours passés sont grisés dans le calendrier
+  (`defaultSearchPeriod`, `src/lib/rental-search.ts`).
+- **Pas sur la liste des voitures ni sur la fiche véhicule** : sans dates, on y parcourt toute la
+  flotte, et le prix de la fiche se calcule à partir des dates de l'adresse ; des dates
+  pré-remplies sans prix affiché tromperaient le visiteur.
+- **Liste des heures** illisible en mode sombre sous Windows (texte clair sur liste blanche) :
+  fond et couleur des `option` fixés par les jetons dans `globals.css`.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
