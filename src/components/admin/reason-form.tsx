@@ -1,13 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState } from "react";
-import { LABEL } from "@/components/ui";
+import { startTransition, useActionState, useId } from "react";
+import { BUTTON_DANGER, LABEL } from "@/components/ui";
 import { MAX_NOTE_LENGTH, type AdminActionState } from "@/lib/admin-action";
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
-const DANGER =
-  "rounded-control border-field bg-field-background text-danger inline-flex min-h-12 items-center justify-center px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * Refusal or cancellation that the customer is told about: staff picks a reason, may add a
@@ -30,9 +28,14 @@ export function ReasonForm({
 }) {
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
+  const id = useId();
   return (
-    <details className="w-full">
-      <summary className={`${DANGER} cursor-pointer list-none`}>{label}</summary>
+    <details className="group w-full">
+      <summary
+        className={`${BUTTON_DANGER} group-open:border-danger cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+      >
+        {label}
+      </summary>
       <form
         // Not <form action>: React would empty the note after a refusal.
         onSubmit={(e) => {
@@ -57,12 +60,20 @@ export function ReasonForm({
         </label>
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("reasonForm.note")}</span>
-          <textarea name="note" rows={3} maxLength={MAX_NOTE_LENGTH} className={INPUT} />
-          <span className="text-muted mt-1 block text-xs">{t("reasonForm.noteHint")}</span>
+          <textarea
+            name="note"
+            rows={3}
+            maxLength={MAX_NOTE_LENGTH}
+            aria-describedby={`${id}-hint`}
+            className={INPUT}
+          />
         </label>
+        <p id={`${id}-hint`} className="text-muted -mt-3 text-xs">
+          {t("reasonForm.noteHint")}
+        </p>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={pending} className={DANGER}>
-            {submit}
+          <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_DANGER}>
+            {pending ? t("working") : submit}
           </button>
           {state.error && (
             <span role="alert" className="text-danger text-sm">

@@ -5,6 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Link, usePathname } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 
+/** Each language named in itself (not translated): it is the one a reader looks for. */
+const LANGUAGE_NAMES: Record<string, string> = { fr: "Français", en: "English" };
+
 /**
  * Real links rather than a <select>: they work even when JavaScript fails to load,
  * and switching takes one tap. The current page and its query (search dates) are kept.
@@ -26,7 +29,8 @@ export function LocaleSwitcher() {
           hrefLang={locale}
           lang={locale}
           aria-current={locale === current ? "true" : undefined}
-          className="aria-[current=true]:bg-surface rounded-control px-2 py-1 tracking-[0.1em] aria-[current=true]:font-semibold"
+          aria-label={LANGUAGE_NAMES[locale]}
+          className="aria-[current=true]:bg-surface rounded-control inline-flex min-h-11 min-w-11 items-center justify-center px-2 tracking-[0.1em] aria-[current=true]:font-semibold"
         >
           {locale.toUpperCase()}
         </Link>

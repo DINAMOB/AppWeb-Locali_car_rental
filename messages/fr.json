@@ -19,7 +19,8 @@
       "light": "clair",
       "dark": "sombre"
     },
-    "themeLabel": "Thème : {mode} (changer)"
+    "themeLabel": "Thème : {mode} (changer)",
+    "skipToContent": "Aller au contenu"
   },
   "Home": {
     "title": "Louez une voiture <em>en quelques clics</em>",
@@ -145,7 +146,8 @@
     "invalidBackupCode": "Code de secours incorrect ou déjà utilisé.",
     "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
     "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
-    "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes."
+    "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
+    "submitting": "Envoi…"
   },
   "Account": {
     "title": "Mon compte",
@@ -400,7 +402,8 @@
         "TRANSFER": "Virement",
         "ONLINE": "Carte en ligne"
       },
-      "recordedOnline": "Payé en ligne par carte le {date} : {amount}."
+      "recordedOnline": "Payé en ligne par carte le {date} : {amount}.",
+      "confirm": "Encaisser {total} ({method}) ? La facture sera émise : elle ne pourra plus être modifiée."
     },
     "deposit": {
       "status": {
@@ -419,7 +422,7 @@
       "releaseConfirm": "Libérer définitivement la caution bloquée sur la carte ?",
       "capture": "Retenir ce montant",
       "captureAmount": "Montant à retenir (€)",
-      "captureConfirm": "Retenir ce montant sur la carte du client ? Le reste sera libéré, sans retour possible."
+      "captureConfirm": "Retenir {amount} sur la carte du client ? Le reste sera libéré, sans retour possible."
     },
     "contractNotSigned": "Le client n'a pas encore signé le contrat.",
     "extension": {
@@ -438,8 +441,11 @@
       "date": "Nouveau retour",
       "time": "Heure",
       "submit": "Prolonger la location",
-      "automatic": "(acceptée automatiquement)"
-    }
+      "automatic": "(acceptée automatiquement)",
+      "approveConfirm": "Accepter la prolongation ? La date de retour change et le client est prévenu par e-mail."
+    },
+    "working": "En cours…",
+    "amountPlaceholder": "0,00"
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -476,7 +482,8 @@
   "Tabs": {
     "home": "Accueil",
     "cars": "Véhicules",
-    "myBooking": "Ma réservation"
+    "myBooking": "Ma réservation",
+    "label": "Navigation principale"
   },
   "Footer": {
     "tagline": "La location de voiture, sans le comptoir.",
@@ -942,7 +949,8 @@
     "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
-    "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)"
+    "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
+    "returnConfirm": "Enregistrer le retour ? La location sera close et le véhicule mis hors service jusqu'à sa remise en service."
   },
   "Reasons": {
     "cancel": {
@@ -1300,7 +1308,8 @@
       "consent": "J'ai lu ce contrat et les conditions générales, et je le signe électroniquement. Cette signature m'engage comme une signature manuscrite.",
       "submit": "Signer le contrat",
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
-      "signForAgency": "Signer pour l'agence"
+      "signForAgency": "Signer pour l'agence",
+      "signForAgencyConfirm": "Signer ce contrat au nom de l'agence ? La signature et l'empreinte du document seront enregistrées."
     },
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
@@ -1649,13 +1658,15 @@
       "priceValue": "-{percent} % : {total} au lieu de {previous}",
       "approve": "Accepter",
       "reject": "Refuser",
-      "rejectConfirm": "Refuser cette demande ? Le client ne pourra pas redemander cette offre."
+      "rejectConfirm": "Refuser cette demande ? Le client ne pourra pas redemander cette offre.",
+      "approveConfirm": "Accepter la demande ? Le total de la réservation baisse et le client est prévenu par e-mail."
     },
     "announce": "Annoncer ({count})",
     "announceConfirm": "Envoyer cette offre par e-mail à {count, plural, one {# abonné} other {# abonnés}} ? Cet envoi ne se fait qu'une fois.",
     "announcedOn": "Annoncée le {date}",
     "noSubscribers": "Aucun abonné",
-    "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres."
+    "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres.",
+    "deactivateConfirm": "Désactiver cette remise ? Les prix affichés changent tout de suite ; les réservations déjà prises gardent la leur."
   },
   "Errors": {
     "title": "Une erreur est survenue",
@@ -1750,6 +1761,7 @@
     "takeOutOfService": "Mettre hors service",
     "takeOutOfServiceConfirm": "Mettre ce véhicule hors service ? Il ne sera plus proposé aux clients.",
     "toRelease": "À remettre en service",
-    "toReleaseSince": "rendu ou mis hors service le {date}"
+    "toReleaseSince": "rendu ou mis hors service le {date}",
+    "putInServiceConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
   }
 }

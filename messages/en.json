@@ -19,7 +19,8 @@
       "light": "light",
       "dark": "dark"
     },
-    "themeLabel": "Theme: {mode} (change)"
+    "themeLabel": "Theme: {mode} (change)",
+    "skipToContent": "Skip to content"
   },
   "Home": {
     "title": "Rent a car <em>in a few clicks</em>",
@@ -145,7 +146,8 @@
     "invalidBackupCode": "Wrong or already used backup code.",
     "challengeExpired": "The verification expired or too many attempts failed. Sign in again.",
     "accountLocked": "Too many wrong attempts: the account is locked for 15 minutes.",
-    "twoFactorFailed": "Verification failed. Try again in a few minutes."
+    "twoFactorFailed": "Verification failed. Try again in a few minutes.",
+    "submitting": "Sending…"
   },
   "Account": {
     "title": "My account",
@@ -400,7 +402,8 @@
         "TRANSFER": "Bank transfer",
         "ONLINE": "Online card"
       },
-      "recordedOnline": "Paid online by card on {date}: {amount}."
+      "recordedOnline": "Paid online by card on {date}: {amount}.",
+      "confirm": "Record {total} ({method})? The invoice will be issued and can no longer be changed."
     },
     "deposit": {
       "status": {
@@ -419,7 +422,7 @@
       "releaseConfirm": "Release the deposit held on the card for good?",
       "capture": "Keep this amount",
       "captureAmount": "Amount to keep (€)",
-      "captureConfirm": "Keep this amount on the customer's card? The rest is released, with no way back."
+      "captureConfirm": "Keep {amount} on the customer's card? The rest is released, with no way back."
     },
     "contractNotSigned": "The customer has not signed the contract yet.",
     "extension": {
@@ -438,8 +441,11 @@
       "date": "New return",
       "time": "Time",
       "submit": "Extend the rental",
-      "automatic": "(accepted automatically)"
-    }
+      "automatic": "(accepted automatically)",
+      "approveConfirm": "Approve the extension? The return date changes and the customer is told by e-mail."
+    },
+    "working": "Working…",
+    "amountPlaceholder": "0.00"
   },
   "NotFound": {
     "title": "Page not found",
@@ -476,7 +482,8 @@
   "Tabs": {
     "home": "Home",
     "cars": "Cars",
-    "myBooking": "My booking"
+    "myBooking": "My booking",
+    "label": "Main navigation"
   },
   "Footer": {
     "tagline": "Car rental, without the counter.",
@@ -942,7 +949,8 @@
     "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
-    "licenseCheckedNo": "Not checked (report made before this check existed)"
+    "licenseCheckedNo": "Not checked (report made before this check existed)",
+    "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back."
   },
   "Reasons": {
     "cancel": {
@@ -1300,7 +1308,8 @@
       "consent": "I have read this contract and the terms, and I sign it electronically. This signature binds me like a handwritten one.",
       "submit": "Sign the contract",
       "error": "The signature could not be recorded. Check the form and try again.",
-      "signForAgency": "Sign for the agency"
+      "signForAgency": "Sign for the agency",
+      "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded."
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
@@ -1649,13 +1658,15 @@
       "priceValue": "-{percent}%: {total} instead of {previous}",
       "approve": "Accept",
       "reject": "Refuse",
-      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again."
+      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again.",
+      "approveConfirm": "Approve the request? The booking total goes down and the customer is told by e-mail."
     },
     "announce": "Announce ({count})",
     "announceConfirm": "Email this offer to {count, plural, one {# subscriber} other {# subscribers}}? This can only be sent once.",
     "announcedOn": "Announced on {date}",
     "noSubscribers": "No subscriber",
-    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter."
+    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter.",
+    "deactivateConfirm": "Turn off this discount? Prices shown change at once; bookings already made keep theirs."
   },
   "Errors": {
     "title": "Something went wrong",
@@ -1750,6 +1761,7 @@
     "takeOutOfService": "Take out of service",
     "takeOutOfServiceConfirm": "Take this vehicle out of service? It will no longer be offered to customers.",
     "toRelease": "To put back in service",
-    "toReleaseSince": "returned or taken out on {date}"
+    "toReleaseSince": "returned or taken out on {date}",
+    "putInServiceConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is cleaned and inspected."
   }
 }

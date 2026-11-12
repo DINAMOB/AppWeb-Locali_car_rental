@@ -250,6 +250,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                     <ActionButton
                       variant="primary"
                       label={ta("extension.approve")}
+                      confirm={ta("extension.approveConfirm")}
                       action={decideExtensionAction.bind(null, e.id, true)}
                     />
                     <ActionButton

@@ -128,6 +128,7 @@ async function Discounts() {
                 <ActionButton
                   variant="primary"
                   label={t("requests.approve")}
+                  confirm={t("requests.approveConfirm")}
                   action={decideDiscountRequestAction.bind(null, r.id, true)}
                 />
                 <ActionButton
@@ -183,6 +184,7 @@ async function Discounts() {
               key="toggle"
               variant={d.active ? "danger" : "secondary"}
               label={t(d.active ? "deactivate" : "activate")}
+              confirm={d.active ? t("deactivateConfirm") : undefined}
               action={setDiscountActiveAction.bind(null, d.id, !d.active)}
             />,
           ])}

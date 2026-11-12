@@ -1,16 +1,30 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   deleteAccountAction,
   type DeleteAccountState,
 } from "@/app/[locale]/account/profile/actions";
+import { BUTTON_DANGER, BUTTON_DANGER_SOLID, BUTTON_SECONDARY } from "@/components/ui";
 
 /** Two-step deletion: the first button only reveals what happens and the real confirm button. */
 export function DeleteAccount() {
   const t = useTranslations("Account.deleteAccount");
   const [open, setOpen] = useState(false);
+  // Each step replaces the button just pressed: move focus to the new step, or back to the
+  // first button on cancel, so keyboard and screen reader users do not land at the page top.
+  const toggled = useRef(false);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const warningRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!toggled.current) return;
+    (open ? warningRef : startRef).current?.focus();
+  }, [open]);
+  const toggle = (next: boolean) => {
+    toggled.current = true;
+    setOpen(next);
+  };
   const locale = useLocale();
   const [state, formAction, pending] = useActionState<DeleteAccountState>(
     deleteAccountAction.bind(null, locale),
@@ -21,16 +35,14 @@ export function DeleteAccount() {
     <section className="space-y-3 border-t pt-6">
       <h2 className="text-lg font-semibold">{t("title")}</h2>
       {!open ? (
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="border-danger text-danger min-h-11 rounded border px-4"
-        >
+        <button ref={startRef} type="button" onClick={() => toggle(true)} className={BUTTON_DANGER}>
           {t("start")}
         </button>
       ) : (
         <form action={formAction} className="space-y-3">
-          <p>{t("warning")}</p>
+          <p ref={warningRef} tabIndex={-1}>
+            {t("warning")}
+          </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>{t("erased")}</li>
             <li>{t("kept")}</li>
@@ -44,15 +56,12 @@ export function DeleteAccount() {
             <button
               type="submit"
               disabled={pending}
-              className="bg-danger text-primary-foreground min-h-11 rounded px-4 disabled:cursor-wait"
+              aria-busy={pending}
+              className={BUTTON_DANGER_SOLID}
             >
               {pending ? t("deleting") : t("confirm")}
             </button>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="border-field min-h-11 rounded border px-4"
-            >
+            <button type="button" onClick={() => toggle(false)} className={BUTTON_SECONDARY}>
               {t("cancel")}
             </button>
           </div>

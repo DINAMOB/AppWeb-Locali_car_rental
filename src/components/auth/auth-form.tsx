@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PasswordField } from "@/components/auth/password-field";
@@ -38,6 +38,14 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
   const googleError = googleErrorKey(searchParams.get("error"));
   const [serverError, setServerError] = useState<string | null>(null);
+  // Ids that tie each error and hint to its input (read out with the field).
+  const uid = useId();
+  const ids = {
+    name: `${uid}-name-error`,
+    email: `${uid}-email-error`,
+    password: `${uid}-password-error`,
+    hint: `${uid}-password-hint`,
+  };
   // Set by the reset-password page once the new password is saved.
   const passwordReset = mode === "sign-in" && searchParams.get("reset") === "done";
 
@@ -84,8 +92,14 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     });
   }
 
-  const fieldError = (key?: string) =>
-    key ? <p className="text-danger text-sm">{t(key as "invalidEmail")}</p> : null;
+  const fieldError = (id: string, key?: string) =>
+    key ? (
+      <p id={id} className="text-danger text-sm">
+        {t(key as "invalidEmail")}
+      </p>
+    ) : null;
+  const describedBy = (...list: (string | false | undefined)[]) =>
+    list.filter(Boolean).join(" ") || undefined;
 
   return (
     <div className="max-w-sm space-y-6">
@@ -105,7 +119,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           <button
             type="button"
             onClick={signInWithGoogle}
-            className="border-field bg-field-background flex min-h-12 w-full items-center justify-center gap-3 rounded border px-4"
+            className="border-field bg-field-background rounded-control hover:border-foreground flex min-h-12 w-full items-center justify-center gap-3 border px-4 transition-colors"
           >
             <GoogleLogo />
             {t("continueWithGoogle")}
@@ -123,9 +137,11 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             <input
               {...register("name")}
               autoComplete="name"
-              className="border-field bg-field-background w-full rounded border px-3 py-2"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={describedBy(errors.name && ids.name)}
+              className="border-field bg-field-background rounded-card w-full border px-3 py-2"
             />
-            {fieldError(errors.name?.message)}
+            {fieldError(ids.name, errors.name?.message)}
           </label>
         )}
         <label className="block space-y-1">
@@ -134,18 +150,27 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             {...register("email")}
             type="email"
             autoComplete="email"
-            className="border-field bg-field-background w-full rounded border px-3 py-2"
+            spellCheck={false}
+            aria-invalid={errors.email ? true : undefined}
+            aria-describedby={describedBy(errors.email && ids.email)}
+            className="border-field bg-field-background rounded-card w-full border px-3 py-2"
           />
-          {fieldError(errors.email?.message)}
+          {fieldError(ids.email, errors.email?.message)}
         </label>
         <PasswordField
           {...register("password")}
           label={t("password")}
           autoComplete={isSignUp ? "new-password" : "current-password"}
+          aria-invalid={errors.password ? true : undefined}
+          aria-describedby={describedBy(isSignUp && ids.hint, errors.password && ids.password)}
           below={
             <>
-              {isSignUp && <p className="text-muted text-sm">{t("passwordHint")}</p>}
-              {fieldError(errors.password?.message)}
+              {isSignUp && (
+                <p id={ids.hint} className="text-muted text-sm">
+                  {t("passwordHint")}
+                </p>
+              )}
+              {fieldError(ids.password, errors.password?.message)}
               {!isSignUp && (
                 <Link href="/forgot-password" className="text-link block text-sm underline">
                   {t("forgotPassword")}
@@ -155,11 +180,18 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           }
         />
 
-        {serverError && <p className="text-danger text-sm">{serverError}</p>}
+        <p role="alert" className="text-danger text-sm empty:hidden">
+          {serverError}
+        </p>
         {isSignUp && <p className="text-muted text-sm">{t.rich("privacyNotice", legalTags)}</p>}
 
-        <button type="submit" disabled={isSubmitting} className={`${BUTTON_PRIMARY} w-full`}>
-          {t(isSignUp ? "submitSignUp" : "submitSignIn")}
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+          className={`${BUTTON_PRIMARY} w-full`}
+        >
+          {isSubmitting ? t("submitting") : t(isSignUp ? "submitSignUp" : "submitSignIn")}
         </button>
 
         <p className="text-sm">

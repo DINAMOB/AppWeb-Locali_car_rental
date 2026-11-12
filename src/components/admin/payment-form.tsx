@@ -26,7 +26,16 @@ export function PaymentForm({
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
   return (
-    <form action={run} className="flex flex-wrap items-end gap-3">
+    <form
+      action={run}
+      // Issues the invoice: it cannot be undone, so the amount and the method are confirmed.
+      onSubmit={(e) => {
+        const select = e.currentTarget.elements.namedItem("method") as HTMLSelectElement | null;
+        const method = select?.selectedOptions[0]?.text ?? "";
+        if (!window.confirm(t("payment.confirm", { total, method }))) e.preventDefault();
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
       <label className="min-w-40">
         <span className={`${LABEL} text-muted mb-1 block`}>{t("payment.methodLabel")}</span>
         <select name="method" required defaultValue="" className={INPUT}>
@@ -40,8 +49,8 @@ export function PaymentForm({
           ))}
         </select>
       </label>
-      <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
-        {label ?? t("payment.submit", { total })}
+      <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
+        {pending ? t("working") : (label ?? t("payment.submit", { total }))}
       </button>
       {state.error && (
         <span role="alert" className="text-danger text-sm">

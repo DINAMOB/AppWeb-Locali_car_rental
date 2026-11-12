@@ -116,7 +116,9 @@ async function VehicleFile({
             <ActionButton
               variant={maintenance.inService ? "secondary" : "primary"}
               label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
-              confirm={maintenance.inService ? tag("takeOutOfServiceConfirm") : undefined}
+              confirm={tag(
+                maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
+              )}
               action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
             />
           </div>

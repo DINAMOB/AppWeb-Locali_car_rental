@@ -33,6 +33,7 @@
   --color-field: #7d858d; /* input borders, 3.7:1: enough for UI outlines, not for text */
   --color-field-background: #ffffff;
   --color-danger: #a3231a;
+  --color-danger-foreground: #ffffff; /* on bg-danger: 7.5:1 */
   --color-inverse: var(--color-brand-ink);
   --color-inverse-foreground: #ffffff;
   --color-inverse-muted: #c0c3c7; /* 8.3:1 on inverse */
@@ -118,6 +119,7 @@
     --color-field: #6b7884;
     --color-field-background: #1a242e;
     --color-danger: #f28b82;
+    --color-danger-foreground: #141c24;
     --color-inverse: #0e141a;
     --color-inverse-foreground: var(--color-brand-cream);
     --color-inverse-muted: #c0c3c7;
@@ -138,6 +140,7 @@
       --color-field: #6b7884;
       --color-field-background: #1a242e;
       --color-danger: #f28b82;
+      --color-danger-foreground: #141c24;
       --color-inverse: #0e141a;
       --color-inverse-foreground: var(--color-brand-cream);
       --color-inverse-muted: #c0c3c7;
@@ -171,6 +174,16 @@
   ::before,
   ::after {
     border-color: var(--color-line);
+  }
+
+  /* Anchors and focused fields stop below the sticky header, and above the tab bar on phones. */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
   }
 
   body {
@@ -222,6 +235,7 @@
       --color-surface: var(--color-brand-cream);
       --color-line: #dbdddf;
       --color-danger: #a3231a;
+      --color-danger-foreground: #ffffff;
       color-scheme: light;
     }
   }
