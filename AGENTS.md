@@ -27,7 +27,7 @@ PostgreSQL via Prisma. Déployable telle quelle sur Cloud Run, un VPS ou docker 
 | next-intl   | 4.14    | Locale lue via `next/root-params`, pas de `setRequestLocale`    |
 | Better Auth | 1.7     | Tables `User/Session/Account/Verification` écrites à la main    |
 
-Installé mais pas encore branché : `stripe`. Ne pas ajouter de dépendances
+Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajouter de dépendances
 équivalentes à celles en place (NextAuth, multer…) sans le demander.
 
 ## Commandes
