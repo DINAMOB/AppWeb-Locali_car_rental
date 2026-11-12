@@ -69,40 +69,54 @@ async function PendingList({
   return (
     <div className="space-y-4">
       {search}
-      <DataTable
-        headers={[
-          t("columns.name"),
-          t("columns.email"),
-          td("birthDate"),
-          t("columns.licenseNumber"),
-          td("issuedOn"),
-          td("expiresOn"),
-          "",
-        ]}
-        rows={pending.map((u) => [
-          u.name,
-          u.email,
-          day(u.birthDate),
-          <span key="number" className="font-mono">
-            {u.licenseNumber}
-          </span>,
-          day(u.licenseIssuedOn),
-          u.licenseExpiresOn ? day(u.licenseExpiresOn) : td("noExpiry"),
-          <div key="actions" className="flex flex-wrap gap-2">
-            <ActionButton
-              label={t("licenseCheck.verify")}
-              confirm={t("licenseCheck.verifyConfirm", { name: u.name })}
-              action={verifyLicenseAction.bind(null, u.id)}
-            />
-            <ReasonForm
-              label={t("licenseCheck.reject")}
-              submit={t("licenseCheck.rejectSubmit")}
-              reasons={LICENSE_REJECT_REASONS.map((r) => ({ value: r, label: tr(`license.${r}`) }))}
-              action={rejectLicenseAction.bind(null, u.id)}
-            />
-          </div>,
-        ])}
-      />
+      {/* One card per person: the refusal form opens full width under the details (a table
+          cell squeezed it on a phone). */}
+      <ul className="border-t">
+        {pending.map((u) => (
+          <li key={u.id} className="space-y-3 border-b py-4">
+            <div>
+              <p className="font-semibold">{u.name}</p>
+              <p className="text-muted text-sm break-all">{u.email}</p>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+              <div>
+                <dt className="text-muted">{t("columns.licenseNumber")}</dt>
+                <dd className="font-mono" translate="no">
+                  {u.licenseNumber}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">{td("birthDate")}</dt>
+                <dd>{day(u.birthDate)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{td("issuedOn")}</dt>
+                <dd>{day(u.licenseIssuedOn)}</dd>
+              </div>
+              <div>
+                <dt className="text-muted">{td("expiresOn")}</dt>
+                <dd>{u.licenseExpiresOn ? day(u.licenseExpiresOn) : td("noExpiry")}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap items-start gap-3">
+              <ActionButton
+                label={t("licenseCheck.verify")}
+                confirm={t("licenseCheck.verifyConfirm", { name: u.name })}
+                action={verifyLicenseAction.bind(null, u.id)}
+              />
+              <ReasonForm
+                label={t("licenseCheck.reject")}
+                submit={t("licenseCheck.rejectSubmit")}
+                reasons={LICENSE_REJECT_REASONS.map((r) => ({
+                  value: r,
+                  label: tr(`license.${r}`),
+                }))}
+                action={rejectLicenseAction.bind(null, u.id)}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

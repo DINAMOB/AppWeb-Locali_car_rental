@@ -116,7 +116,9 @@ async function VehicleFile({
             <ActionButton
               variant={maintenance.inService ? "secondary" : "primary"}
               label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
-              confirm={maintenance.inService ? tag("takeOutOfServiceConfirm") : undefined}
+              confirm={tag(
+                maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
+              )}
               action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
             />
           </div>
@@ -135,6 +137,26 @@ async function VehicleFile({
                   ? tag("notFilled")
                   : format.number(maintenance.currentKm),
               next: format.number(maintenance.nextServiceKm),
+            })}
+          </p>
+        )}
+        {maintenance && (
+          <p
+            className={`text-sm tabular-nums ${maintenance.alerts.some((a) => a.kind === "insurance" && a.overdue) ? "text-danger" : ""}`}
+          >
+            {tag("insuranceLine", {
+              insurer: maintenance.insurance.insurerName ?? tag("notFilled"),
+              policy: maintenance.insurance.policyNumber ?? tag("notFilled"),
+              excess:
+                maintenance.insurance.excessCents === null
+                  ? tag("notFilled")
+                  : formatCents(format, maintenance.insurance.excessCents),
+              until: maintenance.insurance.expiresOn
+                ? format.dateTime(maintenance.insurance.expiresOn, {
+                    dateStyle: "medium",
+                    timeZone: "UTC",
+                  })
+                : tag("notFilled"),
             })}
           </p>
         )}

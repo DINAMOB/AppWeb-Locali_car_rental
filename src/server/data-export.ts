@@ -1,0 +1,115 @@
+import "server-only";
+import { buildDataExport } from "@/lib/data-export";
+import { prisma } from "@/lib/prisma";
+
+// Every select is explicit: a column added later never leaks into the export by accident
+// (password hashes, tokens and Stripe ids stay out). Shape and exclusions: src/lib/data-export.ts.
+
+/** The signed-in customer's own data. `userId` comes from the session, never from the browser. */
+export async function exportUserData(userId: string, now: Date) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      name: true,
+      email: true,
+      emailVerified: true,
+      phone: true,
+      locale: true,
+      role: true,
+      twoFactorEnabled: true,
+      offersOptInAt: true,
+      birthDate: true,
+      addressLine: true,
+      postalCode: true,
+      city: true,
+      country: true,
+      licenseNumber: true,
+      licenseIssuedOn: true,
+      licenseExpiresOn: true,
+      licenseVerifiedAt: true,
+      createdAt: true,
+      accounts: { select: { providerId: true, createdAt: true } },
+      sessions: {
+        select: { createdAt: true, expiresAt: true, ipAddress: true, userAgent: true },
+        orderBy: { createdAt: "desc" },
+      },
+      bookings: {
+        orderBy: { startAt: "desc" },
+        select: {
+          reference: true,
+          status: true,
+          startAt: true,
+          endAt: true,
+          vehicle: { select: { brand: true, model: true, plate: true } },
+          dailyRateCents: true,
+          discountPercent: true,
+          discountCents: true,
+          totalCents: true,
+          depositCents: true,
+          depositStatus: true,
+          depositCapturedCents: true,
+          youngDriver: true,
+          driverName: true,
+          driverBirthDate: true,
+          driverAddress: true,
+          driverLicenseNumber: true,
+          termsVersion: true,
+          termsAcceptedAt: true,
+          cancelledAt: true,
+          cancelReason: true,
+          cancelNote: true,
+          createdAt: true,
+          rating: { select: { stars: true } },
+          payments: {
+            select: { method: true, amountCents: true, paidAt: true },
+            orderBy: { paidAt: "asc" },
+          },
+          invoices: {
+            select: { number: true, kind: true, issuedAt: true, totalCents: true },
+            orderBy: { issuedAt: "asc" },
+          },
+          extensions: {
+            select: {
+              status: true,
+              previousEndAt: true,
+              newEndAt: true,
+              extraCents: true,
+              createdAt: true,
+            },
+            orderBy: { createdAt: "asc" },
+          },
+          discountRequests: {
+            select: { status: true, percent: true, createdAt: true },
+            orderBy: { createdAt: "asc" },
+          },
+          inspections: {
+            select: {
+              kind: true,
+              mileageKm: true,
+              fuelEighths: true,
+              notes: true,
+              createdAt: true,
+              _count: { select: { photos: true } },
+              damages: { select: { location: true, description: true, severity: true } },
+            },
+            orderBy: { createdAt: "asc" },
+          },
+          contract: {
+            select: {
+              locale: true,
+              createdAt: true,
+              content: true,
+              signatures: {
+                select: { role: true, signerName: true, signedAt: true, ipAddress: true },
+                orderBy: { signedAt: "asc" },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!user) return null;
+  const { accounts, sessions, bookings, ...profile } = user;
+  return buildDataExport({ user: profile, accounts, sessions, bookings }, now);
+}

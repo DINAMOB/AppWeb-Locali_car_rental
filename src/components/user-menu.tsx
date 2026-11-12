@@ -32,7 +32,10 @@ export async function UserMenu() {
       <Link href="/account" className={NAV_LINK}>
         {t("account")}
       </Link>
-      <SignOutButton label={t("signOut")} />
+      {/* Phones: no room in the header; the account page has the button. */}
+      <span className="max-sm:hidden">
+        <SignOutButton label={t("signOut")} />
+      </span>
     </>
   );
 }

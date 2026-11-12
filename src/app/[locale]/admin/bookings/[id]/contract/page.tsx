@@ -50,6 +50,7 @@ async function StaffContract({
             <ActionButton
               variant="primary"
               label={t("signForAgency")}
+              confirm={t("signForAgencyConfirm")}
               action={signContractForAgencyAction.bind(null, file.id)}
             />
           </div>

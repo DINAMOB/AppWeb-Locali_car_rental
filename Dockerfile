@@ -17,6 +17,13 @@ RUN npx prisma generate && \
     BETTER_AUTH_URL=http://localhost:3000 \
     npm run build
 
+# One-off jobs with the full toolchain (Prisma CLI, tsx), never the web server:
+#   migrations before each release (default command) and the first admin (npm run make-admin).
+# docker-compose.prod.yml runs it as the `tools` service. Variables come from the env file.
+FROM build AS tools
+ENV NODE_ENV=production
+CMD ["npx", "prisma", "migrate", "deploy"]
+
 FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000

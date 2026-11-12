@@ -19,11 +19,12 @@
       "light": "light",
       "dark": "dark"
     },
-    "themeLabel": "Theme: {mode} (change)"
+    "themeLabel": "Theme: {mode} (change)",
+    "skipToContent": "Skip to content"
   },
   "Home": {
     "title": "Rent a car <em>in a few clicks</em>",
-    "subtitle": "Pick your dates, book and pay online.",
+    "subtitle": "Pick your dates, book online, pay at the agency when you collect the car.",
     "carouselTitle": "Available today",
     "noneToday": "No vehicle free today: try other dates.",
     "facts": {
@@ -145,7 +146,8 @@
     "invalidBackupCode": "Wrong or already used backup code.",
     "challengeExpired": "The verification expired or too many attempts failed. Sign in again.",
     "accountLocked": "Too many wrong attempts: the account is locked for 15 minutes.",
-    "twoFactorFailed": "Verification failed. Try again in a few minutes."
+    "twoFactorFailed": "Verification failed. Try again in a few minutes.",
+    "submitting": "Sending…"
   },
   "Account": {
     "title": "My account",
@@ -199,7 +201,12 @@
       "notRateable": "This car can only be rated once the rental is over."
     },
     "inspectionLink": "See the condition reports",
-    "bookingLink": "View booking"
+    "bookingLink": "View booking",
+    "dataExport": {
+      "title": "My data",
+      "text": "Download everything Locali keeps about you: profile, licence, bookings, payments, invoices, condition reports and contracts, in a JSON file other services can read (GDPR right of access and portability).",
+      "download": "Download my data"
+    }
   },
   "Admin": {
     "title": "Admin",
@@ -235,7 +242,8 @@
       "openDamages": "Open damage",
       "inspections": "Condition reports",
       "verifiedAt": "Verified on",
-      "verifiedBy": "Verified by"
+      "verifiedBy": "Verified by",
+      "actions": "Actions"
     },
     "yes": "Yes",
     "no": "No",
@@ -324,7 +332,10 @@
         "invalidInspectionDate": "The technical inspection date is not valid.",
         "invalidServiceInterval": "The servicing interval must be a whole number from 1,000 to 100,000 km.",
         "invalidServiceKm": "The last servicing mileage must be a positive whole number.",
-        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit."
+        "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit.",
+        "invalidInsurance": "Insurer (80 characters) or policy number (40 characters) too long.",
+        "invalidExcess": "Invalid excess: an amount in euros, for example 800 or 800.00.",
+        "invalidInsuranceDate": "Invalid insurance end date."
       },
       "removePhoto": "Remove the current photo",
       "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
@@ -335,7 +346,14 @@
       "lastServiceKm": "Last servicing at (km)",
       "lastServiceHint": "Empty: none yet (new vehicle). Update after each servicing.",
       "youngDriverDeposit": "Young driver deposit (€)",
-      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle."
+      "youngDriverDepositHint": "Empty: young drivers refused on this vehicle.",
+      "insurance": "Insurance",
+      "insurerName": "Insurer",
+      "insurancePolicyNumber": "Policy number",
+      "insuranceExcess": "Excess (€)",
+      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract.",
+      "insuranceExpiresOn": "Covered until",
+      "insuranceExpiresHint": "Last day of the certificate. No handover if it ends before the planned return."
     },
     "reasonForm": {
       "reason": "Reason",
@@ -385,7 +403,8 @@
         "TRANSFER": "Bank transfer",
         "ONLINE": "Online card"
       },
-      "recordedOnline": "Paid online by card on {date}: {amount}."
+      "recordedOnline": "Paid online by card on {date}: {amount}.",
+      "confirm": "Record {total} ({method})? The invoice will be issued and can no longer be changed."
     },
     "deposit": {
       "status": {
@@ -404,7 +423,7 @@
       "releaseConfirm": "Release the deposit held on the card for good?",
       "capture": "Keep this amount",
       "captureAmount": "Amount to keep (€)",
-      "captureConfirm": "Keep this amount on the customer's card? The rest is released, with no way back."
+      "captureConfirm": "Keep {amount} on the customer's card? The rest is released, with no way back."
     },
     "contractNotSigned": "The customer has not signed the contract yet.",
     "extension": {
@@ -423,8 +442,12 @@
       "date": "New return",
       "time": "Time",
       "submit": "Extend the rental",
-      "automatic": "(accepted automatically)"
-    }
+      "automatic": "(accepted automatically)",
+      "approveConfirm": "Approve the extension? The return date changes and the customer is told by e-mail."
+    },
+    "working": "Working…",
+    "amountPlaceholder": "0.00",
+    "fieldLabel": "{label}:"
   },
   "NotFound": {
     "title": "Page not found",
@@ -456,12 +479,17 @@
     "forDays": "for {days, plural, one {# day} other {# days}}",
     "checkVehicle": "See price and availability",
     "discounted": "{percent}% discount",
-    "filtersActive": "Your search ({count})"
+    "filtersActive": "Your search ({count})",
+    "chooseDate": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "close": "Close"
   },
   "Tabs": {
     "home": "Home",
     "cars": "Cars",
-    "myBooking": "My booking"
+    "myBooking": "My booking",
+    "label": "Main navigation"
   },
   "Footer": {
     "tagline": "Car rental, without the counter.",
@@ -921,12 +949,15 @@
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
-      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys."
+      "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
+      "insuranceExpired": "The vehicle's insurance ends before the planned return: update its certificate on its page before handing over the keys."
     },
     "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
-    "licenseCheckedNo": "Not checked (report made before this check existed)"
+    "licenseCheckedNo": "Not checked (report made before this check existed)",
+    "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back.",
+    "photosReady": "{count, plural, one {# photo ready} other {# photos ready}}"
   },
   "Reasons": {
     "cancel": {
@@ -1201,7 +1232,8 @@
       "TRANSFER": "bank transfer",
       "ONLINE": "online bank card"
     },
-    "paidOnline": "Paid online by bank card on {date}."
+    "paidOnline": "Paid online by bank card on {date}.",
+    "fieldLabel": "{label}:"
   },
   "Contract": {
     "title": "Rental contract",
@@ -1284,9 +1316,19 @@
       "consent": "I have read this contract and the terms, and I sign it electronically. This signature binds me like a handwritten one.",
       "submit": "Sign the contract",
       "error": "The signature could not be recorded. Check the form and try again.",
-      "signForAgency": "Sign for the agency"
+      "signForAgency": "Sign for the agency",
+      "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
+      "readThenSign": "Read the contract and the terms, then sign at the bottom",
+      "signTitle": "Sign the contract"
     },
-    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}."
+    "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
+    "insurance": {
+      "title": "Insurance",
+      "insurer": "Insurer",
+      "policyNumber": "Policy number",
+      "excess": "Excess",
+      "excessNote": "Maximum amount left to the renter after a claim, under the terms and conditions."
+    }
   },
   "Audit": {
     "title": "Audit log",
@@ -1591,7 +1633,8 @@
       "status": "Status",
       "duration": "Length",
       "client": "Customer",
-      "announce": "Announcement"
+      "announce": "Announcement",
+      "actions": "Actions"
     },
     "status": {
       "active": "Active",
@@ -1626,13 +1669,15 @@
       "priceValue": "-{percent}%: {total} instead of {previous}",
       "approve": "Accept",
       "reject": "Refuse",
-      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again."
+      "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again.",
+      "approveConfirm": "Approve the request? The booking total goes down and the customer is told by e-mail."
     },
     "announce": "Announce ({count})",
     "announceConfirm": "Email this offer to {count, plural, one {# subscriber} other {# subscribers}}? This can only be sent once.",
     "announcedOn": "Announced on {date}",
     "noSubscribers": "No subscriber",
-    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter."
+    "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter.",
+    "deactivateConfirm": "Turn off this discount? Prices shown change at once; bookings already made keep theirs."
   },
   "Errors": {
     "title": "Something went wrong",
@@ -1697,6 +1742,10 @@
     },
     "inspectionDue": "Technical inspection due before {date}.",
     "inspectionOverdue": "Technical inspection overdue since {date}: do not rent before it is done.",
+    "insuranceDue": "Insurance to renew before {date}.",
+    "insuranceExpired": "Insurance ended on {date}: do not rent without a new certificate.",
+    "insuranceMissing": "Insurance not filled in (policy number and end date).",
+    "insuranceLine": "Insurance: {insurer} · No. {policy} · Excess: {excess} · Until {until}",
     "serviceDue": "Servicing at {due} km (odometer: {km} km).",
     "serviceOverdue": "Servicing overdue: planned at {due} km, odometer at {km} km.",
     "notFilled": "not filled in",
@@ -1712,6 +1761,7 @@
       "return": "Return: {vehicle}, {reference}",
       "appointment": "{kind}: {vehicle}",
       "inspection": "Technical inspection due: {vehicle}",
+      "insurance": "Insurance ends: {vehicle}",
       "service": "Servicing due ({km} km): {vehicle}"
     },
     "extensionRequests": "Extension requests",
@@ -1722,6 +1772,7 @@
     "takeOutOfService": "Take out of service",
     "takeOutOfServiceConfirm": "Take this vehicle out of service? It will no longer be offered to customers.",
     "toRelease": "To put back in service",
-    "toReleaseSince": "returned or taken out on {date}"
+    "toReleaseSince": "returned or taken out on {date}",
+    "putInServiceConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is cleaned and inspected."
   }
 }

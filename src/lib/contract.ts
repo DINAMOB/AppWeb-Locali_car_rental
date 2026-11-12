@@ -21,8 +21,8 @@ import type { TERMS } from "./terms";
  * rendering every past schema (a contract is never rewritten).
  */
 export type ContractContent = {
-  /** 2 added price.discount, 3 acceptance.recordedByStaff. */
-  schema: 1 | 2 | 3 | 4;
+  /** 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance. */
+  schema: 1 | 2 | 3 | 4 | 5;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -37,6 +37,15 @@ export type ContractContent = {
     transmission: Transmission;
     seats: number;
   };
+  /**
+   * Third-party liability insurance of the vehicle (docs/legal.md section 5). Absent before
+   * schema 5; null when the vehicle had no policy filled in.
+   */
+  insurance?: {
+    insurerName: string | null;
+    policyNumber: string;
+    excessCents: number | null;
+  } | null;
   /** Instants in UTC; shown in the agency time zone. */
   period: { startAt: string; endAt: string; daysBilled: number };
   price: {
@@ -147,6 +156,12 @@ export type ContractInput = {
     createdByStaffName: string | null;
   };
   vehicle: ContractContent["vehicle"];
+  /** Vehicle.insurance* when the booking is made. */
+  insurance: {
+    insurerName: string | null;
+    insurancePolicyNumber: string | null;
+    insuranceExcessCents: number | null;
+  };
   customer: ContractContent["customer"];
 };
 
@@ -170,13 +185,20 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 4,
+    schema: 5,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
     ) as ContractContent["seller"],
     customer: { name: input.customer.name, email: input.customer.email },
     vehicle: { ...input.vehicle },
+    insurance: input.insurance.insurancePolicyNumber
+      ? {
+          insurerName: input.insurance.insurerName,
+          policyNumber: input.insurance.insurancePolicyNumber,
+          excessCents: input.insurance.insuranceExcessCents,
+        }
+      : null,
     period: {
       startAt: booking.startAt.toISOString(),
       endAt: booking.endAt.toISOString(),
@@ -225,7 +247,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
 export function parseContractContent(json: unknown): ContractContent | null {
   if (typeof json !== "object" || json === null) return null;
   const { schema } = json as { schema?: unknown };
-  return schema === 1 || schema === 2 || schema === 3 || schema === 4
+  return schema === 1 || schema === 2 || schema === 3 || schema === 4 || schema === 5
     ? (json as ContractContent)
     : null;
 }

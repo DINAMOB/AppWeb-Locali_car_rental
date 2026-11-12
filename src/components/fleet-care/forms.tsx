@@ -40,12 +40,15 @@ function FleetCareForm({
   state,
   pending,
   submit,
+  confirm,
   children,
 }: {
   action: (formData: FormData) => void;
   state: FleetCareState;
   pending: boolean;
   submit: string;
+  /** Question asked before saving, when the save has effects that cannot be undone. */
+  confirm?: string;
   children: ReactNode;
 }) {
   const t = useTranslations("FleetCare");
@@ -63,6 +66,7 @@ function FleetCareForm({
       ref={form}
       onSubmit={(e) => {
         e.preventDefault();
+        if (confirm && !window.confirm(confirm)) return;
         const formData = new FormData(e.currentTarget);
         startTransition(() => action(formData));
       }}
@@ -71,7 +75,12 @@ function FleetCareForm({
       {children}
       <PhotoPicker onBusy={setShrinking} />
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={pending || shrinking} className={BUTTON_PRIMARY}>
+        <button
+          type="submit"
+          disabled={pending || shrinking}
+          aria-busy={pending || shrinking}
+          className={BUTTON_PRIMARY}
+        >
           {pending ? t("saving") : shrinking ? t("preparingPhotos") : submit}
         </button>
         <p aria-live="polite" className="text-sm">
@@ -101,6 +110,8 @@ export function InspectionForm({ bookingId, kind }: { bookingId: string; kind: I
       state={state}
       pending={pending}
       submit={t(kind === "PICKUP" ? "savePickup" : "saveReturn")}
+      // The return closes the rental and takes the car out of service until staff puts it back.
+      confirm={kind === "RETURN" ? t("returnConfirm") : undefined}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("mileage")}>

@@ -71,6 +71,10 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
     select: {
       ...vehicleFields,
       technicalInspectionDueOn: true,
+      insurerName: true,
+      insurancePolicyNumber: true,
+      insuranceExcessCents: true,
+      insuranceExpiresOn: true,
       inService: true,
       outOfServiceSince: true,
       serviceIntervalKm: true,
@@ -100,6 +104,12 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
     return {
       vehicle: { id: v.id, brand: v.brand, model: v.model, plate: v.plate },
       technicalInspectionDueOn: v.technicalInspectionDueOn,
+      insurance: {
+        insurerName: v.insurerName,
+        policyNumber: v.insurancePolicyNumber,
+        excessCents: v.insuranceExcessCents,
+        expiresOn: v.insuranceExpiresOn,
+      },
       inService: v.inService,
       outOfServiceSince: v.outOfServiceSince,
       currentKm,
@@ -190,6 +200,16 @@ export async function buildFleetCalendar(now: Date): Promise<string> {
                 summary: t("inspection", { vehicle }),
                 url,
                 day: m.technicalInspectionDueOn.toISOString().slice(0, 10),
+              },
+            ]
+          : []),
+        ...(m.insurance.expiresOn
+          ? [
+              {
+                uid: `insurance-${m.vehicle.id}@locali`,
+                summary: t("insurance", { vehicle }),
+                url,
+                day: m.insurance.expiresOn.toISOString().slice(0, 10),
               },
             ]
           : []),

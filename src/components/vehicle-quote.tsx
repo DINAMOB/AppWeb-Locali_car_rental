@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
@@ -53,8 +53,19 @@ export function VehicleQuote({
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inFlight = useRef<AbortController>(undefined);
 
-  function onChange(e: ChangeEvent<HTMLDivElement>) {
-    const form = (e.target as unknown as HTMLInputElement).form;
+  // A native listener, not React's onChange: the date picker writes hidden inputs and
+  // announces it with a native "change" event, which React's onChange does not relay.
+  const box = useRef<HTMLDivElement>(null);
+  const handler = useRef<(e: Event) => void>(undefined);
+  useEffect(() => {
+    const el = box.current;
+    const listen = (e: Event) => handler.current?.(e);
+    el?.addEventListener("change", listen);
+    return () => el?.removeEventListener("change", listen);
+  }, []);
+
+  function onChange(e: Event) {
+    const form = (e.target as HTMLInputElement).form;
     if (!form) return;
     const data = new FormData(form);
     const next = periodQuery(
@@ -87,6 +98,11 @@ export function VehicleQuote({
     }, CHECK_DELAY_MS);
   }
 
+  // Latest handler for the native listener (it reads the current state).
+  useEffect(() => {
+    handler.current = onChange;
+  });
+
   const quote = search.kind === "valid" ? quoteRental(vehicle, search, discounts) : null;
   const daily = formatCents(format, vehicle.dailyRateCents);
 
@@ -112,7 +128,7 @@ export function VehicleQuote({
   }
 
   return (
-    <div onChange={onChange}>
+    <div ref={box}>
       {/* Dates chosen: the total first, the daily rate under it. */}
       <div aria-live="polite" aria-atomic="true">
         <p className="mt-8 text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">

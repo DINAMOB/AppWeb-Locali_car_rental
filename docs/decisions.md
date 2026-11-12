@@ -1,0 +1,190 @@
+# Journal des décisions
+
+Chaque décision technique notable : ce qui a été choisi, les alternatives écartées et pourquoi.
+On ajoute une ligne, on ne réécrit pas une décision passée : si elle change, une nouvelle entrée
+la remplace et le dit. Les décisions qui reviennent au porteur du projet sont en fin de document.
+
+Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confirmer par le porteur),
+**En attente** (rien n'est fait tant que le porteur n'a pas tranché).
+
+## Mise en ligne (12 novembre 2026)
+
+### D1. Hébergement : un VPS OVHcloud avec Docker compose — Pris
+
+- **Choix** : un seul VPS en France qui fait tourner le site, PostgreSQL et Caddy
+  (`docker-compose.prod.yml`, guide `docs/deploy-ovh.md`).
+- **Écartés** :
+  - _Hébergement web mutualisé OVHcloud_ : pas de Docker, Node limité, pas de PostgreSQL 18.
+  - _OVHcloud Managed Kubernetes / Public Cloud_ : trop lourd pour une agence et un site.
+  - _Google Cloud Run_ (envisagé au départ) : le porteur a choisi OVHcloud ; le code reste
+    portable (même image, configuration par variables d'environnement).
+- **Pourquoi** : coût bas et prévisible, données en France (RGPD), une seule machine à
+  comprendre. Limite acceptée : pas de redondance ; une panne du VPS coupe le site le temps de
+  le relancer ou de restaurer (§D5).
+
+### D2. HTTPS et proxy : Caddy — Pris
+
+- **Choix** : Caddy devant l'app (`deploy/Caddyfile`), certificats Let's Encrypt automatiques,
+  `www` redirigé vers `locali.re`, pas de mise en tampon des réponses (streaming Next).
+- **Écartés** : _nginx + certbot_ (deux outils à configurer et à renouveler), _Traefik_
+  (configuration par étiquettes Docker, plus difficile à relire).
+- **Pourquoi** : trois lignes de configuration, renouvellement sans intervention. La doc Next
+  (`self-hosting.md`) demande un proxy devant le serveur et l'absence de tampon : c'est fait.
+
+### D3. Adresse IP des visiteurs derrière le proxy — Pris
+
+- **Choix** : aucun réglage dans Better Auth. Seul Caddy est exposé ; il remplace
+  `X-Forwarded-For` par l'IP réelle du visiteur, ce que lisent la limite de tentatives de
+  connexion et la signature du contrat.
+- **Écarté** : déclarer des proxys de confiance dans Better Auth (`trustedProxies`) : inutile
+  avec un seul proxy qui écrase l'en-tête.
+- **Condition** : ne jamais publier le port 3000 de l'app ; sinon un visiteur pourrait
+  choisir son IP et contourner la limite de tentatives.
+
+### D4. Base de données : PostgreSQL dans Docker sur le VPS — Pris
+
+- **Choix** : conteneur `postgres:18-alpine`, volume `db-data`, sans port exposé.
+- **Écarté** : _base managée OVHcloud_ (sauvegardes et mises à jour gérées, mais coût plusieurs
+  fois supérieur au VPS et réseau à ouvrir). À reconsidérer si l'activité grandit.
+- **Contrepartie** : les sauvegardes sont à notre charge (D5).
+
+### D5. Sauvegardes : trois niveaux — Pris
+
+- **Choix** : `pg_dump` chaque nuit (14 jours sur le VPS, `deploy/backup.sh`), copie hors du
+  serveur dans un bucket Object Storage (rclone), instantanés automatiques du VPS.
+- **Pourquoi** : une sauvegarde sur le même disque ne protège pas d'une perte du serveur ; les
+  contrats et factures doivent être conservés 10 ans.
+- **À faire une fois** : tester une restauration avant le lancement (guide §7).
+
+### D6. Migrations et premier admin : une étape `tools` dans le Dockerfile — Pris
+
+- **Choix** : une image `tools` (outils complets : Prisma, tsx) lancée à la demande :
+  `prisma migrate deploy` avant chaque mise à jour, `npm run make-admin` pour le premier admin
+  (`scripts/make-admin.ts`, inscrit au journal d'audit).
+- **Écartés** :
+  - _Migrer au démarrage de l'app_ : deux démarrages simultanés migreraient en même temps, et
+    une migration ratée empêcherait le site de redémarrer.
+  - _Ajouter Prisma à l'image du site_ : image plus lourde et plus exposée, pour une commande
+    lancée quelques fois par an.
+  - _Créer l'admin en SQL à la main_ : pas de trace dans le journal d'audit, risque d'erreur.
+
+### D7. E-mails : boîte OVHcloud du domaine, en SMTP — À valider
+
+- **Choix** : `ssl0.ovh.net:465` avec `no-reply@locali.re`, SPF, DKIM et DMARC dans le DNS.
+- **Écarté pour l'instant** : _service transactionnel_ (Brevo, recommandé par `docs/email.md`) :
+  meilleure délivrabilité et suivi, mais un fournisseur et un contrat de traitement de plus.
+- **Pourquoi** : le volume d'une agence (quelques dizaines d'e-mails par jour) tient dans une
+  boîte mail ; un seul fournisseur. Passer à Brevo = changer 4 variables, sans code.
+
+### D8. Photos : Object Storage OVHcloud — Pris
+
+- **Choix** : bucket privé en France, via l'API S3 déjà utilisée par l'app.
+- **Écarté** : _Scaleway_ (cité par `docs/storage.md`) : équivalent, mais un fournisseur de plus.
+
+## Interface (12 novembre 2026)
+
+### D9. Skills de design — Pris
+
+- **Installés** (guides seulement, sans hook ni script) : `frontend-design` (Anthropic),
+  `web-design-guidelines` (Vercel, règles figées en local avec une note pour la typographie
+  française), `fixing-accessibility` et `fixing-motion-performance` (ibelick, MIT).
+- **Écartés** : _Taste Skill_ (lance un script Node + Chrome à chaque réponse ; ses règles
+  interdisent d'afficher RCS et TVA, que les mentions légales exigent), _impeccable_ (agents,
+  hooks, scripts), _baseline-ui_ (impose `clsx`, `tailwind-merge`, `motion`).
+
+### D10. Confirmer avant toute action irréversible, avec la boîte native du navigateur — Pris
+
+- **Choix** : `window.confirm` avec une question qui répète ce qui va se passer (montant,
+  moyen de paiement) : encaissement, retenue de caution, signature de l'agence, acceptation d'une
+  prolongation ou d'une remise, désactivation d'une remise, remise en service, retour du véhicule.
+- **Écartés** : _fenêtre de dialogue maison_ (focus, Échap, lecteurs d'écran à gérer à la main,
+  ou une dépendance) ; _annulation possible pendant quelques secondes_ (une facture émise ne
+  s'annule pas).
+- **Pourquoi** : accessible d'office, fonctionne au clavier et sur téléphone, aucun code de plus.
+
+### D11. Texte blanc sur le rouge des suppressions : nouveau jeton `danger-foreground` — Pris
+
+- Le bouton « Supprimer définitivement » avait un texte encre sur rouge (2:1, illisible). Un jeton
+  dédié (blanc en clair, encre en sombre) plutôt qu'une couleur en dur, comme le veut la charte.
+
+### D12. Tableaux du back-office sur téléphone : colonnes secondaires masquées — Pris
+
+- **Choix** : `DataTable` accepte des colonnes numériques (alignées à droite, chiffres
+  tabulaires), masquées sous une largeur, ou nommées pour les seuls lecteurs d'écran (actions).
+- **Écarté** : _une carte par ligne sur téléphone pour tous les tableaux_ : deux affichages à
+  maintenir par liste. Réservé à la page des permis, où le formulaire de refus a besoin de
+  la largeur.
+
+### D13. Typographie française dans `fr.json` — Pris
+
+- Espace fine insécable (U+202F) avant `? ! ;` et dans les guillemets, insécable (U+00A0) avant
+  `:` et `%`. Appliquée par un script sur tout le fichier ; les deux-points des libellés
+  construits dans le code passent par un message (`fieldLabel`), pour que l'anglais n'ait pas
+  d'espace.
+
+### D14. Contrat : la signature après le texte — Pris
+
+- Le formulaire « J'ai lu le contrat… » était au-dessus du contrat. Il est désormais après les
+  conditions générales ; un lien en haut y mène. L'état des signatures reste en haut.
+
+### D15. Ce qui n'a pas été corrigé dans ce lot — Pris
+
+- Erreurs des longs formulaires (véhicule, permis, état des lieux) reliées à leur champ : demande
+  que chaque action renvoie le nom du champ fautif, à faire avec la refonte des formulaires.
+- Phrase d'offre de la fiche véhicule construite en quatre morceaux (à refaire en un seul message
+  ICU), titres d'onglet des pages admin, pagination des réservations et factures.
+- Refonte visuelle (police de titres, photo du hero, étiquettes en capitales) : attend P8.
+
+### D18. Dates proposées par défaut sur l'accueil — Pris (demande du porteur)
+
+- **Choix** : départ dans **2 heures**, arrondi au quart d'heure suivant, retour le lendemain à la
+  même heure (un jour facturé) ; les jours passés sont grisés dans le calendrier
+  (`defaultSearchPeriod`, `src/lib/rental-search.ts`).
+- **Pas sur la liste des voitures ni sur la fiche véhicule** : sans dates, on y parcourt toute la
+  flotte, et le prix de la fiche se calcule à partir des dates de l'adresse ; des dates
+  pré-remplies sans prix affiché tromperaient le visiteur.
+- **Liste des heures** illisible en mode sombre sous Windows (texte clair sur liste blanche) :
+  fond et couleur des `option` fixés par les jetons dans `globals.css`.
+
+### D19. Sélecteur de date et d'heure fait maison — Pris (demande du porteur)
+
+- **Choix** : `DateTimeField` (`src/components/date-time-field.tsx`) : un bouton ouvre un panneau
+  avec le mois et les créneaux de 15 minutes, aux couleurs de la charte, en clair et en sombre ;
+  sur téléphone, un panneau en bas d'écran. Jours passés barrés, heures d'aujourd'hui avant
+  le délai de 2 h désactivées, retour décalé au lendemain du départ si besoin. Clavier : flèches,
+  Début/Fin, Page préc./suiv., Échap. Les valeurs partent dans des champs cachés aux mêmes noms :
+  serveur et simulation de prix inchangés ; sans JavaScript, les champs natifs reprennent la main.
+- **Écartés** :
+  - _Calendrier natif du navigateur_ : aspect différent par navigateur, liste des heures
+    illisible en mode sombre sous Windows, jugé laid par le porteur.
+  - _Bibliothèque (react-day-picker…)_ : une dépendance de plus à suivre et à habiller pour un
+    seul composant ; le besoin (un mois, des créneaux fixes) reste petit.
+
+## Organisation du travail (12 novembre 2026)
+
+### D16. Une branche par lot — Pris
+
+- `feat/back-office-and-online-booking` (PR #1), puis `feat/insurance-data-export`, puis
+  `feat/ovh-deploy-and-ui-fixes`, chacune partant de la précédente, pour ne pas grossir la PR #1
+  en cours de relecture.
+
+### D17. Deux sessions Claude sur le même dossier — Pris
+
+- Une seule session modifie les fichiers à la fois : l'autre s'arrête et passe la main
+  (l'assurance a été terminée par l'autre session). Deux serveurs de dev ne peuvent pas partager
+  le même dossier `.next`.
+
+## Décisions du porteur
+
+Rien n'est codé tant qu'elles ne sont pas tranchées. Ma recommandation est indiquée, pas appliquée.
+
+| #   | Question                                                             | Recommandation                                                                                                            | Statut     |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| P1  | Annulation par le client : délais, remboursement                     | Gratuite jusqu'à 48 h avant le départ, ensuite le premier jour retenu ; à valider avec le juriste                         | En attente |
+| P2  | Garder un scan du permis ?                                           | Non : seulement les informations et le contrôle de l'original au comptoir (moins de données sensibles, pas d'AIPD lourde) | En attente |
+| P3  | Paiement de la location en ligne ?                                   | Pas au lancement : caution en ligne, paiement au comptoir (déjà codé)                                                     | En attente |
+| P4  | E-mail de contact RGPD                                               | `rgpd@locali.re` (alias de la boîte du gérant)                                                                            | En attente |
+| P5  | Informations de la société (`legal-info.ts`)                         | À remplir depuis le Kbis : **bloquant avant la première vraie commande**                                                  | En attente |
+| P6  | Fournisseur e-mail                                                   | Boîte OVHcloud au lancement (D7), Brevo si le volume grandit                                                              | À valider  |
+| P7  | Heures d'ouverture, catégories de la flotte, coordonnées de l'agence | Les fournir : elles alimentent la recherche, les filtres et le pied de page                                               | En attente |
+| P8  | Police de titres, logo pour fond sombre                              | Une police de titres distincte de Poppins ; logo en SVG                                                                   | En attente |

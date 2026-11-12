@@ -75,14 +75,15 @@ async function BookingTable({
         <p>{t("filters.empty")}</p>
       ) : (
         <DataTable
+          label={t("bookings")}
           headers={[
             t("columns.reference"),
-            t("columns.vehicle"),
+            { label: t("columns.vehicle"), hideBelow: "md" },
             t("columns.customer"),
             t("columns.period"),
             t("columns.status"),
-            t("columns.total"),
-            t("columns.inspections"),
+            { label: t("columns.total"), numeric: true },
+            { label: t("columns.inspections"), hideBelow: "md" },
           ]}
           rows={bookings.map((b) => [
             <Link

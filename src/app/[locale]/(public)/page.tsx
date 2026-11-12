@@ -12,8 +12,22 @@ import { VehicleCard } from "@/components/vehicle-card";
 import { Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { agencyDayAndTime, defaultSearchPeriod } from "@/lib/rental-search";
 import { getRatingSummaries } from "@/server/ratings";
 import { listShowcase } from "@/server/vehicles";
+
+/** Home search pre-filled: pick-up in two hours, back the next day; no past day offered. */
+async function ExpressSearch() {
+  await connection();
+  const now = new Date();
+  return (
+    <RentalSearchForm
+      variant="express"
+      values={defaultSearchPeriod(now)}
+      minDay={agencyDayAndTime(now).day}
+    />
+  );
+}
 
 export default function HomePage() {
   const t = useTranslations("Home");
@@ -33,7 +47,11 @@ export default function HomePage() {
           <h1 className="max-w-[20ch] text-center text-2xl md:pb-6 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
             {t.rich("title", { em })}
           </h1>
-          <RentalSearchForm variant="express" />
+          {/* The suggested dates depend on the current time: request data, hence Suspense. The
+              empty form shows first and works the same. */}
+          <Suspense fallback={<RentalSearchForm variant="express" />}>
+            <ExpressSearch />
+          </Suspense>
           <p className="text-inverse-muted max-w-[46ch] text-center text-sm md:mt-3 md:text-xl">
             {t("subtitle")}
           </p>

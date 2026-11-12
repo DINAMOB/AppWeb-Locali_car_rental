@@ -27,6 +27,33 @@ export const TIME_SLOTS: readonly string[] = Array.from({ length: 96 }, (_, i) =
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 });
 
+const QUARTER_MS = 15 * 60_000;
+const AGENCY_OFFSET_MS = 4 * 3_600_000;
+
+/** Earliest pick-up offered by default: two hours from now, time to prepare the car. */
+export const DEFAULT_LEAD_MINUTES = 120;
+
+/** Agency calendar day "YYYY-MM-DD" and time "HH:MM" of an instant. */
+export function agencyDayAndTime(d: Date): { day: string; time: string } {
+  const iso = new Date(d.getTime() + AGENCY_OFFSET_MS).toISOString();
+  return { day: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+/**
+ * Dates pre-filled in the home search: pick-up DEFAULT_LEAD_MINUTES from now, rounded up to the next
+ * quarter hour (a slot of the time list), return one day later at the same time (one billed
+ * day). Pure: the page passes `now`.
+ */
+export function defaultSearchPeriod(now: Date) {
+  const start = new Date(
+    Math.ceil((now.getTime() + DEFAULT_LEAD_MINUTES * 60_000) / QUARTER_MS) * QUARTER_MS,
+  );
+  const end = new Date(start.getTime() + 86_400_000);
+  const s = agencyDayAndTime(start);
+  const e = agencyDayAndTime(end);
+  return { start: s.day, startTime: s.time, end: e.day, endTime: e.time };
+}
+
 /** "2026-10-20" + "09:30" (agency time) -> Date, or null if invalid. */
 export function agencyDateTime(date: string, time: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;

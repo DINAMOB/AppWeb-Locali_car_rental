@@ -52,12 +52,19 @@ export async function createContract(
           fuel: true,
           transmission: true,
           seats: true,
+          insurerName: true,
+          insurancePolicyNumber: true,
+          insuranceExcessCents: true,
         },
       },
       user: { select: { name: true, email: true } },
     },
   });
-  const { vehicle, user, ...rest } = booking;
+  const {
+    vehicle: { insurerName, insurancePolicyNumber, insuranceExcessCents, ...vehicle },
+    user,
+    ...rest
+  } = booking;
   const content = buildContractContent({
     locale,
     messages: MESSAGES[locale],
@@ -65,6 +72,7 @@ export async function createContract(
     seller: LEGAL_INFO,
     booking: rest,
     vehicle,
+    insurance: { insurerName, insurancePolicyNumber, insuranceExcessCents },
     customer: user,
   });
   return tx.rentalContract.create({

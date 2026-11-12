@@ -9,7 +9,21 @@ export const NAV_LINK =
 
 /** Main call to action: brand gradient, ink text, lifts slightly on hover. */
 export const BUTTON_PRIMARY =
-  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-xs font-medium tracking-[0.12em] uppercase transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-safe:disabled:translate-y-0";
+  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-xs font-medium tracking-[0.12em] uppercase transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:bg-none disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
+
+/**
+ * Secondary action: outlined, quieter than the primary one. Disabled = muted text, never
+ * opacity (docs/charte-graphique.md).
+ */
+export const BUTTON_SECONDARY =
+  "rounded-control border border-field bg-field-background inline-flex min-h-12 items-center justify-center gap-2 px-4 text-sm font-medium transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted disabled:hover:border-field";
+
+/** Destructive or irreversible action (cancel, capture, delete): secondary shape, danger text. */
+export const BUTTON_DANGER = `${BUTTON_SECONDARY} text-danger hover:border-danger`;
+
+/** Filled danger button, for the final confirmation of a deletion. */
+export const BUTTON_DANGER_SOLID =
+  "rounded-control bg-danger text-danger-foreground inline-flex min-h-12 items-center justify-center gap-2 px-4 text-sm font-medium disabled:cursor-wait";
 
 /** Small version, for the header. */
 export const BUTTON_PRIMARY_SMALL =

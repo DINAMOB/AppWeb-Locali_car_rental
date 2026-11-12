@@ -40,6 +40,7 @@ changer une teinte se fait alors à un seul endroit.
 | Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %         |
 | Contour de champ de saisie            | `border-field`                              | `#7D858D`            |
 | Erreur                                | `text-danger`                               | `#A3231A`            |
+| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc   |
 | Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc   |
 | Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue    |
 
@@ -47,19 +48,20 @@ changer une teinte se fait alors à un seul endroit.
 
 Seuils : **4,5:1** pour le texte courant, **3:1** pour les gros titres et les contours d'éléments.
 
-| Combinaison                 | Contraste | Verdict                           |
-| --------------------------- | --------- | --------------------------------- |
-| Encre sur blanc             | 14,6:1    | Tout texte                        |
-| Encre sur crème             | 12,8:1    | Tout texte                        |
-| `#5D666E` sur blanc / crème | 5,9 / 5,1 | Texte secondaire                  |
-| Orange dense sur blanc      | 5,1:1     | Tout texte (liens)                |
-| Orange dense sur crème      | 4,5:1     | Tout texte, de justesse           |
-| Encre sur orange            | 4,6:1     | Tout texte (boutons)              |
-| Encre sur mangue            | 7,9:1     | Tout texte                        |
-| Mangue sur encre            | 7,9:1     | Tout texte                        |
-| `#7D858D` sur blanc         | 3,7:1     | Contours uniquement, pas de texte |
-| **Blanc sur orange**        | **3,2:1** | **Interdit** (sauf texte > 32 px) |
-| **Mangue sur blanc**        | **1,8:1** | **Interdit**                      |
+| Combinaison                   | Contraste | Verdict                                               |
+| ----------------------------- | --------- | ----------------------------------------------------- |
+| Encre sur blanc               | 14,6:1    | Tout texte                                            |
+| Encre sur crème               | 12,8:1    | Tout texte                                            |
+| `#5D666E` sur blanc / crème   | 5,9 / 5,1 | Texte secondaire                                      |
+| Orange dense sur blanc        | 5,1:1     | Tout texte (liens)                                    |
+| Orange dense sur crème        | 4,5:1     | Tout texte, de justesse                               |
+| Encre sur orange              | 4,6:1     | Tout texte (boutons)                                  |
+| Encre sur mangue              | 7,9:1     | Tout texte                                            |
+| Mangue sur encre              | 7,9:1     | Tout texte                                            |
+| `#7D858D` sur blanc           | 3,7:1     | Contours uniquement, pas de texte                     |
+| **Blanc sur orange**          | **3,2:1** | **Interdit** (sauf texte > 32 px)                     |
+| **Mangue sur blanc**          | **1,8:1** | **Interdit**                                          |
+| **Encre sur rouge `#A3231A`** | **2,0:1** | **Interdit** : texte blanc (`text-danger-foreground`) |
 
 ### Règles
 
@@ -89,6 +91,7 @@ L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres 
 | Sélection        | encre, texte blanc | crème, texte encre | 12,8:1             |
 | Surface          | crème              | encre              | texte 12,8:1       |
 | Erreur           | `#A3231A`          | `#F28B82`          | 7,2:1              |
+| Texte sur rouge  | blanc (7,5:1)      | `#141C24`          | 7,6:1              |
 
 ## 2. Typographie
 

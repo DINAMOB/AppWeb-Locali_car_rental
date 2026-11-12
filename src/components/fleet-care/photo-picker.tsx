@@ -2,7 +2,12 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { LABEL } from "@/components/ui";
 import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
+
+/** File button of every photo input: outlined, 44 px tall (used in a car park, on a phone). */
+export const FILE_INPUT =
+  "block w-full text-sm file:mr-3 file:min-h-11 file:rounded-control file:border file:border-field file:bg-field-background file:px-4 file:font-medium file:text-foreground";
 
 /** Longest side after resizing: enough to read a scratch, ~300 KB instead of 4-10 MB. */
 const MAX_SIDE = 1600;
@@ -58,18 +63,26 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
       return;
     }
     onBusy(true);
-    const small = await Promise.all(files.map(shrink));
-    const list = new DataTransfer();
-    small.forEach((f) => list.items.add(f));
-    el.files = list.files;
-    setPreviews(small.map((f) => URL.createObjectURL(f)));
-    onBusy(false);
+    try {
+      // One after the other: decoding several 10 MB photos at once can kill a phone tab.
+      const small: File[] = [];
+      for (const file of files) small.push(await shrink(file));
+      const list = new DataTransfer();
+      small.forEach((f) => list.items.add(f));
+      el.files = list.files;
+      setPreviews(small.map((f) => URL.createObjectURL(f)));
+    } catch {
+      // Older browsers cannot rewrite the input: the originals are sent, the server checks them.
+      setPreviews([]);
+    } finally {
+      onBusy(false);
+    }
   };
 
   return (
     <div className="space-y-2">
       <label className="block">
-        <span className="text-muted mb-1 block text-xs font-medium tracking-[0.14em] uppercase">
+        <span className={`${LABEL} text-muted mb-1 block`}>
           {t("photos", { max: MAX_INSPECTION_PHOTOS })}
         </span>
         <input
@@ -79,7 +92,7 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
           accept="image/jpeg,image/png,image/webp,image/*"
           multiple
           onChange={onChange}
-          className="file:bg-surface file:rounded-control block w-full text-sm file:mr-3 file:border-0 file:px-4 file:py-2 file:font-medium"
+          className={FILE_INPUT}
         />
       </label>
       {tooMany && (
@@ -87,6 +100,9 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
           {t("errors.tooManyPhotos", { max: MAX_INSPECTION_PHOTOS })}
         </p>
       )}
+      <p aria-live="polite" className="text-muted text-sm empty:hidden">
+        {previews.length > 0 ? t("photosReady", { count: previews.length }) : null}
+      </p>
       {previews.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {previews.map((url) => (

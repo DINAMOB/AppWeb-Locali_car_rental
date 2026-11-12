@@ -26,15 +26,15 @@ Avant de déclarer une tâche finie : `npm run check` (lint, format, types, test
 
 ## 3. Stack et choix structurants
 
-| Sujet       | Choix                                     | Pourquoi                                                                                     |
-| ----------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Application | Next.js 16 (App Router), une seule app    | Pages publiques indexables (SEO), back-office et API au même endroit, un seul déploiement    |
-| Base        | PostgreSQL 18 + Prisma 7.10               | Contrainte anti-double-réservation en base ; Prisma 8 était en RC, donc écarté               |
-| Auth        | Better Auth 1.7 (e-mail + Google)         | Bien documenté, adaptateur Prisma, rôles via champ additionnel                               |
-| Langues     | next-intl 4, FR (défaut) + EN             | URL préfixées `/fr`, `/en` ; code en anglais, textes dans `messages/*.json`                  |
-| Style       | Tailwind 4, jetons de couleur sémantiques | Clair + sombre sans code spécifique dans les composants                                      |
-| Hébergement | **Non tranché** : Cloud Run ou VPS        | Le code ne dépend que de variables d'env ; même image Docker dans les deux cas               |
-| Fichiers    | Bucket S3 privé (photos, états des lieux) | Portable (GCS, R2, Scaleway, MinIO) ; passer au SDK Google si Cloud Run (pas de clé à gérer) |
+| Sujet       | Choix                                     | Pourquoi                                                                                                            |
+| ----------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Application | Next.js 16 (App Router), une seule app    | Pages publiques indexables (SEO), back-office et API au même endroit, un seul déploiement                           |
+| Base        | PostgreSQL 18 + Prisma 7.10               | Contrainte anti-double-réservation en base ; Prisma 8 était en RC, donc écarté                                      |
+| Auth        | Better Auth 1.7 (e-mail + Google)         | Bien documenté, adaptateur Prisma, rôles via champ additionnel                                                      |
+| Langues     | next-intl 4, FR (défaut) + EN             | URL préfixées `/fr`, `/en` ; code en anglais, textes dans `messages/*.json`                                         |
+| Style       | Tailwind 4, jetons de couleur sémantiques | Clair + sombre sans code spécifique dans les composants                                                             |
+| Hébergement | **VPS OVHcloud**, domaine `locali.re`     | Docker compose + Caddy (HTTPS) ; guide [docs/deploy-ovh.md](deploy-ovh.md), choix [docs/decisions.md](decisions.md) |
+| Fichiers    | Bucket S3 privé (photos, états des lieux) | Portable (GCS, R2, Scaleway, MinIO) ; passer au SDK Google si Cloud Run (pas de clé à gérer)                        |
 
 Next 16, Prisma 7, Zod 4, Tailwind 4 et next-intl 4 sont **plus récents que les données
 d'entraînement des assistants IA** : les règles et pièges sont dans [AGENTS.md](../AGENTS.md).
@@ -54,8 +54,10 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 - **Back-office** : véhicules et photos, planning, rendez-vous, entretien (contrôle technique, révision),
   à-faire du jour, flux Google Agenda, remises, réservations, états des lieux, dégâts, réparations, remise en
   service après retour, permis, recherche ANTAI, factures et avoirs, export CSV, journal d'audit.
-- **Comptes** : e-mail et Google, 2FA (obligatoire pour les admins en production), suppression de
-  compte, purge des données.
+- **Assurance par véhicule** : assureur, n° de contrat, franchise, échéance ; alerte, recopiée sur le
+  contrat, bloque la remise des clés si elle finit avant le retour.
+- **Comptes** : e-mail et Google, 2FA (obligatoire pour les admins en production), export de ses données
+  (JSON), suppression de compte, purge des données.
 
 ## 5. Ce qui reste, par ordre de priorité
 
@@ -63,16 +65,14 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
    les contrats et les factures. **À remplir avant la première vraie commande.**
 2. **Textes juridiques** : les passages « À compléter » des CGL et de la confidentialité, le
    médiateur de la consommation. Liste complète : [docs/legal.md](legal.md) §7.
-3. **Déploiement** : Cloud Run ou VPS, base de prod, secrets, domaine, déclencheur quotidien de
-   `/api/cron/purge`.
+3. **Mise en ligne** : fichiers prêts (`docker-compose.prod.yml`, `deploy/`) ; reste à commander le VPS
+   OVHcloud et à suivre [docs/deploy-ovh.md](deploy-ovh.md) (DNS, secrets, premier admin, cron).
 4. **Annulation par le client** : attend les règles d'annulation (délais, montants remboursés).
 5. **Stripe en vrai** : clés et webhook (`docs/payments.md`), test avec de vraies cartes de test ;
    autorisation étendue pour les cautions au-delà de 7 jours (`docs/legal.md` §6). Paiement de la location
    en ligne (et non au comptoir) : à décider ; il faudrait alors fixer `expiresAt` dans `createBooking`.
-6. **Back-office** : assurance par véhicule (n° de contrat, franchise).
-7. **RGPD** : export de ses données par le client, e-mail de contact RGPD, envoi du scan du permis (selon
-   la décision §7).
-8. **Technique** : surveiller la CI au premier passage sur GitHub.
+6. **RGPD** : e-mail de contact RGPD, envoi du scan du permis (selon la décision §7).
+7. **Technique** : surveiller la CI au premier passage sur GitHub.
 
 ## 6. Pièges connus
 
@@ -98,7 +98,6 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 
 | Question                                                           | Impact                               |
 | ------------------------------------------------------------------ | ------------------------------------ |
-| Hébergement : Cloud Run ou VPS ?                                   | Base, stockage des fichiers, coûts   |
 | Conserver un scan du permis, ou seulement ses informations ?       | RGPD, stockage (à voir avec juriste) |
 | Facturation : toute tranche de 24 h entamée = 1 jour ? Tolérance ? | Calcul des prix (`rentalDays`)       |
 | Heures d'ouverture de l'agence, supplément hors horaires ?         | Recherche, tarif                     |

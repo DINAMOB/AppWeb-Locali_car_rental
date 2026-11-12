@@ -3,7 +3,7 @@
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { startTransition, useActionState, useState, type ChangeEvent, type ReactNode } from "react";
 import { saveVehicleAction, type VehicleFormState } from "@/app/[locale]/admin/vehicles/actions";
-import { shrink } from "@/components/fleet-care/photo-picker";
+import { FILE_INPUT, shrink } from "@/components/fleet-care/photo-picker";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { DEFAULT_SERVICE_INTERVAL_KM } from "@/lib/maintenance";
@@ -50,6 +50,10 @@ export type VehicleFormValues = {
   technicalInspectionDueOn: Date | null;
   serviceIntervalKm: number;
   lastServiceKm: number | null;
+  insurerName: string | null;
+  insurancePolicyNumber: string | null;
+  insuranceExcessCents: number | null;
+  insuranceExpiresOn: Date | null;
 };
 
 export function VehicleForm({
@@ -64,6 +68,7 @@ export function VehicleForm({
 }) {
   const t = useTranslations("Admin.vehicleForm");
   const tc = useTranslations("Cars");
+  const tf = useTranslations("FleetCare");
   const locale = useLocale();
   const [state, action, pending] = useActionState<VehicleFormState, FormData>(
     saveVehicleAction.bind(null, vehicleId, locale),
@@ -86,12 +91,17 @@ export function VehicleForm({
     setPreview(null);
     if (!file) return;
     setShrinking(true);
-    const small = await shrink(file);
-    const list = new DataTransfer();
-    list.items.add(small);
-    el.files = list.files;
-    setPreview(URL.createObjectURL(small));
-    setShrinking(false);
+    try {
+      const small = await shrink(file);
+      const list = new DataTransfer();
+      list.items.add(small);
+      el.files = list.files;
+      setPreview(URL.createObjectURL(small));
+    } catch {
+      // Older browsers cannot rewrite the input: the original is sent, the server checks it.
+    } finally {
+      setShrinking(false);
+    }
   };
 
   return (
@@ -268,6 +278,45 @@ export function VehicleForm({
           />
         </Field>
       </fieldset>
+      <fieldset className="grid gap-4 sm:grid-cols-2">
+        <legend className={`${LABEL} mb-2`}>{t("insurance")}</legend>
+        <Field label={t("insurerName")}>
+          <input
+            name="insurerName"
+            maxLength={80}
+            defaultValue={values?.insurerName ?? ""}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("insurancePolicyNumber")}>
+          <input
+            name="insurancePolicyNumber"
+            maxLength={40}
+            autoComplete="off"
+            defaultValue={values?.insurancePolicyNumber ?? ""}
+            className={`${INPUT} font-mono`}
+          />
+        </Field>
+        <Field label={t("insuranceExcess")} hint={t("insuranceExcessHint")}>
+          <input
+            name="insuranceExcess"
+            inputMode="decimal"
+            placeholder="0,00"
+            defaultValue={
+              values?.insuranceExcessCents != null ? euros(values.insuranceExcessCents) : ""
+            }
+            className={`${INPUT} tabular-nums`}
+          />
+        </Field>
+        <Field label={t("insuranceExpiresOn")} hint={t("insuranceExpiresHint")}>
+          <input
+            type="date"
+            name="insuranceExpiresOn"
+            defaultValue={values?.insuranceExpiresOn?.toISOString().slice(0, 10)}
+            className={INPUT}
+          />
+        </Field>
+      </fieldset>
       <div className="space-y-3">
         {/* The current photo stays unless a new file or the box below says otherwise. */}
         <input type="hidden" name="imageUrl" value={values?.imageUrl ?? ""} />
@@ -291,7 +340,7 @@ export function VehicleForm({
             name="photo"
             accept="image/jpeg,image/png,image/webp"
             onChange={onPhoto}
-            className="file:bg-background file:rounded-control block w-full text-sm file:mr-3 file:border-0 file:px-4 file:py-2 file:font-medium"
+            className={FILE_INPUT}
           />
         </Field>
         {values?.imageUrl && (
@@ -314,8 +363,17 @@ export function VehicleForm({
         </span>
       </label>
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={pending || shrinking} className={BUTTON_PRIMARY}>
-          {pending ? t("saving") : t(vehicleId ? "save" : "create")}
+        <button
+          type="submit"
+          disabled={pending || shrinking}
+          aria-busy={pending || shrinking}
+          className={BUTTON_PRIMARY}
+        >
+          {pending
+            ? t("saving")
+            : shrinking
+              ? tf("preparingPhotos")
+              : t(vehicleId ? "save" : "create")}
         </button>
         <p aria-live="polite" className="text-danger text-sm">
           {state.error && t(`errors.${state.error}`)}

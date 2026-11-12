@@ -94,6 +94,6 @@ est géré par `next dev` : écrire en dessous.
 
 ## Déploiement
 
-`Dockerfile` produit une image autonome (`output: "standalone"`), utilisable telle
-quelle sur Cloud Run, un VPS ou via `docker compose --profile app`.
-Lancer `npm run db:deploy` avant chaque mise en production.
+Production : VPS OVHcloud et `locali.re`, pas à pas dans [docs/deploy-ovh.md](docs/deploy-ovh.md)
+(`docker-compose.prod.yml` : site, PostgreSQL, Caddy pour le HTTPS). Les migrations passent par
+l'étape `tools` de l'image avant chaque mise à jour. Choix et alternatives : [docs/decisions.md](docs/decisions.md).

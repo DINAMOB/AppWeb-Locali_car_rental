@@ -58,7 +58,7 @@ Ces pages demandent d'être connecté. Elles ne montrent que les données du cli
 | `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                      |
 | `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                         |
 | `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                   |
-| `/account/profile`                | Nom, e-mail, confirmation de l'adresse e-mail, suppression du compte                                                                                                 |
+| `/account/profile`                | Nom, e-mail, confirmation de l'adresse e-mail, newsletter, téléchargement de ses données, suppression du compte                                                      |
 | `/account/security`               | Double authentification : activer, désactiver, régénérer les codes de secours                                                                                        |
 
 ## 3. Routes admin (personnel)
@@ -96,6 +96,7 @@ Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur
 | `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                 |
 | `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                 |
 | `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
+| `/api/account/export`             | Client connecté (sinon 401)                             | Ses propres données en JSON (droits d'accès et de portabilité)                                     |
 | `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                             |
 | `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                    |
 | `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                    |
@@ -213,4 +214,4 @@ L'admin peut tout ce que peut le client, plus :
 Ces opérations ne passent par aucune page :
 
 - **Purge des données** : `npm run purge` (ou `npm run purge:dry` pour simuler), ou un appel quotidien à `/api/cron/purge` par l'hébergeur.
-- **Premier admin** : créé par le seed en développement. En production, il faut le créer une fois en base, puis les admins suivants sont nommés depuis `/admin/users`.
+- **Premier admin** : créé par le seed en développement. En production : `npm run make-admin -- <e-mail>` sur le serveur (`docs/deploy-ovh.md` §6), puis les admins suivants sont nommés depuis `/admin/users`.

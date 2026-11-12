@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { BOOKING_REFERENCE_PATTERN, generateBookingReference } from "./booking-reference";
-import { agencyDateTime, parseRentalSearch, rentalDays, TIME_SLOTS } from "./rental-search";
+import {
+  agencyDateTime,
+  defaultSearchPeriod,
+  parseRentalSearch,
+  rentalDays,
+  TIME_SLOTS,
+} from "./rental-search";
 
 const NOW = new Date("2026-10-08T06:00:00Z"); // 10:00 in Réunion
 
@@ -86,5 +92,37 @@ describe("TIME_SLOTS", () => {
     expect(TIME_SLOTS.slice(0, 2)).toEqual(["00:00", "00:15"]);
     expect(TIME_SLOTS).toContain("13:30");
     expect(TIME_SLOTS.at(-1)).toBe("23:45");
+  });
+});
+
+describe("defaultSearchPeriod", () => {
+  it("starts two hours from now, rounded up to the next quarter hour, agency time", () => {
+    // 10:07 in Réunion (06:07 UTC) -> 12:15, back the next day at 12:15
+    expect(defaultSearchPeriod(new Date("2026-11-12T06:07:00Z"))).toEqual({
+      start: "2026-11-12",
+      startTime: "12:15",
+      end: "2026-11-13",
+      endTime: "12:15",
+    });
+  });
+
+  it("keeps an exact quarter hour", () => {
+    expect(defaultSearchPeriod(new Date("2026-11-12T06:00:00Z")).startTime).toBe("12:00");
+  });
+
+  it("moves to the next agency day late in the evening", () => {
+    // 23:10 in Réunion -> 01:15 the next day
+    expect(defaultSearchPeriod(new Date("2026-11-12T19:10:00Z"))).toMatchObject({
+      start: "2026-11-13",
+      startTime: "01:15",
+      end: "2026-11-14",
+    });
+  });
+
+  it("is a valid search: in the future, one billed day, on a listed time slot", () => {
+    const now = new Date("2026-11-12T06:07:00Z");
+    const period = defaultSearchPeriod(now);
+    expect(TIME_SLOTS).toContain(period.startTime);
+    expect(parseRentalSearch(period, now)).toMatchObject({ kind: "valid", days: 1 });
   });
 });

@@ -26,7 +26,7 @@ export function ThemeSwitcher() {
       onClick={() => applyTheme(NEXT[theme])}
       aria-label={t("themeLabel", { mode })}
       title={t("themeLabel", { mode })}
-      className="rounded p-1"
+      className="rounded-control hover:bg-surface grid size-11 shrink-0 place-items-center transition-colors"
     >
       <svg
         viewBox="0 0 24 24"

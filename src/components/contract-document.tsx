@@ -37,12 +37,8 @@ export async function ContractDocument({
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
         <h1 className="text-3xl">{t("title")}</h1>
       </header>
-      {file.discountRequests.map((a) => (
-        <p
-          key={a.decidedAt?.toISOString()}
-          role="note"
-          className="border-accent border-l-4 py-2 pl-4"
-        >
+      {file.discountRequests.map((a, i) => (
+        <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
           {t("amendment", {
             date: a.decidedAt ? format.dateTime(a.decidedAt, DATE_TIME_FORMAT) : "",
             percent: a.percent,
@@ -51,12 +47,8 @@ export async function ContractDocument({
           })}
         </p>
       ))}
-      {file.extensions.map((e) => (
-        <p
-          key={e.decidedAt?.toISOString()}
-          role="note"
-          className="border-accent border-l-4 py-2 pl-4"
-        >
+      {file.extensions.map((e, i) => (
+        <p key={`extension-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
           {t("extensionAmendment", {
             date: e.decidedAt ? format.dateTime(e.decidedAt, DATE_TIME_FORMAT) : "",
             end: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
@@ -91,7 +83,14 @@ export async function ContractDocument({
             ))}
           </dl>
           <p className="text-muted text-xs">{t("signature.note")}</p>
-          {signing}
+          {signing && (
+            <p className="print:hidden">
+              <a href="#sign" className={ACTION_LINK}>
+                {t("signature.readThenSign")}
+                <span aria-hidden="true">↓</span>
+              </a>
+            </p>
+          )}
         </section>
       )}
       {contract?.content ? (
@@ -104,6 +103,13 @@ export async function ContractDocument({
         <p role="note" className="border-accent border-l-4 py-2 pl-4">
           {t("none")}
         </p>
+      )}
+      {/* After the contract and the terms: the box says they have been read. */}
+      {contract?.content && signing && (
+        <section id="sign" className="space-y-4 border-t pt-8 print:hidden">
+          <h2 className="text-xl font-semibold">{t("signature.signTitle")}</h2>
+          {signing}
+        </section>
       )}
     </article>
   );
@@ -215,6 +221,29 @@ async function ContractBody({
         />
       </Block>
 
+      {/* Absent before schema 5; null when the vehicle had no policy filled in. */}
+      {c.insurance && (
+        <Block title={t("insurance.title")}>
+          <Fields
+            rows={[
+              [t("insurance.insurer"), orMissing(c.insurance.insurerName)],
+              [t("insurance.policyNumber"), c.insurance.policyNumber],
+              [
+                t("insurance.excess"),
+                <>
+                  {orMissing(
+                    c.insurance.excessCents === null
+                      ? null
+                      : formatCents(format, c.insurance.excessCents),
+                  )}
+                  <span className="text-muted block text-xs">{t("insurance.excessNote")}</span>
+                </>,
+              ],
+            ]}
+          />
+        </Block>
+      )}
+
       <Block title={t("period.title")}>
         <Fields
           rows={[
@@ -296,7 +325,7 @@ async function ContractBody({
         </header>
         {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
         {c.terms.sections.map((s) => (
-          <LegalSection key={s.key} title={s.title}>
+          <LegalSection key={s.key} title={s.title} level={3}>
             {s.paragraphs.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
@@ -322,9 +351,10 @@ function Fields({ title, rows }: { title?: string; rows: [string, ReactNode][] }
       {title && <h3 className="font-semibold">{title}</h3>}
       <dl className="border-t">
         {rows.map(([term, value]) => (
-          <div key={term} className="flex flex-wrap justify-between gap-x-5 border-b py-2">
+          // Label column + value column, both left-aligned: values can be legal notes.
+          <div key={term} className="grid gap-x-5 gap-y-0.5 border-b py-2 sm:grid-cols-[13rem_1fr]">
             <dt className="text-muted text-sm">{term}</dt>
-            <dd className="text-right text-sm">{value}</dd>
+            <dd className="min-w-0 text-sm">{value}</dd>
           </div>
         ))}
       </dl>

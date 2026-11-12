@@ -17,7 +17,8 @@ import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition } from "@/lib/booking-status";
-import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { insuranceCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
@@ -144,7 +145,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </p>
         )}
         <p className="text-sm">
-          {booking.user.email} · {tacc("license")} :{" "}
+          {booking.user.email} · {ta("fieldLabel", { label: tacc("license") })}{" "}
           <span className={licenseVerified ? undefined : "text-danger"}>
             {tacc(licenseVerified ? "licenseVerified" : "licenseNotVerified")}
           </span>{" "}
@@ -249,6 +250,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                     <ActionButton
                       variant="primary"
                       label={ta("extension.approve")}
+                      confirm={ta("extension.approveConfirm")}
                       action={decideExtensionAction.bind(null, e.id, true)}
                     />
                     <ActionButton
@@ -332,6 +334,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             paid,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
+            insuranceValid: insuranceCovers(
+              booking.vehicle.insuranceExpiresOn,
+              agencyToday(booking.endAt),
+            ),
           },
           kind,
         );
@@ -339,7 +345,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           <section key={kind} className="space-y-4">
             <h2 className="text-xl">{t(`kind.${kind}`)}</h2>
             {blocked ? (
-              <p className="text-muted">{t(`errors.${blocked}`)}</p>
+              // What stops the handover, said plainly: it is the next thing to fix.
+              <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4">
+                {t(`errors.${blocked}`)}
+              </p>
             ) : (
               <InspectionForm bookingId={booking.id} kind={kind} />
             )}

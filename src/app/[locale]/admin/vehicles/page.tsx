@@ -61,10 +61,10 @@ async function VehicleTable({
           headers={[
             t("columns.vehicle"),
             t("columns.plate"),
-            t("vehicleFilters.type"),
-            t("columns.dailyRate"),
-            t("columns.active"),
-            t("columns.openDamages"),
+            { label: t("vehicleFilters.type"), hideBelow: "md" },
+            { label: t("columns.dailyRate"), numeric: true },
+            { label: t("columns.active"), hideBelow: "sm" },
+            { label: t("columns.openDamages"), numeric: true },
           ]}
           rows={vehicles.map((v) => [
             <Link key="file" href={`/admin/vehicles/${v.id}`} className="text-link underline">

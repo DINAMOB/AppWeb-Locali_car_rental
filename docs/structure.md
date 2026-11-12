@@ -65,15 +65,17 @@ Le schéma Prisma décrit les tables ; les migrations SQL sont la source de vér
 
 Ces fichiers donnent à chaque développeur le même environnement, et à la production la même image, quel que soit l'hébergeur.
 
-| Élément              | Rôle                                                                                                                                     | Quand le modifier                             |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| `scripts/setup.mjs`  | Installation en une commande (`npm run setup`) : vérifie Node 22 et Docker, crée `.env`, installe, lance Postgres, migre, charge le seed | Nouvelle étape d'installation (ex. bucket S3) |
-| `docker-compose.yml` | Services locaux : `db` (Postgres 18), `mail` (Mailpit), `storage` (S3Mock) par défaut ; `cache` (Redis 8) et `app` via profils           | Nouveau service local                         |
-| `Dockerfile`         | Image de production en 3 étapes (dépendances, build, exécution) à partir de `node:22-alpine`. Identique pour Cloud Run, VPS ou compose   | Changement de version de Node, étape de build |
-| `.dockerignore`      | Exclut `node_modules`, `.next`, `.env*` et le client généré de l'image                                                                   | Nouveau dossier lourd ou secret               |
-| `.devcontainer/`     | Environnement complet dans Docker pour VS Code : Node 22, Postgres, extensions, seed au démarrage                                        | Nouvel outil ou extension pour tous           |
-| `.env.example`       | Modèle des variables, versionné sans secret                                                                                              | À chaque nouvelle variable                    |
-| `.env`               | Valeurs locales réelles, ignoré par Git                                                                                                  | Sur sa machine uniquement                     |
+| Élément                              | Rôle                                                                                                                                     | Quand le modifier                             |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `scripts/setup.mjs`                  | Installation en une commande (`npm run setup`) : vérifie Node 22 et Docker, crée `.env`, installe, lance Postgres, migre, charge le seed | Nouvelle étape d'installation (ex. bucket S3) |
+| `docker-compose.yml`                 | Services locaux : `db` (Postgres 18), `mail` (Mailpit), `storage` (S3Mock) par défaut ; `cache` (Redis 8) et `app` via profils           | Nouveau service local                         |
+| `Dockerfile`                         | Image de production (dépendances, build, exécution) à partir de `node:22-alpine`, plus une étape `tools` (migrations, premier admin)     | Changement de version de Node, étape de build |
+| `docker-compose.prod.yml`, `deploy/` | Production sur un VPS : app, PostgreSQL, Caddy (`deploy/Caddyfile`), modèle de variables, sauvegarde (`docs/deploy-ovh.md`)              | Nouveau service en production                 |
+| `scripts/make-admin.ts`              | Nomme le premier admin en production (`npm run make-admin -- <e-mail>`), inscrit au journal d'audit                                      | —                                             |
+| `.dockerignore`                      | Exclut `node_modules`, `.next`, `.env*` et le client généré de l'image                                                                   | Nouveau dossier lourd ou secret               |
+| `.devcontainer/`                     | Environnement complet dans Docker pour VS Code : Node 22, Postgres, extensions, seed au démarrage                                        | Nouvel outil ou extension pour tous           |
+| `.env.example`                       | Modèle des variables, versionné sans secret                                                                                              | À chaque nouvelle variable                    |
+| `.env`                               | Valeurs locales réelles, ignoré par Git                                                                                                  | Sur sa machine uniquement                     |
 
 ## 4. Qualité et conventions
 

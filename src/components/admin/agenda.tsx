@@ -178,10 +178,19 @@ export async function AdminAgenda({ now }: { now: Date }) {
                           timeZone: "UTC",
                         }),
                       })
-                    : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
-                        due: format.number(alert.dueKm),
-                        km: format.number(alert.currentKm),
-                      })}
+                    : alert.kind === "insurance"
+                      ? alert.expiresOn === null
+                        ? t("insuranceMissing")
+                        : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
+                            date: format.dateTime(new Date(alert.expiresOn), {
+                              dateStyle: "medium",
+                              timeZone: "UTC",
+                            }),
+                          })
+                      : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
+                          due: format.number(alert.dueKm),
+                          km: format.number(alert.currentKm),
+                        })}
                 </span>
               </li>
             ))}

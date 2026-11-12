@@ -45,7 +45,12 @@ async function UserTable({
         <p>{t("filters.empty")}</p>
       ) : (
         <DataTable
-          headers={[t("columns.name"), t("columns.email"), t("columns.role"), ""]}
+          headers={[
+            t("columns.name"),
+            { label: t("columns.email"), hideBelow: "sm" },
+            t("columns.role"),
+            { label: t("columns.actions"), srOnly: true },
+          ]}
           rows={users.map((u) => {
             const next = u.role === "ADMIN" ? "CLIENT" : "ADMIN";
             return [

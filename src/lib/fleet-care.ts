@@ -30,6 +30,7 @@ export type FleetCareError =
   | "paymentMissing"
   | "extensionUnpaid"
   | "vehicleNotReady"
+  | "insuranceExpired"
   | "tooManyPhotos"
   | "invalidPhoto"
   | "storageUnavailable";
@@ -156,7 +157,8 @@ export function parseRepairForm(
 /**
  * Whether a condition report of this kind can be recorded now. Handover: a confirmed
  * booking without one yet, whose customer has a verified licence (docs/legal.md section 5), with
- * the deposit secured and the full amount paid: the keys go out last.
+ * the deposit secured, the full amount paid and the car insured until the return: the keys go
+ * out last.
  * Return: after the handover report, once per booking.
  */
 export function checkInspectable(
@@ -169,6 +171,8 @@ export function checkInspectable(
     extensionsPaid: boolean;
     /** Put back in service by staff since its last return. */
     vehicleInService: boolean;
+    /** The vehicle's insurance runs until the planned return (insuranceCovers). */
+    insuranceValid: boolean;
     inspections: { kind: InspectionKind }[];
   },
   kind: InspectionKind,
@@ -182,6 +186,7 @@ export function checkInspectable(
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
   if (kind === "PICKUP" && !booking.vehicleInService) return "vehicleNotReady";
+  if (kind === "PICKUP" && !booking.insuranceValid) return "insuranceExpired";
   return null;
 }
 

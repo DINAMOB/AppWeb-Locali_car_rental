@@ -2,12 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import type { AdminActionState } from "@/lib/admin-action";
-
-const SECONDARY =
-  "rounded-control border-field bg-field-background inline-flex min-h-12 items-center justify-center px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50";
-const DANGER = `${SECONDARY} text-danger`;
 
 /**
  * One-click back office action (a Server Action already bound to its target in the page),
@@ -22,7 +18,7 @@ export function ActionButton({
 }: {
   action: () => Promise<AdminActionState>;
   label: string;
-  /** Question asked before an action that cannot be undone. */
+  /** Question asked before an action that cannot be undone. Always set one with "danger". */
   confirm?: string;
   variant?: "primary" | "secondary" | "danger";
 }) {
@@ -39,11 +35,16 @@ export function ActionButton({
       <button
         type="submit"
         disabled={pending}
+        aria-busy={pending}
         className={
-          variant === "primary" ? BUTTON_PRIMARY : variant === "danger" ? DANGER : SECONDARY
+          variant === "primary"
+            ? BUTTON_PRIMARY
+            : variant === "danger"
+              ? BUTTON_DANGER
+              : BUTTON_SECONDARY
         }
       >
-        {label}
+        {pending ? t("working") : label}
       </button>
       {state.error && (
         <span role="alert" className="text-danger text-sm">

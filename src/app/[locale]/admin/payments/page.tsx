@@ -112,8 +112,8 @@ async function Invoices({
             t("list.columns.kind"),
             t("list.columns.date"),
             t("list.columns.booking"),
-            t("list.columns.customer"),
-            t("list.columns.total"),
+            { label: t("list.columns.customer"), hideBelow: "sm" },
+            { label: t("list.columns.total"), numeric: true },
           ]}
           rows={invoices.map((i) => [
             <Link

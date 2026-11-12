@@ -25,13 +25,15 @@ export function PasswordField({
           {...inputProps}
           id={id}
           type={visible ? "text" : "password"}
-          className="border-field bg-field-background w-full rounded border py-2 pr-12 pl-3"
+          className="border-field bg-field-background rounded-card w-full border py-2 pr-12 pl-3"
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
+          // Fixed name + pressed state: "Show password, pressed" reads right; a name that
+          // changes as well would say "Hide password, pressed".
           aria-pressed={visible}
-          aria-label={t(visible ? "hidePassword" : "showPassword")}
+          aria-label={t("showPassword")}
           title={t(visible ? "hidePassword" : "showPassword")}
           className="text-muted hover:text-foreground focus-visible:ring-accent absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded focus-visible:ring-4 focus-visible:outline-none"
         >
