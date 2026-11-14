@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import {
   AUDIT_ACTIONS,
@@ -13,6 +13,11 @@ import {
 } from "@/lib/audit";
 import { requireAdmin } from "@/server/auth";
 import { listAuditActors, listAuditLog } from "@/server/audit";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Audit");
+  return { title: t("title") };
+}
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
@@ -27,7 +32,7 @@ export default async function AdminAuditPage({ searchParams }: PageProps<"/[loca
   const t = await getTranslations("Audit");
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
       <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       <Suspense fallback={<Loading />}>
         <AuditList searchParams={searchParams} />

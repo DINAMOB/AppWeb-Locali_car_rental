@@ -1,8 +1,20 @@
-import { getTranslations } from "next-intl/server";
+import { connection } from "next/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { SignOutButton } from "@/components/sign-out-button";
+import { StatusBadge } from "@/components/status-badge";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { VehicleImage } from "@/components/vehicle-image";
+import { Link } from "@/i18n/navigation";
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { requireUser } from "@/server/auth";
+import { listUserBookings } from "@/server/bookings";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Account");
+  return { title: t("title") };
+}
 
 export default function AccountPage() {
   return (
@@ -14,10 +26,82 @@ export default function AccountPage() {
 
 async function Dashboard() {
   const { user } = await requireUser();
-  const [t, tn] = await Promise.all([getTranslations("Account"), getTranslations("Nav")]);
+  const [t, tn, ts, format, bookings] = await Promise.all([
+    getTranslations("Account"),
+    getTranslations("Nav"),
+    getTranslations("Security"),
+    getFormatter(),
+    listUserBookings(user.id),
+  ]);
+  await connection(); // "now" decides which rental comes next, at request time
+  const now = new Date();
+  // The soonest rental still to come or under way (the list is newest first).
+  const next = bookings.findLast(
+    (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
+  );
+
+  const shortcuts = [
+    { href: "/account/bookings", label: t("bookings") },
+    { href: "/account/documents", label: t("documents") },
+    { href: "/account/profile", label: t("profile") },
+    { href: "/account/security", label: ts("navLabel") },
+  ];
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("welcome", { name: user.name })}</h1>
+    <div className="space-y-8">
+      <h1 className={PAGE_TITLE}>{t("welcome", { name: user.name })}</h1>
+
+      <section aria-labelledby="next-booking" className="space-y-3">
+        <h2 id="next-booking" className={`${LABEL} text-muted`}>
+          {t("nextBooking")}
+        </h2>
+        {next ? (
+          <div className="rounded-panel flex flex-col gap-5 border p-5 sm:flex-row sm:items-center">
+            <div className="w-full shrink-0 sm:w-48">
+              <VehicleImage src={next.vehicle.imageUrl} sizes="(min-width: 640px) 192px, 100vw" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-xl font-semibold">
+                  {next.vehicle.brand} {next.vehicle.model}
+                </p>
+                <StatusBadge status={next.status} label={t(`status.${next.status}`)} />
+              </div>
+              <p className="text-sm">
+                {format.dateTimeRange(next.startAt, next.endAt, DATE_TIME_FORMAT)}
+              </p>
+              <p className="text-muted font-mono text-xs tracking-widest">{next.reference}</p>
+              <Link href={`/account/bookings/${next.id}`} className={ACTION_LINK}>
+                {t("bookingLink")}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-panel bg-surface space-y-4 p-5">
+            <p>{t("noBookings")}</p>
+            <Link href="/cars" className={BUTTON_PRIMARY}>
+              {t("browseCars")}
+            </Link>
+          </div>
+        )}
+      </section>
+
+      <nav aria-label={t("title")}>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {shortcuts.map((s) => (
+            <li key={s.href}>
+              <Link
+                href={s.href}
+                className="rounded-card bg-surface hover:border-accent flex min-h-14 items-center justify-between gap-3 border border-transparent px-4 font-medium transition-colors"
+              >
+                {s.label}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       {/* The header hides this button on phones. */}
       <div className="sm:hidden">
         <SignOutButton label={tn("signOut")} />

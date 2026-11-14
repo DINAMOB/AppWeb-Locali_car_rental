@@ -29,7 +29,11 @@ export async function UserMenu() {
           {t("admin")}
         </Link>
       )}
-      <Link href="/account" className={NAV_LINK}>
+      {/* Admin on a phone: three links do not fit; the tab bar leads to the account. */}
+      <Link
+        href="/account"
+        className={`${NAV_LINK} ${isAdmin(session.user) ? "max-sm:hidden" : ""}`}
+      >
         {t("account")}
       </Link>
       {/* Phones: no room in the header; the account page has the button. */}

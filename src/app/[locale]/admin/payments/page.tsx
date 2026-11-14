@@ -9,7 +9,7 @@ import {
 } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import {
   dayValues,
@@ -23,6 +23,11 @@ import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
 import { listInvoices } from "@/server/invoices";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("payments") };
+}
+
 // Invoices and credit notes (issued on confirmation / cancellation, src/server/invoices.ts).
 // Stripe payments will be listed here too once online checkout exists.
 export default async function AdminPaymentsPage({
@@ -31,7 +36,7 @@ export default async function AdminPaymentsPage({
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("payments")}</h1>
+      <h1 className={PAGE_TITLE}>{t("payments")}</h1>
       <Suspense fallback={<Loading />}>
         <Invoices searchParams={searchParams} />
       </Suspense>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agencyParts, checkNewEnd, extensionPrice, isExtendable } from "./extension";
+import { agencyParts, checkNewEnd, extensionPrice, isExtendable, parseNewEnd } from "./extension";
 
 const booking = {
   status: "CONFIRMED",
@@ -62,5 +62,29 @@ describe("agencyParts", () => {
       date: "2026-12-14",
       time: "00:30",
     });
+  });
+});
+
+describe("parseNewEnd", () => {
+  const form = (fields: Record<string, string>) => {
+    const data = new FormData();
+    for (const [k, v] of Object.entries(fields)) data.set(k, v);
+    return data;
+  };
+
+  it("reads the brand calendar fields (customer) in agency time", () => {
+    expect(parseNewEnd(form({ end: "2026-12-14", endTime: "10:00" }))).toEqual(
+      new Date("2026-12-14T06:00:00Z"),
+    );
+  });
+
+  it("reads the plain fields (agency) in agency time", () => {
+    expect(parseNewEnd(form({ date: "2026-12-14", time: "10:00" }))).toEqual(
+      new Date("2026-12-14T06:00:00Z"),
+    );
+  });
+
+  it("returns null for an empty date", () => {
+    expect(parseNewEnd(form({ end: "", endTime: "10:00" }))).toBeNull();
   });
 });

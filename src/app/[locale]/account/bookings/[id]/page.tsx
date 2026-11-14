@@ -1,3 +1,5 @@
+import { StatusBadge } from "@/components/status-badge";
+import { AgencyLocation } from "@/components/agency-location";
 import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -9,7 +11,7 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
@@ -28,6 +30,11 @@ import {
   requestDiscountAction,
   requestExtensionAction,
 } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Account");
+  return { title: t("bookings") };
+}
 
 export default function AccountBookingPage({
   params,
@@ -49,10 +56,11 @@ async function BookingReports({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   await connection(); // request-time work: "now" below must not be frozen at prerender
-  const [t, ta, tb, format, booking, offers] = await Promise.all([
+  const [t, ta, tb, tsearch, format, booking, offers] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Account"),
     getTranslations("Booking"),
+    getTranslations("Search"),
     getFormatter(),
     // Filtered by the session's user id: someone else's booking is a 404.
     getCustomerBookingFile(user.id, id),
@@ -108,21 +116,25 @@ async function BookingReports({
           {ta("bookings")}
         </Link>
         <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
-        <h1 className="text-3xl">
+        <h1 className={PAGE_TITLE}>
           {booking.vehicle.brand} {booking.vehicle.model}{" "}
           <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
         </h1>
-        <p className="text-sm">
-          {format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)} ·{" "}
-          {ta(`status.${booking.status}`)}
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span>{format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}</span>
+          <StatusBadge status={booking.status} label={ta(`status.${booking.status}`)} />
         </p>
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
-        <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
         <ContractLink href={`/account/bookings/${booking.id}/contract`} />
         {contract?.canSign && !contract.signatures.customer && (
-          <p className="text-danger text-sm">{tb("contractToSign")}</p>
+          // A to-do, not an error: the callout shape used for the other next steps.
+          <p className="border-accent border-l-4 py-2 pl-4 text-sm font-medium">
+            {tb("contractToSign")}
+          </p>
         )}
       </header>
+
+      <AgencyLocation variant="compact" />
 
       <section className="bg-surface rounded-card space-y-3 p-4">
         <h2 className="font-semibold">{tb("depositHold.title", { amount: depositAmount })}</h2>
@@ -205,6 +217,18 @@ async function BookingReports({
               <ExtensionForm
                 action={requestExtensionAction.bind(null, booking.id)}
                 defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+                picker={{
+                  minDay: agencyParts(booking.endAt).date,
+                  labels: {
+                    legend: tb("extension.date"),
+                    choose: tsearch("chooseDate"),
+                    date: tsearch("date"),
+                    time: tsearch("time"),
+                    previousMonth: tsearch("previousMonth"),
+                    nextMonth: tsearch("nextMonth"),
+                    close: tsearch("close"),
+                  },
+                }}
                 labels={{
                   date: tb("extension.date"),
                   time: tb("extension.time"),
@@ -254,9 +278,15 @@ async function BookingReports({
       )}
 
       {booking.inspections.length === 0 ? (
-        <p>{t("noReportYet")}</p>
+        <p className="text-muted text-sm">{t("noReportYet")}</p>
       ) : (
-        booking.inspections.map((i) => <InspectionView key={i.id} inspection={i} />)
+        <>
+          {/* What these reports are for, next to them rather than under the title. */}
+          <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
+          {booking.inspections.map((i) => (
+            <InspectionView key={i.id} inspection={i} />
+          ))}
+        </>
       )}
     </article>
   );

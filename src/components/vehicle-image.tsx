@@ -27,7 +27,15 @@ export function VehicleImage({
       className={`bg-surface rounded-card relative w-full overflow-hidden border ${wide ? "aspect-3/2" : "aspect-16/10"}`}
     >
       {src ? (
-        <Image src={src} alt="" fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image
+          src={src}
+          alt=""
+          fill
+          sizes={sizes}
+          priority={priority}
+          // Slight zoom when the card (.group) is hovered: transform only, no layout.
+          className="ease-brand object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+        />
       ) : (
         <CarDrawing />
       )}

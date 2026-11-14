@@ -1,8 +1,7 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Chargement…",
-    "comingSoon": "Bientôt disponible."
+    "loading": "Chargement…"
   },
   "Nav": {
     "home": "Accueil",
@@ -52,6 +51,22 @@
       "previous": "Véhicules précédents",
       "next": "Véhicules suivants",
       "seeAll": "Voir toute la flotte"
+    },
+    "steps": {
+      "label": "Comment ça marche",
+      "title": "Trois étapes, sans surprise",
+      "dates": {
+        "title": "Choisissez vos dates",
+        "text": "Le prix total s'affiche tout de suite, remise comprise."
+      },
+      "book": {
+        "title": "Réservez en ligne",
+        "text": "La caution est bloquée sur votre carte bancaire, pas débitée."
+      },
+      "pay": {
+        "title": "Réglez à l'agence",
+        "text": "Vous payez la location au comptoir, à la remise des clés."
+      }
     }
   },
   "Cars": {
@@ -147,7 +162,9 @@
     "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
     "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
     "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
-    "submitting": "Envoi…"
+    "submitting": "Envoi…",
+    "bookingKeptSignIn": "Votre véhicule et vos dates sont gardés : connectez-vous ou créez un compte pour finaliser la réservation.",
+    "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation."
   },
   "Account": {
     "title": "Mon compte",
@@ -185,7 +202,7 @@
       "doneText": "Votre compte a bien été supprimé. Merci d'avoir utilisé Locali.",
       "backHome": "Retour à l'accueil"
     },
-    "emailStatus": "Adresse e-mail",
+    "emailStatus": "Statut de l'adresse",
     "emailVerified": "Vérifiée",
     "emailNotVerified": "Non vérifiée",
     "resendVerification": "Renvoyer l'e-mail de confirmation",
@@ -206,7 +223,42 @@
       "title": "Mes données",
       "text": "Téléchargez tout ce que Locali conserve sur vous : profil, permis, réservations, paiements, factures, états des lieux et contrats, dans un fichier JSON lisible par d'autres services (droit d'accès et de portabilité, RGPD).",
       "download": "Télécharger mes données"
-    }
+    },
+    "changeEmail": {
+      "start": "Changer d'adresse e-mail",
+      "introVerified": "Pour votre sécurité, un lien est d'abord envoyé à votre adresse actuelle pour approuver le changement, puis un second à la nouvelle adresse pour la confirmer. L'adresse ne change qu'après ces deux clics.",
+      "introUnverified": "Un lien de confirmation est envoyé à la nouvelle adresse. L'adresse ne change qu'après avoir cliqué dessus.",
+      "newEmail": "Nouvelle adresse e-mail",
+      "submit": "Recevoir le lien",
+      "cancel": "Annuler",
+      "sentToCurrent": "E-mail envoyé à votre adresse actuelle : ouvrez-le pour approuver le changement. Le lien est valable une heure.",
+      "sentToNew": "E-mail envoyé à la nouvelle adresse : ouvrez-le pour la confirmer. Le lien est valable une heure.",
+      "linkDone": "Lien pris en compte. Si votre adresse ci-dessus n'a pas encore changé, ouvrez l'e-mail envoyé à la nouvelle adresse pour terminer.",
+      "linkInvalid": "Ce lien n'est plus valable. Recommencez le changement d'adresse.",
+      "errors": {
+        "invalid": "Saisissez une adresse e-mail valide.",
+        "same": "C'est déjà votre adresse actuelle.",
+        "failed": "La demande n'a pas abouti. Réessayez dans quelques minutes."
+      }
+    },
+    "changePassword": {
+      "title": "Mot de passe",
+      "current": "Mot de passe actuel",
+      "submit": "Changer le mot de passe",
+      "done": "Mot de passe changé. Vos autres appareils ont été déconnectés et un e-mail de confirmation vous a été envoyé.",
+      "noPassword": "Votre compte n'a pas encore de mot de passe (créé par l'agence ou avec Google). Recevez un lien par e-mail pour en choisir un.",
+      "sendLink": "Recevoir un lien pour choisir un mot de passe",
+      "linkSent": "E-mail envoyé. Le lien est valable une heure.",
+      "errors": {
+        "wrongPassword": "Mot de passe actuel incorrect.",
+        "passwordTooShort": "Le nouveau mot de passe doit contenir au moins 8 caractères.",
+        "failed": "Le changement n'a pas abouti. Réessayez dans quelques minutes."
+      }
+    },
+    "upcoming": "À venir et en cours",
+    "past": "Passées",
+    "nextBooking": "Votre prochaine location",
+    "browseCars": "Voir les véhicules disponibles"
   },
   "Admin": {
     "title": "Administration",
@@ -756,7 +808,8 @@
       },
       "cookies": {
         "title": "Cookies",
-        "p1": "Nous n'utilisons que des cookies indispensables (connexion, langue), détaillés dans les <legal>mentions légales</legal>. Aucun cookie de mesure d'audience ou de publicité."
+        "p1": "Nous n'utilisons que des cookies indispensables (connexion, langue), détaillés dans les <legal>mentions légales</legal>. Aucun cookie de mesure d'audience ou de publicité.",
+        "p2": "La carte de l'agence, sur la page d'accueil, est affichée par OpenStreetMap : votre navigateur lui demande les images de la carte (votre adresse IP lui est donc transmise), sans cookie ni compte."
       },
       "rights": {
         "title": "Vos droits",
@@ -878,6 +931,20 @@
       "title": "Prolongation non acceptée",
       "body": "Bonjour {name}, l'agence ne peut pas prolonger votre location {reference}. Le retour reste prévu à la date d'origine.",
       "button": "Voir ma réservation"
+    },
+    "changeEmailConfirm": {
+      "subject": "Changement de votre adresse e-mail",
+      "title": "Approuver le changement d'adresse",
+      "body": "Bonjour {name}, une demande a été faite pour remplacer l'adresse de votre compte Locali par {email}. Cliquez sur le bouton ci-dessous pour l'approuver ; un second e-mail sera ensuite envoyé à la nouvelle adresse. Le lien est valable une heure.",
+      "note": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre adresse ne changera pas. Changez aussi votre mot de passe.",
+      "button": "Approuver le changement"
+    },
+    "verifyNewEmail": {
+      "subject": "Confirmez votre nouvelle adresse e-mail",
+      "title": "Nouvelle adresse e-mail",
+      "body": "Bonjour {name}, confirmez cette adresse pour qu'elle devienne celle de votre compte Locali. Le lien est valable une heure.",
+      "note": "Si vous n'avez rien demandé, ignorez cet e-mail.",
+      "button": "Confirmer cette adresse"
     }
   },
   "FleetCare": {
@@ -1122,7 +1189,8 @@
       "paymentProcessing": "Merci, votre paiement est en cours d'enregistrement. Rechargez la page dans un instant.",
       "paymentFailed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou réglez à l'agence.",
       "stripeLabel": "Prolongation, réservation {reference}"
-    }
+    },
+    "conditions": "Conditions"
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",
@@ -1319,7 +1387,8 @@
       "signForAgency": "Signer pour l'agence",
       "signForAgencyConfirm": "Signer ce contrat au nom de l'agence ? La signature et l'empreinte du document seront enregistrées.",
       "readThenSign": "Lire le contrat et les conditions, puis signer en bas de page",
-      "signTitle": "Signer le contrat"
+      "signTitle": "Signer le contrat",
+      "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer."
     },
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
@@ -1774,5 +1843,18 @@
     "toRelease": "À remettre en service",
     "toReleaseSince": "rendu ou mis hors service le {date}",
     "putInServiceConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
+  },
+  "Agency": {
+    "label": "L'agence",
+    "title": "Où récupérer votre voiture",
+    "intro": "La voiture se récupère et se rend à l'agence, où se font l'état des lieux et le paiement.",
+    "toComplete": "Adresse de l'agence à compléter",
+    "route": "Itinéraire",
+    "googleMaps": "Google Maps",
+    "waze": "Waze",
+    "openStreetMap": "Carte en grand",
+    "newTab": " (nouvel onglet)",
+    "mapTitle": "Carte de l'emplacement de l'agence Locali",
+    "pickupPlace": "Lieu de récupération"
   }
 }

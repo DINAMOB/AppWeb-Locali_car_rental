@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 import { TestAccounts } from "@/components/auth/test-accounts";
@@ -15,7 +16,7 @@ export default async function SignInPage() {
   const t = await getTranslations("Auth");
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("signInTitle")}</h1>
+      <h1 className={PAGE_TITLE}>{t("signInTitle")}</h1>
       {/* The form reads ?next= from the URL: request data, hence Suspense. */}
       <Suspense>
         <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled} />

@@ -24,6 +24,18 @@ export function listUsers(filter: UserFilter = {}) {
   });
 }
 
+/**
+ * False for an account created by the agency or through Google: it has no password to change
+ * yet, and chooses one through the reset email.
+ */
+export async function hasPassword(userId: string): Promise<boolean> {
+  const account = await prisma.account.findFirst({
+    where: { userId, providerId: "credential", password: { not: null } },
+    select: { id: true },
+  });
+  return account !== null;
+}
+
 /** Account and driver details (the DriverProfile fields of src/lib/driver.ts). */
 export function getUserProfile(userId: string) {
   return prisma.user.findUniqueOrThrow({

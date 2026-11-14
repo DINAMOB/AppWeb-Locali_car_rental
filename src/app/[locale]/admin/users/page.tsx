@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { FilterForm, ResultCount, SearchField, SelectField } from "@/components/admin/filter-form";
@@ -9,11 +10,16 @@ import { requireAdmin } from "@/server/auth";
 import { listUsers, USER_LIST_LIMIT } from "@/server/users";
 import { setUserRoleAction } from "./actions";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("users") };
+}
+
 export default async function AdminUsersPage({ searchParams }: PageProps<"/[locale]/admin/users">) {
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("users")}</h1>
+      <h1 className={PAGE_TITLE}>{t("users")}</h1>
       <Suspense fallback={<Loading />}>
         <UserTable searchParams={searchParams} />
       </Suspense>

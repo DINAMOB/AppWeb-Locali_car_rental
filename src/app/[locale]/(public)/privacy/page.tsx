@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
+import { PAGE_TITLE } from "@/components/ui";
 import { getTranslations } from "next-intl/server";
 import { DraftNotice, LegalSection, legalTags } from "@/components/legal-page";
 
@@ -42,7 +43,7 @@ export default function PrivacyPage() {
   return (
     <article className="max-w-prose space-y-8">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <p className="text-muted text-sm">
           {t("updated", { date: format.dateTime(new Date(PRIVACY_DATE), { dateStyle: "long" }) })}
         </p>
@@ -54,7 +55,7 @@ export default function PrivacyPage() {
       <LegalSection title={t("sections.data.title")}>
         {p("data.p1")}
         {p("data.p2")}
-        <div className="overflow-x-auto rounded border">
+        <div className="rounded-card overflow-x-auto border">
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
@@ -101,7 +102,10 @@ export default function PrivacyPage() {
         {p("staff.p1")}
         {p("staff.p2")}
       </LegalSection>
-      <LegalSection title={t("sections.cookies.title")}>{p("cookies.p1")}</LegalSection>
+      <LegalSection title={t("sections.cookies.title")}>
+        {p("cookies.p1")}
+        {p("cookies.p2")}
+      </LegalSection>
       <LegalSection title={t("sections.rights.title")}>
         {p("rights.p1")}
         {p("rights.p2")}

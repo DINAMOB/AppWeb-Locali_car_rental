@@ -1,3 +1,5 @@
+import { AgencyLocation } from "@/components/agency-location";
+import { VehicleImage } from "@/components/vehicle-image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -6,7 +8,7 @@ import { BookingForm } from "@/components/booking-form";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
 import { TermsCheckbox } from "@/components/terms-checkbox";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link, redirect } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -19,6 +21,11 @@ import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle } from "@/server/vehicles";
 import { createBookingAction, type BookingFormError } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Booking");
+  return { title: t("title") };
+}
 
 type Props = PageProps<"/[locale]/book/[vehicleId]">;
 
@@ -78,7 +85,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
         <span aria-hidden="true">←</span>
         {t("back")}
       </Link>
-      <h1 className="text-3xl">{t("title")}</h1>
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
     </header>
   );
 
@@ -125,89 +132,111 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   ];
 
   return (
-    <article className="max-w-2xl space-y-10">
-      {header}
-      <p className="text-muted">{t("intro")}</p>
+    <article className="space-y-10">
+      <div className="max-w-2xl space-y-3">
+        {header}
+        <p className="text-muted">{t("intro")}</p>
+      </div>
 
-      <section aria-labelledby="summary" className="space-y-6">
-        <h2 id="summary" className={`${LABEL} text-muted`}>
-          {t("summary")}
-        </h2>
-        <dl className="border-t">
-          {rows.map((r) => (
-            <div key={r.term} className="flex flex-wrap justify-between gap-x-5 border-b py-3">
-              <dt className={`${LABEL} text-muted`}>{r.term}</dt>
-              <dd className="text-right text-sm">
-                {r.value}
-                {r.note && <span className="text-muted block text-xs">{r.note}</span>}
+      {/* Laptop: what is being bought on the right, in view while the left column (conditions,
+          driver, order) scrolls. Phone: the recap comes first. */}
+      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
+        <section
+          aria-labelledby="summary"
+          className="bg-surface rounded-panel space-y-5 p-5 sm:p-6 lg:sticky lg:top-20 lg:order-last"
+        >
+          <h2 id="summary" className={`${LABEL} text-muted`}>
+            {t("summary")}
+          </h2>
+          <VehicleImage src={vehicle.imageUrl} sizes="(min-width: 1024px) 24rem, 100vw" />
+          <dl className="border-t">
+            {rows.map((r) => (
+              // Label left, value right on one row even at 320 px; a note stays under its value.
+              <div key={r.term} className="grid grid-cols-[auto_1fr] gap-x-5 border-b py-3">
+                <dt className={`${LABEL} text-muted`}>{r.term}</dt>
+                <dd className="text-right text-sm">
+                  {r.value}
+                  {r.note && (
+                    <span className="text-muted block text-xs text-balance">{r.note}</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
+              <dt className={LABEL}>{t("total")}</dt>
+              <dd className="text-3xl tracking-tight tabular-nums">
+                {formatCents(format, quote.totalCents)}
               </dd>
             </div>
-          ))}
-          <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
-            <dt className={LABEL}>{t("total")}</dt>
-            <dd className="text-3xl tracking-tight tabular-nums">
-              {formatCents(format, quote.totalCents)}
-            </dd>
-          </div>
-        </dl>
-        <p className="text-muted text-sm">{t("totalNote")}</p>
+          </dl>
+          <p className="text-muted text-sm">{t("totalNote")}</p>
+        </section>
 
-        <dl className="space-y-4 text-sm">
-          <div>
-            <dt className="font-semibold">
-              {t("deposit")} · {formatCents(format, depositCents)}
-            </dt>
-            <dd>{t("depositNote")}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">{t("payment")}</dt>
-            <dd>{t("paymentNote")}</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">{t("cancellation")}</dt>
-            <dd>{t.rich("cancellationNote", legalTags)}</dd>
-          </div>
-        </dl>
-        <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
-      </section>
+        <div className="min-w-0 space-y-10">
+          <section aria-labelledby="conditions" className="space-y-4">
+            <h2 id="conditions" className={`${LABEL} text-muted`}>
+              {t("conditions")}
+            </h2>
+            <dl className="space-y-4 text-sm">
+              <div>
+                <dt className="font-semibold">
+                  {t("deposit")} · {formatCents(format, depositCents)}
+                </dt>
+                <dd>{t("depositNote")}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">{t("payment")}</dt>
+                <dd>{t("paymentNote")}</dd>
+              </div>
+              <div>
+                <dt className="font-semibold">{t("cancellation")}</dt>
+                <dd>{t.rich("cancellationNote", legalTags)}</dd>
+              </div>
+            </dl>
+            <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
+          </section>
 
-      <section aria-labelledby="driver" className="space-y-5 border-t pt-6">
-        <h2 id="driver" className={`${LABEL} text-muted`}>
-          {t("driver")}
-        </h2>
-        {driverError ? (
-          <div className="space-y-3">
-            <p role="alert" className="text-danger">
-              {errorText(driverError)}
-            </p>
-            <Link
-              href={{ pathname: "/account/documents", query: { next: here } }}
-              className={ACTION_LINK}
-            >
-              {t("driverFix")}
-            </Link>
-          </div>
-        ) : (
-          <>
-            <p className="text-sm">{t("driverOk")}</p>
-            <BookingForm
-              action={createBookingAction.bind(null, vehicle.id, locale)}
-              period={period}
-              expectedTotalCents={quote.totalCents}
-              labels={{ submit: t("submit"), submitting: t("submitting") }}
-              errors={
-                Object.fromEntries(BOOKING_FORM_ERRORS.map((k) => [k, errorText(k)])) as Record<
-                  BookingFormError,
-                  string
+          <AgencyLocation variant="compact" />
+
+          <section aria-labelledby="driver" className="space-y-5 border-t pt-6">
+            <h2 id="driver" className={`${LABEL} text-muted`}>
+              {t("driver")}
+            </h2>
+            {driverError ? (
+              <div className="space-y-3">
+                <p role="alert" className="text-danger">
+                  {errorText(driverError)}
+                </p>
+                <Link
+                  href={{ pathname: "/account/documents", query: { next: here } }}
+                  className={ACTION_LINK}
                 >
-              }
-            >
-              <TermsCheckbox />
-            </BookingForm>
-            <p className="text-muted text-xs">{t("afterSubmit")}</p>
-          </>
-        )}
-      </section>
+                  {t("driverFix")}
+                </Link>
+              </div>
+            ) : (
+              <>
+                <p className="text-sm">{t("driverOk")}</p>
+                <BookingForm
+                  action={createBookingAction.bind(null, vehicle.id, locale)}
+                  period={period}
+                  expectedTotalCents={quote.totalCents}
+                  labels={{ submit: t("submit"), submitting: t("submitting") }}
+                  errors={
+                    Object.fromEntries(BOOKING_FORM_ERRORS.map((k) => [k, errorText(k)])) as Record<
+                      BookingFormError,
+                      string
+                    >
+                  }
+                >
+                  <TermsCheckbox />
+                </BookingForm>
+                <p className="text-muted text-xs">{t("afterSubmit")}</p>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
     </article>
   );
 }

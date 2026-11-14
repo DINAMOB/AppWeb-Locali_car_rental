@@ -83,7 +83,7 @@ export function TwoFactorForm() {
           {...(method === "totp"
             ? { inputMode: "numeric" as const, pattern: "[0-9 ]*", maxLength: 7 }
             : { maxLength: 20, spellCheck: false })}
-          className="border-field bg-field-background w-full rounded border px-3 py-2 font-mono tracking-widest"
+          className="border-field bg-field-background rounded-control w-full border px-3 py-2 font-mono tracking-widest"
         />
       </label>
       <label className="flex items-center gap-2">

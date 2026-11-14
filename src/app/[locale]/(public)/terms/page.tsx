@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
+import { PAGE_TITLE } from "@/components/ui";
 import { getTranslations } from "next-intl/server";
 import { DraftNotice, LegalSection, legalTags } from "@/components/legal-page";
 import { TERMS } from "@/lib/terms";
@@ -33,7 +34,7 @@ export default function TermsPage() {
   return (
     <article className="max-w-prose space-y-8">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <p className="text-muted text-sm">
           {t("version", {
             version: TERMS.version,

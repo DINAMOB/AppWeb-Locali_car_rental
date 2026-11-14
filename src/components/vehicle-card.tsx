@@ -43,7 +43,8 @@ export function VehicleCard({
           {name}
         </Link>
       </h3>
-      {children && <div className="mt-2">{children}</div>}
+      {/* Always there, even without a rating: the specs line stays at the same height. */}
+      <div className="mt-2 min-h-5">{children}</div>
       <p className="text-muted mt-2 mb-4 text-xs">{specs.join(" · ")}</p>
       <div className="group-hover:border-accent mt-auto border-t pt-3 transition-colors duration-300">
         <p className="text-3xl/none font-semibold tracking-tight tabular-nums">{price}</p>

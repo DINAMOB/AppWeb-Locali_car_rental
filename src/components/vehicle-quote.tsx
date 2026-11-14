@@ -128,10 +128,11 @@ export function VehicleQuote({
   }
 
   return (
-    <div ref={box}>
+    // One panel: price, dates and the booking button read as a single object.
+    <div ref={box} className="bg-surface rounded-panel mt-8 p-5 sm:p-6">
       {/* Dates chosen: the total first, the daily rate under it. */}
       <div aria-live="polite" aria-atomic="true">
-        <p className="mt-8 text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">
+        <p className="text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">
           {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
         </p>
         <p className="text-muted mt-2 text-xs">

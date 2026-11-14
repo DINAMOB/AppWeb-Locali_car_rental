@@ -38,7 +38,7 @@ export function TestAccounts({
   }
 
   return (
-    <aside className="border-accent bg-surface max-w-sm space-y-3 rounded border border-dashed p-4">
+    <aside className="border-accent bg-surface rounded-card max-w-sm space-y-3 border border-dashed p-4">
       <h2 className="font-semibold">{t("testAccountsTitle")}</h2>
       <p className="text-muted text-sm">{t("testAccountsHint", { password })}</p>
       <ul className="space-y-2">
@@ -48,7 +48,7 @@ export function TestAccounts({
               type="button"
               disabled={pending !== null}
               onClick={() => signInAs(account)}
-              className="border-field bg-field-background flex min-h-12 w-full flex-col items-start rounded border px-3 py-2 text-left"
+              className="border-field bg-field-background rounded-control flex min-h-12 w-full flex-col items-start border px-3 py-2 text-left"
             >
               <span>
                 {t(account.role === "ADMIN" ? "testAccountAdmin" : "testAccountClient")} —{" "}

@@ -26,6 +26,8 @@ type Kind =
   | "verifyEmail"
   | "resetPassword"
   | "passwordChanged"
+  | "changeEmailConfirm"
+  | "verifyNewEmail"
   | "accountDeleted"
   | "bookingCancelled"
   | "bookingConfirmed"
@@ -46,11 +48,15 @@ function build(
   kind: Kind,
   to: string,
   locale: Locale,
-  values: { name?: string; url?: string; reference?: string } = {},
+  values: { name?: string; url?: string; reference?: string; email?: string } = {},
   extra: string[] = [],
 ): Email {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
-  const vars = { name: values.name ?? "", reference: values.reference ?? "" };
+  const vars = {
+    name: values.name ?? "",
+    reference: values.reference ?? "",
+    email: values.email ?? "",
+  };
   const tr = (key: string) => t(`${kind}.${key}` as Parameters<typeof t>[0], vars);
   const has = (key: string) => t.has(`${kind}.${key}` as Parameters<typeof t>[0]);
 
@@ -83,6 +89,19 @@ export const resetPasswordEmail = (to: string, locale: Locale, name: string, url
 
 export const passwordChangedEmail = (to: string, locale: Locale, name: string) =>
   build("passwordChanged", to, locale, { name });
+
+/** Last step of an email change, sent to the new address. */
+export const verifyNewEmail = (to: string, locale: Locale, name: string, url: string) =>
+  build("verifyNewEmail", to, locale, { name, url });
+
+/** Sent to the current address: approve the move to `newEmail` (then the new one confirms). */
+export const changeEmailConfirmationEmail = (
+  to: string,
+  locale: Locale,
+  name: string,
+  newEmail: string,
+  url: string,
+) => build("changeEmailConfirm", to, locale, { name, url, email: newEmail });
 
 export const accountDeletedEmail = (to: string, locale: Locale, name: string) =>
   build("accountDeleted", to, locale, { name });

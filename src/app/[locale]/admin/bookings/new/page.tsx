@@ -5,7 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { DriverForm } from "@/components/driver-form";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -31,6 +31,11 @@ import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server/vehicles";
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("newBooking") };
+}
 
 type Props = PageProps<"/[locale]/admin/bookings/new">;
 
@@ -122,7 +127,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           <span aria-hidden="true">←</span>
           {t("back")}
         </Link>
-        <h1 className="text-3xl">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <p className="text-muted text-sm">{t("intro")}</p>
       </header>
 

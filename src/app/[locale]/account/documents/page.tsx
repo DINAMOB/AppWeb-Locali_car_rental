@@ -1,4 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
+import { PAGE_TITLE } from "@/components/ui";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DriverForm } from "@/components/driver-form";
@@ -9,13 +10,18 @@ import { safeRedirectPath } from "@/lib/safe-redirect";
 import { requireUser } from "@/server/auth";
 import { getUserProfile } from "@/server/users";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Account");
+  return { title: t("documents") };
+}
+
 export default async function AccountDocumentsPage({
   searchParams,
 }: PageProps<"/[locale]/account/documents">) {
   const t = await getTranslations("Account");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("documents")}</h1>
+      <h1 className={PAGE_TITLE}>{t("documents")}</h1>
       <Suspense fallback={<Loading />}>
         <DriverDetails searchParams={searchParams} />
       </Suspense>

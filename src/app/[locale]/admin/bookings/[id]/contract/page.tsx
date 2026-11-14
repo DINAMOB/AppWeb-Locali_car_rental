@@ -51,7 +51,7 @@ async function StaffContract({
               variant="primary"
               label={t("signForAgency")}
               confirm={t("signForAgencyConfirm")}
-              action={signContractForAgencyAction.bind(null, file.id)}
+              action={signContractForAgencyAction.bind(null, file.id, file.digest ?? "")}
             />
           </div>
         ) : undefined

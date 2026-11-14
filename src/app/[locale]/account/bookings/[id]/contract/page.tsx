@@ -42,12 +42,13 @@ async function CustomerContract({
       signing={
         file.canSign && !file.signatures.customer ? (
           <SignContractForm
-            action={signContractAction.bind(null, file.id)}
+            action={signContractAction.bind(null, file.id, file.digest ?? "")}
             labels={{
               name: t("name"),
               consent: t("consent"),
               submit: t("submit"),
               error: t("error"),
+              changed: t("changed"),
             }}
           />
         ) : undefined

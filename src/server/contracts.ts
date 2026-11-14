@@ -144,6 +144,8 @@ function toView(booking: ContractView | null) {
   return {
     ...rest,
     canSign: contract !== null && (rest.status === "PENDING" || rest.status === "CONFIRMED"),
+    /** Fingerprint of the document as displayed: the sign forms send it back. */
+    digest,
     signatures: { customer: current("CUSTOMER"), agency: current("AGENCY") },
     // null: booking made before contracts were archived (or unreadable schema).
     contract: contract && {
@@ -181,23 +183,29 @@ export function signatureContext(headers: Headers) {
 
 /**
  * Records a signature of the document as it stands now. `ownerId` limits it to the customer's own
- * booking. Signing twice the same document changes nothing. False: nothing to sign here.
+ * booking. Signing twice the same document changes nothing. `shownDigest` is the fingerprint of
+ * the page the signer read: an amendment approved meanwhile makes it stale ("changed"), so nobody
+ * signs terms they have not seen.
  */
 export async function signContract(
   bookingId: string,
   signer: { role: "CUSTOMER" | "AGENCY"; signerId: string; signerName: string; ownerId?: string },
+  shownDigest: string,
   context: { ipAddress: string | null; userAgent: string | null },
   now: Date,
-): Promise<boolean> {
+): Promise<"signed" | "changed" | "unavailable"> {
   const { role, signerId, signerName, ownerId } = signer;
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, ...(ownerId !== undefined && { userId: ownerId }) },
     select: contractView,
   });
   const view = toView(booking);
-  if (!booking?.contract || !view?.canSign) return false;
-  if (view.signatures[role === "CUSTOMER" ? "customer" : "agency"]) return true;
-  await prisma.contractSignature.create({
+  if (!booking?.contract || !view?.canSign || !view.digest) return "unavailable";
+  if (view.digest !== shownDigest) return "changed";
+  if (view.signatures[role === "CUSTOMER" ? "customer" : "agency"]) return "signed";
+  // A second click racing the first hits the unique (contractId, role, digest): nothing added.
+  await prisma.contractSignature.createMany({
+    skipDuplicates: true,
     data: {
       contractId: booking.contract.id,
       role,
@@ -205,14 +213,10 @@ export async function signContract(
       signerName,
       signedAt: now,
       ...context,
-      digest: contractDigest({
-        content: booking.contract.content,
-        amendments: booking.discountRequests,
-        extensions: booking.extensions,
-      }),
+      digest: view.digest,
     },
   });
-  return true;
+  return "signed";
 }
 
 /** A booking with its contract, as the contract pages render it. */

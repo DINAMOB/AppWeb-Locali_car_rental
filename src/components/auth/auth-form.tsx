@@ -50,6 +50,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const passwordReset = mode === "sign-in" && searchParams.get("reset") === "done";
 
   const isSignUp = mode === "sign-up";
+  // Sent by the booking page: the chosen car and dates wait in `next`.
+  const bookingPending = /^\/[a-z]{2}\/book\//.test(destination);
   const {
     register,
     handleSubmit,
@@ -104,8 +106,13 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   return (
     <div className="max-w-sm space-y-6">
       {passwordReset && (
-        <p role="status" className="bg-surface rounded p-3">
+        <p role="status" className="bg-surface rounded-card p-3">
           {t("resetDone")}
+        </p>
+      )}
+      {bookingPending && (
+        <p role="note" className="bg-surface border-accent rounded-card border-l-4 p-3 text-sm">
+          {t(isSignUp ? "bookingKeptSignUp" : "bookingKeptSignIn")}
         </p>
       )}
       {googleError && (
@@ -196,7 +203,15 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
 
         <p className="text-sm">
           {t(isSignUp ? "haveAccount" : "noAccount")}{" "}
-          <Link href={isSignUp ? "/sign-in" : "/sign-up"} className="text-link underline">
+          {/* Keeps ?next=: a visitor sent here by the booking page must land back on it after
+              creating the account, with the same car and dates. */}
+          <Link
+            href={{
+              pathname: isSignUp ? "/sign-in" : "/sign-up",
+              query: searchParams.get("next") ? { next: destination } : {},
+            }}
+            className="text-link underline"
+          >
             {t(isSignUp ? "submitSignIn" : "submitSignUp")}
           </Link>
         </p>

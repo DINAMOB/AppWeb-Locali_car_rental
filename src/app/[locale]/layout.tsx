@@ -12,14 +12,26 @@ import { routing } from "@/i18n/routing";
 import "../globals.css";
 
 // Poppins: the free face closest to the logo lettering (charte). Not a variable font,
-// hence the explicit weights.
+// hence the explicit weights: only those the pages use (3 preloaded files; <strong> is 600).
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
+  weight: ["400", "500", "600"],
 });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// The italic only serves the emphasised word of a few titles (globals.css): fetched when used.
+const poppinsItalic = Poppins({
+  variable: "--font-poppins-italic",
+  subsets: ["latin"],
+  weight: ["600"],
+  style: ["italic"],
+  preload: false,
+});
+// Codes and references only: never on the critical path.
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+  preload: false,
+});
 
 /** Browser bar colour: the header background (--color-background), light and dark. */
 export const viewport: Viewport = {
@@ -49,8 +61,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
 
   // Only namespaces used by Client Components are sent to the browser.
   // Add one here when a new "use client" component calls useTranslations, or, for a namespace
-  // used in one section only, in that section (admin/layout.tsx, account/documents/page.tsx).
-  const [{ Nav, Auth, Common, Errors, Tabs, Account, FleetCare }, tNav] = await Promise.all([
+  // used in one section only, in that section (admin/layout.tsx, account/layout.tsx).
+  const [{ Nav, Auth, Common, Errors, Tabs }, tNav] = await Promise.all([
     getMessages(),
     getTranslations({ locale, namespace: "Nav" }),
   ]);
@@ -59,17 +71,17 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     // suppressHydrationWarning: THEME_INIT_SCRIPT sets data-theme on <html> before React hydrates.
     <html
       lang={locale}
-      className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${poppinsItalic.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         <ThemeScript />
       </head>
-      {/* Bottom padding on phones: room for the fixed tab bar. */}
       {/* overflow-x-clip: the home carousel runs to the window edge; 100vw counts the
-          scrollbar, which would otherwise add a horizontal scroll. */}
-      <body className="flex min-h-full flex-col overflow-x-clip pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">
-        <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs, Account, FleetCare }}>
+          scrollbar, which would otherwise add a horizontal scroll. The room for the phone tab
+          bar is in the footer (site-footer.tsx), so no strip of page colour shows below it. */}
+      <body className="flex min-h-full flex-col overflow-x-clip">
+        <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs }}>
           {/* First stop of the keyboard: skips the header on every page. */}
           <a
             href="#main"

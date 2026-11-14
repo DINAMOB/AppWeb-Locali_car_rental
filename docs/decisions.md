@@ -71,6 +71,7 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 ### D7. E-mails : boîte OVHcloud du domaine, en SMTP — À valider
 
 - **Choix** : `ssl0.ovh.net:465` avec `no-reply@locali.re`, SPF, DKIM et DMARC dans le DNS.
+  **Remplacé (P6)** : le domaine est déjà sur Google Workspace, l'envoi passe par `smtp.gmail.com:465`.
 - **Écarté pour l'instant** : _service transactionnel_ (Brevo, recommandé par `docs/email.md`) :
   meilleure délivrabilité et suivi, mais un fournisseur et un contrat de traitement de plus.
 - **Pourquoi** : le volume d'une agence (quelques dizaines d'e-mails par jour) tient dans une
@@ -160,6 +161,27 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   - _Bibliothèque (react-day-picker…)_ : une dépendance de plus à suivre et à habiller pour un
     seul composant ; le besoin (un mois, des créneaux fixes) reste petit.
 
+### D20. La réservation d'un visiteur sans compte survit à l'inscription — Pris (bug signalé)
+
+- **Cause** : la page de réservation envoyait bien vers la connexion avec `?next=` (véhicule et
+  dates), mais le lien « Créer mon compte » de cette page le perdait : après l'inscription, le
+  visiteur arrivait sur son espace, sans sa réservation.
+- **Correction** : le lien entre connexion et inscription garde `next` ; un message rassure le
+  visiteur (« votre véhicule et vos dates sont gardés »). Vérifié de bout en bout dans Edge.
+- **Écarté** : _réserver sans compte_ (commande invitée) : le permis vérifié, la caution, le contrat
+  signé et l'espace client en dépendent ; c'est le compte qui les relie.
+
+### D21. Carte de l'agence : OpenStreetMap en cadre, et liens d'itinéraire — Pris
+
+- **Choix** : section « Où récupérer votre voiture » sur l'accueil (adresse, carte, liens Google
+  Maps, Waze et carte en grand) ; adresse et liens seuls sur la page de commande et la page de la
+  réservation. Données : `src/lib/agency.ts` (adresse et coordonnées, vides tant que l'agence ne
+  les a pas données : adresse « à compléter » en rouge, pas de carte).
+- **Écartés** : _Google Maps intégré_ (clé d'API, cookies, consentement à recueillir) ;
+  _carte dessinée par le site_ (bibliothèque et fournisseur de tuiles à gérer).
+- **Conséquences** : la politique de sécurité autorise les cadres d'`openstreetmap.org` seulement ;
+  la politique de confidentialité dit que l'IP du visiteur part chez OpenStreetMap (sans cookie).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
@@ -188,3 +210,13 @@ Rien n'est codé tant qu'elles ne sont pas tranchées. Ma recommandation est ind
 | P6  | Fournisseur e-mail                                                   | Boîte OVHcloud au lancement (D7), Brevo si le volume grandit                                                              | À valider  |
 | P7  | Heures d'ouverture, catégories de la flotte, coordonnées de l'agence | Les fournir : elles alimentent la recherche, les filtres et le pied de page                                               | En attente |
 | P8  | Police de titres, logo pour fond sombre                              | Une police de titres distincte de Poppins ; logo en SVG                                                                   | En attente |
+| P9  | Lien entre la facturation et la banque (Qonto)                       | Aucun lien automatique : export CSV mensuel de `/admin/invoices` vers le comptable, virements Stripe rapprochés à la main | Décidé     |
+
+P6 : le domaine utilise déjà **Google Workspace** (MX `smtp.google.com`) ; l'envoi passe par
+`smtp.gmail.com` avec un mot de passe d'application (`docs/deploy-checklist.md`).
+
+P9 : Locali reste le seul à numéroter les factures (numérotation unique et continue) ; Qonto ou
+l'outil du comptable les reçoit comme justificatifs, il n'en émet pas. Chaque mois, l'agence
+exporte le CSV de la période (`/admin/invoices`) et l'envoie au comptable. Les versements Stripe
+arrivent groupés sur le compte : ils se rapprochent avec le relevé de versements Stripe. Une
+connexion à l'API Qonto (joindre la facture à l'opération) reste possible plus tard.

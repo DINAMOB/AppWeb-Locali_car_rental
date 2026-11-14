@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { PAGE_TITLE } from "@/components/ui";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
@@ -20,12 +21,17 @@ import {
   setDiscountActiveAction,
 } from "./actions";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Discounts");
+  return { title: t("title") };
+}
+
 export default async function AdminDiscountsPage() {
   const t = await getTranslations("Discounts");
   return (
     <section className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
