@@ -86,6 +86,21 @@
   }
 }
 
+/* Wide table in a narrow screen: a soft shadow on the side that still has content to scroll,
+   none when everything fits. Pure CSS: the page-coloured covers move with the content
+   (attachment local) and hide the shadows (attachment scroll) once an edge is reached. */
+@utility scroll-shadow-x {
+  background:
+    linear-gradient(to right, var(--color-background) 30%, transparent) left / 2.5rem 100% no-repeat
+      local,
+    linear-gradient(to left, var(--color-background) 30%, transparent) right / 2.5rem 100% no-repeat
+      local,
+    radial-gradient(farthest-side at 0 50%, var(--color-line), transparent) left / 0.875rem 100%
+      no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, var(--color-line), transparent) right / 0.875rem 100%
+      no-repeat scroll;
+}
+
 /* Page column: full width up to 88rem, with a gutter that grows with the screen. */
 @utility wrap {
   margin-inline: auto;
@@ -203,6 +218,18 @@
     font-weight: 600;
     line-height: 1.15;
     letter-spacing: -0.015em;
+  }
+
+  /* Poppins is loaded up to 600 only (layout.tsx): bold text uses it rather than a fake 700. */
+  strong,
+  b {
+    font-weight: 600;
+  }
+
+  /* Emphasis in titles: the one italic face, loaded on its own and not preloaded. */
+  :is(h1, h2) em {
+    font-family: var(--font-poppins-italic), var(--font-sans), sans-serif;
+    font-style: italic;
   }
 
   /* Native lists (time slots, filters): the open list is drawn by the system, which keeps

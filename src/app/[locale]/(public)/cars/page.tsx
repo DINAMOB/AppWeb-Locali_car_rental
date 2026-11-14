@@ -26,7 +26,7 @@ export default async function CarsPage({ searchParams }: PageProps<"/[locale]/ca
   return (
     <section className="space-y-8">
       <SectionHead as="h1" compact label={t("label")} title={t("title")} />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading variant="cards" />}>
         <SearchResults searchParams={searchParams} />
       </Suspense>
     </section>
@@ -65,7 +65,7 @@ async function SearchResults({
 
   // From lg: search and filters in a sticky column on the left, results on the right.
   return (
-    <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-8">
+    <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8">
       {/* Sticky under the sticky header (3.75rem). */}
       <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:pr-6">
         <RentalSearchForm variant="sidebar" options={options} values={params as SearchValues} />
@@ -87,8 +87,8 @@ async function SearchResults({
         {vehicles.length === 0 ? (
           <p>{search.kind === "valid" ? ts("noneOnDates") : t("empty")}</p>
         ) : (
-          // Auto-fill: as many 17rem columns as fit, whatever the screen.
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-6 gap-y-10">
+          // Auto-fill: as many 15rem columns as fit, whatever the screen (3 on a laptop).
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-10">
             {vehicles.map((v) => {
               const quote = quoteOf(v);
               return (
@@ -98,7 +98,7 @@ async function SearchResults({
                     name={`${v.brand} ${v.model}`}
                     category={t(`category.${v.category}`)}
                     imageUrl={v.imageUrl}
-                    sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 700px) 50vw, 100vw"
+                    sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 35vw, (min-width: 700px) 50vw, 100vw"
                     specs={[
                       t("seats", { count: v.seats }),
                       t(`transmission.${v.transmission}`),

@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { PrintButton } from "@/components/print-button";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import type { InvoiceContent } from "@/lib/invoice";
@@ -44,7 +44,7 @@ export async function InvoiceDocument({
 
       <header className="flex flex-wrap items-start justify-between gap-6">
         <div className="space-y-1">
-          <h1 className="text-3xl">{t(`kind.${content.kind}`)}</h1>
+          <h1 className={PAGE_TITLE}>{t(`kind.${content.kind}`)}</h1>
           <p className="font-mono">{t("number", { number: content.number })}</p>
           <p>{t("issuedOn", { date: date(content.issuedAt) })}</p>
           <p className="text-muted font-mono text-sm">

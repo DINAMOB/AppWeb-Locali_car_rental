@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { PAGE_TITLE } from "@/components/ui";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -17,7 +18,7 @@ export default function LegalPage() {
   const t = useTranslations("Legal");
   return (
     <article className="max-w-prose space-y-8">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
 
       <LegalSection title={t("publisher.title")}>
         <Fields

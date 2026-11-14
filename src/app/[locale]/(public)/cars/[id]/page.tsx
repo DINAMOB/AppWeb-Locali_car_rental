@@ -20,6 +20,12 @@ import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 
 type Props = PageProps<"/[locale]/cars/[id]">;
 
+/** "Renault Clio": what a search result and the browser tab should show. */
+export async function generateMetadata({ params }: Pick<Props, "params">) {
+  const vehicle = await getActiveVehicle((await params).id);
+  return vehicle ? { title: `${vehicle.brand} ${vehicle.model}` } : {};
+}
+
 export default function CarPage({ params, searchParams }: Props) {
   return (
     <Suspense fallback={<Loading />}>
@@ -67,13 +73,16 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
 
       {/* A real page rather than a dialog: a customer opens two and compares. */}
       <div className="border-foreground grid items-start gap-8 border-t pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
-        <VehicleImage
-          src={vehicle.imageUrl}
-          sizes="(min-width: 1024px) 55vw, 100vw"
-          priority
-          wide
-          label={t(`category.${vehicle.category}`)}
-        />
+        {/* Laptop: the photo stays in view while the booking column scrolls. */}
+        <div className="lg:sticky lg:top-20">
+          <VehicleImage
+            src={vehicle.imageUrl}
+            sizes="(min-width: 1024px) 55vw, 100vw"
+            priority
+            wide
+            label={t(`category.${vehicle.category}`)}
+          />
+        </div>
 
         <div>
           <h1 className="text-[clamp(2rem,1.4rem+2.6vw,3.375rem)] leading-[1.1] tracking-tight">
@@ -84,11 +93,12 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
             <p className="text-muted text-xs">{t("rating.verified")}</p>
           </div>
 
-          <dl className="mt-8 border-t">
+          {/* Small tiles rather than five rows: the booking block comes up sooner. */}
+          <dl className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {specs.map((s) => (
-              <div key={s.term} className="flex justify-between gap-5 border-b py-3">
+              <div key={s.term} className="rounded-card bg-surface px-3 py-2.5">
                 <dt className={`${LABEL} text-muted`}>{s.term}</dt>
-                <dd className="text-sm">{s.value}</dd>
+                <dd className="mt-1 text-sm font-medium">{s.value}</dd>
               </div>
             ))}
           </dl>

@@ -669,7 +669,8 @@ model ContractSignature {
   contract RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   signer   User?          @relation(fields: [signerId], references: [id], onDelete: SetNull)
 
-  @@index([contractId])
+  /// One signature per party and version: a double click cannot record two.
+  @@unique([contractId, role, digest])
 }
 
 /// A rental made longer: asked by the customer (REQUESTED, then decided by staff) or decided by

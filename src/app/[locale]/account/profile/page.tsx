@@ -1,12 +1,18 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { ChangeEmailForm } from "@/components/auth/change-email-form";
 import { DeleteAccount } from "@/components/delete-account";
 import { Loading } from "@/components/loading";
 import { ResendVerification } from "@/components/resend-verification";
-import { ACTION_LINK, BUTTON_PRIMARY } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
 import { requireUser } from "@/server/auth";
 import { getNewsletterState } from "@/server/newsletter";
 import { setNewsletterAction } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Account");
+  return { title: t("profile") };
+}
 
 export default async function AccountProfilePage({
   searchParams,
@@ -14,7 +20,7 @@ export default async function AccountProfilePage({
   const t = await getTranslations("Account");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("profile")}</h1>
+      <h1 className={PAGE_TITLE}>{t("profile")}</h1>
       <Suspense fallback={<Loading />}>
         <Profile searchParams={searchParams} />
       </Suspense>
@@ -28,24 +34,35 @@ async function Profile({
   searchParams: PageProps<"/[locale]/account/profile">["searchParams"];
 }) {
   const { user } = await requireUser();
-  const [ta, tc, t, tn, format, newsletter, query] = await Promise.all([
+  const [ta, t, tn, format, newsletter, query] = await Promise.all([
     getTranslations("Auth"),
-    getTranslations("Common"),
     getTranslations("Account"),
     getTranslations("Newsletter"),
     getFormatter(),
     getNewsletterState(user.id),
     searchParams,
   ]);
-  // The confirmation link of the welcome email lands here, with ?error= when it expired.
-  const verifyLinkFailed = Boolean(query.error) && !user.emailVerified;
+  // The links of the welcome email and of an email change land here, with ?error= when expired.
+  const emailChangeLink = query.emailChange === "1";
+  const verifyLinkFailed = Boolean(query.error) && !user.emailVerified && !emailChangeLink;
   return (
-    <div className="space-y-6">
+    <div className="max-w-prose space-y-6">
       <dl className="space-y-2">
         <dt className="text-muted text-sm">{ta("name")}</dt>
         <dd>{user.name}</dd>
         <dt className="text-muted text-sm">{ta("email")}</dt>
-        <dd>{user.email}</dd>
+        <dd className="space-y-2">
+          <p>{user.email}</p>
+          {emailChangeLink && (
+            <p
+              role={query.error ? "alert" : "status"}
+              className={query.error ? "text-danger text-sm" : "text-sm"}
+            >
+              {t(query.error ? "changeEmail.linkInvalid" : "changeEmail.linkDone")}
+            </p>
+          )}
+          <ChangeEmailForm currentEmail={user.email} verified={user.emailVerified} />
+        </dd>
         <dt className="text-muted text-sm">{t("emailStatus")}</dt>
         <dd className="space-y-2">
           <p>{t(user.emailVerified ? "emailVerified" : "emailNotVerified")}</p>
@@ -57,7 +74,7 @@ async function Profile({
           {!user.emailVerified && <ResendVerification email={user.email} />}
         </dd>
       </dl>
-      <section aria-labelledby="newsletter" className="max-w-prose space-y-3 border-t pt-6">
+      <section aria-labelledby="newsletter" className="space-y-3 border-t pt-6">
         <h2 id="newsletter" className="font-semibold">
           {tn("title")}
         </h2>
@@ -88,7 +105,7 @@ async function Profile({
         )}
         <p className="text-muted text-xs">{tn("legal")}</p>
       </section>
-      <section aria-labelledby="my-data" className="max-w-prose space-y-3 border-t pt-6">
+      <section aria-labelledby="my-data" className="space-y-3 border-t pt-6">
         <h2 id="my-data" className="font-semibold">
           {t("dataExport.title")}
         </h2>
@@ -98,7 +115,6 @@ async function Profile({
           {t("dataExport.download")}
         </a>
       </section>
-      <p className="text-muted text-sm">{tc("comingSoon")}</p>
       <DeleteAccount />
     </div>
   );

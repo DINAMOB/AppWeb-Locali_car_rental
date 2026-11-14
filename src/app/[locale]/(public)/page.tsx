@@ -74,10 +74,47 @@ export default function HomePage() {
         </Suspense>
       </section>
 
-      <div className="pt-16 md:pt-24">
-        <AgencyLocation variant="full" />
+      {/* A full-width tinted band: breaks the run of white sections and carries the practical
+          part (how it works, where to go). */}
+      <div className="bg-surface mx-[calc(50%-50vw)] mt-16 -mb-8 md:mt-24">
+        <div className="wrap space-y-16 py-16 md:space-y-24 md:py-24">
+          <HowItWorks />
+          <AgencyLocation variant="full" />
+        </div>
       </div>
     </>
+  );
+}
+
+/** The three steps of a rental, in the order the customer lives them. */
+function HowItWorks() {
+  const t = useTranslations("Home.steps");
+  const steps = (["dates", "book", "pay"] as const).map((key) => ({
+    key,
+    title: t(`${key}.title`),
+    text: t(`${key}.text`),
+  }));
+  return (
+    <section className="space-y-8">
+      <SectionHead label={t("label")} title={t("title")} />
+      <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
+        {steps.map((step, i) => (
+          <li key={step.key} className="flex gap-4">
+            {/* Ink disc, orange number: the figure is decoration, the list gives the order. */}
+            <span
+              aria-hidden="true"
+              className="bg-selected text-selected-foreground grid size-11 shrink-0 place-items-center rounded-full text-lg font-semibold tabular-nums"
+            >
+              {i + 1}
+            </span>
+            <div className="space-y-1">
+              <h3 className="text-lg">{step.title}</h3>
+              <p className="text-muted text-sm">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

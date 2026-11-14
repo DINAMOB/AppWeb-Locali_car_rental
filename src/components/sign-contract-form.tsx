@@ -5,7 +5,8 @@ import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
-export type SignContractState = { error?: boolean };
+/** "changed": an amendment arrived while the page was open; the page now shows it. */
+export type SignContractState = { error?: "invalid" | "changed" };
 
 /** The customer signs: their name typed, and an explicit agreement. Never pre-ticked. */
 export function SignContractForm({
@@ -13,7 +14,7 @@ export function SignContractForm({
   labels,
 }: {
   action: (prev: SignContractState, formData: FormData) => Promise<SignContractState>;
-  labels: { name: string; consent: string; submit: string; error: string };
+  labels: { name: string; consent: string; submit: string; error: string; changed: string };
 }) {
   const [state, run, pending] = useActionState(action, {});
   return (
@@ -32,7 +33,7 @@ export function SignContractForm({
         </button>
         {state.error && (
           <span role="alert" className="text-danger text-sm">
-            {labels.error}
+            {state.error === "changed" ? labels.changed : labels.error}
           </span>
         )}
       </div>

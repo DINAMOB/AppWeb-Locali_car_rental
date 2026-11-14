@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -9,6 +9,11 @@ import { normalizePlate } from "@/lib/vehicle-form";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { findDriversAt } from "@/server/driver-lookup";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Antai");
+  return { title: t("title") };
+}
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
@@ -18,7 +23,7 @@ export default async function DriverLookupPage({
   const t = await getTranslations("Antai");
   return (
     <section className="space-y-6">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
       <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       <Suspense fallback={<Loading />}>
         <Lookup searchParams={searchParams} />

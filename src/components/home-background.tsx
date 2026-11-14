@@ -14,7 +14,17 @@ const HOME_BACKGROUND = "/brand/home-hero.jpg";
 export function HomeBackground() {
   return (
     <div aria-hidden="true" className="absolute inset-0">
-      <Image src={HOME_BACKGROUND} alt="" fill priority sizes="100vw" className="object-cover" />
+      {/* Quality 50: under the 85 % veil the loss does not show, the file is much lighter. */}
+      <Image
+        src={HOME_BACKGROUND}
+        alt=""
+        fill
+        priority
+        quality={50}
+        sizes="100vw"
+        className="object-cover"
+      />
+
       <div className="from-inverse/60 via-inverse/85 to-inverse/85 absolute inset-0 bg-linear-to-b via-20%" />
     </div>
   );

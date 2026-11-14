@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { ContractContent } from "@/lib/contract";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -35,7 +35,7 @@ export async function ContractDocument({
           {t("back")}
         </Link>
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
-        <h1 className="text-3xl">{t("title")}</h1>
+        <h1 className={PAGE_TITLE}>{t("title")}</h1>
       </header>
       {file.discountRequests.map((a, i) => (
         <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
@@ -221,7 +221,13 @@ async function ContractBody({
         />
       </Block>
 
-      {/* Absent before schema 5; null when the vehicle had no policy filled in. */}
+      {/* Absent before schema 5 (hidden); null when the vehicle had no policy filled in: said
+          plainly, the guarantees being part of what the customer must be told. */}
+      {c.insurance === null && (
+        <Block title={t("insurance.title")}>
+          <Fields rows={[[t("insurance.policyNumber"), orMissing(null)]]} />
+        </Block>
+      )}
       {c.insurance && (
         <Block title={t("insurance.title")}>
           <Fields
@@ -352,7 +358,10 @@ function Fields({ title, rows }: { title?: string; rows: [string, ReactNode][] }
       <dl className="border-t">
         {rows.map(([term, value]) => (
           // Label column + value column, both left-aligned: values can be legal notes.
-          <div key={term} className="grid gap-x-5 gap-y-0.5 border-b py-2 sm:grid-cols-[13rem_1fr]">
+          <div
+            key={term}
+            className="grid gap-x-5 gap-y-0.5 border-b py-2 sm:grid-cols-[minmax(7rem,40%)_1fr]"
+          >
             <dt className="text-muted text-sm">{term}</dt>
             <dd className="min-w-0 text-sm">{value}</dd>
           </div>

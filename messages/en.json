@@ -1,8 +1,7 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Loading…",
-    "comingSoon": "Coming soon."
+    "loading": "Loading…"
   },
   "Nav": {
     "home": "Home",
@@ -52,6 +51,22 @@
       "previous": "Previous vehicles",
       "next": "Next vehicles",
       "seeAll": "See the whole fleet"
+    },
+    "steps": {
+      "label": "How it works",
+      "title": "Three steps, no surprises",
+      "dates": {
+        "title": "Choose your dates",
+        "text": "The total price shows at once, discount included."
+      },
+      "book": {
+        "title": "Book online",
+        "text": "The deposit is held on your card, not charged."
+      },
+      "pay": {
+        "title": "Pay at the agency",
+        "text": "You pay for the rental at the counter, when you collect the keys."
+      }
     }
   },
   "Cars": {
@@ -187,7 +202,7 @@
       "doneText": "Your account has been deleted. Thank you for using Locali.",
       "backHome": "Back to home"
     },
-    "emailStatus": "Email address",
+    "emailStatus": "Address status",
     "emailVerified": "Verified",
     "emailNotVerified": "Not verified",
     "resendVerification": "Resend the confirmation email",
@@ -208,7 +223,42 @@
       "title": "My data",
       "text": "Download everything Locali keeps about you: profile, licence, bookings, payments, invoices, condition reports and contracts, in a JSON file other services can read (GDPR right of access and portability).",
       "download": "Download my data"
-    }
+    },
+    "changeEmail": {
+      "start": "Change email address",
+      "introVerified": "For your security, a link is first sent to your current address to approve the change, then a second one to the new address to confirm it. The address only changes after both clicks.",
+      "introUnverified": "A confirmation link is sent to the new address. The address only changes once you click it.",
+      "newEmail": "New email address",
+      "submit": "Send me the link",
+      "cancel": "Cancel",
+      "sentToCurrent": "Email sent to your current address: open it to approve the change. The link is valid for one hour.",
+      "sentToNew": "Email sent to the new address: open it to confirm it. The link is valid for one hour.",
+      "linkDone": "Link accepted. If your address above has not changed yet, open the email sent to the new address to finish.",
+      "linkInvalid": "This link is no longer valid. Start the address change again.",
+      "errors": {
+        "invalid": "Enter a valid email address.",
+        "same": "This is already your current address.",
+        "failed": "The request failed. Try again in a few minutes."
+      }
+    },
+    "changePassword": {
+      "title": "Password",
+      "current": "Current password",
+      "submit": "Change password",
+      "done": "Password changed. Your other devices have been signed out and a confirmation email has been sent to you.",
+      "noPassword": "Your account has no password yet (created by the agency or with Google). Get a link by email to choose one.",
+      "sendLink": "Get a link to choose a password",
+      "linkSent": "Email sent. The link is valid for one hour.",
+      "errors": {
+        "wrongPassword": "Current password is incorrect.",
+        "passwordTooShort": "The new password must be at least 8 characters long.",
+        "failed": "The change failed. Try again in a few minutes."
+      }
+    },
+    "upcoming": "Upcoming and ongoing",
+    "past": "Past",
+    "nextBooking": "Your next rental",
+    "browseCars": "See available cars"
   },
   "Admin": {
     "title": "Admin",
@@ -881,6 +931,20 @@
       "title": "Extension not accepted",
       "body": "Hello {name}, the agency cannot extend your rental {reference}. The return stays at the original date.",
       "button": "See my booking"
+    },
+    "changeEmailConfirm": {
+      "subject": "Change of your email address",
+      "title": "Approve the address change",
+      "body": "Hello {name}, a request was made to replace your Locali account's address with {email}. Click the button below to approve it; a second email will then be sent to the new address. The link is valid for one hour.",
+      "note": "If you did not make this request, ignore this email: your address will not change. Change your password as well.",
+      "button": "Approve the change"
+    },
+    "verifyNewEmail": {
+      "subject": "Confirm your new email address",
+      "title": "New email address",
+      "body": "Hello {name}, confirm this address to make it your Locali account's address. The link is valid for one hour.",
+      "note": "If you did not ask for anything, ignore this email.",
+      "button": "Confirm this address"
     }
   },
   "FleetCare": {
@@ -1125,7 +1189,8 @@
       "paymentProcessing": "Thank you, your payment is being recorded. Reload the page in a moment.",
       "paymentFailed": "The secure payment page could not open. Try again in a moment or pay at the agency.",
       "stripeLabel": "Extension, booking {reference}"
-    }
+    },
+    "conditions": "Conditions"
   },
   "Antai": {
     "title": "Drivers (ANTAI)",
@@ -1322,7 +1387,8 @@
       "signForAgency": "Sign for the agency",
       "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
       "readThenSign": "Read the contract and the terms, then sign at the bottom",
-      "signTitle": "Sign the contract"
+      "signTitle": "Sign the contract",
+      "changed": "The contract was amended while you were reading it. Read the new version above before signing."
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {

@@ -10,7 +10,7 @@ import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
 import { DamageItem, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
@@ -21,6 +21,11 @@ import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
 import { deleteAppointmentAction, setVehicleInServiceAction } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("vehicles") };
+}
 
 export default function AdminVehiclePage({
   params,
@@ -84,7 +89,7 @@ async function VehicleFile({
           <span aria-hidden="true">←</span>
           {ta("vehicles")}
         </Link>
-        <h1 className="text-3xl">
+        <h1 className={PAGE_TITLE}>
           {vehicle.brand} {vehicle.model}
         </h1>
         <p className="text-muted font-mono text-sm">

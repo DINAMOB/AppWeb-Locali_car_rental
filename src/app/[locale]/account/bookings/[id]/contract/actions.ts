@@ -9,9 +9,13 @@ import { signContract, signatureContext } from "@/server/contracts";
 
 const name = z.string().trim().min(2).max(120);
 
-/** Bound to a booking in the page. The signer comes from the session, never from the form. */
+/**
+ * Bound to a booking and to the fingerprint of the contract shown in the page. The signer comes
+ * from the session, never from the form.
+ */
 export async function signContractAction(
   bookingId: string,
+  shownDigest: string,
   _prev: SignContractState,
   formData: FormData,
 ): Promise<SignContractState> {
@@ -22,15 +26,16 @@ export async function signContractAction(
     !typed.success ||
     formData.get("consent") !== "on"
   ) {
-    return { error: true };
+    return { error: "invalid" };
   }
-  const signed = await signContract(
+  const result = await signContract(
     bookingId,
     { role: "CUSTOMER", signerId: user.id, signerName: typed.data, ownerId: user.id },
+    shownDigest,
     signatureContext(await headers()),
     new Date(),
   );
-  if (!signed) return { error: true };
-  refresh();
-  return {};
+  if (result === "unavailable") return { error: "invalid" };
+  refresh(); // "changed": shows the amended contract, to be read before signing
+  return result === "changed" ? { error: "changed" } : {};
 }

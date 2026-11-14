@@ -3,9 +3,14 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { VehicleForm } from "@/components/admin/vehicle-form";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/auth";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("vehicles") };
+}
 
 export default async function NewVehiclePage() {
   const t = await getTranslations("Admin");
@@ -15,7 +20,7 @@ export default async function NewVehiclePage() {
         <span aria-hidden="true">←</span>
         {t("vehicles")}
       </Link>
-      <h1 className="text-3xl">{t("vehicleForm.newTitle")}</h1>
+      <h1 className={PAGE_TITLE}>{t("vehicleForm.newTitle")}</h1>
       <Suspense fallback={<Loading />}>
         <NewVehicle />
       </Suspense>

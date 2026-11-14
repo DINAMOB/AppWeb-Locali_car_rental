@@ -25,9 +25,9 @@ export function DataTable({
   const columns = headers.map((h) => (typeof h === "string" ? { label: h } : h));
   const cellClass = (j: number) => {
     const c = columns[j];
-    if (!c) return "px-2 py-2";
+    if (!c) return "px-2 py-2.5";
     return [
-      "px-2 py-2",
+      "px-2 py-2.5",
       c.numeric && "text-right tabular-nums whitespace-nowrap",
       c.hideBelow && HIDE[c.hideBelow],
     ]
@@ -37,7 +37,7 @@ export function DataTable({
   return (
     // Focusable when it scrolls sideways, so keyboard users can scroll it too.
     <div
-      className="overflow-x-auto"
+      className="scroll-shadow-x overflow-x-auto"
       {...(label ? { role: "region", "aria-label": label, tabIndex: 0 } : {})}
     >
       <table className="w-full text-left text-sm">
@@ -52,7 +52,7 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.map((cells, i) => (
-            <tr key={i} className="border-b last:border-0">
+            <tr key={i} className="hover:bg-surface border-b transition-colors last:border-0">
               {cells.map((cell, j) => (
                 <td key={j} className={cellClass(j)}>
                   {cell}

@@ -172,7 +172,7 @@ export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: 
             <li className="space-y-2">
               <p>{t("addKey")}</p>
               <p className="text-muted text-sm">{t("appsHint")}</p>
-              <p className="bg-surface rounded p-3 font-mono text-lg tracking-wider break-all">
+              <p className="bg-surface rounded-card p-3 font-mono text-lg tracking-wider break-all">
                 {groupBy4(secretOf(step.totpURI))}
               </p>
               <p className="text-muted text-sm">{t("keyDetails")}</p>
@@ -190,7 +190,7 @@ export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: 
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={7}
-                  className="border-field bg-field-background w-full max-w-48 rounded border px-3 py-2 font-mono tracking-widest"
+                  className="border-field bg-field-background rounded-control w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
                 />
               </label>
             </li>
@@ -209,7 +209,7 @@ export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: 
         <div className="max-w-xl space-y-4">
           <h2 className="text-lg font-semibold">{t("backupCodesTitle")}</h2>
           <p>{t("backupCodesHint")}</p>
-          <ul className="bg-surface grid grid-cols-2 gap-2 rounded p-3 font-mono">
+          <ul className="bg-surface rounded-card grid grid-cols-2 gap-2 p-3 font-mono">
             {step.backupCodes.map((code) => (
               <li key={code}>{code}</li>
             ))}

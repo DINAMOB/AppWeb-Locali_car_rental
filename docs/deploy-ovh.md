@@ -1,8 +1,8 @@
 # Mise en ligne chez OVHcloud (locali.re)
 
 Un seul serveur (VPS) fait tout tourner avec Docker : le site, la base PostgreSQL et Caddy, qui
-gère le HTTPS. Les photos vont dans un bucket Object Storage, les e-mails passent par la boîte
-mail OVHcloud du domaine. Les choix et leurs alternatives sont expliqués dans
+gère le HTTPS. Les photos vont dans un bucket Object Storage, les e-mails passent par le
+Google Workspace du domaine (déjà en place : MX `smtp.google.com`). Les choix et leurs alternatives sont expliqués dans
 [docs/decisions.md](decisions.md).
 
 ```
@@ -10,7 +10,7 @@ Internet ──443──> Caddy (HTTPS, certificats automatiques)
                     └──> app (Next.js, port 3000, non exposé)
                            ├──> db (PostgreSQL 18, non exposé, volume db-data)
                            ├──> Object Storage OVHcloud (photos, bucket privé)
-                           └──> ssl0.ovh.net (e-mails)
+                           └──> smtp.gmail.com (e-mails, Google Workspace)
 ```
 
 Fichiers concernés : [`docker-compose.prod.yml`](../docker-compose.prod.yml),
@@ -23,7 +23,7 @@ Fichiers concernés : [`docker-compose.prod.yml`](../docker-compose.prod.yml),
 | -------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | VPS            | 2 vCPU, **4 Go de RAM** minimum, Ubuntu LTS, centre de données en France                  | La construction de l'image Next demande ~3 Go ; RGPD (UE)      |
 | Object Storage | Un bucket **privé** `locali-photos` dans une région France, et un second `locali-backups` | Photos des états des lieux ; copie des sauvegardes hors du VPS |
-| E-mail         | Une boîte `no-reply@locali.re` (offre e-mail du domaine)                                  | Envoi des e-mails du site (comptes, réservations)              |
+| E-mail         | Alias `no-reply@locali.re` dans le Google Workspace existant (rien à commander)           | Envoi des e-mails du site (comptes, réservations)              |
 | Domaine        | `locali.re`, zone DNS gérée chez OVHcloud                                                 | —                                                              |
 
 Option du VPS à activer : les **sauvegardes automatiques** (instantané du disque), en plus des
@@ -42,9 +42,17 @@ Dans la zone DNS du domaine :
 | AAAA  | (vide) | IPv6 du VPS (si fournie) |
 | CNAME | www    | `locali.re.`             |
 
-Pour que les e-mails n'arrivent pas en spam : garder les enregistrements **MX** et **SPF** créés
-par OVHcloud pour la boîte mail, activer **DKIM** dans l'espace e-mail, et ajouter un
-enregistrement DMARC `TXT _dmarc "v=DMARC1; p=quarantine; rua=mailto:no-reply@locali.re"`.
+Supprimer l'ancien `A www` et le `TXT www "3|welcome"` (page d'attente OVH) : un CNAME ne
+peut pas cohabiter avec un autre enregistrement sur le même nom.
+
+Pour que les e-mails n'arrivent pas en spam : **garder** les enregistrements **MX** et **SPF**
+de Google, activer **DKIM** dans la console d'administration Google (Applications → Gmail →
+Authentifier les e-mails) et copier son `TXT google._domainkey` ici, puis ajouter un
+enregistrement DMARC `TXT _dmarc "v=DMARC1; p=quarantine; rua=mailto:<adresse qui reçoit>@locali.re"`.
+
+Côté Google : créer l'alias `no-reply@locali.re` sur un compte, activer la validation en deux
+étapes de ce compte et générer un **mot de passe d'application** (`SMTP_PASSWORD`). `SMTP_USER`
+est l'adresse du compte qui porte l'alias. Liste complète : [deploy-checklist.md](deploy-checklist.md).
 
 Attendre que `locali.re` réponde avec l'IP du VPS (`ping locali.re`) avant l'étape 5 : Caddy en a
 besoin pour obtenir le certificat HTTPS.
@@ -78,8 +86,8 @@ nano .env.production
 ```
 
 Dans `.env.production` : générer chaque secret avec `openssl rand -hex 32` (`POSTGRES_PASSWORD`,
-`BETTER_AUTH_SECRET`, `CRON_SECRET`, `CALENDAR_FEED_SECRET`), renseigner le mot de passe de la
-boîte mail, les accès Object Storage et, plus tard, Stripe. Ce fichier ne quitte jamais le serveur.
+`BETTER_AUTH_SECRET`, `CRON_SECRET`, `CALENDAR_FEED_SECRET`), renseigner le compte Google et son
+mot de passe d'application, les accès Object Storage et, plus tard, Stripe. Ce fichier ne quitte jamais le serveur.
 
 Raccourci utilisé dans la suite :
 

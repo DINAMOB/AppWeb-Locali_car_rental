@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReasonForm } from "@/components/admin/reason-form";
@@ -13,13 +14,18 @@ import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
 import { rejectLicenseAction, verifyLicenseAction } from "./actions";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("verifications") };
+}
+
 export default async function AdminVerificationsPage({
   searchParams,
 }: PageProps<"/[locale]/admin/verifications">) {
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("verifications")}</h1>
+      <h1 className={PAGE_TITLE}>{t("verifications")}</h1>
       <p className="text-muted max-w-prose text-sm">{t("licenseCheck.intro")}</p>
       <Suspense fallback={<Loading />}>
         <PendingList searchParams={searchParams} />

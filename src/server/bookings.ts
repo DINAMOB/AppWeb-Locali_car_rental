@@ -195,7 +195,7 @@ export function listUserBookings(userId: string) {
   return prisma.booking.findMany({
     where: { userId },
     include: {
-      vehicle: { select: { brand: true, model: true } },
+      vehicle: { select: { brand: true, model: true, imageUrl: true } },
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
     },

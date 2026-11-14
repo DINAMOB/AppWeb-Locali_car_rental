@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyToday } from "@/lib/fleet-care";
@@ -21,6 +21,11 @@ import {
 import { agencyDateTime, FUEL_TYPES, VEHICLE_CATEGORIES } from "@/lib/rental-search";
 import { requireAdmin } from "@/server/auth";
 import { getPlanning } from "@/server/planning";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Planning");
+  return { title: t("title") };
+}
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
@@ -43,7 +48,7 @@ export default async function PlanningPage({
   const t = await getTranslations("Planning");
   return (
     <section className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("title")}</h1>
+      <h1 className={PAGE_TITLE}>{t("title")}</h1>
       <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       <Suspense fallback={<Loading />}>
         <Planning searchParams={searchParams} />

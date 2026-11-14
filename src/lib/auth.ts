@@ -7,10 +7,12 @@ import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { sendEmailAfterResponse } from "@/server/email";
 import {
+  changeEmailConfirmationEmail,
   emailLocale,
   passwordChangedEmail,
   resetPasswordEmail,
   verifyEmail,
+  verifyNewEmail,
 } from "@/server/email-templates";
 
 const NO_OAUTH_TOKENS = {
@@ -48,6 +50,8 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 60, max: 5 },
       "/request-password-reset": { window: 300, max: 5 },
       "/send-verification-email": { window: 300, max: 5 },
+      "/change-password": { window: 60, max: 5 },
+      "/change-email": { window: 300, max: 5 },
       "/two-factor/verify-totp": { window: 60, max: 5 },
       "/two-factor/verify-backup-code": { window: 60, max: 5 },
     },
@@ -57,8 +61,15 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignUp: true,
     autoSignInAfterVerification: true,
+    // Also the last step of an email change: Better Auth then passes the user with the NEW
+    // address, while the database still holds the old one until the link is clicked.
     sendVerificationEmail: async ({ user, url }) => {
-      sendEmailAfterResponse(verifyEmail(user.email, localeOf(user), user.name, url));
+      const stored = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { email: true },
+      });
+      const template = stored && stored.email !== user.email ? verifyNewEmail : verifyEmail;
+      sendEmailAfterResponse(template(user.email, localeOf(user), user.name, url));
     },
   },
   // Setup: docs/google-sign-in.md. Account linking keeps Better Auth defaults on purpose:
@@ -74,6 +85,17 @@ export const auth = betterAuth({
       }
     : {},
   user: {
+    // From /account/profile. A verified address must first approve the change (link sent to it),
+    // then the new address confirms itself (sendVerificationEmail above); only then is the email
+    // replaced. An unverified address skips the first step. Never changed without a link.
+    changeEmail: {
+      enabled: true,
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+        sendEmailAfterResponse(
+          changeEmailConfirmationEmail(user.email, localeOf(user), user.name, newEmail, url),
+        );
+      },
+    },
     additionalFields: {
       // input: false -> cannot be set from sign-up or profile updates.
       // Only server code (admin actions, seed) may grant ADMIN.
@@ -86,7 +108,20 @@ export const auth = betterAuth({
   databaseHooks: {
     account: {
       create: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
-      update: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
+      update: {
+        before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }),
+        // Password changed from /account/security: warn the owner, as after a reset.
+        after: async (account, context) => {
+          if (context?.path !== "/change-password") return;
+          const user = await prisma.user.findUnique({
+            where: { id: account.userId },
+            select: { email: true, name: true, locale: true },
+          });
+          if (user) {
+            sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
+          }
+        },
+      },
     },
     // The twoFactor plugin only asks for the code on email/password sign-in: a Google sign-in
     // would open a full session without it. Accounts with 2FA on must use their password.

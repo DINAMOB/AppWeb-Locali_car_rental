@@ -4,10 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { VehicleForm } from "@/components/admin/vehicle-form";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/auth";
 import { getVehicle } from "@/server/vehicles";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("vehicles") };
+}
 
 export default function EditVehiclePage({
   params,
@@ -33,7 +38,7 @@ async function EditVehicle({
         <span aria-hidden="true">←</span>
         {vehicle.brand} {vehicle.model}
       </Link>
-      <h1 className="text-3xl">{t("vehicleForm.editTitle")}</h1>
+      <h1 className={PAGE_TITLE}>{t("vehicleForm.editTitle")}</h1>
       <VehicleForm vehicleId={vehicle.id} values={vehicle} thisYear={new Date().getFullYear()} />
     </section>
   );

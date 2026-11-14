@@ -31,13 +31,18 @@ export type ExtendableBooking = {
 export const isExtendable = (b: Pick<ExtendableBooking, "status" | "returned">) =>
   (b.status === "PENDING" || b.status === "CONFIRMED") && !b.returned;
 
-/** Date and time typed in agency time (La Réunion). */
+/**
+ * Date and time typed in agency time (La Réunion): "end"/"endTime" from the brand calendar
+ * (customer), "date"/"time" from the plain inputs (agency).
+ */
 export function parseNewEnd(formData: FormData): Date | null {
   const value = (name: string) => {
     const v = formData.get(name);
     return typeof v === "string" ? v : "";
   };
-  return agencyDateTime(value("date"), value("time"));
+  return formData.has("end")
+    ? agencyDateTime(value("end"), value("endTime"))
+    : agencyDateTime(value("date"), value("time"));
 }
 
 export function checkNewEnd(b: ExtendableBooking, newEnd: Date, now: Date): ExtensionError | null {

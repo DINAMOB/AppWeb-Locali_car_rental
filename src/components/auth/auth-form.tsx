@@ -106,7 +106,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   return (
     <div className="max-w-sm space-y-6">
       {passwordReset && (
-        <p role="status" className="bg-surface rounded p-3">
+        <p role="status" className="bg-surface rounded-card p-3">
           {t("resetDone")}
         </p>
       )}

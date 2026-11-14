@@ -5,7 +5,7 @@
 
 /** Header link: small capitals, an orange rule draws under it on hover. */
 export const NAV_LINK =
-  "relative py-2 text-xs font-medium tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
+  "relative py-2 text-xs font-medium whitespace-nowrap tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
 
 /** Main call to action: brand gradient, ink text, lifts slightly on hover. */
 export const BUTTON_PRIMARY =
@@ -35,3 +35,6 @@ export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
 /** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
 export const ACTION_LINK =
   "inline-flex items-baseline gap-2 bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";
+
+/** Page title of the account, back office, sign-in and booking pages: one size everywhere. */
+export const PAGE_TITLE = "text-[clamp(1.5rem,1.2rem+1vw,2rem)] tracking-tight";

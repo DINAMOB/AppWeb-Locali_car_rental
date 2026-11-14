@@ -48,6 +48,9 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // AVIF first (smaller), WebP for browsers without it. 50: the home hero under its veil.
+    formats: ["image/avif", "image/webp"],
+    qualities: [50, 75],
     // Only these local folders can go through the image optimizer. Vehicle photos from a
     // storage bucket (S3) will need a remotePatterns entry built from env.
     localPatterns: [

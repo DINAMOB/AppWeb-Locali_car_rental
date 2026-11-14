@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { FilterForm, ResultCount, SearchField, SelectField } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { isFiltered } from "@/lib/admin-filters";
 import {
@@ -16,6 +16,11 @@ import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "@/lib/rental-sear
 import { requireAdmin } from "@/server/auth";
 import { listAllVehicles } from "@/server/vehicles";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("vehicles") };
+}
+
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 export default async function AdminVehiclesPage({
@@ -25,7 +30,7 @@ export default async function AdminVehiclesPage({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t("vehicles")}</h1>
+        <h1 className={PAGE_TITLE}>{t("vehicles")}</h1>
         <Link href="/admin/vehicles/new" className={BUTTON_PRIMARY}>
           {t("vehicleForm.newTitle")}
         </Link>
@@ -67,7 +72,11 @@ async function VehicleTable({
             { label: t("columns.openDamages"), numeric: true },
           ]}
           rows={vehicles.map((v) => [
-            <Link key="file" href={`/admin/vehicles/${v.id}`} className="text-link underline">
+            <Link
+              key="file"
+              href={`/admin/vehicles/${v.id}`}
+              className="text-link inline-block min-w-36 underline"
+            >
               {v.brand} {v.model} ({v.year})
             </Link>,
             <span key="plate" className="font-mono">

@@ -12,7 +12,7 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -36,6 +36,11 @@ import {
   recordPaymentAction,
   releaseDepositAction,
 } from "./actions";
+
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("bookings") };
+}
 
 export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/bookings/[id]">) {
   return (
@@ -100,7 +105,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           {ta("bookings")}
         </Link>
         <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
-        <h1 className="text-3xl">
+        <h1 className={PAGE_TITLE}>
           <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="hover:text-link">
             {booking.vehicle.brand} {booking.vehicle.model}
           </Link>{" "}

@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { SectionHead } from "@/components/section-head";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { AGENCY, agencyPlace, mapEmbedUrl, routeLinks } from "@/lib/agency";
+import { env } from "@/lib/env";
 
 /**
  * Where the car is collected and returned. `full`: home section with the map; `compact`: the
@@ -9,6 +10,8 @@ import { AGENCY, agencyPlace, mapEmbedUrl, routeLinks } from "@/lib/agency";
  * OpenStreetMap frame (no cookie, no account), loaded only when scrolled to.
  */
 export async function AgencyLocation({ variant }: { variant: "full" | "compact" }) {
+  // Production: no red "to be completed" in front of customers; the section waits for the address.
+  if (!AGENCY.address && env.NODE_ENV === "production") return null;
   const t = await getTranslations("Agency");
   const place = agencyPlace();
   const routes = place ? routeLinks(place) : null;

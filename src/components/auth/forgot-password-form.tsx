@@ -31,7 +31,7 @@ export function ForgotPasswordForm() {
   if (state === "sent") {
     return (
       <div className="max-w-sm space-y-4">
-        <p role="status" className="bg-surface rounded p-3">
+        <p role="status" className="bg-surface rounded-card p-3">
           {t("forgotSent")}
         </p>
         <Link href="/sign-in" className="text-link underline">
@@ -51,7 +51,7 @@ export function ForgotPasswordForm() {
           type="email"
           required
           autoComplete="email"
-          className="border-field bg-field-background w-full rounded border px-3 py-2"
+          className="border-field bg-field-background rounded-control w-full border px-3 py-2"
         />
       </label>
       {state === "failed" && (

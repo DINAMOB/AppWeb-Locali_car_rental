@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/components/status-badge";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import {
@@ -10,7 +11,7 @@ import {
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
 import {
   BOOKING_STATUSES,
   dayValues,
@@ -23,6 +24,11 @@ import { requireAdmin } from "@/server/auth";
 import { BOOKING_LIST_LIMIT, listAllBookings } from "@/server/bookings";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 
+export async function generateMetadata() {
+  const t = await getTranslations("Admin");
+  return { title: t("bookings") };
+}
+
 export default async function AdminBookingsPage({
   searchParams,
 }: PageProps<"/[locale]/admin/bookings">) {
@@ -30,7 +36,7 @@ export default async function AdminBookingsPage({
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">{t("bookings")}</h1>
+        <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
         <Link href="/admin/bookings/new" className={BUTTON_PRIMARY}>
           {t("newBooking")}
         </Link>
@@ -57,7 +63,15 @@ async function BookingTable({
     getFormatter(),
     listAllBookings(filter),
   ]);
-  const range = (start: Date, end: Date) => format.dateTimeRange(start, end, DATE_TIME_FORMAT);
+  // Start and end on their own lines: a range wraps unevenly in a narrow column.
+  const range = (start: Date, end: Date) => (
+    <>
+      <span className="block whitespace-nowrap">{format.dateTime(start, DATE_TIME_FORMAT)}</span>
+      <span className="text-muted block whitespace-nowrap">
+        {format.dateTime(end, DATE_TIME_FORMAT)}
+      </span>
+    </>
+  );
   return (
     <div className="space-y-4">
       <FilterForm resetHref="/admin/bookings" filtered={isFiltered(filter)}>
@@ -89,14 +103,14 @@ async function BookingTable({
             <Link
               key="ref"
               href={`/admin/bookings/${b.id}`}
-              className="text-link font-mono underline"
+              className="text-link font-mono whitespace-nowrap underline"
             >
               {b.reference}
             </Link>,
             `${b.vehicle.brand} ${b.vehicle.model} · ${b.vehicle.plate}`,
             b.user.name,
             range(b.startAt, b.endAt),
-            ta(`status.${b.status}`),
+            <StatusBadge key="status" status={b.status} label={ta(`status.${b.status}`)} />,
             formatCents(format, b.totalCents),
             b.inspections.map((i) => tf(`kind.${i.kind}`)).join(" · ") || "—",
           ])}

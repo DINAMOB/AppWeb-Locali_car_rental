@@ -18,9 +18,10 @@ export function SectionNavList({
   return (
     <nav aria-label={title} className="w-full min-w-0 shrink-0 md:w-52 print:hidden">
       <p className="mb-2 font-semibold">{title}</p>
-      <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0">
+      {/* Phones: the current entry comes first, and the right edge fades to show the row scrolls. */}
+      <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 max-md:mask-r-from-85% md:mx-0 md:flex-col md:overflow-visible md:px-0">
         {items.map((item) => (
-          <li key={item.href} className="shrink-0">
+          <li key={item.href} className="shrink-0 max-md:has-[[aria-current=page]]:order-first">
             <Link
               href={item.href}
               aria-current={item.href === current ? "page" : undefined}

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
@@ -122,10 +123,11 @@ export async function listShowcase(period: { start: Date; end: Date }): Promise<
 }
 
 /** Returns null for unknown or malformed ids (a non-UUID would make Postgres throw). */
-export async function getActiveVehicle(id: string) {
+// cache(): the car page reads it twice per request (title and body), one query.
+export const getActiveVehicle = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) return null;
   return prisma.vehicle.findFirst({ where: { id, active: true } });
-}
+});
 
 /** Back office list, active or not, narrowed by the filters of the page (all by default). */
 export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
