@@ -35,6 +35,8 @@ export type DataExportSource = {
   };
   /** Sign-in methods: "credential" (password) or a provider such as "google". */
   accounts: { providerId: string; createdAt: Date }[];
+  /** Passkeys: the name given and when. The key itself (public key, id) is not personal data. */
+  passkeys?: { name: string | null; createdAt: Date | null }[];
   sessions: {
     createdAt: Date;
     expiresAt: Date;
@@ -131,6 +133,10 @@ export function buildDataExport(source: DataExportSource, now: Date) {
     signInMethods: source.accounts.map((a) => ({
       provider: a.providerId,
       since: instant(a.createdAt),
+    })),
+    passkeys: (source.passkeys ?? []).map((p) => ({
+      name: p.name,
+      addedAt: p.createdAt && instant(p.createdAt),
     })),
     sessions: source.sessions.map((s) => ({
       createdAt: instant(s.createdAt),

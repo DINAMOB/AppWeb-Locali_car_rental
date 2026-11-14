@@ -32,7 +32,7 @@ export function TestAccounts({
     // Plain next/navigation: the paths already carry their locale prefix.
     const home = `/${locale}${account.home}`;
     // Account with 2FA enabled: password accepted, the code is asked on the next page.
-    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, home));
+    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, home, data));
     router.push(home);
     router.refresh();
   }

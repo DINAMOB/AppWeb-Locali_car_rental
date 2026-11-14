@@ -77,10 +77,20 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       return;
     }
     // Two-factor account: password accepted, the code is asked on the next page.
-    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, destination));
-    // `destination` already carries its locale prefix, so plain next/navigation is used here.
-    router.push(destination);
-    router.refresh();
+    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, destination, data));
+    // A full page load, not router.push: links prefetched while signed out (footer, tab bar)
+    // hold a cached "go to sign-in" redirect that a client navigation would replay.
+    // `destination` is a same-site path already (safeRedirectPath).
+    window.location.assign(destination);
+  }
+
+  /** Device prompt (fingerprint, face, PIN), no password; strong enough for the back office. */
+  async function signInWithPasskey() {
+    setServerError(null);
+    const result = await authClient.signIn.passkey();
+    // Cancelling the device prompt also lands here: a calm message, not an alarm.
+    if (!result || result.error) return setServerError(t("passkeyFailed"));
+    window.location.assign(destination);
   }
 
   async function signInWithGoogle() {
@@ -119,6 +129,17 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         <p role="alert" className="text-danger text-sm">
           {t(googleError)}
         </p>
+      )}
+
+      {!isSignUp && (
+        <button
+          type="button"
+          onClick={signInWithPasskey}
+          className="border-field bg-field-background rounded-control hover:border-foreground flex min-h-12 w-full items-center justify-center gap-3 border px-4 transition-colors"
+        >
+          <PasskeyIcon />
+          {t("signInWithPasskey")}
+        </button>
       )}
 
       {googleEnabled && (
@@ -217,6 +238,25 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         </p>
       </form>
     </div>
+  );
+}
+
+/** Key outline: the usual sign for a passkey. Decorative, the button says it in words. */
+function PasskeyIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="size-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="15" r="4" />
+      <path d="m10.85 12.15 8.65-8.65M18 5l2 2M15 8l2 2" />
+    </svg>
   );
 }
 

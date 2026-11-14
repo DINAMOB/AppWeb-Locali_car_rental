@@ -35,6 +35,8 @@ describe("mustSetUpTwoFactor", () => {
   });
   it("lets an admin with 2FA through", () => {
     expect(mustSetUpTwoFactor({ role: "ADMIN", twoFactorEnabled: true }, true)).toBe(false);
+    // Signed in with a passkey: strong already, no code asked on top.
+    expect(mustSetUpTwoFactor({ role: "ADMIN", twoFactorEnabled: false }, true, true)).toBe(false);
   });
   it("does not enforce outside production", () => {
     expect(mustSetUpTwoFactor(admin, false)).toBe(false);

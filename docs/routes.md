@@ -18,7 +18,7 @@ Un admin est aussi un utilisateur connecté : il a accès à tout l'espace clien
 
 - **Visiteur sur `/account` ou `/admin`** : redirigé vers `/sign-in?next=<page demandée>`, puis renvoyé vers cette page après connexion.
 - **Client sur `/admin`** : la page « introuvable » s'affiche. Le back-office reste invisible ; un client ne peut même pas savoir qu'il existe.
-- **Admin sans double authentification, en production** : redirigé vers `/account/security?required=1` jusqu'à ce qu'il l'active.
+- **Admin sans double authentification, en production** : redirigé vers `/account/security?required=1` jusqu'à ce qu'il l'active, sauf s'il s'est connecté avec une clé d'accès (assez forte à elle seule).
 - **Adresse inconnue** (par exemple `/fr/nimporte-quoi`) : page « introuvable » traduite.
 - **Pages qui reçoivent un identifiant** (réservation, facture, contrat) : un client n'ouvre que **les siens**. Avec l'identifiant d'un autre client, il obtient la page « introuvable ».
 
@@ -49,17 +49,17 @@ Ces pages sont ouvertes à tous, connectés ou non.
 
 Ces pages demandent d'être connecté. Elles ne montrent que les données du client connecté.
 
-| Route                             | Contenu                                                                                                                                                                             |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, paiement au comptoir, annulation, pas de rétractation), vérification du conducteur, case CGL, bouton « Commander »                |
-| `/account`                        | Accueil de l'espace client                                                                                                                                                          |
-| `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                                    |
-| `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                                      |
-| `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                                     |
-| `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                                        |
-| `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                                  |
-| `/account/profile`                | Nom, e-mail, changement d'e-mail (lien à l'ancienne puis à la nouvelle adresse), confirmation de l'adresse e-mail, newsletter, téléchargement de ses données, suppression du compte |
-| `/account/security`               | Changer le mot de passe (déconnecte les autres appareils, e-mail d'alerte) ou en choisir un ; double authentification : activer, désactiver, régénérer les codes de secours         |
+| Route                             | Contenu                                                                                                                                                                                                                                                       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, paiement au comptoir, annulation, pas de rétractation), vérification du conducteur, case CGL, bouton « Commander »                                                                                          |
+| `/account`                        | Accueil de l'espace client                                                                                                                                                                                                                                    |
+| `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                                                                                                              |
+| `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                                                                                                                |
+| `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                                                                                                               |
+| `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                                                                                                                  |
+| `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                                                                                                            |
+| `/account/profile`                | Nom, e-mail, changement d'e-mail (lien à l'ancienne puis à la nouvelle adresse), confirmation de l'adresse e-mail, newsletter, téléchargement de ses données, suppression du compte                                                                           |
+| `/account/security`               | Changer le mot de passe (déconnecte les autres appareils, e-mail d'alerte) ou en choisir un ; clés d'accès (passkeys : ajouter, supprimer) ; double authentification par application ou par code e-mail : activer, désactiver, régénérer les codes de secours |
 
 ## 3. Routes admin (personnel)
 

@@ -164,7 +164,15 @@
     "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
     "submitting": "Envoi…",
     "bookingKeptSignIn": "Votre véhicule et vos dates sont gardés : connectez-vous ou créez un compte pour finaliser la réservation.",
-    "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation."
+    "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation.",
+    "twoFactorEmailIntro": "Recevez un code à 6 chiffres sur l'adresse e-mail de votre compte. Il est valable 5 minutes.",
+    "sendEmailCode": "M'envoyer un code par e-mail",
+    "emailCodeSent": "Code envoyé. Pensez à regarder dans les indésirables.",
+    "resendEmailCode": "Renvoyer un code",
+    "useEmailCode": "Recevoir un code par e-mail",
+    "codeNotSent": "Le code n'a pas pu être envoyé. Réessayez dans quelques minutes.",
+    "signInWithPasskey": "Se connecter avec une clé d'accès",
+    "passkeyFailed": "La connexion par clé d'accès n'a pas abouti. Réessayez, ou utilisez votre mot de passe."
   },
   "Account": {
     "title": "Mon compte",
@@ -945,6 +953,12 @@
       "body": "Bonjour {name}, confirmez cette adresse pour qu'elle devienne celle de votre compte Locali. Le lien est valable une heure.",
       "note": "Si vous n'avez rien demandé, ignorez cet e-mail.",
       "button": "Confirmer cette adresse"
+    },
+    "twoFactorCode": {
+      "subject": "Votre code de connexion Locali",
+      "title": "Code de connexion",
+      "body": "Bonjour {name}, votre code de connexion est {code}. Il est valable 5 minutes.",
+      "note": "Si vous n'essayez pas de vous connecter, ignorez cet e-mail et changez votre mot de passe : quelqu'un le connaît."
     }
   },
   "FleetCare": {
@@ -1528,11 +1542,10 @@
     "title": "Sécurité",
     "navLabel": "Sécurité",
     "intro": "La vérification en deux étapes protège votre compte même si votre mot de passe est découvert : à chaque connexion, un code à 6 chiffres généré par une application sur votre téléphone vous est demandé.",
-    "requiredNotice": "Les comptes administrateurs doivent activer la vérification en deux étapes avant d'accéder au back-office. Activez-la ci-dessous.",
+    "requiredNotice": "Les comptes administrateurs doivent être protégés avant d'accéder au back-office : connectez-vous avec une clé d'accès, ou activez la vérification en deux étapes ci-dessous.",
     "status": "Vérification en deux étapes",
     "enabled": "Activée",
     "disabled": "Désactivée",
-    "enable": "Activer",
     "disable": "Désactiver",
     "regenerate": "Générer de nouveaux codes de secours",
     "cancel": "Annuler",
@@ -1554,6 +1567,28 @@
       "wrongPassword": "Mot de passe incorrect.",
       "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
       "failed": "L'opération a échoué. Réessayez dans quelques minutes."
+    },
+    "enableApp": "Activer avec une application",
+    "enableEmail": "Activer avec un code par e-mail",
+    "emailIntro": "À chaque connexion par mot de passe, un code à 6 chiffres vous sera envoyé par e-mail. Pour l'activer, recevez un premier code et saisissez-le.",
+    "emailSent": "Code envoyé sur l'adresse de votre compte. Il est valable 5 minutes.",
+    "sendCode": "Envoyer le code",
+    "resendCode": "Renvoyer un code",
+    "passkeys": {
+      "title": "Clés d'accès",
+      "intro": "Connectez-vous avec l'empreinte, le visage ou le code de votre appareil, sans mot de passe. Votre empreinte ne quitte jamais l'appareil. Une connexion par clé d'accès suffit pour entrer dans le back-office.",
+      "unnamed": "Clé d'accès",
+      "addedOn": "Ajoutée le {date}",
+      "remove": "Supprimer",
+      "confirmRemove": "Confirmer la suppression",
+      "cancel": "Annuler",
+      "nameLabel": "Nom de l'appareil (facultatif)",
+      "namePlaceholder": "Mon téléphone",
+      "create": "Créer la clé d'accès",
+      "add": "Ajouter une clé d'accès",
+      "added": "Clé d'accès ajoutée. Vous pouvez l'utiliser à la prochaine connexion.",
+      "removed": "Clé d'accès supprimée.",
+      "failed": "L'opération n'a pas abouti. Réessayez, ou vérifiez que votre appareil prend en charge les clés d'accès."
     }
   },
   "Planning": {

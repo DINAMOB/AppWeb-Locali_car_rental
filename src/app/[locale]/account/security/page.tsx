@@ -1,11 +1,13 @@
 import { NextIntlClientProvider } from "next-intl";
 import { PAGE_TITLE } from "@/components/ui";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
+import { PasskeySettings } from "@/components/auth/passkey-settings";
 import { SecuritySettings } from "@/components/auth/security-settings";
-import { hasPassword } from "@/server/users";
+import { isEmailCodeEnabled } from "@/lib/auth";
+import { hasPassword, listPasskeys } from "@/server/users";
 import { isAdmin } from "@/server/roles";
 import { requireUser } from "@/server/auth";
 
@@ -34,12 +36,14 @@ async function Security({
   searchParams: PageProps<"/[locale]/account/security">["searchParams"];
 }) {
   const { user } = await requireUser();
-  const [t, tp, { Security, Auth }, query, passwordSet] = await Promise.all([
+  const [t, tp, format, { Security, Auth }, query, passwordSet, passkeys] = await Promise.all([
     getTranslations("Security"),
     getTranslations("Account.changePassword"),
+    getFormatter(),
     getMessages(),
     searchParams,
     hasPassword(user.id),
+    listPasskeys(user.id),
   ]);
   // requireAdmin() sends an admin here with ?required=1 while 2FA is off (production only).
   const required = query.required === "1" && isAdmin(user) && !user.twoFactorEnabled;
@@ -56,16 +60,33 @@ async function Security({
         </h2>
         <ChangePasswordForm email={user.email} hasPassword={passwordSet} />
       </section>
-      <section aria-labelledby="two-factor" className="space-y-4 border-t pt-6">
-        <h2 id="two-factor" className="font-semibold">
-          {t("status")}
-        </h2>
-        <p>{t("intro")}</p>
-        {/* The root layout sends the browser only a few namespaces: the form needs "Security". */}
-        <NextIntlClientProvider messages={{ Security, Auth }}>
-          <SecuritySettings enabled={user.twoFactorEnabled === true} admin={isAdmin(user)} />
-        </NextIntlClientProvider>
-      </section>
+      {/* The root layout sends the browser only a few namespaces: these forms need "Security". */}
+      <NextIntlClientProvider messages={{ Security, Auth }}>
+        <section aria-labelledby="passkeys" className="space-y-4 border-t pt-6">
+          <h2 id="passkeys" className="font-semibold">
+            {t("passkeys.title")}
+          </h2>
+          <p>{t("passkeys.intro")}</p>
+          <PasskeySettings
+            passkeys={passkeys.map((p) => ({
+              id: p.id,
+              name: p.name,
+              createdOn: p.createdAt && format.dateTime(p.createdAt, { dateStyle: "long" }),
+            }))}
+          />
+        </section>
+        <section aria-labelledby="two-factor" className="space-y-4 border-t pt-6">
+          <h2 id="two-factor" className="font-semibold">
+            {t("status")}
+          </h2>
+          <p>{t("intro")}</p>
+          <SecuritySettings
+            enabled={user.twoFactorEnabled === true}
+            admin={isAdmin(user)}
+            emailCodeEnabled={isEmailCodeEnabled}
+          />
+        </section>
+      </NextIntlClientProvider>
     </div>
   );
 }

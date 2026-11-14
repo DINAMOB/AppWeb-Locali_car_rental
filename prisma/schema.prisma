@@ -125,6 +125,7 @@ model User {
 
   sessions   Session[]
   twoFactors TwoFactor[]
+  passkeys   Passkey[]
   auditLogs  AuditLog[]
   accounts   Account[]
   bookings   Booking[]
@@ -146,14 +147,16 @@ model User {
 }
 
 model Session {
-  id        String   @id @default(uuid()) @db.Uuid
-  token     String   @unique
-  expiresAt DateTime @db.Timestamptz(3)
-  ipAddress String?
-  userAgent String?
-  userId    String   @db.Uuid
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  id            String   @id @default(uuid()) @db.Uuid
+  token         String   @unique
+  expiresAt     DateTime @db.Timestamptz(3)
+  ipAddress     String?
+  userAgent     String?
+  userId        String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  /// Opened with a passkey (src/lib/auth.ts): device + fingerprint/PIN, enough for the back office.
+  passkeySignIn Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -489,6 +492,27 @@ model InvoiceCounter {
 
 /// TOTP secret and backup codes of the Better Auth twoFactor plugin (fields required by
 /// node_modules/better-auth/dist/plugins/two-factor/schema.mjs). Keep names as-is.
+/// Passkey (WebAuthn) of a user, for @better-auth/passkey. Only the public key is stored: the
+/// fingerprint or face never leaves the device.
+model Passkey {
+  id           String    @id @default(uuid()) @db.Uuid
+  name         String?
+  publicKey    String
+  userId       String    @db.Uuid
+  credentialID String
+  counter      Int
+  deviceType   String
+  backedUp     Boolean
+  transports   String?
+  createdAt    DateTime? @default(now()) @db.Timestamptz(3)
+  aaguid       String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([credentialID])
+}
+
 model TwoFactor {
   id                      String    @id @default(uuid()) @db.Uuid
   secret                  String

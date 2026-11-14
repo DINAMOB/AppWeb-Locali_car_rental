@@ -29,6 +29,7 @@ export async function exportUserData(userId: string, now: Date) {
       licenseVerifiedAt: true,
       createdAt: true,
       accounts: { select: { providerId: true, createdAt: true } },
+      passkeys: { select: { name: true, createdAt: true } },
       sessions: {
         select: { createdAt: true, expiresAt: true, ipAddress: true, userAgent: true },
         orderBy: { createdAt: "desc" },
@@ -110,6 +111,6 @@ export async function exportUserData(userId: string, now: Date) {
     },
   });
   if (!user) return null;
-  const { accounts, sessions, bookings, ...profile } = user;
-  return buildDataExport({ user: profile, accounts, sessions, bookings }, now);
+  const { accounts, passkeys, sessions, bookings, ...profile } = user;
+  return buildDataExport({ user: profile, accounts, passkeys, sessions, bookings }, now);
 }
