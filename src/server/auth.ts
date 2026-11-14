@@ -25,7 +25,8 @@ export async function requireUser() {
 export async function requireAdmin() {
   const session = await requireUser();
   if (!isAdmin(session.user)) notFound();
-  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production")) {
+  const passkey = session.session.passkeySignIn === true;
+  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) {
     return redirect({ href: "/account/security?required=1", locale: await getLocale() });
   }
   return session;

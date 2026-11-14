@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { TwoFactorForm } from "@/components/auth/two-factor-form";
+import { isEmailCodeEnabled } from "@/lib/auth";
 
 export async function generateMetadata() {
   const t = await getTranslations("Auth");
@@ -16,7 +17,7 @@ export default async function TwoFactorPage() {
       <h1 className={PAGE_TITLE}>{t("twoFactorTitle")}</h1>
       {/* The form reads ?next= from the URL: request data, hence Suspense. */}
       <Suspense>
-        <TwoFactorForm />
+        <TwoFactorForm emailCodeEnabled={isEmailCodeEnabled} />
       </Suspense>
     </section>
   );

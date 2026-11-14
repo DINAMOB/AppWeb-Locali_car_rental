@@ -28,6 +28,7 @@ type Kind =
   | "passwordChanged"
   | "changeEmailConfirm"
   | "verifyNewEmail"
+  | "twoFactorCode"
   | "accountDeleted"
   | "bookingCancelled"
   | "bookingConfirmed"
@@ -48,7 +49,7 @@ function build(
   kind: Kind,
   to: string,
   locale: Locale,
-  values: { name?: string; url?: string; reference?: string; email?: string } = {},
+  values: { name?: string; url?: string; reference?: string; email?: string; code?: string } = {},
   extra: string[] = [],
 ): Email {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
@@ -56,6 +57,7 @@ function build(
     name: values.name ?? "",
     reference: values.reference ?? "",
     email: values.email ?? "",
+    code: values.code ?? "",
   };
   const tr = (key: string) => t(`${kind}.${key}` as Parameters<typeof t>[0], vars);
   const has = (key: string) => t.has(`${kind}.${key}` as Parameters<typeof t>[0]);
@@ -89,6 +91,10 @@ export const resetPasswordEmail = (to: string, locale: Locale, name: string, url
 
 export const passwordChangedEmail = (to: string, locale: Locale, name: string) =>
   build("passwordChanged", to, locale, { name });
+
+/** Sign-in code (second factor), and the code that turns this method on. */
+export const twoFactorCodeEmail = (to: string, locale: Locale, name: string, code: string) =>
+  build("twoFactorCode", to, locale, { name, code });
 
 /** Last step of an email change, sent to the new address. */
 export const verifyNewEmail = (to: string, locale: Locale, name: string, url: string) =>

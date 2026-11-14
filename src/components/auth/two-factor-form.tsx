@@ -3,19 +3,26 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
-type Method = "totp" | "backup";
+type Method = "totp" | "email" | "backup";
 type ErrorKey =
-  "invalidCode" | "invalidBackupCode" | "challengeExpired" | "accountLocked" | "twoFactorFailed";
+  | "invalidCode"
+  | "invalidBackupCode"
+  | "challengeExpired"
+  | "accountLocked"
+  | "twoFactorFailed"
+  | "codeNotSent";
 
 /** Better Auth two-factor error codes -> keys of the "Auth" namespace. */
 function errorKey(code: string | undefined): ErrorKey {
   switch (code) {
     case "INVALID_CODE":
+    case "INVALID_OTP":
+    case "OTP_HAS_EXPIRED":
       return "invalidCode";
     case "INVALID_BACKUP_CODE":
       return "invalidBackupCode";
@@ -30,28 +37,51 @@ function errorKey(code: string | undefined): ErrorKey {
   }
 }
 
-/** Second sign-in step: 6-digit code from the authenticator app, or a backup code. */
-export function TwoFactorForm() {
+/**
+ * Second sign-in step: 6-digit code from the authenticator app, a code sent by email (when the
+ * site can send email), or a backup code.
+ */
+export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean }) {
   const t = useTranslations("Auth");
   const locale = useLocale();
   const searchParams = useSearchParams();
   const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
-  const [method, setMethod] = useState<Method>("totp");
+  // The sign-in answer said which method the account uses (twoFactorPath): open on it.
+  const [method, setMethod] = useState<Method>(
+    searchParams.get("method") === "email" && emailCodeEnabled ? "email" : "totp",
+  );
+  const [emailSent, setEmailSent] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [sending, setSending] = useState(false);
+
+  function choose(next: Method) {
+    setMethod(next);
+    setError(null);
+  }
+
+  async function sendEmailCode() {
+    setError(null);
+    setSending(true);
+    const { error: failure } = await authClient.twoFactor.sendOtp();
+    setSending(false);
+    if (failure) return setError(failure.code ? errorKey(failure.code) : "codeNotSent");
+    setEmailSent(true);
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const code = String(form.get("code") ?? "").replace(/\s/g, "");
     const trustDevice = form.get("trustDevice") === "on";
-    if (!code) return setError(method === "totp" ? "invalidCode" : "invalidBackupCode");
+    if (!code) return setError(method === "backup" ? "invalidBackupCode" : "invalidCode");
     setError(null);
     setSending(true);
     const { error: failure } =
       method === "totp"
         ? await authClient.twoFactor.verifyTotp({ code, trustDevice })
-        : await authClient.twoFactor.verifyBackupCode({ code, trustDevice });
+        : method === "email"
+          ? await authClient.twoFactor.verifyOtp({ code, trustDevice })
+          : await authClient.twoFactor.verifyBackupCode({ code, trustDevice });
     if (failure) {
       setSending(false);
       return setError(errorKey(failure.code));
@@ -62,35 +92,77 @@ export function TwoFactorForm() {
     window.location.assign(destination);
   }
 
-  function switchMethod() {
-    setMethod((m) => (m === "totp" ? "backup" : "totp"));
-    setError(null);
-  }
-
   const restart = error === "challengeExpired" || error === "accountLocked";
+  const others = (["totp", "email", "backup"] as const).filter(
+    (m) => m !== method && (m !== "email" || emailCodeEnabled),
+  );
+  const switchLabel = {
+    totp: "useAuthenticator",
+    email: "useEmailCode",
+    backup: "useBackupCode",
+  } as const;
+  const intro = {
+    totp: "twoFactorIntro",
+    email: "twoFactorEmailIntro",
+    backup: "twoFactorBackupIntro",
+  } as const;
+  // By email, the code field only shows once a code has been sent.
+  const askCode = method !== "email" || emailSent;
 
   return (
-    <form onSubmit={onSubmit} className="max-w-sm space-y-4" noValidate>
-      <p>{t(method === "totp" ? "twoFactorIntro" : "twoFactorBackupIntro")}</p>
-      <label className="block space-y-1">
-        <span>{t(method === "totp" ? "twoFactorCode" : "twoFactorBackupCode")}</span>
-        <input
-          key={method}
-          name="code"
-          required
-          autoFocus
-          autoComplete="one-time-code"
-          {...(method === "totp"
-            ? { inputMode: "numeric" as const, pattern: "[0-9 ]*", maxLength: 7 }
-            : { maxLength: 20, spellCheck: false })}
-          className="border-field bg-field-background rounded-control w-full border px-3 py-2 font-mono tracking-widest"
-        />
-      </label>
-      <label className="flex items-center gap-2">
-        <input type="checkbox" name="trustDevice" className="size-4" />
-        <span>{t("trustDevice")}</span>
-      </label>
-      <p className="text-muted text-sm">{t("trustDeviceHint")}</p>
+    <div className="max-w-sm space-y-4">
+      <p>{t(intro[method])}</p>
+
+      {method === "email" && !emailSent && (
+        <button
+          type="button"
+          onClick={sendEmailCode}
+          disabled={sending}
+          className={`${BUTTON_SECONDARY} w-full`}
+        >
+          {t("sendEmailCode")}
+        </button>
+      )}
+
+      {askCode && (
+        <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          {method === "email" && (
+            <p role="status" className="text-sm">
+              {t("emailCodeSent")}{" "}
+              <button
+                type="button"
+                onClick={sendEmailCode}
+                disabled={sending}
+                className="text-link underline"
+              >
+                {t("resendEmailCode")}
+              </button>
+            </p>
+          )}
+          <label className="block space-y-1">
+            <span>{t(method === "backup" ? "twoFactorBackupCode" : "twoFactorCode")}</span>
+            <input
+              key={method}
+              name="code"
+              required
+              autoFocus
+              autoComplete="one-time-code"
+              {...(method === "backup"
+                ? { maxLength: 20, spellCheck: false }
+                : { inputMode: "numeric" as const, pattern: "[0-9 ]*", maxLength: 7 })}
+              className="border-field bg-field-background rounded-control w-full border px-3 py-2 font-mono tracking-widest"
+            />
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" name="trustDevice" className="size-4" />
+            <span>{t("trustDevice")}</span>
+          </label>
+          <p className="text-muted text-sm">{t("trustDeviceHint")}</p>
+          <button type="submit" disabled={sending} className={`${BUTTON_PRIMARY} w-full`}>
+            {t("twoFactorSubmit")}
+          </button>
+        </form>
+      )}
 
       {error && (
         <p role="alert" className="text-danger text-sm">
@@ -106,12 +178,15 @@ export function TwoFactorForm() {
         </Link>
       )}
 
-      <button type="submit" disabled={sending} className={`${BUTTON_PRIMARY} w-full`}>
-        {t("twoFactorSubmit")}
-      </button>
-      <button type="button" onClick={switchMethod} className="text-link text-sm underline">
-        {t(method === "totp" ? "useBackupCode" : "useAuthenticator")}
-      </button>
-    </form>
+      <ul className="space-y-1 border-t pt-3">
+        {others.map((m) => (
+          <li key={m}>
+            <button type="button" onClick={() => choose(m)} className="text-link text-sm underline">
+              {t(switchLabel[m])}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

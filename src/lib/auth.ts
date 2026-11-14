@@ -1,4 +1,5 @@
 import "server-only";
+import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { nextCookies } from "better-auth/next-js";
@@ -11,6 +12,7 @@ import {
   emailLocale,
   passwordChangedEmail,
   resetPasswordEmail,
+  twoFactorCodeEmail,
   verifyEmail,
   verifyNewEmail,
 } from "@/server/email-templates";
@@ -24,6 +26,12 @@ const NO_OAUTH_TOKENS = {
 };
 
 export const isGoogleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
+/** Codes by email need a mail server: without one, nobody is offered this method. */
+export const isEmailCodeEnabled = Boolean(env.SMTP_HOST);
+
+/** Sign-in path of a passkey: the session it opens is marked (Session.passkeySignIn). */
+const PASSKEY_SIGN_IN_PATH = "/passkey/verify-authentication";
 
 export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
@@ -54,6 +62,9 @@ export const auth = betterAuth({
       "/change-email": { window: 300, max: 5 },
       "/two-factor/verify-totp": { window: 60, max: 5 },
       "/two-factor/verify-backup-code": { window: 60, max: 5 },
+      "/two-factor/send-otp": { window: 300, max: 5 },
+      "/two-factor/verify-otp": { window: 60, max: 5 },
+      "/passkey/verify-authentication": { window: 60, max: 10 },
     },
   },
   // Sent at sign-up. Not required to sign in (no friction before a first booking), but a
@@ -125,9 +136,14 @@ export const auth = betterAuth({
     },
     // The twoFactor plugin only asks for the code on email/password sign-in: a Google sign-in
     // would open a full session without it. Accounts with 2FA on must use their password.
+    // A passkey sign-in is strong by itself (device + fingerprint or PIN): its session is
+    // marked, which lets an admin into the back office without a second code (requireAdmin).
     session: {
       create: {
         before: async (session, context) => {
+          if (context?.path === PASSKEY_SIGN_IN_PATH) {
+            return { data: { ...session, passkeySignIn: true } };
+          }
           if (!context?.path.startsWith("/callback/")) return;
           const user = await prisma.user.findUnique({
             where: { id: session.userId },
@@ -138,6 +154,12 @@ export const auth = betterAuth({
       },
     },
   },
+  session: {
+    additionalFields: {
+      // Set by the session hook above only; never from the browser.
+      passkeySignIn: { type: "boolean", required: false, defaultValue: false, input: false },
+    },
+  },
   advanced: {
     // Ids must be UUIDs: every table uses @db.Uuid.
     database: { generateId: "uuid" },
@@ -146,7 +168,25 @@ export const auth = betterAuth({
     // TOTP (authenticator app) + backup codes, table "TwoFactor" and User.twoFactorEnabled.
     // Required for admins in production (requireAdmin, src/server/auth.ts), optional for
     // customers. Secret and backup codes are stored encrypted with BETTER_AUTH_SECRET.
-    twoFactor({ issuer: "Locali" }),
+    // Second method: a 6-digit code by email, valid 5 minutes, 5 tries (stored hashed). Turned on
+    // from /account/security only once a code sent there has been typed back, so an address
+    // that receives nothing can never lock the account.
+    twoFactor({
+      issuer: "Locali",
+      otpOptions: {
+        period: 5,
+        storeOTP: "hashed",
+        sendOTP: async ({ user, otp }) => {
+          sendEmailAfterResponse(twoFactorCodeEmail(user.email, localeOf(user), user.name, otp));
+        },
+      },
+    }),
+    // Passkeys (fingerprint, face, PIN of the device). Only the public key is stored.
+    passkey({
+      rpID: new URL(env.BETTER_AUTH_URL).hostname,
+      rpName: "Locali",
+      origin: env.BETTER_AUTH_URL,
+    }),
     nextCookies(), // must stay last
   ],
 });

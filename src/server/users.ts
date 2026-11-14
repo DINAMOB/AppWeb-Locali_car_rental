@@ -36,6 +36,15 @@ export async function hasPassword(userId: string): Promise<boolean> {
   return account !== null;
 }
 
+/** Passkeys of a user (id from requireUser()), newest first. No key material leaves here. */
+export function listPasskeys(userId: string) {
+  return prisma.passkey.findMany({
+    where: { userId },
+    select: { id: true, name: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 /** Account and driver details (the DriverProfile fields of src/lib/driver.ts). */
 export function getUserProfile(userId: string) {
   return prisma.user.findUniqueOrThrow({

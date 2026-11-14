@@ -3,13 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { PasswordField } from "@/components/auth/password-field";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 type Step =
   | { name: "idle" }
   | { name: "enablePassword" }
+  | { name: "enableEmail"; sent: boolean }
   | { name: "enableVerify"; totpURI: string; backupCodes: string[] }
   | { name: "showCodes"; backupCodes: string[] }
   | { name: "disable" }
@@ -21,7 +22,7 @@ type ErrorKey = "wrongPassword" | "invalidCode" | "failed";
 const errorKey = (code: string | undefined): ErrorKey =>
   code === "INVALID_PASSWORD"
     ? "wrongPassword"
-    : code === "INVALID_CODE"
+    : code === "INVALID_CODE" || code === "INVALID_OTP" || code === "OTP_HAS_EXPIRED"
       ? "invalidCode"
       : "failed";
 
@@ -33,8 +34,19 @@ const secretOf = (totpURI: string) => new URL(totpURI).searchParams.get("secret"
 const passwordOf = (e: React.FormEvent<HTMLFormElement>) =>
   String(new FormData(e.currentTarget).get("password") ?? "");
 
-/** Two-factor authentication (TOTP app + backup codes) of the signed-in user. */
-export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: boolean }) {
+/**
+ * Two-factor authentication of the signed-in user: authenticator app (TOTP + backup codes) or a
+ * code by email. By email it turns on only once a code sent there has been typed back.
+ */
+export function SecuritySettings({
+  enabled,
+  admin,
+  emailCodeEnabled,
+}: {
+  enabled: boolean;
+  admin: boolean;
+  emailCodeEnabled: boolean;
+}) {
   const t = useTranslations("Security");
   const ta = useTranslations("Auth");
   const router = useRouter();
@@ -76,6 +88,21 @@ export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: 
     if (!(await run(authClient.twoFactor.verifyTotp({ code })))) return;
     setIsEnabled(true);
     go({ name: "showCodes", backupCodes });
+    router.refresh();
+  }
+
+  async function sendEmailCode() {
+    if (!(await run(authClient.twoFactor.sendOtp()))) return;
+    go({ name: "enableEmail", sent: true });
+  }
+
+  async function verifyEmailCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/s/g, "");
+    if (!code) return setError("invalidCode");
+    if (!(await run(authClient.twoFactor.verifyOtp({ code })))) return;
+    setIsEnabled(true);
+    go({ name: "idle" });
     router.refresh();
   }
 
@@ -148,13 +175,80 @@ export function SecuritySettings({ enabled, admin }: { enabled: boolean; admin: 
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={() => go({ name: "enablePassword" })}
-              className={BUTTON_PRIMARY}
-            >
-              {t("enable")}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => go({ name: "enablePassword" })}
+                className={BUTTON_PRIMARY}
+              >
+                {t("enableApp")}
+              </button>
+              {emailCodeEnabled && (
+                <button
+                  type="button"
+                  onClick={() => go({ name: "enableEmail", sent: false })}
+                  className={BUTTON_SECONDARY}
+                >
+                  {t("enableEmail")}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {step.name === "enableEmail" && (
+        <div className="max-w-sm space-y-4">
+          <p>{t("emailIntro")}</p>
+          {step.sent ? (
+            <form onSubmit={verifyEmailCode} className="space-y-4" noValidate>
+              <p role="status" className="text-sm">
+                {t("emailSent")}
+              </p>
+              <label className="block space-y-1">
+                <span>{t("firstCode")}</span>
+                <input
+                  name="code"
+                  required
+                  autoFocus
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="[0-9 ]*"
+                  maxLength={7}
+                  className="border-field bg-field-background rounded-control w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
+                />
+              </label>
+              {errorLine}
+              <div className="flex flex-wrap items-center gap-4">
+                <button type="submit" disabled={sending} className={BUTTON_PRIMARY}>
+                  {t("activate")}
+                </button>
+                <button
+                  type="button"
+                  onClick={sendEmailCode}
+                  disabled={sending}
+                  className="text-link underline"
+                >
+                  {t("resendCode")}
+                </button>
+                {cancel}
+              </div>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              {errorLine}
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={sendEmailCode}
+                  disabled={sending}
+                  className={BUTTON_PRIMARY}
+                >
+                  {t("sendCode")}
+                </button>
+                {cancel}
+              </div>
+            </div>
           )}
         </div>
       )}

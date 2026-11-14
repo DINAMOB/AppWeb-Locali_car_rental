@@ -8,13 +8,15 @@ export function isAdmin(user: { role?: string | null }): boolean {
 /**
  * Whether an admin must set up two-factor authentication before reaching the back office.
  * Enforced in production only: in development the one-click test accounts must keep working.
- * Customers are never forced (2FA is optional for them).
+ * Customers are never forced (2FA is optional for them). A session opened with a passkey counts
+ * as strong already (device + fingerprint or PIN): no second code on top.
  */
 export function mustSetUpTwoFactor(
   user: { role?: string | null; twoFactorEnabled?: boolean | null },
   isProduction: boolean,
+  passkeySignIn = false,
 ): boolean {
-  return isProduction && isAdmin(user) && user.twoFactorEnabled !== true;
+  return isProduction && isAdmin(user) && user.twoFactorEnabled !== true && !passkeySignIn;
 }
 
 export type RoleChangeError = "self" | "unknownUser";
