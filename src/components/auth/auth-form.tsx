@@ -78,9 +78,10 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     }
     // Two-factor account: password accepted, the code is asked on the next page.
     if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, destination));
-    // `destination` already carries its locale prefix, so plain next/navigation is used here.
-    router.push(destination);
-    router.refresh();
+    // A full page load, not router.push: links prefetched while signed out (footer, tab bar)
+    // hold a cached "go to sign-in" redirect that a client navigation would replay.
+    // `destination` is a same-site path already (safeRedirectPath).
+    window.location.assign(destination);
   }
 
   async function signInWithGoogle() {

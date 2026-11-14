@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -34,7 +34,6 @@ function errorKey(code: string | undefined): ErrorKey {
 export function TwoFactorForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const router = useRouter();
   const searchParams = useSearchParams();
   const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
   const [method, setMethod] = useState<Method>("totp");
@@ -57,9 +56,10 @@ export function TwoFactorForm() {
       setSending(false);
       return setError(errorKey(failure.code));
     }
-    // `destination` already carries its locale prefix, so plain next/navigation is used here.
-    router.push(destination);
-    router.refresh();
+    // A full page load, not router.push: links prefetched while signed out (footer, tab bar)
+    // hold a cached "go to sign-in" redirect that a client navigation would replay.
+    // `destination` is a same-site path already (safeRedirectPath).
+    window.location.assign(destination);
   }
 
   function switchMethod() {
