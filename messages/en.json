@@ -959,6 +959,20 @@
       "title": "Sign-in code",
       "body": "Hello {name}, your sign-in code is {code}. It is valid for 5 minutes.",
       "note": "If you are not trying to sign in, ignore this email and change your password: someone knows it."
+    },
+    "accountSetup": {
+      "subject": "Your Locali account: choose your password",
+      "title": "Your account is ready",
+      "body": "Hello {name}, a Locali account has been created in your name. Choose your password to follow your bookings, sign your contract and find your invoices. The link is valid for one hour.",
+      "note": "Link expired? Use “Forgot password” on the sign-in page.",
+      "button": "Choose my password"
+    },
+    "guestBookingConfirm": {
+      "subject": "Confirm your booking {reference}",
+      "title": "Confirm your booking",
+      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within the hour and choose your password: you can then follow your booking and sign your contract online.",
+      "note": "Without confirmation within the hour, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
+      "button": "Confirm my booking"
     }
   },
   "FleetCare": {
@@ -1046,7 +1060,8 @@
       "paymentMissing": "Payment not received",
       "vehicleUnavailable": "Vehicle unavailable (breakdown, accident, off the road)",
       "licenseInvalid": "Driving licence not valid",
-      "other": "Other reason"
+      "other": "Other reason",
+      "notConfirmed": "Booking without an account not confirmed in time"
     },
     "license": {
       "unreadable": "Details unreadable or incomplete",
@@ -1142,7 +1157,19 @@
       "tooYoung": "The driver must be at least {age} on the pick-up day.",
       "licenseTooRecent": "The licence must be at least {years} years old on the pick-up day.",
       "licenseExpired": "Your licence expires before the end of the rental.",
-      "priceChanged": "The price has changed since this summary was displayed. Reload the page to see the new total, then order again."
+      "priceChanged": "The price has changed since this summary was displayed. Reload the page to see the new total, then order again.",
+      "invalidPhone": "Invalid phone number.",
+      "invalidBirthDate": "Invalid date of birth.",
+      "invalidAddress": "Enter your address.",
+      "invalidPostalCode": "Enter your postcode.",
+      "invalidCity": "Enter your city.",
+      "invalidCountry": "Enter your country.",
+      "invalidLicenseNumber": "Invalid licence number: 6 to 20 letters or digits.",
+      "invalidIssueDate": "Invalid licence date.",
+      "invalidExpiryDate": "The expiry date must be after the date obtained.",
+      "invalidContact": "Enter your name and a valid email address.",
+      "emailTaken": "This email address already has an account: sign in to book (your car and dates are kept).",
+      "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour."
     },
     "booked": {
       "title": "Booking received",
@@ -1204,7 +1231,27 @@
       "paymentFailed": "The secure payment page could not open. Try again in a moment or pay at the agency.",
       "stripeLabel": "Extension, booking {reference}"
     },
-    "conditions": "Conditions"
+    "conditions": "Conditions",
+    "guest": {
+      "title": "Book without an account",
+      "intro": "Enter your details and your driving licence: we create your account for you. You will get an email to confirm the booking and choose your password.",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "name": "Full name",
+      "email": "Email address",
+      "emailHint": "The confirmation link is sent there: check it carefully.",
+      "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
+      "youngDriverNote": "Young driver (under 22 or licence held under 3 years): the deposit may be higher depending on the car."
+    },
+    "received": {
+      "title": "Booking received",
+      "reference": "Reference: {reference}",
+      "step1": "Open the “Confirm your booking” email we have just sent you.",
+      "step2": "Click the button within the hour and choose your password: the booking is confirmed.",
+      "step3": "Then sign in to follow the booking and sign your rental contract.",
+      "spam": "Nothing received? Check your spam folder. Otherwise, use “Forgot password” on the sign-in page with the same address: that link confirms the booking too.",
+      "signIn": "Go to sign-in"
+    }
   },
   "Antai": {
     "title": "Drivers (ANTAI)",

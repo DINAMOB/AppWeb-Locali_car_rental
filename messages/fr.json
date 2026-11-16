@@ -959,6 +959,20 @@
       "title": "Code de connexion",
       "body": "Bonjour {name}, votre code de connexion est {code}. Il est valable 5 minutes.",
       "note": "Si vous n'essayez pas de vous connecter, ignorez cet e-mail et changez votre mot de passe : quelqu'un le connaît."
+    },
+    "accountSetup": {
+      "subject": "Votre compte Locali : choisissez votre mot de passe",
+      "title": "Votre compte est prêt",
+      "body": "Bonjour {name}, un compte Locali a été créé à votre nom. Choisissez votre mot de passe pour suivre vos réservations, signer votre contrat et retrouver vos factures. Le lien est valable une heure.",
+      "note": "Lien expiré ? Utilisez « Mot de passe oublié » sur la page de connexion.",
+      "button": "Choisir mon mot de passe"
+    },
+    "guestBookingConfirm": {
+      "subject": "Confirmez votre réservation {reference}",
+      "title": "Confirmez votre réservation",
+      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans l'heure et choisissez votre mot de passe : vous pourrez ensuite suivre votre réservation et signer votre contrat en ligne.",
+      "note": "Sans confirmation dans l'heure, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
+      "button": "Confirmer ma réservation"
     }
   },
   "FleetCare": {
@@ -1046,7 +1060,8 @@
       "paymentMissing": "Paiement non reçu",
       "vehicleUnavailable": "Véhicule indisponible (panne, accident, immobilisation)",
       "licenseInvalid": "Permis de conduire non valable",
-      "other": "Autre motif"
+      "other": "Autre motif",
+      "notConfirmed": "Réservation sans compte non confirmée à temps"
     },
     "license": {
       "unreadable": "Informations illisibles ou incomplètes",
@@ -1142,7 +1157,19 @@
       "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
       "licenseTooRecent": "Le permis doit avoir au moins {years} ans le jour du départ.",
       "licenseExpired": "Votre permis expire avant la fin de la location.",
-      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau."
+      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau.",
+      "invalidPhone": "Numéro de téléphone invalide.",
+      "invalidBirthDate": "Date de naissance invalide.",
+      "invalidAddress": "Indiquez votre adresse.",
+      "invalidPostalCode": "Indiquez votre code postal.",
+      "invalidCity": "Indiquez votre ville.",
+      "invalidCountry": "Indiquez votre pays.",
+      "invalidLicenseNumber": "Numéro de permis invalide : 6 à 20 lettres ou chiffres.",
+      "invalidIssueDate": "Date d'obtention du permis invalide.",
+      "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
+      "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
+      "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
+      "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1204,7 +1231,27 @@
       "paymentFailed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou réglez à l'agence.",
       "stripeLabel": "Prolongation, réservation {reference}"
     },
-    "conditions": "Conditions"
+    "conditions": "Conditions",
+    "guest": {
+      "title": "Réserver sans compte",
+      "intro": "Indiquez vos coordonnées et votre permis : nous créons votre compte pour vous. Vous recevrez un e-mail pour confirmer la réservation et choisir votre mot de passe.",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter",
+      "name": "Nom et prénom",
+      "email": "Adresse e-mail",
+      "emailHint": "Le lien de confirmation y est envoyé : vérifiez-la bien.",
+      "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
+      "youngDriverNote": "Jeune conducteur (moins de 22 ans ou moins de 3 ans de permis) : la caution peut être majorée selon le véhicule."
+    },
+    "received": {
+      "title": "Réservation enregistrée",
+      "reference": "Référence : {reference}",
+      "step1": "Ouvrez l'e-mail « Confirmez votre réservation » que nous venons de vous envoyer.",
+      "step2": "Cliquez sur le bouton dans l'heure et choisissez votre mot de passe : la réservation est confirmée.",
+      "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
+      "spam": "Rien reçu ? Regardez dans les indésirables. Sinon, utilisez « Mot de passe oublié » sur la page de connexion avec la même adresse : le lien reçu confirme aussi la réservation.",
+      "signIn": "Aller à la connexion"
+    }
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",

@@ -26,6 +26,7 @@ export type AdminActionState = { error?: AdminActionError };
 export const CANCEL_REASONS = [
   "customerRequest",
   "paymentMissing",
+  "notConfirmed",
   "vehicleUnavailable",
   "licenseInvalid",
   "other",
