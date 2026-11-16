@@ -62,6 +62,31 @@ export function DriverForm({
       }}
       className="bg-surface rounded-card space-y-6 p-4 sm:p-6"
     >
+      <DriverFields values={values} />
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
+          {pending ? t("saving") : t("save")}
+        </button>
+        <p aria-live="polite" className="text-sm">
+          {state.error ? (
+            <span className="text-danger">{t(`errors.${state.error}`)}</span>
+          ) : state.saved ? (
+            t("saved")
+          ) : null}
+        </p>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Contact and licence fields, without their form: the driver form here, and the booking page of a
+ * visitor without an account (same names, same validation, src/lib/driver-form.ts).
+ */
+export function DriverFields({ values }: { values: Partial<DriverFormValues> }) {
+  const t = useTranslations("Driver");
+  return (
+    <>
       <fieldset className="space-y-4">
         <legend className="mb-4 text-lg">{t("contact")}</legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -164,19 +189,6 @@ export function DriverForm({
         </div>
         <p className="text-muted text-sm">{t("licenseChangeNote")}</p>
       </fieldset>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
-          {pending ? t("saving") : t("save")}
-        </button>
-        <p aria-live="polite" className="text-sm">
-          {state.error ? (
-            <span className="text-danger">{t(`errors.${state.error}`)}</span>
-          ) : state.saved ? (
-            t("saved")
-          ) : null}
-        </p>
-      </div>
-    </form>
+    </>
   );
 }

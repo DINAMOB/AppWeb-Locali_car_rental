@@ -31,8 +31,21 @@ import { issueCreditNote, issueInvoice } from "./invoices";
 export const PENDING_PAYMENT_MINUTES = 30;
 
 /**
- * Releases unpaid bookings whose payment window is over (expiresAt in the past): CANCELLED
- * with reason "paymentMissing", which frees the slot for Booking_no_overlap. Called before
+ * A visitor who books without an account confirms their email within this time (the link sent
+ * to them, which also sets their password), or the booking is released: an address typed by
+ * anyone cannot hold a car for long. Never past the pick-up itself.
+ */
+export const GUEST_CONFIRMATION_MINUTES = 60;
+
+export function guestBookingExpiry(now: Date, start: Date): Date {
+  const limit = new Date(now.getTime() + GUEST_CONFIRMATION_MINUTES * 60_000);
+  return limit < start ? limit : start;
+}
+
+/**
+ * Releases bookings whose confirmation window is over (expiresAt in the past): CANCELLED with
+ * reason "notConfirmed", which frees the slot for Booking_no_overlap. Today only bookings made
+ * without an account have an expiresAt (guestBookingExpiry); online payment will reuse it. Called before
  * every availability search and booking insert, so an expired PENDING never blocks a slot.
  * Returns how many bookings were released.
  */
@@ -42,7 +55,7 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     data: {
       status: "CANCELLED",
       cancelledAt: now,
-      cancelReason: "paymentMissing" satisfies (typeof CANCEL_REASONS)[number],
+      cancelReason: "notConfirmed" satisfies (typeof CANCEL_REASONS)[number],
     },
   });
   return count;
@@ -105,7 +118,13 @@ export async function createBooking(
   period: { start: Date; end: Date },
   /** The total the summary showed to the customer. */
   expectedTotalCents: number,
-  terms: { termsVersion: string; termsAcceptedAt: Date; createdByStaffName?: string },
+  /** Terms acceptance, plus `expiresAt` for a booking still to be confirmed (guest booking). */
+  terms: {
+    termsVersion: string;
+    termsAcceptedAt: Date;
+    createdByStaffName?: string;
+    expiresAt?: Date;
+  },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
   now: Date,
@@ -156,9 +175,10 @@ export async function createBooking(
     driverBirthDate: driver.birthDate,
     driverAddress: formatAddress(driver),
     driverLicenseNumber: driver.licenseNumber,
-    ...terms,
-    // No automatic expiry: the deposit is held closer to the pick-up, staff confirms or cancels.
+    // No automatic expiry by default: the deposit is held closer to the pick-up, staff confirms
+    // or cancels. A guest booking brings its own (terms.expiresAt), released if not confirmed.
     expiresAt: null,
+    ...terms,
   };
 
   for (let attempt = 1; ; attempt++) {

@@ -29,6 +29,8 @@ type Kind =
   | "changeEmailConfirm"
   | "verifyNewEmail"
   | "twoFactorCode"
+  | "accountSetup"
+  | "guestBookingConfirm"
   | "accountDeleted"
   | "bookingCancelled"
   | "bookingConfirmed"
@@ -91,6 +93,19 @@ export const resetPasswordEmail = (to: string, locale: Locale, name: string, url
 
 export const passwordChangedEmail = (to: string, locale: Locale, name: string) =>
   build("passwordChanged", to, locale, { name });
+
+/**
+ * Link of an account without a password: choose one. After a booking made without an account,
+ * the same link confirms that booking (`reference`), which is released if nobody clicks.
+ */
+export const accountSetupEmail = (
+  to: string,
+  locale: Locale,
+  name: string,
+  url: string,
+  reference?: string,
+) =>
+  build(reference ? "guestBookingConfirm" : "accountSetup", to, locale, { name, url, reference });
 
 /** Sign-in code (second factor), and the code that turns this method on. */
 export const twoFactorCodeEmail = (to: string, locale: Locale, name: string, code: string) =>

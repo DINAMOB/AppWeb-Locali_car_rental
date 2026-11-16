@@ -7,7 +7,7 @@ import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { ExtensionForm } from "@/components/extension-form";
 import { ReasonForm } from "@/components/admin/reason-form";
-import { ContractLink } from "@/components/contract-document";
+import { ContractCard } from "@/components/contract-document";
 import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
@@ -210,9 +210,6 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               <DepositCaptureForm action={captureDepositAction.bind(null, booking.id)} />
             )}
           </div>
-          {contract?.canSign && !contract.signatures.customer && (
-            <p className="text-danger">{ta("contractNotSigned")}</p>
-          )}
         </div>
         {(payable || can("CANCELLED")) && (
           <div className="flex flex-wrap gap-4 pt-2">
@@ -308,9 +305,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 })}
           </p>
         ))}
-        <ContractLink href={`/admin/bookings/${booking.id}/contract`} />
         <InvoiceLinks bookingId={booking.id} />
       </header>
+
+      {/* Who has signed the current version, and the agency's own signature one click away. */}
+      <ContractCard href={`/admin/bookings/${booking.id}/contract`} file={contract} side="agency" />
 
       {KINDS.map((kind) => {
         const done = booking.inspections.find((i) => i.kind === kind);

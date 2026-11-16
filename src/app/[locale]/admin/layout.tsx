@@ -17,13 +17,14 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 
 async function AdminShell({ children }: { children: ReactNode }) {
   await requireAdmin();
-  const [t, tantai, taudit, tplanning, tdiscounts, messages] = await Promise.all([
+  const [t, tantai, taudit, tplanning, tdiscounts, messages, thelp] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Antai"),
     getTranslations("Audit"),
     getTranslations("Planning"),
     getTranslations("Discounts"),
     getMessages(),
+    getTranslations("Help"),
   ]);
   const { Admin, Appointments, Cars, Common, Discounts, FleetCare } = messages;
   return (
@@ -41,6 +42,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
           { href: "/admin/drivers", label: tantai("title") },
           { href: "/admin/payments", label: t("payments") },
           { href: "/admin/audit", label: taudit("title") },
+          { href: "/admin/help", label: thelp("navLabel") },
         ]}
       />
       {/* Back office Client Components (forms, action buttons) need these namespaces; kept out

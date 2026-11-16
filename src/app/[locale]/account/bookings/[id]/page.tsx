@@ -6,7 +6,7 @@ import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { ContractLink } from "@/components/contract-document";
+import { ContractCard } from "@/components/contract-document";
 import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
@@ -125,14 +125,14 @@ async function BookingReports({
           <StatusBadge status={booking.status} label={ta(`status.${booking.status}`)} />
         </p>
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
-        <ContractLink href={`/account/bookings/${booking.id}/contract`} />
-        {contract?.canSign && !contract.signatures.customer && (
-          // A to-do, not an error: the callout shape used for the other next steps.
-          <p className="border-accent border-l-4 py-2 pl-4 text-sm font-medium">
-            {tb("contractToSign")}
-          </p>
-        )}
       </header>
+
+      {/* Right under the title: signing is the customer's main task before the pick-up. */}
+      <ContractCard
+        href={`/account/bookings/${booking.id}/contract`}
+        file={contract}
+        side="customer"
+      />
 
       <AgencyLocation variant="compact" />
 

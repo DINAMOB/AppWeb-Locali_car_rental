@@ -25,7 +25,7 @@ export function BookingForm({
   /** The total shown in the summary: the server refuses the order if it has changed since. */
   expectedTotalCents: number;
   labels: { submit: string; submitting: string };
-  errors: Record<BookingFormError, string>;
+  errors: Partial<Record<BookingFormError, string>>;
   children: ReactNode;
 }) {
   const [state, run, pending] = useActionState(action, {});

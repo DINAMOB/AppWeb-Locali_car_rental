@@ -266,7 +266,8 @@
     "upcoming": "À venir et en cours",
     "past": "Passées",
     "nextBooking": "Votre prochaine location",
-    "browseCars": "Voir les véhicules disponibles"
+    "browseCars": "Voir les véhicules disponibles",
+    "signContract": "Signer mon contrat"
   },
   "Admin": {
     "title": "Administration",
@@ -564,7 +565,8 @@
     "terms": "Conditions de location",
     "privacy": "Confidentialité",
     "place": "La Réunion",
-    "offers": "Recevoir les offres"
+    "offers": "Recevoir les offres",
+    "help": "Aide"
   },
   "Legal": {
     "title": "Mentions légales",
@@ -959,6 +961,20 @@
       "title": "Code de connexion",
       "body": "Bonjour {name}, votre code de connexion est {code}. Il est valable 5 minutes.",
       "note": "Si vous n'essayez pas de vous connecter, ignorez cet e-mail et changez votre mot de passe : quelqu'un le connaît."
+    },
+    "accountSetup": {
+      "subject": "Votre compte Locali : choisissez votre mot de passe",
+      "title": "Votre compte est prêt",
+      "body": "Bonjour {name}, un compte Locali a été créé à votre nom. Choisissez votre mot de passe pour suivre vos réservations, signer votre contrat et retrouver vos factures. Le lien est valable une heure.",
+      "note": "Lien expiré ? Utilisez « Mot de passe oublié » sur la page de connexion.",
+      "button": "Choisir mon mot de passe"
+    },
+    "guestBookingConfirm": {
+      "subject": "Confirmez votre réservation {reference}",
+      "title": "Confirmez votre réservation",
+      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans l'heure et choisissez votre mot de passe : vous pourrez ensuite suivre votre réservation et signer votre contrat en ligne.",
+      "note": "Sans confirmation dans l'heure, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
+      "button": "Confirmer ma réservation"
     }
   },
   "FleetCare": {
@@ -1046,7 +1062,8 @@
       "paymentMissing": "Paiement non reçu",
       "vehicleUnavailable": "Véhicule indisponible (panne, accident, immobilisation)",
       "licenseInvalid": "Permis de conduire non valable",
-      "other": "Autre motif"
+      "other": "Autre motif",
+      "notConfirmed": "Réservation sans compte non confirmée à temps"
     },
     "license": {
       "unreadable": "Informations illisibles ou incomplètes",
@@ -1142,7 +1159,19 @@
       "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
       "licenseTooRecent": "Le permis doit avoir au moins {years} ans le jour du départ.",
       "licenseExpired": "Votre permis expire avant la fin de la location.",
-      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau."
+      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau.",
+      "invalidPhone": "Numéro de téléphone invalide.",
+      "invalidBirthDate": "Date de naissance invalide.",
+      "invalidAddress": "Indiquez votre adresse.",
+      "invalidPostalCode": "Indiquez votre code postal.",
+      "invalidCity": "Indiquez votre ville.",
+      "invalidCountry": "Indiquez votre pays.",
+      "invalidLicenseNumber": "Numéro de permis invalide : 6 à 20 lettres ou chiffres.",
+      "invalidIssueDate": "Date d'obtention du permis invalide.",
+      "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
+      "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
+      "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
+      "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1204,7 +1233,28 @@
       "paymentFailed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou réglez à l'agence.",
       "stripeLabel": "Prolongation, réservation {reference}"
     },
-    "conditions": "Conditions"
+    "conditions": "Conditions",
+    "guest": {
+      "title": "Réserver sans compte",
+      "intro": "Indiquez vos coordonnées et votre permis : nous créons votre compte pour vous. Vous recevrez un e-mail pour confirmer la réservation et choisir votre mot de passe.",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "signIn": "Se connecter",
+      "name": "Nom et prénom",
+      "email": "Adresse e-mail",
+      "emailHint": "Le lien de confirmation y est envoyé : vérifiez-la bien.",
+      "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
+      "youngDriverNote": "Jeune conducteur (moins de 22 ans ou moins de 3 ans de permis) : la caution peut être majorée selon le véhicule.",
+      "help": "Comment ça marche ?"
+    },
+    "received": {
+      "title": "Réservation enregistrée",
+      "reference": "Référence : {reference}",
+      "step1": "Ouvrez l'e-mail « Confirmez votre réservation » que nous venons de vous envoyer.",
+      "step2": "Cliquez sur le bouton dans l'heure et choisissez votre mot de passe : la réservation est confirmée.",
+      "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
+      "spam": "Rien reçu ? Regardez dans les indésirables. Sinon, utilisez « Mot de passe oublié » sur la page de connexion avec la même adresse : le lien reçu confirme aussi la réservation.",
+      "signIn": "Aller à la connexion"
+    }
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",
@@ -1411,6 +1461,24 @@
       "policyNumber": "N° de contrat",
       "excess": "Franchise",
       "excessNote": "Montant maximal restant à la charge du locataire en cas de sinistre, dans les conditions des CGL."
+    },
+    "card": {
+      "title": "Contrat de location",
+      "customer": "Client",
+      "agency": "Agence",
+      "signedOn": "Signé le {date}",
+      "toSign": "À signer",
+      "notSigned": "Non signé",
+      "intro": {
+        "customer": "Votre contrat est prêt : lisez-le et signez-le en ligne avant de venir chercher le véhicule.",
+        "agency": "Le contrat attend la signature de l'agence."
+      },
+      "introDone": "Le contrat, ses avenants et les signatures. Imprimable ou enregistrable en PDF.",
+      "sign": {
+        "customer": "Lire et signer mon contrat",
+        "agency": "Ouvrir et signer pour l'agence"
+      },
+      "open": "Voir le contrat"
     }
   },
   "Audit": {
@@ -1891,5 +1959,231 @@
     "newTab": " (nouvel onglet)",
     "mapTitle": "Carte de l'emplacement de l'agence Locali",
     "pickupPlace": "Lieu de récupération"
+  },
+  "Help": {
+    "title": "Aide",
+    "navLabel": "Aide",
+    "intro": "Les réponses aux questions les plus fréquentes, de la réservation au retour du véhicule.",
+    "contact": "Vous ne trouvez pas votre réponse ? Contactez l'agence : ses coordonnées sont dans les mentions légales.",
+    "contactLink": "Mentions légales",
+    "public": [
+      {
+        "title": "Réserver un véhicule",
+        "items": [
+          {
+            "q": "Comment réserver ?",
+            "a": "Choisissez vos dates de départ et de retour, puis un véhicule. La page de réservation affiche le prix total, la caution et les conditions avant toute commande. Cochez les conditions générales et cliquez sur « Commander avec obligation de paiement »."
+          },
+          {
+            "q": "Puis-je réserver sans créer de compte ?",
+            "a": "Oui. Sur la page de réservation, remplissez vos coordonnées et votre permis : votre compte est créé pour vous. Vous recevez un e-mail « Confirmez votre réservation » : cliquez sur le bouton dans l'heure et choisissez votre mot de passe. Sans ce clic, la réservation est annulée et le véhicule libéré."
+          },
+          {
+            "q": "J'ai déjà un compte avec cette adresse",
+            "a": "Connectez-vous avant de réserver : votre voiture et vos dates sont gardées. Mot de passe perdu ? Utilisez « Mot de passe oublié » sur la page de connexion."
+          },
+          {
+            "q": "À quelle heure se font le départ et le retour ?",
+            "a": "Aux heures que vous choisissez, à l'heure de La Réunion. Chaque tranche de 24 heures commencée compte pour un jour."
+          },
+          {
+            "q": "Que comprend le prix ?",
+            "a": "Le total affiché est toutes taxes comprises, sans frais de réservation, kilométrage illimité. Une remise en cours est appliquée automatiquement : c'est la date de départ qui compte."
+          },
+          {
+            "q": "Comment se passent le paiement et la caution ?",
+            "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : elle est bloquée sur votre carte bancaire quelques jours avant le départ, en ligne, ou au comptoir si l'agence l'accepte."
+          },
+          {
+            "q": "Quel âge et quel permis faut-il ?",
+            "a": "22 ans et 3 ans de permis. En dessous, on parle de jeune conducteur : certains véhicules l'acceptent avec une caution majorée, les autres le refusent."
+          },
+          {
+            "q": "Puis-je annuler ?",
+            "a": "Les conditions d'annulation sont celles des conditions générales de location. La location de voiture à des dates précises n'ouvre pas droit au délai de rétractation de 14 jours."
+          }
+        ]
+      },
+      {
+        "title": "Mon compte",
+        "items": [
+          {
+            "q": "Je n'ai pas reçu l'e-mail",
+            "a": "Regardez dans les courriers indésirables. Depuis Mon compte → Mon profil, vous pouvez renvoyer l'e-mail de confirmation de votre adresse."
+          },
+          {
+            "q": "Changer mon mot de passe ou mon adresse e-mail",
+            "a": "Mot de passe : Mon compte → Sécurité. Adresse e-mail : Mon compte → Mon profil ; un lien est envoyé à l'ancienne adresse pour approuver, puis à la nouvelle pour confirmer."
+          },
+          {
+            "q": "Qu'est-ce qu'une clé d'accès ?",
+            "a": "Une façon de se connecter sans mot de passe, avec l'empreinte, le visage ou le code de votre téléphone ou ordinateur. Ajoutez-en une dans Mon compte → Sécurité. Votre empreinte ne quitte jamais votre appareil."
+          },
+          {
+            "q": "Protéger mon compte avec un code",
+            "a": "Dans Mon compte → Sécurité, activez la vérification en deux étapes : un code d'une application d'authentification, ou un code reçu par e-mail, est demandé à chaque connexion par mot de passe."
+          },
+          {
+            "q": "Récupérer ou supprimer mes données",
+            "a": "Mon compte → Mon profil : « Télécharger mes données » donne tout ce que Locali conserve sur vous ; « Supprimer mon compte » l'efface, sauf ce que la loi oblige à garder (contrats, factures)."
+          }
+        ]
+      },
+      {
+        "title": "Contrat de location",
+        "items": [
+          {
+            "q": "Où trouver mon contrat ?",
+            "a": "Dans Mon compte → Mes réservations : la réservation affiche une carte « Contrat de location » avec un bouton pour le lire et le signer."
+          },
+          {
+            "q": "Comment le signer ?",
+            "a": "Lisez-le, tapez votre nom et cochez la case d'accord : c'est une signature électronique. Votre nom, la date, votre adresse IP et une empreinte du document sont conservés avec le contrat."
+          },
+          {
+            "q": "Pourquoi dois-je signer à nouveau ?",
+            "a": "Une prolongation ou une remise accordée après la commande ajoute un avenant au contrat. La nouvelle version doit être signée ; l'ancienne signature reste conservée."
+          },
+          {
+            "q": "Puis-je l'imprimer ?",
+            "a": "Oui : bouton « Imprimer » sur la page du contrat, ou « Enregistrer en PDF » dans la fenêtre d'impression."
+          }
+        ]
+      },
+      {
+        "title": "Le jour du départ et du retour",
+        "items": [
+          {
+            "q": "Que dois-je apporter ?",
+            "a": "Votre permis de conduire original, la carte bancaire de la caution et votre référence de réservation (LOC-…)."
+          },
+          {
+            "q": "Comment se passe la remise des clés ?",
+            "a": "L'agence vérifie votre permis, encaisse la location et fait l'état des lieux de départ avec vous : photos, kilométrage, carburant. Vous le retrouvez ensuite dans votre compte."
+          },
+          {
+            "q": "Et le retour ?",
+            "a": "Un état des lieux de retour est fait de la même façon. La caution est libérée s'il n'y a rien à retenir."
+          },
+          {
+            "q": "Prolonger ma location",
+            "a": "Depuis la page de la réservation, choisissez une nouvelle date de retour. Si le véhicule est libre, la prolongation est acceptée tout de suite ; les jours ajoutés sont au même tarif."
+          }
+        ]
+      }
+    ],
+    "admin": {
+      "title": "Guide de l'agence",
+      "intro": "Le déroulé d'une location dans le back-office, du premier clic du client à la facture.",
+      "sections": [
+        {
+          "title": "Accès et sécurité",
+          "items": [
+            {
+              "q": "Entrer dans le back-office",
+              "a": "En production, un administrateur doit se connecter avec une clé d'accès, ou avoir activé la vérification en deux étapes (application ou code par e-mail). Sinon, il est envoyé sur Mon compte → Sécurité."
+            },
+            {
+              "q": "Nommer un autre administrateur",
+              "a": "Utilisateurs → le compte → changer le rôle. Le changement est inscrit au journal d'audit."
+            }
+          ]
+        },
+        {
+          "title": "Les réservations",
+          "items": [
+            {
+              "q": "Une réservation arrive",
+              "a": "Elle est « En attente » et bloque le véhicule. Les réservations faites sans compte expirent au bout d'une heure si le client ne clique pas sur le lien reçu par e-mail : elles sont alors annulées (« non confirmée à temps »)."
+            },
+            {
+              "q": "Prendre une réservation au comptoir ou par téléphone",
+              "a": "Réservations → Nouvelle réservation. Cherchez le client par e-mail ou créez-le : il reçoit un e-mail pour choisir son mot de passe, que l'agence ne voit jamais. Mêmes règles qu'en ligne (prix, permis, disponibilité)."
+            },
+            {
+              "q": "Confirmer",
+              "a": "« Confirmée » veut dire caution déposée : en ligne par le client, ou au comptoir depuis la fiche de réservation."
+            },
+            {
+              "q": "Annuler",
+              "a": "Depuis la fiche, avec un motif. Le client est prévenu par e-mail ; un avoir est émis si une facture existait."
+            }
+          ]
+        },
+        {
+          "title": "Contrat",
+          "items": [
+            {
+              "q": "Faire signer le contrat",
+              "a": "La fiche de réservation montre une carte « Contrat de location » : qui a signé, et un bouton pour signer au nom de l'agence. Le client signe depuis son compte."
+            },
+            {
+              "q": "Avenants",
+              "a": "Une prolongation ou une remise accordée après coup modifie le contrat : les deux parties signent à nouveau la nouvelle version."
+            },
+            {
+              "q": "Avant la première vraie location",
+              "a": "Les informations de la société (raison sociale, SIREN, TVA, médiateur) doivent être renseignées : elles sont copiées sur chaque contrat et chaque facture, et ne changent plus ensuite."
+            }
+          ]
+        },
+        {
+          "title": "Remise des clés",
+          "items": [
+            {
+              "q": "Ce qui est vérifié",
+              "a": "Le site refuse l'état des lieux de départ tant que tout n'est pas en ordre : réservation confirmée, permis vérifié, caution déposée, location payée, véhicule en service et assuré jusqu'au retour prévu."
+            },
+            {
+              "q": "Encaisser",
+              "a": "Fiche de réservation → enregistrer le paiement (carte, espèces, chèque, virement). La facture est émise au même moment ; le montant vient de la base, jamais d'une saisie."
+            },
+            {
+              "q": "État des lieux de départ",
+              "a": "Photos, kilométrage, niveau de carburant, dégâts déjà présents. Le client le retrouve dans son compte."
+            }
+          ]
+        },
+        {
+          "title": "Retour du véhicule",
+          "items": [
+            {
+              "q": "État des lieux de retour",
+              "a": "Mêmes informations qu'au départ. Le véhicule passe alors « hors service » : remettez-le en service depuis sa fiche quand il est prêt (nettoyage, vérification)."
+            },
+            {
+              "q": "Dégâts",
+              "a": "Un dégât majeur ouvert retire le véhicule des réservations jusqu'à sa réparation. La caution peut être retenue en tout ou partie depuis la fiche."
+            }
+          ]
+        },
+        {
+          "title": "Au quotidien",
+          "items": [
+            {
+              "q": "Tableau de bord et planning",
+              "a": "Le tableau de bord liste les départs, retours et retards du jour. Le planning montre les réservations et les rendez-vous (contrôle technique, garage) par véhicule."
+            },
+            {
+              "q": "Prolongations et demandes de remise",
+              "a": "Une prolongation est acceptée seule si le véhicule est libre. Une demande de remise (offre parue après la commande) attend votre décision sur la fiche de réservation."
+            },
+            {
+              "q": "Remises",
+              "a": "Remises → en pourcentage, sur des dates de départ. Elles ne se cumulent pas : la meilleure pour le client est retenue."
+            },
+            {
+              "q": "Comptabilité",
+              "a": "Factures → exporter la période en CSV chaque mois et l'envoyer à l'expert-comptable."
+            },
+            {
+              "q": "Entretien",
+              "a": "Les alertes de contrôle technique, de révision et d'assurance apparaissent sur le tableau de bord et dans la fiche de chaque véhicule."
+            }
+          ]
+        }
+      ],
+      "customerHelp": "Ce que lisent les clients"
+    }
   }
 }

@@ -1,33 +1,38 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
+import { agencyDay } from "@/lib/driver";
+import { parseDriverForm, type DriverFormError } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
-import { requireUser } from "@/server/auth";
+import { getSession, requireUser } from "@/server/auth";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
+import { createGuestBooking, type GuestBookingError } from "@/server/guest-booking";
+import { allowAttempt, clientIp } from "@/server/rate-limit";
 
-/** Translation keys under Booking.errors. */
-export type BookingFormError = BookingError | "invalidForm" | "termsRequired";
+/** Translation keys under Booking.errors (and Driver.errors for the driver fields). */
+export type BookingFormError =
+  | BookingError
+  | GuestBookingError
+  | DriverFormError
+  | "invalidForm"
+  | "termsRequired"
+  | "tooManyAttempts";
 export type BookingFormState = { error?: BookingFormError };
 
-/**
- * The customer orders (PENDING, total paid at the counter). Bound to the vehicle id and the
- * page locale. Everything is re-read here: the user comes from the session, the period from the
- * form is parsed again, the price is computed by createBooking from the database and only
- * compared with the one the summary showed.
- */
-export async function createBookingAction(
-  vehicleId: string,
-  pageLocale: string,
-  _prev: BookingFormState,
-  formData: FormData,
-): Promise<BookingFormState> {
-  const { user } = await requireUser();
-  const now = new Date();
+type Order = {
+  period: { start: Date; end: Date };
+  terms: { termsVersion: string; termsAcceptedAt: Date };
+  expectedTotalCents: number;
+};
+
+/** The order fields every booking form sends: period, terms box, total shown. Parsed again here. */
+function readOrder(formData: FormData, now: Date): Order | { error: BookingFormError } {
   const field = (key: string) => {
     const value = formData.get(key);
     return typeof value === "string" ? value : undefined;
@@ -44,6 +49,25 @@ export async function createBookingAction(
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
+  return { period: { start: search.start, end: search.end }, terms, expectedTotalCents };
+}
+
+/**
+ * The customer orders (PENDING, total paid at the counter). Bound to the vehicle id and the
+ * page locale. Everything is re-read here: the user comes from the session, the period from the
+ * form is parsed again, the price is computed by createBooking from the database and only
+ * compared with the one the summary showed.
+ */
+export async function createBookingAction(
+  vehicleId: string,
+  pageLocale: string,
+  _prev: BookingFormState,
+  formData: FormData,
+): Promise<BookingFormState> {
+  const { user } = await requireUser();
+  const now = new Date();
+  const order = readOrder(formData, now);
+  if ("error" in order) return order;
 
   // The contract is frozen in the request language: the one the customer read the summary
   // and the terms in when ticking the box (not the stored User.locale, which may differ).
@@ -51,9 +75,9 @@ export async function createBookingAction(
   const result = await createBooking(
     user.id,
     vehicleId,
-    { start: search.start, end: search.end },
-    expectedTotalCents,
-    terms,
+    order.period,
+    order.expectedTotalCents,
+    order.terms,
     locale,
     now,
   );
@@ -66,6 +90,54 @@ export async function createBookingAction(
   );
   return redirect({
     href: { pathname: `/account/bookings/${booking.id}`, query: { booked: "1" } },
+    locale,
+  });
+}
+
+/** Guest bookings per address and quarter of an hour: enough for a family, not for a script. */
+const GUEST_ATTEMPTS = 5;
+const GUEST_WINDOW_MS = 15 * 60_000;
+
+/**
+ * A visitor without an account orders: name, email and driver details typed on the page. The
+ * account is created for them (src/server/guest-booking.ts); the booking is held until they
+ * click the link emailed to them. Same checks as any order (price, driver, availability).
+ */
+export async function createGuestBookingAction(
+  vehicleId: string,
+  pageLocale: string,
+  _prev: BookingFormState,
+  formData: FormData,
+): Promise<BookingFormState> {
+  // Signed in meanwhile (another tab): the page offers the normal order on reload.
+  if (await getSession()) return { error: "invalidForm" };
+  if (
+    !allowAttempt(`guest-booking:${clientIp(await headers())}`, GUEST_ATTEMPTS, GUEST_WINDOW_MS)
+  ) {
+    return { error: "tooManyAttempts" };
+  }
+  const now = new Date();
+  const order = readOrder(formData, now);
+  if ("error" in order) return order;
+  const driver = parseDriverForm(formData, agencyDay(now));
+  if (!driver.ok) return { error: driver.error };
+
+  const locale = toLocale(pageLocale);
+  const text = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  const result = await createGuestBooking(
+    { name: text("name"), email: text("email"), driver: driver.value, vehicleId, ...order },
+    locale,
+    now,
+  );
+  if (!result.ok) return { error: result.error };
+
+  const { user: customer, ...booking } = result.booking;
+  sendEmailAfterResponse(bookingReceivedEmail(customer.email, locale, customer.name, booking));
+  return redirect({
+    href: { pathname: "/book/received", query: { reference: booking.reference } },
     locale,
   });
 }

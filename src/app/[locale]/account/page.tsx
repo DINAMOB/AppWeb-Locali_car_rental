@@ -10,6 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { requireUser } from "@/server/auth";
 import { listUserBookings } from "@/server/bookings";
+import { contractsToSign } from "@/server/contracts";
 
 export async function generateMetadata() {
   const t = await getTranslations("Account");
@@ -39,6 +40,8 @@ async function Dashboard() {
   const next = bookings.findLast(
     (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
   );
+
+  const nextToSign = next ? (await contractsToSign(user.id, [next.id])).has(next.id) : false;
 
   const shortcuts = [
     { href: "/account/bookings", label: t("bookings") },
@@ -71,9 +74,16 @@ async function Dashboard() {
                 {format.dateTimeRange(next.startAt, next.endAt, DATE_TIME_FORMAT)}
               </p>
               <p className="text-muted font-mono text-xs tracking-widest">{next.reference}</p>
-              <Link href={`/account/bookings/${next.id}`} className={ACTION_LINK}>
-                {t("bookingLink")}
-              </Link>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
+                {nextToSign && (
+                  <Link href={`/account/bookings/${next.id}/contract`} className={BUTTON_PRIMARY}>
+                    {t("signContract")}
+                  </Link>
+                )}
+                <Link href={`/account/bookings/${next.id}`} className={ACTION_LINK}>
+                  {t("bookingLink")}
+                </Link>
+              </div>
             </div>
           </div>
         ) : (

@@ -10,6 +10,7 @@ import { sendEmailAfterResponse } from "@/server/email";
 import {
   changeEmailConfirmationEmail,
   emailLocale,
+  accountSetupEmail,
   passwordChangedEmail,
   resetPasswordEmail,
   twoFactorCodeEmail,
@@ -40,12 +41,38 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     // Link valid 1 h (Better Auth default). Templates: src/server/email-templates.ts.
+    // An account without a password (made by the agency, or by a booking without an account)
+    // gets a "choose your password" email instead, which for a guest booking also confirms it.
     sendResetPassword: async ({ user, url }) => {
-      sendEmailAfterResponse(resetPasswordEmail(user.email, localeOf(user), user.name, url));
+      const [credential, unconfirmed] = await Promise.all([
+        prisma.account.findFirst({
+          where: { userId: user.id, providerId: "credential", password: { not: null } },
+          select: { id: true },
+        }),
+        prisma.booking.findFirst({
+          where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
+          select: { reference: true },
+        }),
+      ]);
+      const locale = localeOf(user);
+      sendEmailAfterResponse(
+        credential
+          ? resetPasswordEmail(user.email, locale, user.name, url)
+          : accountSetupEmail(user.email, locale, user.name, url, unconfirmed?.reference),
+      );
     },
     // A reset password logs out every other device (stolen session, shared computer).
     revokeSessionsOnPasswordReset: true,
+    // The link reached the address: it is verified, and a booking made without an account
+    // waiting for this click is confirmed (no more expiry).
     onPasswordReset: async ({ user }) => {
+      await prisma.$transaction([
+        prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } }),
+        prisma.booking.updateMany({
+          where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
+          data: { expiresAt: null },
+        }),
+      ]);
       sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
     },
   },

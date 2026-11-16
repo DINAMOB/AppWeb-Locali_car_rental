@@ -2,25 +2,27 @@ import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/booking-form";
+import { DriverFields } from "@/components/driver-form";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
-import { Link, redirect } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkDriverEligibility, driverDepositCents, driverLimits } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
-import { getSession, requireUser } from "@/server/auth";
+import { getSession } from "@/server/auth";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle } from "@/server/vehicles";
-import { createBookingAction, type BookingFormError } from "./actions";
+import { createBookingAction, createGuestBookingAction, type BookingFormError } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Booking");
@@ -51,6 +53,25 @@ const BOOKING_FORM_ERRORS = [
   "licenseExpired",
 ] as const satisfies readonly BookingFormError[];
 
+/** A visitor's form also checks their contact and driver fields. */
+const GUEST_FORM_ERRORS = [
+  ...BOOKING_FORM_ERRORS,
+  "invalidContact",
+  "emailTaken",
+  "tooManyAttempts",
+  "invalidPhone",
+  "invalidBirthDate",
+  "invalidAddress",
+  "invalidPostalCode",
+  "invalidCity",
+  "invalidCountry",
+  "invalidLicenseNumber",
+  "invalidIssueDate",
+  "invalidExpiryDate",
+] as const satisfies readonly BookingFormError[];
+
+const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+
 /**
  * Pre-contract summary (code de la consommation, L111-1 and L221-5), then the order. Shown
  * before any commitment: price all taxes included, deposit, payment, cancellation and the
@@ -62,19 +83,18 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const period = periodQuery(query);
   const qs = new URLSearchParams(period).toString();
   const here = `/${locale}/book/${encodeURIComponent(vehicleId)}${qs ? `?${qs}` : ""}`;
-  // Signed out: to sign-in, then back here with the same dates (the proxy only covers
-  // /account and /admin, and would drop the query).
-  if (!(await getSession()))
-    redirect({ href: { pathname: "/sign-in", query: { next: here } }, locale });
-  const { user } = await requireUser();
+  // Signed out: the same summary, with a form to book without an account (or sign in, back
+  // here with the same dates).
+  const user = (await getSession())?.user ?? null;
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver }] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
     getActiveVehicle(vehicleId),
+    getMessages(),
   ]);
   if (!vehicle) notFound();
   const vehicleHref = { pathname: `/cars/${vehicle.id}`, query: period };
@@ -106,11 +126,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     );
   }
 
-  const discounts = await listVehicleDiscounts(vehicle, user.id, new Date());
+  const discounts = await listVehicleDiscounts(vehicle, user?.id ?? null, new Date());
   const quote = quoteRental(vehicle, search, discounts);
-  const driver = await getDriverProfile(user.id);
-  const driverError = checkDriverEligibility(driver, search, vehicle);
-  const depositCents = driverDepositCents(vehicle, driver, search.start);
+  const driver = user && (await getDriverProfile(user.id));
+  const driverError = driver && checkDriverEligibility(driver, search, vehicle);
+  // A visitor sees the usual deposit; a young driver's is decided when the booking is made.
+  const depositCents = driver
+    ? driverDepositCents(vehicle, driver, search.start)
+    : vehicle.depositCents;
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   const errorParams = driverLimits(vehicle);
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
@@ -202,7 +225,67 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             <h2 id="driver" className={`${LABEL} text-muted`}>
               {t("driver")}
             </h2>
-            {driverError ? (
+            {!user ? (
+              <div className="space-y-5">
+                <div className="bg-surface rounded-card space-y-2 p-4">
+                  <h3 className="font-semibold">{t("guest.title")}</h3>
+                  <p className="text-sm">{t("guest.intro")}</p>
+                  <p className="text-sm">
+                    {t("guest.haveAccount")}{" "}
+                    <Link
+                      href={{ pathname: "/sign-in", query: { next: here } }}
+                      className="text-link font-medium underline"
+                    >
+                      {t("guest.signIn")}
+                    </Link>
+                    {" · "}
+                    <Link href="/help" className="text-link underline">
+                      {t("guest.help")}
+                    </Link>
+                  </p>
+                </div>
+                <BookingForm
+                  action={createGuestBookingAction.bind(null, vehicle.id, locale)}
+                  period={period}
+                  expectedTotalCents={quote.totalCents}
+                  labels={{ submit: t("submit"), submitting: t("submitting") }}
+                  errors={Object.fromEntries(GUEST_FORM_ERRORS.map((k) => [k, errorText(k)]))}
+                >
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <label className="block min-w-0">
+                      <span className={`${LABEL} text-muted mb-1 block`}>{t("guest.name")}</span>
+                      <input
+                        name="name"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        autoComplete="name"
+                        className={INPUT}
+                      />
+                    </label>
+                    <label className="block min-w-0">
+                      <span className={`${LABEL} text-muted mb-1 block`}>{t("guest.email")}</span>
+                      <input
+                        name="email"
+                        type="email"
+                        required
+                        maxLength={200}
+                        autoComplete="email"
+                        className={INPUT}
+                      />
+                      <span className="text-muted mt-1 block text-xs">{t("guest.emailHint")}</span>
+                    </label>
+                  </div>
+                  {/* The root layout sends no "Driver" texts: the fields are the only client part. */}
+                  <NextIntlClientProvider messages={{ Driver }}>
+                    <DriverFields values={{}} />
+                  </NextIntlClientProvider>
+                  <p className="text-muted text-sm">{t("guest.youngDriverNote")}</p>
+                  <TermsCheckbox />
+                  <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>
+                </BookingForm>
+              </div>
+            ) : driverError ? (
               <div className="space-y-3">
                 <p role="alert" className="text-danger">
                   {errorText(driverError)}

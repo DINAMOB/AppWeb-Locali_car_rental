@@ -28,22 +28,24 @@ La redirection rapide est faite par `src/proxy.ts`. Le vrai contrôle est `requi
 
 Ces pages sont ouvertes à tous, connectés ou non.
 
-| Route                             | Contenu                                                                                                        |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `/`                               | Accueil : recherche rapide par dates, carrousel de la flotte, conditions de location                           |
-| `/cars`                           | Flotte : filtres par dates, énergie, catégorie, boîte. Avec des dates, seules les voitures libres sont listées |
-| `/cars/{id}`                      | Fiche d'une voiture : caractéristiques, notes, dates, simulation du prix et disponibilité en direct, Réserver  |
-| `/unsubscribe?u=…&t=…`            | Désabonnement des offres depuis un e-mail, sans connexion. Lien signé, confirmation par un bouton              |
-| `/legal`                          | Mentions légales                                                                                               |
-| `/terms`                          | Conditions générales de location (version en vigueur)                                                          |
-| `/privacy`                        | Politique de confidentialité                                                                                   |
-| `/account-deleted`                | Confirmation affichée après suppression d'un compte                                                            |
-| `/sign-in`                        | Connexion (e-mail et mot de passe, ou Google). En développement : comptes de test en un clic                   |
-| `/sign-up`                        | Création de compte                                                                                             |
-| `/forgot-password`                | Demande de lien pour changer de mot de passe                                                                   |
-| `/reset-password`                 | Choix d'un nouveau mot de passe (lien reçu par e-mail)                                                         |
-| `/two-factor`                     | Deuxième étape de connexion : code d'appli ou code de secours (comptes avec double authentification)           |
-| `/book/{vehicleId}?start=…&end=…` | Récapitulatif avant commande. **Visiteur : redirigé vers la connexion**, puis ramené ici avec ses dates        |
+| Route                             | Contenu                                                                                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                               | Accueil : recherche rapide par dates, carrousel de la flotte, conditions de location                                                                                                                                    |
+| `/cars`                           | Flotte : filtres par dates, énergie, catégorie, boîte. Avec des dates, seules les voitures libres sont listées                                                                                                          |
+| `/cars/{id}`                      | Fiche d'une voiture : caractéristiques, notes, dates, simulation du prix et disponibilité en direct, Réserver                                                                                                           |
+| `/unsubscribe?u=…&t=…`            | Désabonnement des offres depuis un e-mail, sans connexion. Lien signé, confirmation par un bouton                                                                                                                       |
+| `/legal`                          | Mentions légales                                                                                                                                                                                                        |
+| `/terms`                          | Conditions générales de location (version en vigueur)                                                                                                                                                                   |
+| `/privacy`                        | Politique de confidentialité                                                                                                                                                                                            |
+| `/account-deleted`                | Confirmation affichée après suppression d'un compte                                                                                                                                                                     |
+| `/sign-in`                        | Connexion (e-mail et mot de passe, ou Google). En développement : comptes de test en un clic                                                                                                                            |
+| `/sign-up`                        | Création de compte                                                                                                                                                                                                      |
+| `/forgot-password`                | Demande de lien pour changer de mot de passe                                                                                                                                                                            |
+| `/reset-password`                 | Choix d'un nouveau mot de passe (lien reçu par e-mail)                                                                                                                                                                  |
+| `/two-factor`                     | Deuxième étape de connexion : code d'appli ou code de secours (comptes avec double authentification)                                                                                                                    |
+| `/book/{vehicleId}?start=…&end=…` | Récapitulatif avant commande. **Visiteur : réserve sans compte** (coordonnées + permis, compte créé sans mot de passe, réservation gardée 1 h jusqu'au clic sur le lien reçu) ou se connecte, ramené ici avec ses dates |
+| `/book/received`                  | Après une réservation sans compte : confirmer par e-mail, puis se connecter                                                                                                                                             |
+| `/help`                           | Aide : réserver, compte, contrat, départ et retour (visiteurs et clients)                                                                                                                                               |
 
 ## 2. Routes client (connecté)
 
@@ -83,6 +85,7 @@ Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles 
 | `/admin/drivers`                | Recherche ANTAI : qui conduisait tel véhicule à telle date et heure                                                                                         |
 | `/admin/payments`               | Factures et avoirs, avec filtres. Export CSV pour le comptable                                                                                              |
 | `/admin/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                |
+| `/admin/help`                   | Guide de l'agence : accès, réservations, contrat, remise des clés, retour, quotidien                                                                        |
 | `/admin/audit`                  | Journal d'audit : qui a fait ou consulté quoi, avec filtres (dates, action, auteur)                                                                         |
 
 ## 4. Routes API
