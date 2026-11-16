@@ -1,0 +1,2062 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Locali — Guide de l'administrateur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;1,600&display=swap"
+    />
+    <style>
+      :root {
+        --ink: #1e2a36;
+        --muted: #5b6670;
+        --line: #dcd8cf;
+        --cream: #f6f3ec;
+        --orange: #f2641e;
+        --orange-ink: #b8460f;
+        --mango: #fbb117;
+        --red: #a3231a;
+        --green: #1d7a4a;
+      }
+      @page {
+        size: A4;
+        margin: 18mm 16mm 18mm 16mm;
+        @bottom-left {
+          content: "Locali · Guide de l'administrateur";
+          font:
+            8pt Poppins,
+            sans-serif;
+          color: #5b6670;
+        }
+        @bottom-right {
+          content: "Page " counter(page) " / " counter(pages);
+          font:
+            8pt Poppins,
+            sans-serif;
+          color: #5b6670;
+        }
+      }
+      @page :first {
+        margin: 0;
+        @bottom-left {
+          content: none;
+        }
+        @bottom-right {
+          content: none;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      body {
+        margin: 0;
+        font-family: "Poppins", "Segoe UI", sans-serif;
+        font-size: 9.6pt;
+        line-height: 1.55;
+        color: var(--ink);
+      }
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin: 0;
+        break-after: avoid;
+      }
+      p {
+        margin: 0 0 6pt;
+      }
+      ul,
+      ol {
+        margin: 0 0 8pt;
+        padding-left: 16pt;
+      }
+      li {
+        margin-bottom: 3pt;
+      }
+      a {
+        color: var(--orange-ink);
+        text-decoration: none;
+      }
+      strong {
+        font-weight: 600;
+      }
+
+      /* Cover */
+      .cover {
+        height: 297mm;
+        padding: 28mm 22mm;
+        background: var(--ink);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        break-after: page;
+        position: relative;
+        overflow: hidden;
+      }
+      .cover::after {
+        content: "";
+        position: absolute;
+        right: -40mm;
+        top: -40mm;
+        width: 150mm;
+        height: 150mm;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--orange), var(--mango));
+        opacity: 0.95;
+      }
+      .cover .eyebrow {
+        font-size: 9pt;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--mango);
+        position: relative;
+        z-index: 1;
+      }
+      .cover h1 {
+        font-size: 40pt;
+        line-height: 1.05;
+        margin-top: 70mm;
+        position: relative;
+        z-index: 1;
+      }
+      .cover h1 em {
+        color: var(--mango);
+        font-style: italic;
+      }
+      .cover .sub {
+        font-size: 13pt;
+        color: #cfd5da;
+        max-width: 120mm;
+        margin-top: 8mm;
+        position: relative;
+        z-index: 1;
+      }
+      .cover .meta {
+        margin-top: auto;
+        font-size: 9pt;
+        color: #cfd5da;
+        position: relative;
+        z-index: 1;
+        border-top: 1px solid #44525e;
+        padding-top: 6mm;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4mm;
+      }
+      .cover .meta b {
+        color: #fff;
+        display: block;
+        font-weight: 500;
+      }
+
+      /* Table of contents */
+      .toc {
+        break-after: page;
+      }
+      .toc h2 {
+        font-size: 20pt;
+        margin-bottom: 8mm;
+      }
+      .toc ol {
+        list-style: none;
+        padding: 0;
+        columns: 2;
+        column-gap: 10mm;
+      }
+      .toc li {
+        break-inside: avoid;
+        padding: 2.2mm 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 3mm;
+      }
+      .toc li span {
+        color: var(--orange-ink);
+        font-weight: 600;
+        min-width: 7mm;
+      }
+
+      /* Chapters */
+      .chapter {
+        break-before: page;
+      }
+      .chapter > header {
+        border-top: 3px solid var(--ink);
+        padding-top: 4mm;
+        margin-bottom: 6mm;
+      }
+      .chapter > header .num {
+        font-size: 8.5pt;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--orange-ink);
+        font-weight: 500;
+      }
+      .chapter > header h2 {
+        font-size: 19pt;
+        margin-top: 2mm;
+      }
+      .chapter > header p {
+        color: var(--muted);
+        margin-top: 2mm;
+        font-size: 10pt;
+        max-width: 150mm;
+      }
+      h3 {
+        font-size: 12pt;
+        margin: 7mm 0 3mm;
+      }
+      h4 {
+        font-size: 10pt;
+        margin: 5mm 0 2mm;
+      }
+
+      /* Steps */
+      ol.steps {
+        list-style: none;
+        padding: 0;
+        counter-reset: s;
+        margin-bottom: 4mm;
+      }
+      ol.steps > li {
+        counter-increment: s;
+        position: relative;
+        padding: 0 0 2.5mm 10mm;
+        margin: 0;
+        break-inside: avoid;
+      }
+      ol.steps > li::before {
+        content: counter(s);
+        position: absolute;
+        left: 0;
+        top: 0.2mm;
+        width: 6.4mm;
+        height: 6.4mm;
+        border-radius: 50%;
+        background: var(--ink);
+        color: #fff;
+        font-size: 8pt;
+        font-weight: 600;
+        display: grid;
+        place-items: center;
+      }
+      ol.steps > li > ul {
+        margin-top: 1.5mm;
+      }
+
+      /* UI labels */
+      .btn {
+        display: inline-block;
+        padding: 0.2mm 2mm;
+        border-radius: 1.6mm;
+        background: linear-gradient(100deg, var(--orange), var(--mango));
+        color: var(--ink);
+        font-size: 8.4pt;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .btn2 {
+        display: inline-block;
+        padding: 0.1mm 1.8mm;
+        border-radius: 1.6mm;
+        border: 1px solid #b9b3a7;
+        background: #fff;
+        font-size: 8.4pt;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .menu {
+        display: inline-block;
+        padding: 0.1mm 1.8mm;
+        border-radius: 1.6mm;
+        background: var(--cream);
+        font-size: 8.4pt;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .ui {
+        font-weight: 500;
+      }
+      .pill {
+        display: inline-block;
+        padding: 0 2mm;
+        border-radius: 4mm;
+        border: 1px dashed var(--orange);
+        font-size: 8pt;
+        white-space: nowrap;
+      }
+      .pill.ok {
+        border: 0;
+        background: var(--ink);
+        color: #fff;
+      }
+      .pill.done {
+        border: 0;
+        background: var(--cream);
+        color: var(--muted);
+      }
+      .pill.no {
+        border: 1px solid var(--red);
+        color: var(--red);
+      }
+
+      /* Callouts */
+      .note,
+      .warn,
+      .tip {
+        border-radius: 2mm;
+        padding: 3mm 4mm;
+        margin: 3mm 0 4mm;
+        break-inside: avoid;
+      }
+      .note {
+        background: var(--cream);
+      }
+      .tip {
+        background: var(--cream);
+        border-left: 3px solid var(--green);
+      }
+      .warn {
+        background: #fdf0ea;
+        border-left: 3px solid var(--orange);
+      }
+      .note b:first-child,
+      .warn b:first-child,
+      .tip b:first-child {
+        display: block;
+        margin-bottom: 1mm;
+      }
+
+      /* Tables */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 2mm 0 5mm;
+        font-size: 8.8pt;
+        break-inside: auto;
+      }
+      th {
+        text-align: left;
+        font-size: 7.6pt;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 500;
+        border-bottom: 1.5px solid var(--ink);
+        padding: 1.5mm 2mm 1.5mm 0;
+      }
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 1.8mm 2mm 1.8mm 0;
+        vertical-align: top;
+      }
+      tr {
+        break-inside: avoid;
+      }
+
+      /* Flow diagram */
+      .flow {
+        display: flex;
+        align-items: stretch;
+        gap: 2mm;
+        margin: 4mm 0 6mm;
+        break-inside: avoid;
+      }
+      .flow .st {
+        flex: 1;
+        border-radius: 2mm;
+        padding: 2.5mm 3mm;
+        background: var(--cream);
+        font-size: 8.4pt;
+      }
+      .flow .st b {
+        display: block;
+        font-size: 9pt;
+        margin-bottom: 1mm;
+      }
+      .flow .ar {
+        align-self: center;
+        color: var(--orange);
+        font-weight: 600;
+      }
+
+      .check {
+        list-style: none;
+        padding: 0;
+      }
+      .check li {
+        padding-left: 7mm;
+        position: relative;
+      }
+      .check li::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 1mm;
+        width: 3.4mm;
+        height: 3.4mm;
+        border: 1.3px solid var(--ink);
+        border-radius: 0.8mm;
+      }
+      .cols {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6mm;
+      }
+      .small {
+        font-size: 8.4pt;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ============ COUVERTURE ============ -->
+    <section class="cover">
+      <p class="eyebrow">Location de véhicules · La Réunion</p>
+      <h1>Guide de<br /><em>l'administrateur</em></h1>
+      <p class="sub">
+        Toutes les manipulations du back-office Locali, étape par étape : de la réservation à la
+        facture, de l'arrivée d'un véhicule à sa remise en service.
+      </p>
+      <div class="meta">
+        <div><b>Site</b>https://locali.re</div>
+        <div><b>Back-office</b>https://locali.re/fr/admin</div>
+        <div><b>Version du guide</b>Novembre 2026</div>
+        <div><b>Public</b>Personnel de l'agence ayant un compte administrateur</div>
+      </div>
+    </section>
+
+    <!-- ============ SOMMAIRE ============ -->
+    <section class="toc">
+      <h2>Sommaire</h2>
+      <ol>
+        <li><span>1</span>Se connecter et sécuriser son compte</li>
+        <li><span>2</span>Se repérer dans le back-office</li>
+        <li><span>3</span>Le tableau de bord</li>
+        <li><span>4</span>Ajouter et gérer un véhicule</li>
+        <li><span>5</span>Rendez-vous, dégâts et réparations</li>
+        <li><span>6</span>La vie d'une réservation</li>
+        <li><span>7</span>Prendre une réservation au comptoir</li>
+        <li><span>8</span>Vérifier un permis de conduire</li>
+        <li><span>9</span>La caution : confirmer une réservation</li>
+        <li><span>10</span>Le contrat de location</li>
+        <li><span>11</span>Le jour du départ</li>
+        <li><span>12</span>Pendant la location : prolongations</li>
+        <li><span>13</span>Le retour du véhicule</li>
+        <li><span>14</span>Annuler une réservation</li>
+        <li><span>15</span>Remises, demandes de remise et newsletter</li>
+        <li><span>16</span>Planning et Google Agenda</li>
+        <li><span>17</span>Utilisateurs et administrateurs</li>
+        <li><span>18</span>Factures et export comptable</li>
+        <li><span>19</span>Conducteurs (ANTAI) : désigner un conducteur</li>
+        <li><span>20</span>Journal d'audit</li>
+        <li><span>21</span>Les e-mails que reçoit le client</li>
+        <li><span>22</span>Questions fréquentes</li>
+        <li><span>23</span>Aide-mémoire du quotidien</li>
+      </ol>
+      <div class="note" style="margin-top: 10mm">
+        <b>Comment lire ce guide</b>
+        Les boutons orange comme <span class="btn">Encaisser</span> et les boutons blancs comme
+        <span class="btn2">Libérer la caution</span> reprennent exactement le texte affiché à
+        l'écran. Les entrées du menu sont notées <span class="menu">Réservations</span>. Les états
+        sont notés comme sur le site : <span class="pill">En attente de confirmation</span>
+        <span class="pill ok">Confirmée</span> <span class="pill done">Terminée</span>
+        <span class="pill no">Annulée</span>.
+      </div>
+    </section>
+
+    <!-- ============ 1 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 1</p>
+        <h2>Se connecter et sécuriser son compte</h2>
+        <p>
+          Le back-office est réservé aux comptes administrateurs. En ligne, il reste verrouillé tant
+          que le compte n'est pas protégé.
+        </p>
+      </header>
+
+      <h3>Se connecter</h3>
+      <ol class="steps">
+        <li>Ouvrez <b>https://locali.re/fr/sign-in</b>.</li>
+        <li>
+          Saisissez votre adresse e-mail et votre mot de passe, puis cliquez sur
+          <span class="btn">Se connecter</span>. Si vous avez déjà une clé d'accès, cliquez plutôt
+          sur <span class="btn2">Se connecter avec une clé d'accès</span> et validez avec votre
+          empreinte, votre visage ou le code de votre appareil.
+        </li>
+        <li>
+          Si la double authentification est activée, une deuxième page demande un code à 6 chiffres
+          : celui de votre application, ou celui reçu par e-mail (lien
+          <span class="ui">Recevoir un code par e-mail</span>). À défaut, un code de secours
+          fonctionne une fois.
+        </li>
+        <li>Cliquez sur <span class="menu">Administration</span> dans l'en-tête.</li>
+      </ol>
+
+      <h3>Déverrouiller le back-office (obligatoire la première fois)</h3>
+      <p>
+        Tant que le compte n'est pas protégé, un bandeau sombre
+        <b>« Back-office verrouillé »</b> s'affiche sous l'en-tête, et chaque page d'administration
+        renvoie vers <span class="menu">Mon compte → Sécurité</span>. Deux solutions, au choix :
+      </p>
+
+      <div class="cols">
+        <div>
+          <h4>Solution A : une clé d'accès (recommandée)</h4>
+          <ol class="steps">
+            <li>
+              Cliquez sur <span class="btn">Sécuriser mon compte</span> dans le bandeau, ou allez
+              dans <span class="menu">Mon compte → Sécurité</span>.
+            </li>
+            <li>
+              Section <span class="ui">Clés d'accès</span> : cliquez sur
+              <span class="btn2">Ajouter une clé d'accès</span>.
+            </li>
+            <li>
+              Donnez un nom à l'appareil (par exemple « PC comptoir »), puis cliquez sur
+              <span class="btn">Créer la clé d'accès</span>.
+            </li>
+            <li>
+              Validez la fenêtre de votre appareil (Windows Hello, Touch ID, empreinte du
+              téléphone).
+            </li>
+            <li>
+              Déconnectez-vous, puis reconnectez-vous avec
+              <span class="btn2">Se connecter avec une clé d'accès</span>. Le back-office s'ouvre
+              directement.
+            </li>
+          </ol>
+        </div>
+        <div>
+          <h4>Solution B : un code à chaque connexion</h4>
+          <ol class="steps">
+            <li>
+              <span class="menu">Mon compte → Sécurité</span>, section
+              <span class="ui">Vérification en deux étapes</span>.
+            </li>
+            <li>
+              Cliquez sur <span class="btn">Activer avec une application</span> et confirmez votre
+              mot de passe.
+            </li>
+            <li>
+              Ajoutez la clé affichée dans Google Authenticator ou Microsoft Authenticator (« Saisir
+              une clé de configuration »).
+            </li>
+            <li>
+              Saisissez le code à 6 chiffres affiché par l'application, puis cliquez sur
+              <span class="btn">Activer la vérification</span>.
+            </li>
+            <li>
+              <b>Notez les codes de secours</b> sur papier ou dans un gestionnaire de mots de passe
+              : ils ne seront plus affichés.
+            </li>
+          </ol>
+          <p class="small">
+            Une fois les e-mails du site branchés, l'option
+            <span class="ui">Activer avec un code par e-mail</span> apparaît aussi.
+          </p>
+        </div>
+      </div>
+
+      <div class="warn">
+        <b>À savoir</b>Un administrateur qui a activé la double authentification ne peut plus se
+        connecter avec Google : il utilise son mot de passe ou une clé d'accès. Pour changer de mot
+        de passe : <span class="menu">Mon compte → Sécurité</span>. Les autres appareils sont alors
+        déconnectés.
+      </div>
+    </section>
+
+    <!-- ============ 2 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 2</p>
+        <h2>Se repérer dans le back-office</h2>
+        <p>Le menu de gauche (en haut sur téléphone) donne accès à toutes les fonctions.</p>
+      </header>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 32%">Entrée du menu</th>
+            <th>À quoi elle sert</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="menu">Tableau de bord</span></td>
+            <td>
+              Les chiffres clés et la liste des choses à faire : départs, retours, retards,
+              entretien.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Véhicules</span></td>
+            <td>
+              La flotte : ajouter, modifier, masquer, remettre en service, rendez-vous, dégâts,
+              réparations.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Réservations</span></td>
+            <td>
+              Toutes les réservations, la fiche de chacune (caution, paiement, contrat, états des
+              lieux), la création au comptoir.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Planning</span></td>
+            <td>La flotte jour par jour, sur 7, 14 ou 31 jours.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Remises</span></td>
+            <td>
+              Les promotions, les remises personnelles, les demandes de remise des clients et la
+              newsletter.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Utilisateurs</span></td>
+            <td>Les comptes, et qui est administrateur.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Vérifications</span></td>
+            <td>Les permis de conduire à valider.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Conducteurs (ANTAI)</span></td>
+            <td>
+              Retrouver le conducteur d'un véhicule à une date donnée, après une contravention.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Factures</span></td>
+            <td>Factures et avoirs, et l'export CSV pour l'expert-comptable.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Journal d'audit</span></td>
+            <td>Qui a fait quoi, et qui a consulté des données personnelles.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Aide</span></td>
+            <td>Un résumé de ce guide, directement sur le site.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="tip">
+        <b>Astuce</b>Les listes (véhicules, réservations, utilisateurs, factures) ont toutes un
+        champ de recherche et des filtres en haut. Cliquez sur
+        <span class="btn2">Filtrer</span> pour appliquer, et sur
+        <span class="btn2">Réinitialiser</span> pour tout revoir. Au-delà de 100 résultats, seuls
+        les 100 premiers sont affichés : affinez la recherche.
+      </div>
+    </section>
+
+    <!-- ============ 3 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 3</p>
+        <h2>Le tableau de bord</h2>
+        <p>
+          La première page à ouvrir chaque matin. Tout ce qui demande une action y apparaît, dans
+          l'ordre d'urgence.
+        </p>
+      </header>
+
+      <h3>Les trois chiffres</h3>
+      <p>
+        <b>Véhicules actifs</b>, <b>Réservations à venir</b> et <b>Clients</b>. Chaque chiffre est
+        cliquable et ouvre la liste correspondante.
+      </p>
+
+      <h3>Les sections, dans l'ordre</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 30%">Section</th>
+            <th>Ce qu'elle contient</th>
+            <th style="width: 28%">Que faire</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>Demandes de prolongation</b></td>
+            <td>« {client} demande un retour le {date} »</td>
+            <td>Ouvrir la réservation et répondre (chapitre 12).</td>
+          </tr>
+          <tr>
+            <td><b>En retard</b></td>
+            <td>
+              <b>Clés non remises</b> : le départ est passé et aucun état des lieux de départ
+              n'existe.<br /><b>Véhicule non rendu</b> : la date de retour est passée et aucun état
+              des lieux de retour n'existe.
+            </td>
+            <td>
+              Appeler le client (le numéro est cliquable), puis faire l'état des lieux ou annuler.
+            </td>
+          </tr>
+          <tr>
+            <td><b>Aujourd'hui : N choses à faire</b></td>
+            <td>
+              Les départs, retours et rendez-vous du jour, avec heure, véhicule, plaque, client et
+              téléphone. Une tâche terminée affiche « Fait ».
+            </td>
+            <td>Préparer les véhicules et les dossiers.</td>
+          </tr>
+          <tr>
+            <td><b>À remettre en service</b></td>
+            <td>Les véhicules revenus ou mis hors service, avec leur date.</td>
+            <td>Nettoyer, contrôler, puis <span class="btn2">Remettre en service</span>.</td>
+          </tr>
+          <tr>
+            <td><b>Entretien à prévoir</b></td>
+            <td>Contrôle technique, assurance, révision (détail ci-dessous).</td>
+            <td>Cliquer sur l'alerte : elle ouvre la fiche de modification du véhicule.</td>
+          </tr>
+          <tr>
+            <td><b>Prochains jours</b></td>
+            <td>Les tâches des 7 jours suivants, regroupées par jour.</td>
+            <td>Anticiper.</td>
+          </tr>
+          <tr>
+            <td><b>Google Agenda</b></td>
+            <td>L'adresse du flux de calendrier (chapitre 16).</td>
+            <td>À ajouter une fois dans Google Agenda.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Les alertes d'entretien</h3>
+      <ul>
+        <li>
+          <b>Contrôle technique</b> : alerte 30 jours avant l'échéance. Une fois dépassé : « à ne
+          pas louer sans le refaire ».
+        </li>
+        <li>
+          <b>Assurance</b> : alerte 30 jours avant la fin. Une fois terminée : « à ne pas louer sans
+          nouvelle attestation ». Sans numéro de contrat ou sans date de fin : « Assurance non
+          renseignée ».
+        </li>
+        <li>
+          <b>Révision</b> : alerte 1 000 km avant l'échéance. L'intervalle est de 10 000 km par
+          défaut et se règle par véhicule. Le compteur pris en compte est le plus haut relevé connu
+          (états des lieux, réparations, dernière révision).
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ 4 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 4</p>
+        <h2>Ajouter et gérer un véhicule</h2>
+        <p>
+          Un véhicule n'est proposé aux clients que s'il est <b>actif</b> et <b>en service</b>, sans
+          dégât immobilisant en cours.
+        </p>
+      </header>
+
+      <h3>Ajouter un véhicule</h3>
+      <ol class="steps">
+        <li><span class="menu">Véhicules</span> → <span class="btn">Ajouter un véhicule</span>.</li>
+        <li>
+          <b>Identité</b> : Marque, Modèle, Année (de 1990 à l'année prochaine), Immatriculation au
+          format <b>AB-123-CD</b> (les tirets s'ajoutent seuls ; elle doit être unique), Catégorie
+          (Citadine, Compacte, SUV, Monospace, Utilitaire), Places (1 à 9), Énergie, Boîte.
+        </li>
+        <li>
+          <b>Prix</b> :
+          <ul>
+            <li>
+              <span class="ui">Tarif par jour (€)</span> : obligatoire. Un prix conseillé s'affiche
+              à titre indicatif : c'est vous qui décidez.
+            </li>
+            <li><span class="ui">Caution (€)</span> : 0 est accepté.</li>
+            <li>
+              <span class="ui">Caution jeune conducteur (€)</span> :
+              <b>laissez vide pour refuser les jeunes conducteurs</b> sur ce véhicule (moins de 22
+              ans ou moins de 3 ans de permis). Si vous la remplissez, elle doit être au moins égale
+              à la caution normale. Le véhicule accepte alors les conducteurs dès 21 ans et 1 an de
+              permis.
+            </li>
+          </ul>
+        </li>
+        <li>
+          <b>Entretien</b> : date du <span class="ui">Prochain contrôle technique</span> (reprise du
+          dernier procès-verbal), <span class="ui">Révision tous les (km)</span>,
+          <span class="ui">Dernière révision à (km)</span> (vide s'il n'y en a pas encore eu).
+        </li>
+        <li>
+          <b>Assurance</b> : Assureur, N° de contrat, Franchise (€),
+          <span class="ui">Couvert jusqu'au</span>. Ces informations sont recopiées sur chaque
+          contrat.
+          <b>Les clés ne pourront pas être remises si l'assurance finit avant le retour prévu.</b>
+        </li>
+        <li>
+          <b>Photo</b> (facultative) : JPG, PNG ou WebP, 8 Mo au plus. Elle est réduite
+          automatiquement.
+        </li>
+        <li>
+          Laissez <span class="ui">Véhicule actif</span> coché, puis cliquez sur
+          <span class="btn">Ajouter le véhicule</span>.
+        </li>
+      </ol>
+      <div class="warn">
+        <b>Assurance non renseignée</b>Elle ne bloque pas la remise des clés, mais une alerte reste
+        sur le tableau de bord, et le contrat indique « non renseignée ». Renseignez-la avant la
+        première location.
+      </div>
+
+      <h3>Modifier un véhicule</h3>
+      <ol class="steps">
+        <li>
+          <span class="menu">Véhicules</span> → cliquez sur le nom du véhicule →
+          <span class="btn2">Modifier</span>.
+        </li>
+        <li>Changez les champs, puis cliquez sur <span class="btn">Enregistrer</span>.</li>
+        <li>
+          Après chaque révision, mettez à jour <span class="ui">Dernière révision à (km)</span>.
+          Après chaque contrôle technique, mettez à jour sa date.
+        </li>
+      </ol>
+      <p class="small">
+        Un changement de tarif ou de caution ne touche jamais les réservations déjà prises : leur
+        prix est figé à la commande.
+      </p>
+
+      <h3>Masquer un véhicule (le retirer de la location)</h3>
+      <p>
+        On ne supprime jamais un véhicule : on le masque. Dans <span class="btn2">Modifier</span>,
+        décochez <span class="ui">Véhicule actif</span>, puis cliquez sur
+        <span class="btn">Enregistrer</span>. Ses réservations existantes ne sont
+        <b>pas</b> annulées.
+      </p>
+
+      <h3>En service / hors service</h3>
+      <p>C'est un autre réglage qu'« actif ». Il sert entre deux locations.</p>
+      <ul>
+        <li>L'<b>état des lieux de retour</b> met automatiquement le véhicule hors service.</li>
+        <li>
+          Quand il est prêt (nettoyé, contrôlé), ouvrez sa fiche et cliquez sur
+          <span class="btn2">Remettre en service</span>, puis confirmez.
+        </li>
+        <li>
+          Pour l'immobiliser à la main (panne, nettoyage long) :
+          <span class="btn2">Mettre hors service</span>. Il n'est plus proposé aux clients.
+        </li>
+      </ul>
+      <div class="warn">
+        <b>Bloquant</b>Les clés ne peuvent pas être remises pour un véhicule hors service. Pensez à
+        le remettre en service avant le départ suivant : le tableau de bord le rappelle dans
+        <b>À remettre en service</b>.
+      </div>
+    </section>
+
+    <!-- ============ 5 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 5</p>
+        <h2>Rendez-vous, dégâts et réparations</h2>
+        <p>
+          Tout se fait depuis la fiche du véhicule : <span class="menu">Véhicules</span> → nom du
+          véhicule.
+        </p>
+      </header>
+
+      <h3>Bloquer un créneau (contrôle technique, garage…)</h3>
+      <ol class="steps">
+        <li>
+          Section <span class="ui">Disponibilités</span> →
+          <span class="btn2">Ajouter un rendez-vous</span>.
+        </li>
+        <li>
+          Choisissez le <span class="ui">Type</span> (Contrôle technique, Assurance, Entretien,
+          Garage, Autre), puis le début et la fin (8 h et 18 h par défaut).
+        </li>
+        <li>
+          Ajoutez des <span class="ui">Précisions</span> si besoin (garage, adresse, contact), puis
+          cliquez sur <span class="btn">Enregistrer le rendez-vous</span>.
+        </li>
+      </ol>
+      <p>
+        Le véhicule ne peut plus être réservé sur ce créneau.
+        <b>Un rendez-vous est refusé s'il tombe sur une réservation en attente ou confirmée</b> :
+        annulez ou déplacez d'abord la réservation, en prévenant le client. Pour libérer le créneau
+        : <span class="btn2">Supprimer</span> sur le rendez-vous.
+      </p>
+
+      <h3>Signaler un dégât</h3>
+      <ol class="steps">
+        <li>
+          Section <span class="ui">Dégâts en cours</span> →
+          <span class="btn2">Signaler un dégât</span>.
+        </li>
+        <li>
+          Indiquez l'<span class="ui">Emplacement</span> (par exemple « Pare-choc arrière gauche »),
+          la <span class="ui">Gravité</span> et une <span class="ui">Description</span>, puis
+          ajoutez jusqu'à 8 photos.
+        </li>
+        <li>Cliquez sur <span class="btn">Enregistrer le dégât</span>.</li>
+      </ol>
+      <table>
+        <thead>
+          <tr>
+            <th>Gravité</th>
+            <th>Effet</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Léger</td>
+            <td>Noté, le véhicule reste louable.</td>
+          </tr>
+          <tr>
+            <td>À réparer</td>
+            <td>Noté, le véhicule reste louable.</td>
+          </tr>
+          <tr>
+            <td><b>Immobilisant</b></td>
+            <td>
+              <b>Le véhicule est retiré de la location</b> jusqu'à la réparation. Le planning
+              affiche « Ne doit pas sortir avant réparation ».
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="small">
+        Un dégât constaté au retour se signale de préférence depuis la fiche de la réservation
+        (chapitre 13) : il est alors rattaché à la location et visible par le client.
+      </p>
+
+      <h3>Enregistrer une réparation ou un entretien</h3>
+      <ol class="steps">
+        <li>
+          Section <span class="ui">Réparations et entretien</span> →
+          <span class="btn2">Ajouter une réparation</span>.
+        </li>
+        <li>
+          Remplissez la date des travaux, le coût, le kilométrage, les travaux effectués et le
+          garage.
+        </li>
+        <li>
+          Cochez les dégâts réparés par ces travaux : <b>un dégât coché est clos</b>, ce qui
+          débloque un véhicule immobilisé.
+        </li>
+        <li>Cliquez sur <span class="btn">Enregistrer la réparation</span>.</li>
+      </ol>
+    </section>
+
+    <!-- ============ 6 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 6</p>
+        <h2>La vie d'une réservation</h2>
+        <p>Comprendre les quatre états évite la plupart des erreurs.</p>
+      </header>
+
+      <div class="flow">
+        <div class="st">
+          <b>En attente</b>Commande en ligne, sans compte, ou au comptoir. Le véhicule est bloqué.
+        </div>
+        <div class="ar">→</div>
+        <div class="st">
+          <b>Confirmée</b>La caution est déposée : en ligne par le client, ou au comptoir.
+        </div>
+        <div class="ar">→</div>
+        <div class="st"><b>Départ</b>Encaissement, facture, état des lieux de départ, clés.</div>
+        <div class="ar">→</div>
+        <div class="st"><b>Terminée</b>Donnée automatiquement par l'état des lieux de retour.</div>
+      </div>
+
+      <div class="warn">
+        <b>Il n'y a pas de bouton « Confirmer »</b>« Confirmée » veut dire <b>caution déposée</b>,
+        pas « payée ». Une réservation passe à <span class="pill ok">Confirmée</span> de l'une de
+        ces deux façons :
+        <ul style="margin: 1mm 0 0">
+          <li>le client bloque l'empreinte de caution en ligne ;</li>
+          <li>
+            vous cliquez sur <span class="btn2">Autoriser la caution sur place</span> (chapitre 9).
+          </li>
+        </ul>
+        La preuve du paiement, c'est la facture, émise à l'encaissement le jour du départ.
+      </div>
+
+      <h3>D'où viennent les réservations</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 28%">Origine</th>
+            <th>Particularité</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Client avec compte</td>
+            <td>
+              Il réserve en ligne. Il reçoit l'e-mail récapitulatif et signe son contrat depuis son
+              compte.
+            </td>
+          </tr>
+          <tr>
+            <td>Visiteur sans compte</td>
+            <td>
+              Son compte est créé automatiquement. Il doit cliquer sur le lien reçu par e-mail
+              <b>dans l'heure</b>. Sinon, la réservation est annulée seule, motif « Réservation sans
+              compte non confirmée à temps ».
+            </td>
+          </tr>
+          <tr>
+            <td>Agence (comptoir, téléphone)</td>
+            <td>La fiche indique « Réservation prise par l'agence : {nom} » (chapitre 7).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Retrouver une réservation</h3>
+      <ol class="steps">
+        <li><span class="menu">Réservations</span>.</li>
+        <li>
+          Tapez dans la recherche une référence (LOC-…), un nom, un e-mail, un modèle ou une
+          immatriculation. Vous pouvez filtrer par <span class="ui">Statut</span> et par dates
+          (<span class="ui">Du</span> / <span class="ui">Au</span> : réservations qui chevauchent
+          ces jours).
+        </li>
+        <li>Cliquez sur la référence pour ouvrir la fiche.</li>
+      </ol>
+      <p>
+        La fiche réunit tout : montants figés à la commande (tarif, caution, remise, total), permis
+        vérifié ou non, caution, encaissement, prolongations, factures, contrat, et les états des
+        lieux de départ et de retour.
+      </p>
+    </section>
+
+    <!-- ============ 7 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 7</p>
+        <h2>Prendre une réservation au comptoir</h2>
+        <p>Mêmes règles qu'en ligne : prix, remises, contrôle du conducteur et disponibilité.</p>
+      </header>
+
+      <h3>Étape 1 : le client</h3>
+      <ol class="steps">
+        <li>
+          <span class="menu">Réservations</span> → <span class="btn">Nouvelle réservation</span>.
+        </li>
+        <li>
+          Saisissez l'<span class="ui">E-mail du client</span>, puis cliquez sur
+          <span class="btn2">Rechercher</span>.
+        </li>
+        <li>
+          <b>Si le client n'a pas de compte</b> (« Aucun compte pour … ») : saisissez son
+          <span class="ui">Nom complet</span>, puis cliquez sur
+          <span class="btn2">Créer le compte client</span>. Il reçoit un e-mail pour choisir son mot
+          de passe. <b>L'agence ne connaît jamais ce mot de passe.</b>
+        </li>
+        <li>
+          <b>Fiche conducteur</b> : si elle est incomplète, elle s'ouvre d'elle-même. Remplissez
+          téléphone, date de naissance, adresse, numéro de permis (6 à 20 caractères), date
+          d'obtention et date d'expiration (vide pour un permis sans expiration), puis cliquez sur
+          <span class="btn">Enregistrer</span>.
+        </li>
+      </ol>
+      <p class="small">
+        Changer le numéro ou les dates du permis remet sa vérification à zéro : il faudra le
+        revalider (chapitre 8).
+      </p>
+
+      <h3>Étape 2 : la location</h3>
+      <ol class="steps">
+        <li>
+          Choisissez le <span class="ui">Véhicule</span>, puis le départ et le retour (date et
+          heure, heure de La Réunion).
+        </li>
+        <li>
+          Cliquez sur <span class="btn2">Voir le prix</span>. Si le véhicule est pris : « Ce
+          véhicule n'est pas disponible sur ces dates ».
+        </li>
+      </ol>
+
+      <h3>Étape 3 : le récapitulatif</h3>
+      <ol class="steps">
+        <li>
+          Vérifiez avec le client : jours facturés, tarif, remise éventuelle, caution (majorée pour
+          un jeune conducteur) et total.
+        </li>
+        <li>
+          Faites-lui lire les conditions générales de location, puis cochez la case
+          <span class="ui">Le client a lu et accepté les conditions générales…</span>.
+          <b>Cette déclaration est enregistrée à votre nom</b> et figure sur le contrat.
+        </li>
+        <li>Cliquez sur <span class="btn">Créer la réservation</span>.</li>
+      </ol>
+      <p>
+        La réservation est créée <span class="pill">En attente</span>. Le client reçoit le
+        récapitulatif par e-mail, dans sa langue. Ensuite :
+        <b>autorisez la caution sur place</b> (chapitre 9), ou laissez-le la bloquer en ligne.
+      </p>
+
+      <h3>Pourquoi une réservation peut être refusée</h3>
+      <ul>
+        <li>Fiche conducteur incomplète.</li>
+        <li>
+          Conducteur trop jeune ou permis trop récent : 22 ans et 3 ans de permis, ou 21 ans et 1 an
+          si le véhicule a une caution jeune conducteur.
+        </li>
+        <li>Permis qui expire avant le retour.</li>
+        <li>Départ dans le passé, ou créneau pris entre-temps.</li>
+        <li>
+          Prix changé depuis le récapitulatif : refaites <span class="btn2">Voir le prix</span>.
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ 8 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 8</p>
+        <h2>Vérifier un permis de conduire</h2>
+        <p>
+          Un permis doit être validé avant la remise des clés. La validation porte sur
+          l'<b>original</b>, présenté au comptoir.
+        </p>
+      </header>
+      <ol class="steps">
+        <li>
+          <span class="menu">Vérifications</span>. Chaque permis en attente montre le nom, l'e-mail,
+          le numéro, la date de naissance et les dates d'obtention et d'expiration.
+        </li>
+        <li>
+          Comparez avec l'original : même nom que le compte, catégorie B, en cours de validité,
+          ancienneté suffisante.
+        </li>
+        <li>
+          <b>Tout est bon</b> : cliquez sur <span class="btn">Valider</span>, puis confirmez. Votre
+          nom et la date sont enregistrés. Le client ne reçoit pas d'e-mail.
+        </li>
+        <li>
+          <b>Un problème</b> : cliquez sur <span class="btn2">Refuser</span> et choisissez un motif
+          :
+          <ul>
+            <li>Informations illisibles ou incomplètes</li>
+            <li>Permis expiré</li>
+            <li>Catégorie de permis insuffisante (B requis)</li>
+            <li>Ancienneté du permis insuffisante</li>
+            <li>Le nom ne correspond pas au compte</li>
+            <li>Autre motif : précision obligatoire</li>
+          </ul>
+          Puis cliquez sur <span class="btn2">Refuser et prévenir le client</span>.
+        </li>
+      </ol>
+      <div class="note">
+        <b>Ce qui se passe après un refus</b>Le numéro de permis est <b>effacé</b>, et le client
+        reçoit un e-mail avec le motif et votre précision. Il doit ressaisir son permis depuis son
+        compte.
+      </div>
+      <p class="small">
+        Le lien <span class="ui">Vérifications</span> figure aussi sur la fiche d'une réservation
+        dont le permis n'est pas vérifié. Chaque ouverture de cette page est inscrite au journal
+        d'audit : ce sont des données personnelles.
+      </p>
+    </section>
+
+    <!-- ============ 9 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 9</p>
+        <h2>La caution : confirmer une réservation</h2>
+        <p>
+          La caution n'est jamais débitée d'office. Elle est bloquée (empreinte bancaire), puis
+          libérée, ou retenue en partie en cas de problème.
+        </p>
+      </header>
+
+      <h3>Les états de la caution (fiche de réservation)</h3>
+      <table>
+        <tbody>
+          <tr>
+            <td style="width: 42%">« pas encore déposée »</td>
+            <td>Rien n'est fait : la réservation reste en attente.</td>
+          </tr>
+          <tr>
+            <td>« au comptoir, à la récupération »</td>
+            <td>Vous avez autorisé la caution sur place.</td>
+          </tr>
+          <tr>
+            <td>« bloquée en ligne sur la carte du client »</td>
+            <td>
+              Empreinte faite par le client. La date de fin de l'empreinte est affichée,
+              <b>en rouge si elle finit avant le retour</b>.
+            </td>
+          </tr>
+          <tr>
+            <td>« libérée »</td>
+            <td>Rendue au client.</td>
+          </tr>
+          <tr>
+            <td>« {montant} retenus, le reste libéré »</td>
+            <td>Une partie a été gardée.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Cas 1 : le client bloque sa caution en ligne</h3>
+      <p>
+        À partir de <b>5 jours avant le départ</b>, le client peut bloquer l'empreinte depuis sa
+        réservation. La réservation passe alors seule à <span class="pill ok">Confirmée</span>, et
+        il reçoit l'e-mail « réservation confirmée ». Vous n'avez rien à faire. Cette option exige
+        que Stripe soit configuré.
+      </p>
+
+      <h3>Cas 2 : la caution se fait au comptoir</h3>
+      <ol class="steps">
+        <li>Ouvrez la fiche de la réservation.</li>
+        <li>Cliquez sur <span class="btn2">Autoriser la caution sur place</span>.</li>
+        <li>
+          Confirmez : « Le client déposera sa caution au comptoir, et la réservation passe en
+          confirmée ».
+        </li>
+        <li>
+          La réservation passe à <span class="pill ok">Confirmée</span>, et le client reçoit
+          l'e-mail « réservation confirmée ».
+        </li>
+      </ol>
+
+      <h3>Libérer la caution</h3>
+      <ol class="steps">
+        <li>
+          Sur la fiche, cliquez sur <span class="btn2">Libérer la caution</span>, puis confirmez.
+        </li>
+      </ol>
+      <p class="small">
+        Possible avant la remise des clés (annulation, changement) ou après le retour. Impossible
+        pendant la location : « Le véhicule est sorti : la caution reste bloquée jusqu'à son retour
+        ».
+      </p>
+
+      <h3>Retenir un montant (dégât, carburant, retard)</h3>
+      <ol class="steps">
+        <li>
+          Sur la fiche, saisissez le <span class="ui">Montant à retenir (€)</span> : plus de 0, et
+          au plus le montant de la caution.
+        </li>
+        <li>Cliquez sur <span class="btn2">Retenir ce montant</span>.</li>
+        <li>Confirmez : « Le reste sera libéré, sans retour possible ».</li>
+      </ol>
+      <div class="warn">
+        <b>Une seule retenue possible</b>Le reste de l'empreinte est libéré aussitôt et
+        définitivement. Calculez bien le montant avant de valider. Aucune facture n'est émise pour
+        une retenue : à voir avec l'expert-comptable.
+      </div>
+    </section>
+
+    <!-- ============ 10 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 10</p>
+        <h2>Le contrat de location</h2>
+        <p>
+          Un contrat est créé automatiquement à chaque réservation et figé : société, client,
+          conducteur, véhicule, assurance, prix, remise, conditions générales.
+        </p>
+      </header>
+
+      <h3>Voir où en sont les signatures</h3>
+      <p>
+        Sur la fiche de réservation, la carte <b>Contrat de location</b> indique, pour le
+        <b>Client</b> et pour l'<b>Agence</b> : « Signé le {date} »,
+        <span class="pill">À signer</span> ou « Non signé ».
+      </p>
+
+      <h3>Signer pour l'agence</h3>
+      <ol class="steps">
+        <li>Sur la carte, cliquez sur <span class="btn">Ouvrir et signer pour l'agence</span>.</li>
+        <li>Relisez le contrat, et notamment ses avenants (remise accordée, prolongation).</li>
+        <li>
+          En bas, cliquez sur <span class="btn">Signer pour l'agence</span>, puis confirmez. La
+          signature est enregistrée à <b>votre nom</b>, avec la date, l'adresse IP et l'empreinte du
+          document.
+        </li>
+      </ol>
+      <p class="small">
+        Si le contrat a changé pendant que vous le lisiez (une prolongation acceptée entre-temps,
+        par exemple), la signature est refusée : rechargez la page et relisez.
+      </p>
+
+      <h3>La signature du client</h3>
+      <p>
+        Le client signe depuis son compte : <span class="menu">Mes réservations</span>, la
+        réservation, puis <span class="ui">Lire et signer mon contrat</span>. Un rappel « Signer mon
+        contrat » s'affiche tant qu'il n'a pas signé.
+      </p>
+      <div class="note">
+        <b>Avenants</b>Une prolongation ou une remise accordée après la commande ajoute un avenant
+        au contrat. La nouvelle version doit être signée à nouveau, par le client et par l'agence.
+        Les anciennes signatures restent conservées.
+      </div>
+      <div class="warn">
+        <b>À savoir</b>La signature du contrat n'empêche pas techniquement la remise des clés.
+        Vérifiez-la vous-même sur la carte avant le départ, et faites signer le client au comptoir
+        si besoin (sur son téléphone ou sur le poste de l'agence, connecté à <b>son</b> compte).
+      </div>
+
+      <h3>Imprimer</h3>
+      <p>
+        Page du contrat → <span class="btn2">Imprimer / Enregistrer en PDF</span>. Le contrat est
+        conservé 10 ans après la fin de la location.
+      </p>
+
+      <div class="warn">
+        <b>Avant la première vraie location</b>Les informations de la société (raison sociale,
+        SIREN, adresse, TVA, médiateur) doivent être renseignées sur le site. Elles sont copiées sur
+        chaque contrat <b>au moment de la réservation</b> et ne changent plus ensuite.
+      </div>
+    </section>
+
+    <!-- ============ 11 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 11</p>
+        <h2>Le jour du départ</h2>
+        <p>
+          Le site refuse l'état des lieux de départ tant qu'un des points ci-dessous manque. Suivez
+          l'ordre.
+        </p>
+      </header>
+
+      <h3>Liste de contrôle avant de remettre les clés</h3>
+      <ul class="check">
+        <li>
+          La réservation est <span class="pill ok">Confirmée</span>, donc caution déposée (chapitre
+          9).
+        </li>
+        <li>Le permis est <b>vérifié</b> (chapitre 8).</li>
+        <li>Le total est <b>encaissé</b> (étape suivante).</li>
+        <li>Le véhicule est <b>en service</b> (chapitre 4).</li>
+        <li>L'assurance du véhicule court <b>jusqu'au retour prévu</b>.</li>
+        <li>Aucune demande de remise n'attend de réponse (chapitre 15).</li>
+        <li>Le contrat est signé par le client et par l'agence (conseillé, non bloquant).</li>
+      </ul>
+
+      <h3>Étape 1 : encaisser la location</h3>
+      <ol class="steps">
+        <li>
+          Sur la fiche de réservation, choisissez <span class="ui">Payé par</span> : Carte bancaire,
+          Espèces, Chèque ou Virement.
+        </li>
+        <li>Cliquez sur <span class="btn">Encaisser {total} (récupération du véhicule)</span>.</li>
+        <li>Confirmez : « La facture sera émise : elle ne pourra plus être modifiée ».</li>
+      </ol>
+      <p>
+        Le montant vient de la réservation : il ne se saisit pas. Le paiement et la
+        <b>facture</b> sont créés ensemble. La fiche affiche « Payé sur place le … : {montant},
+        {mode}. Enregistré par {nom} ».
+      </p>
+      <div class="note">
+        <b>Si l'encaissement est refusé</b>« Le client a demandé une remise : répondez à sa demande
+        avant de confirmer » : traitez d'abord la demande dans
+        <span class="menu">Remises</span> (chapitre 15).
+      </div>
+
+      <h3>Étape 2 : l'état des lieux de départ</h3>
+      <ol class="steps">
+        <li>Faites le tour du véhicule avec le client.</li>
+        <li>
+          Section <span class="ui">État des lieux de départ</span> : saisissez le
+          <span class="ui">Kilométrage</span> (obligatoire) et le niveau
+          <span class="ui">Carburant / batterie</span> (de 0/8 à 8/8).
+        </li>
+        <li>
+          Ajoutez des <span class="ui">Remarques</span> si besoin (rayure existante…) et jusqu'à 8
+          photos : les 4 côtés, le tableau de bord et les défauts.
+        </li>
+        <li>
+          Cochez la case obligatoire :
+          <span class="ui"
+            >J'ai vérifié l'original du permis du conducteur : même nom que la réservation,
+            catégorie B, en cours de validité.</span
+          >
+        </li>
+        <li>Cliquez sur <span class="btn">Enregistrer le départ</span>.</li>
+        <li>
+          Remettez les clés. Le client retrouve l'état des lieux et les photos dans son compte.
+        </li>
+      </ol>
+
+      <h3>Messages qui peuvent remplacer le formulaire</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 52%">Message</th>
+            <th>Que faire</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Possible uniquement pour une réservation confirmée.</td>
+            <td>Autoriser la caution sur place (chapitre 9).</td>
+          </tr>
+          <tr>
+            <td>Le permis du client n'est pas encore vérifié…</td>
+            <td>Valider le permis (chapitre 8).</td>
+          </tr>
+          <tr>
+            <td>La caution n'est pas déposée…</td>
+            <td>Autoriser la caution sur place, ou faire bloquer l'empreinte.</td>
+          </tr>
+          <tr>
+            <td>Le total n'est pas encaissé…</td>
+            <td>Encaisser (étape 1).</td>
+          </tr>
+          <tr>
+            <td>Le véhicule n'est pas remis en service…</td>
+            <td>Fiche véhicule → <span class="btn2">Remettre en service</span>.</td>
+          </tr>
+          <tr>
+            <td>L'assurance du véhicule se termine avant le retour prévu…</td>
+            <td>Mettre à jour l'assurance du véhicule (chapitre 4).</td>
+          </tr>
+          <tr>
+            <td>Cet état des lieux est déjà enregistré.</td>
+            <td>Rien : c'est déjà fait.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ============ 12 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 12</p>
+        <h2>Pendant la location : prolongations</h2>
+        <p>
+          Une prolongation change la date de retour, au <b>tarif et à la remise figés</b> de la
+          réservation.
+        </p>
+      </header>
+
+      <h3>Le client demande une prolongation</h3>
+      <p>
+        Si le véhicule est libre sur les jours ajoutés, la prolongation est
+        <b>acceptée automatiquement</b> et le client est prévenu. Sinon, la demande apparaît sur le
+        tableau de bord (<b>Demandes de prolongation</b>) et sur la fiche :
+      </p>
+      <ol class="steps">
+        <li>Ouvrez la réservation, section <span class="ui">Prolongation</span>.</li>
+        <li>
+          Cliquez sur <span class="btn">Accepter la prolongation</span> ou sur
+          <span class="btn2">Refuser</span>, puis confirmez. Le client reçoit un e-mail dans les
+          deux cas.
+        </li>
+      </ol>
+
+      <h3>L'agence prolonge elle-même</h3>
+      <ol class="steps">
+        <li>
+          Fiche de réservation, section <span class="ui">Prolongation</span> : choisissez le
+          <span class="ui">Nouveau retour</span> et l'<span class="ui">Heure</span>.
+        </li>
+        <li>
+          Cliquez sur <span class="btn">Prolonger la location</span>. Le client reçoit un e-mail
+          avec la nouvelle date et le supplément.
+        </li>
+      </ol>
+
+      <h3>Règles</h3>
+      <ul>
+        <li>Le nouveau retour doit être après le retour prévu et dans le futur.</li>
+        <li>90 jours de plus au maximum. Au-delà, faites une nouvelle réservation.</li>
+        <li>Le véhicule doit être libre (réservations et rendez-vous).</li>
+        <li>
+          Toute tranche de 24 h entamée compte : quelques heures de plus peuvent ne rien coûter, ou
+          coûter un jour.
+        </li>
+      </ul>
+
+      <h3>Le paiement du supplément</h3>
+      <table>
+        <tbody>
+          <tr>
+            <td style="width: 38%"><b>Avant le départ</b></td>
+            <td>Le supplément s'ajoute au total encaissé à la récupération.</td>
+          </tr>
+          <tr>
+            <td><b>Après le départ</b></td>
+            <td>
+              Il est facturé à part : bouton
+              <span class="btn">Encaisser le supplément de {total}</span>, ou paiement par carte en
+              ligne par le client. Ensuite : « Supplément encaissé, facture émise ».
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="warn">
+        <b>Bloquant</b>L'état des lieux de retour est refusé tant que le supplément d'une
+        prolongation faite après le départ n'est pas encaissé.
+      </div>
+      <p>
+        Chaque prolongation ajoute un avenant au contrat : faites signer à nouveau (chapitre 10).
+      </p>
+    </section>
+
+    <!-- ============ 13 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 13</p>
+        <h2>Le retour du véhicule</h2>
+      </header>
+
+      <ol class="steps">
+        <li>
+          Ouvrez la réservation. Elle apparaît dans <b>Aujourd'hui</b> sur le tableau de bord.
+        </li>
+        <li>Faites le tour du véhicule avec le client.</li>
+        <li>
+          Section <span class="ui">État des lieux de retour</span> : saisissez le
+          <span class="ui">Kilométrage</span> (pas moins qu'au départ), le niveau
+          <span class="ui">Carburant / batterie</span>, des <span class="ui">Remarques</span> et des
+          photos.
+        </li>
+        <li>
+          Cliquez sur <span class="btn">Enregistrer le retour</span>, puis confirmez : « La location
+          sera close et le véhicule mis hors service jusqu'à sa remise en service ».
+        </li>
+        <li>
+          La réservation passe à <span class="pill done">Terminée</span>, et le véhicule passe hors
+          service.
+        </li>
+        <li>
+          <b>Un dégât constaté ?</b> Cliquez sur le lien
+          <span class="ui">Signaler un dégât constaté au retour</span> : il est rattaché à cette
+          location et visible par le client.
+        </li>
+        <li>
+          <b>La caution</b> : <span class="btn2">Libérer la caution</span> si tout va bien, sinon
+          <span class="btn2">Retenir ce montant</span> (chapitre 9).
+        </li>
+        <li>
+          Une fois le véhicule nettoyé et contrôlé : fiche du véhicule →
+          <span class="btn2">Remettre en service</span>.
+        </li>
+      </ol>
+      <div class="note">
+        <b>Le client</b>Il ne reçoit pas d'e-mail pour les états des lieux : il les retrouve, avec
+        les photos, dans son compte. Après la location, il peut noter le véhicule.
+      </div>
+    </section>
+
+    <!-- ============ 14 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 14</p>
+        <h2>Annuler une réservation</h2>
+        <p>
+          Possible tant que les clés n'ont pas été remises. Une réservation annulée ne se rouvre
+          jamais.
+        </p>
+      </header>
+      <ol class="steps">
+        <li>Fiche de réservation → <span class="btn2">Annuler la réservation</span>.</li>
+        <li>
+          Choisissez le <span class="ui">Motif</span> :
+          <ul>
+            <li>Annulation demandée par le client</li>
+            <li>Paiement non reçu</li>
+            <li>Réservation sans compte non confirmée à temps</li>
+            <li>Véhicule indisponible (panne, accident, immobilisation)</li>
+            <li>Permis de conduire non valable</li>
+            <li>Autre motif</li>
+          </ul>
+        </li>
+        <li>
+          Ajoutez une <span class="ui">Précision</span> si utile.
+          <b>Elle est envoyée telle quelle au client</b> et elle est obligatoire avec « Autre motif
+          ». Soignez la formulation.
+        </li>
+        <li>Cliquez sur <span class="btn2">Annuler et prévenir le client</span>.</li>
+      </ol>
+      <h3>Ce qui se passe automatiquement</h3>
+      <ul>
+        <li>Le véhicule est libéré sur ces dates.</li>
+        <li>Un <b>avoir</b> est émis si la réservation était déjà facturée.</li>
+        <li>L'empreinte de caution bloquée est libérée.</li>
+        <li>Une demande de remise en attente passe à « refusée ».</li>
+        <li>Le client reçoit un e-mail avec le motif et la précision.</li>
+      </ul>
+      <p class="small">
+        Le remboursement éventuel suit les conditions générales de location et se fait hors du site
+        (virement, terminal de paiement).
+      </p>
+    </section>
+
+    <!-- ============ 15 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 15</p>
+        <h2>Remises, demandes de remise et newsletter</h2>
+        <p>
+          Menu <span class="menu">Remises</span>. Une remise est un pourcentage, appliqué selon la
+          <b>date de départ</b> de la location. Les remises ne se cumulent jamais : la meilleure
+          pour le client est retenue.
+        </p>
+      </header>
+
+      <h3>Créer une remise</h3>
+      <ol class="steps">
+        <li>
+          Formulaire <span class="ui">Nouvelle remise</span> : donnez un
+          <span class="ui">Nom</span> (visible par l'équipe seulement).
+        </li>
+        <li><span class="ui">Remise (%)</span> : un nombre entier de 1 à 90.</li>
+        <li>
+          <span class="ui">S'applique à</span> : Toute la flotte, Une catégorie ou Un véhicule.
+        </li>
+        <li>
+          <span class="ui">Client</span> : laissez vide pour tout le monde, ou saisissez l'e-mail
+          d'un compte pour une <b>remise personnelle</b>, que seul ce client voit.
+        </li>
+        <li>
+          <span class="ui">Durée minimale / maximale (jours)</span> : par exemple 7 et vide pour « 7
+          jours et plus ». Même valeur aux deux = durée exacte.
+        </li>
+        <li>
+          <span class="ui">Départ à partir du / jusqu'au</span> : la période de départ concernée
+          (facultatif).
+        </li>
+        <li>
+          Cliquez sur <span class="btn">Créer la remise</span>. Les prix affichés changent tout de
+          suite.
+        </li>
+      </ol>
+      <p>
+        <b>Désactiver ou réactiver</b> : boutons <span class="btn2">Désactiver</span> et
+        <span class="btn2">Activer</span> dans le tableau. Les réservations déjà prises gardent leur
+        prix.
+      </p>
+
+      <h3>Annoncer une remise aux abonnés (newsletter)</h3>
+      <ol class="steps">
+        <li>
+          Dans le tableau, sur la ligne d'une remise active, cliquez sur
+          <span class="btn2">Annoncer (N)</span>, où N est le nombre d'abonnés.
+        </li>
+        <li>Confirmez. <b>L'envoi ne se fait qu'une fois par remise.</b></li>
+      </ol>
+      <p class="small">
+        Seuls les clients qui se sont abonnés eux-mêmes et dont l'adresse est confirmée reçoivent
+        l'e-mail, avec un lien de désabonnement. Rien ne part automatiquement.
+      </p>
+
+      <h3>Répondre à une demande de remise</h3>
+      <p>
+        Quand une offre paraît après sa commande, un client peut demander à en profiter, jusqu'à 14
+        jours avant le départ. La fiche de réservation affiche alors un bandeau et le lien
+        <span class="ui">Répondre à la demande</span>.
+      </p>
+      <ol class="steps">
+        <li>
+          <span class="menu">Remises</span>, section <span class="ui">Demandes des clients</span> :
+          vous voyez la réservation, le client et le « Prix demandé ».
+        </li>
+        <li>
+          Cliquez sur <span class="btn">Accepter</span> : le total baisse, le contrat reçoit un
+          avenant, et le client est prévenu. Ou cliquez sur <span class="btn2">Refuser</span> : le
+          client est prévenu et ne pourra pas redemander cette offre.
+        </li>
+      </ol>
+      <div class="warn">
+        <b>Répondez avant le départ</b>Tant qu'une demande attend, l'encaissement est bloqué. Ne
+        parlez jamais de « rétractation » au client : la location de voiture n'y ouvre pas droit,
+        c'est un geste commercial.
+      </div>
+    </section>
+
+    <!-- ============ 16 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 16</p>
+        <h2>Planning et Google Agenda</h2>
+      </header>
+      <h3>Le planning</h3>
+      <ol class="steps">
+        <li>
+          <span class="menu">Planning</span> : une ligne par véhicule, une colonne par jour, à
+          l'heure de l'agence.
+        </li>
+        <li>
+          Réglez la <span class="ui">Durée affichée</span> (7, 14 ou 31 jours), filtrez par
+          <span class="ui">Catégorie</span> ou <span class="ui">Énergie</span>, puis cliquez sur
+          <span class="btn2">Afficher</span>.
+        </li>
+        <li>
+          Naviguez avec <span class="btn2">Période précédente</span>,
+          <span class="btn2">Aujourd'hui</span> et <span class="btn2">Période suivante</span>.
+        </li>
+        <li>Cliquez sur une barre de réservation pour ouvrir sa fiche.</li>
+      </ol>
+      <p>
+        Les barres distinguent <b>En attente</b> (tirets), <b>Confirmée</b> et <b>Terminée</b>,
+        ainsi que les rendez-vous. Un badge rouge signale un dommage majeur : « Ne doit pas sortir
+        avant réparation ». Le planning sert à consulter : on n'y modifie rien.
+      </p>
+
+      <h3>Voir la flotte dans Google Agenda</h3>
+      <ol class="steps">
+        <li>
+          En bas du tableau de bord, section <span class="ui">Google Agenda</span>, copiez l'adresse
+          du flux.
+        </li>
+        <li>
+          Dans Google Agenda : <b>Autres agendas</b> → <b>+</b> → <b>À partir de l'URL</b>, collez
+          l'adresse et validez.
+        </li>
+      </ol>
+      <p>
+        L'agenda « Locali : flotte » affiche les départs, retours, rendez-vous, contrôles
+        techniques, fins d'assurance et révisions. Google le met à jour toutes les quelques heures :
+        pour le temps réel, utilisez le site.
+      </p>
+      <div class="warn">
+        <b>Confidentialité</b>Cette adresse donne accès au calendrier sans mot de passe. Ne la
+        partagez qu'avec l'équipe. Elle ne contient ni nom ni téléphone de client.
+      </div>
+    </section>
+
+    <!-- ============ 17 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 17</p>
+        <h2>Utilisateurs et administrateurs</h2>
+      </header>
+      <ol class="steps">
+        <li>
+          <span class="menu">Utilisateurs</span> : cherchez par nom ou e-mail, et filtrez par
+          <span class="ui">Rôle</span> (Client / Administrateur).
+        </li>
+        <li>
+          Sur la ligne du compte, cliquez sur <span class="btn2">Rendre administrateur</span> ou
+          <span class="btn2">Retirer l'accès admin</span>, puis confirmez.
+        </li>
+        <li>
+          Le nouvel administrateur doit ensuite sécuriser son compte (chapitre 1) pour entrer dans
+          le back-office.
+        </li>
+      </ol>
+      <ul>
+        <li>Vous ne pouvez pas changer votre propre rôle : votre ligne affiche « Vous ».</li>
+        <li>Chaque changement est inscrit au journal d'audit.</li>
+        <li>
+          Un compte client créé par l'agence n'a pas de mot de passe : le client le choisit par
+          e-mail. Ne demandez jamais un mot de passe à un client.
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ 18 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 18</p>
+        <h2>Factures et export comptable</h2>
+        <p>
+          Les factures sont émises par le site, numérotées sans trou, et ne se modifient jamais. Une
+          correction passe par un avoir.
+        </p>
+      </header>
+      <h3>Quand une facture ou un avoir est émis</h3>
+      <ul>
+        <li>
+          <b>Facture</b> : à l'encaissement du total (chapitre 11), et pour chaque supplément de
+          prolongation payé après le départ.
+        </li>
+        <li><b>Avoir</b> : à l'annulation d'une réservation déjà facturée.</li>
+      </ul>
+      <h3>Consulter</h3>
+      <ol class="steps">
+        <li>
+          <span class="menu">Factures</span> : cherchez par numéro, référence de réservation ou
+          client, et filtrez par <span class="ui">Type</span> (Facture / Avoir).
+        </li>
+        <li>
+          Cliquez sur un numéro pour ouvrir le document, imprimable en PDF. Les liens figurent aussi
+          sur la fiche de réservation.
+        </li>
+      </ol>
+      <h3>Chaque mois : l'export pour l'expert-comptable</h3>
+      <ol class="steps">
+        <li>
+          <span class="menu">Factures</span>, section <span class="ui">Export comptable</span>.
+        </li>
+        <li>
+          <span class="ui">Du</span> : le 1<sup>er</sup> du mois écoulé.
+          <span class="ui">Au</span> : son dernier jour.
+        </li>
+        <li>Cliquez sur <span class="btn">Télécharger le CSV</span>.</li>
+        <li>Envoyez le fichier à l'expert-comptable. Il s'ouvre directement dans Excel.</li>
+      </ol>
+      <p class="small">
+        Colonnes : numéro, type, date, réservation, client, HT, taux de TVA, TVA, TTC, avoir lié,
+        mode de paiement. Les versements Stripe arrivent groupés sur le compte bancaire :
+        rapprochez-les avec le relevé de versements Stripe.
+      </p>
+    </section>
+
+    <!-- ============ 19 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 19</p>
+        <h2>Conducteurs (ANTAI) : désigner un conducteur</h2>
+        <p>
+          Après un avis de contravention, la société dispose de <b>45 jours</b> pour désigner le
+          conducteur sur antai.gouv.fr. Cette page le retrouve.
+        </p>
+      </header>
+      <ol class="steps">
+        <li><span class="menu">Conducteurs (ANTAI)</span>.</li>
+        <li>
+          Saisissez l'<span class="ui">Immatriculation</span>, la
+          <span class="ui">Date de l'infraction</span> et l'<span class="ui">Heure</span>
+          (facultative : midi par défaut), tirées de l'avis.
+        </li>
+        <li>Cliquez sur <span class="btn2">Rechercher</span>.</li>
+        <li>
+          Le résultat indique le « Conducteur au moment de l'infraction » (ou une « Location proche
+          (à un jour près) »), avec le nom, la date de naissance, l'adresse et le numéro de permis
+          enregistrés lors de la réservation. Les heures réelles de remise des clés et de retour
+          priment sur les heures réservées.
+        </li>
+        <li>Recopiez ces informations sur antai.gouv.fr.</li>
+      </ol>
+      <p class="small">
+        Chaque recherche est inscrite au journal d'audit. Si le message « nom et permis repris du
+        compte actuel, à vérifier » apparaît, vérifiez avec le contrat de la location.
+      </p>
+    </section>
+
+    <!-- ============ 20 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 20</p>
+        <h2>Journal d'audit</h2>
+        <p>
+          Il garde la trace des actions du personnel et des consultations de données personnelles,
+          pendant un an au plus.
+        </p>
+      </header>
+      <ol class="steps">
+        <li>
+          <span class="menu">Journal d'audit</span> : filtrez par dates, par
+          <span class="ui">Action</span> ou par <span class="ui">Membre du personnel</span>.
+        </li>
+        <li>
+          Chaque ligne indique la date, l'auteur, l'action, l'objet (avec un lien) et les détails.
+          Navigation par 50 lignes : <span class="btn2">Lignes plus anciennes</span>.
+        </li>
+      </ol>
+      <div class="cols">
+        <div>
+          <h4>Ce qui est inscrit</h4>
+          <ul>
+            <li>Véhicules : ajout, modification, mise en service ou hors service.</li>
+            <li>Rendez-vous : ajout, suppression.</li>
+            <li>
+              Réservations : création par l'agence, encaissement, caution (sur place, libérée,
+              retenue), annulation.
+            </li>
+            <li>Prolongations et remises : création, décisions, annonce.</li>
+            <li>Comptes : création au comptoir, fiche conducteur, rôle.</li>
+            <li>Contrat signé pour l'agence.</li>
+            <li>Permis vérifié ou refusé.</li>
+            <li>
+              Consultations : permis en attente, recherche ANTAI, contrats, factures, export CSV.
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h4>Ce qui n'y est pas</h4>
+          <ul>
+            <li>
+              Les dégâts, réparations et états des lieux : l'auteur et la date restent sur leur
+              fiche.
+            </li>
+            <li>Les numéros de permis et les précisions saisies à la main.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 21 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 21</p>
+        <h2>Les e-mails que reçoit le client</h2>
+        <p>Pour savoir ce que le client a déjà reçu avant de l'appeler.</p>
+      </header>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 46%">Ce qui se passe</th>
+            <th>E-mail envoyé</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Réservation en ligne ou au comptoir</td>
+            <td>« Réservation LOC-… reçue » (récapitulatif)</td>
+          </tr>
+          <tr>
+            <td>Réservation sans compte</td>
+            <td>En plus : « Confirmez votre réservation » (lien valable une heure)</td>
+          </tr>
+          <tr>
+            <td>Compte créé par l'agence</td>
+            <td>Lien pour choisir son mot de passe</td>
+          </tr>
+          <tr>
+            <td>Caution bloquée en ligne, ou autorisée sur place</td>
+            <td>« Réservation confirmée »</td>
+          </tr>
+          <tr>
+            <td>Prolongation : décision, ou prolongation par l'agence</td>
+            <td>Nouvelle date et supplément, ou refus</td>
+          </tr>
+          <tr>
+            <td>Demande de remise : décision</td>
+            <td>Acceptation ou refus</td>
+          </tr>
+          <tr>
+            <td>Annonce d'une remise</td>
+            <td>L'offre (abonnés seulement)</td>
+          </tr>
+          <tr>
+            <td>Annulation</td>
+            <td>Motif et précision</td>
+          </tr>
+          <tr>
+            <td>Permis refusé</td>
+            <td>Motif et précision</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        <b>Pas d'e-mail</b> pour : l'encaissement, les états des lieux, la validation du permis, la
+        libération ou la retenue de caution, la signature de l'agence.
+      </p>
+      <div class="warn">
+        <b>Condition</b>Les e-mails ne partent que si le serveur d'envoi du site est configuré. Sans
+        lui, aucun client ne reçoit rien, et les réservations sans compte ne peuvent pas être
+        confirmées.
+      </div>
+    </section>
+
+    <!-- ============ 22 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 22</p>
+        <h2>Questions fréquentes</h2>
+      </header>
+      <h4>Le bandeau « Back-office verrouillé » reste affiché.</h4>
+      <p>
+        Votre compte n'a ni double authentification ni connexion par clé d'accès. Suivez le chapitre
+        1. Avec une clé d'accès, reconnectez-vous en utilisant le bouton de clé d'accès.
+      </p>
+      <h4>Le client dit qu'il n'a reçu aucun e-mail.</h4>
+      <p>
+        Faites-lui vérifier ses courriers indésirables. Il peut aussi utiliser « Mot de passe oublié
+        » sur la page de connexion : le lien reçu confirme aussi une réservation sans compte.
+        Vérifiez enfin que l'envoi d'e-mails est bien configuré.
+      </p>
+      <h4>Une réservation sans compte a disparu.</h4>
+      <p>
+        Le client n'a pas cliqué sur le lien dans l'heure : elle est annulée, motif « non confirmée
+        à temps ». Reprenez-la au comptoir (chapitre 7) ; son compte existe déjà.
+      </p>
+      <h4>Je ne trouve pas le bouton pour confirmer une réservation.</h4>
+      <p>Il n'existe pas : confirmer, c'est déposer la caution (chapitre 9).</p>
+      <h4>Le formulaire d'état des lieux n'apparaît pas.</h4>
+      <p>Un message indique ce qui manque à la place : voir le tableau du chapitre 11.</p>
+      <h4>Un véhicule n'apparaît plus aux clients.</h4>
+      <p>
+        Vérifiez sur sa fiche : <b>actif</b>, <b>en service</b>, sans <b>dégât immobilisant</b> en
+        cours, et sans rendez-vous ou réservation sur les dates cherchées.
+      </p>
+      <h4>Je me suis trompé dans un encaissement.</h4>
+      <p>
+        Une facture ne se modifie pas. Annuler la réservation émet un avoir ; il faut alors en
+        recréer une. En cas de doute, demandez à l'expert-comptable avant d'agir.
+      </p>
+      <h4>Un client veut changer d'adresse e-mail ou de mot de passe.</h4>
+      <p>
+        Il le fait lui-même : <span class="menu">Mon compte → Mon profil</span> pour l'e-mail,
+        <span class="menu">Mon compte → Sécurité</span> pour le mot de passe. L'agence n'y a jamais
+        accès.
+      </p>
+      <h4>Un client demande ses données ou la suppression de son compte.</h4>
+      <p>
+        <span class="menu">Mon compte → Mon profil</span> : « Télécharger mes données » et «
+        Supprimer mon compte ». Les contrats et factures sont gardés le temps imposé par la loi.
+      </p>
+    </section>
+
+    <!-- ============ 23 ============ -->
+    <section class="chapter">
+      <header>
+        <p class="num">Chapitre 23</p>
+        <h2>Aide-mémoire du quotidien</h2>
+        <p>À imprimer et garder au comptoir.</p>
+      </header>
+      <div class="cols">
+        <div>
+          <h3>Chaque matin</h3>
+          <ul class="check">
+            <li>Tableau de bord : <b>En retard</b>, puis <b>Aujourd'hui</b>.</li>
+            <li>Répondre aux demandes de prolongation.</li>
+            <li><span class="menu">Remises</span> : répondre aux demandes des clients.</li>
+            <li><span class="menu">Vérifications</span> : permis en attente.</li>
+            <li>Remettre en service les véhicules prêts.</li>
+            <li>Regarder les alertes d'entretien.</li>
+          </ul>
+          <h3>À chaque départ</h3>
+          <ul class="check">
+            <li>Confirmée (caution déposée).</li>
+            <li>Permis original vérifié.</li>
+            <li>Contrat signé par le client et par l'agence.</li>
+            <li><span class="btn">Encaisser</span> → facture.</li>
+            <li>État des lieux de départ, photos, case permis.</li>
+            <li>Clés remises.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>À chaque retour</h3>
+          <ul class="check">
+            <li>Supplément de prolongation encaissé, s'il y en a un.</li>
+            <li>État des lieux de retour, photos.</li>
+            <li>Dégât ? Le signaler sur la réservation.</li>
+            <li>Libérer ou retenir la caution.</li>
+            <li>Nettoyer, contrôler, <span class="btn2">Remettre en service</span>.</li>
+          </ul>
+          <h3>Chaque mois</h3>
+          <ul class="check">
+            <li><span class="menu">Factures</span> → export CSV du mois → expert-comptable.</li>
+            <li>
+              Mettre à jour le kilométrage de révision et les dates de contrôle technique et
+              d'assurance.
+            </li>
+            <li>Relire le journal d'audit.</li>
+          </ul>
+          <h3>En cas de contravention</h3>
+          <ul class="check">
+            <li><span class="menu">Conducteurs (ANTAI)</span> → désigner dans les 45 jours.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>
