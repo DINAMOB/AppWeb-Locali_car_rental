@@ -28,6 +28,9 @@ export function SiteFooter() {
           <Link href="/cars" className={link}>
             {t("fleet")}
           </Link>
+          <Link href="/help" className={link}>
+            {t("help")}
+          </Link>
           <Link href="/legal" className={link}>
             {t("legal")}
           </Link>

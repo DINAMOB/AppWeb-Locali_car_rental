@@ -2,7 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { ContractContent } from "@/lib/contract";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -371,15 +371,63 @@ function Fields({ title, rows }: { title?: string; rows: [string, ReactNode][] }
   );
 }
 
-/** Link from a booking page to its contract page. */
-export async function ContractLink({ href }: { href: string }) {
-  const t = await getTranslations("Contract");
+/**
+ * The contract as a card on a booking page: who has signed the current version, and one button
+ * to it. Main button when it is this side's turn to sign (`side`), otherwise a quiet one.
+ * `file` null: no contract for this booking (made before contracts were archived).
+ */
+export async function ContractCard({
+  href,
+  file,
+  side,
+}: {
+  href: string;
+  file: ContractFile | null;
+  side: "customer" | "agency";
+}) {
+  const [t, format] = await Promise.all([getTranslations("Contract.card"), getFormatter()]);
+  if (!file?.contract) return null;
+  const { signatures, canSign } = file;
+  const toSign = canSign && !signatures[side];
+  const status = (who: "customer" | "agency") => {
+    const s = signatures[who];
+    return s ? (
+      <span className="text-sm">
+        <span aria-hidden="true" className="text-link mr-1">
+          ✓
+        </span>
+        {t("signedOn", { date: format.dateTime(s.signedAt, DATE_TIME_FORMAT) })}
+      </span>
+    ) : (
+      <span
+        className={`text-sm font-medium ${canSign ? "border-accent rounded-full border border-dashed px-2.5 py-0.5" : "text-muted"}`}
+      >
+        {t(canSign ? "toSign" : "notSigned")}
+      </span>
+    );
+  };
   return (
-    <p>
-      <Link href={href} className={ACTION_LINK}>
-        {t("link")}
-        <span aria-hidden="true">→</span>
+    <section
+      aria-labelledby="contract-card"
+      className={`rounded-card space-y-4 border p-4 sm:p-5 ${toSign ? "border-accent border-l-4" : ""}`}
+    >
+      <div className="space-y-1">
+        <h2 id="contract-card" className="font-semibold">
+          {t("title")}
+        </h2>
+        <p className="text-muted text-sm">{t(toSign ? `intro.${side}` : "introDone")}</p>
+      </div>
+      <dl className="grid gap-2 sm:grid-cols-2">
+        {(["customer", "agency"] as const).map((who) => (
+          <div key={who} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <dt className={`${LABEL} text-muted`}>{t(who)}</dt>
+            <dd>{status(who)}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link href={href} className={toSign ? BUTTON_PRIMARY : BUTTON_SECONDARY}>
+        {t(toSign ? `sign.${side}` : "open")}
       </Link>
-    </p>
+    </section>
   );
 }

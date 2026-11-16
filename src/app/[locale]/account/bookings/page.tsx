@@ -11,6 +11,7 @@ import { isRateable } from "@/lib/rating";
 import { formatCents } from "@/lib/money";
 import { requireUser } from "@/server/auth";
 import { listUserBookings } from "@/server/bookings";
+import { contractsToSign } from "@/server/contracts";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 
 export async function generateMetadata() {
@@ -49,6 +50,11 @@ async function BookingList() {
     (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
   );
   const past = bookings.filter((b) => !upcoming.includes(b));
+  // Contracts still to sign, shown on their booking: signing is easy to miss otherwise.
+  const toSign = await contractsToSign(
+    user.id,
+    upcoming.map((b) => b.id),
+  );
 
   const list = (items: typeof bookings) => (
     <ul className="space-y-3">
@@ -75,11 +81,20 @@ async function BookingList() {
                 {t("period", { start: date(b.startAt), end: date(b.endAt) })}
               </p>
               {/* Every booking has its page (details, condition reports once recorded). */}
-              <p className="pt-1">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
+                {toSign.has(b.id) && (
+                  <Link
+                    href={`/account/bookings/${b.id}/contract`}
+                    className="border-accent bg-surface rounded-control inline-flex min-h-10 items-center gap-2 border border-dashed px-3 text-sm font-medium"
+                  >
+                    <span aria-hidden="true">✍</span>
+                    {t("signContract")}
+                  </Link>
+                )}
                 <Link href={`/account/bookings/${b.id}`} className={ACTION_LINK}>
                   {t(b._count.inspections > 0 ? "inspectionLink" : "bookingLink")}
                 </Link>
-              </p>
+              </div>
             </div>
           </div>
           {isRateable(b, now) && (

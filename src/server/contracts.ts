@@ -221,3 +221,14 @@ export async function signContract(
 
 /** A booking with its contract, as the contract pages render it. */
 export type ContractFile = NonNullable<Awaited<ReturnType<typeof getContract>>>;
+
+/**
+ * Among the customer's bookings `bookingIds`, those whose current contract they still have to
+ * sign (lists and dashboard). Filtered by the session's user id, like getCustomerContract.
+ */
+export async function contractsToSign(userId: string, bookingIds: string[]): Promise<Set<string>> {
+  const files = await Promise.all(bookingIds.map((id) => getCustomerContract(userId, id)));
+  return new Set(
+    files.flatMap((f) => (f?.contract && f.canSign && !f.signatures.customer ? [f.id] : [])),
+  );
+}

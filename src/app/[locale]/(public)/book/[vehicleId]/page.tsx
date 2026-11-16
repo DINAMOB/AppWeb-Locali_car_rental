@@ -2,7 +2,8 @@ import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { DriverFields } from "@/components/driver-form";
@@ -88,11 +89,12 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver }] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
     getActiveVehicle(vehicleId),
+    getMessages(),
   ]);
   if (!vehicle) notFound();
   const vehicleHref = { pathname: `/cars/${vehicle.id}`, query: period };
@@ -236,6 +238,10 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     >
                       {t("guest.signIn")}
                     </Link>
+                    {" · "}
+                    <Link href="/help" className="text-link underline">
+                      {t("guest.help")}
+                    </Link>
                   </p>
                 </div>
                 <BookingForm
@@ -270,7 +276,10 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                       <span className="text-muted mt-1 block text-xs">{t("guest.emailHint")}</span>
                     </label>
                   </div>
-                  <DriverFields values={{}} />
+                  {/* The root layout sends no "Driver" texts: the fields are the only client part. */}
+                  <NextIntlClientProvider messages={{ Driver }}>
+                    <DriverFields values={{}} />
+                  </NextIntlClientProvider>
                   <p className="text-muted text-sm">{t("guest.youngDriverNote")}</p>
                   <TermsCheckbox />
                   <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>

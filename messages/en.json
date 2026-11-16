@@ -266,7 +266,8 @@
     "upcoming": "Upcoming and ongoing",
     "past": "Past",
     "nextBooking": "Your next rental",
-    "browseCars": "See available cars"
+    "browseCars": "See available cars",
+    "signContract": "Sign my contract"
   },
   "Admin": {
     "title": "Admin",
@@ -564,7 +565,8 @@
     "terms": "Rental terms",
     "privacy": "Privacy",
     "place": "Réunion Island",
-    "offers": "Get our offers"
+    "offers": "Get our offers",
+    "help": "Help"
   },
   "Legal": {
     "title": "Legal notice",
@@ -1241,7 +1243,8 @@
       "email": "Email address",
       "emailHint": "The confirmation link is sent there: check it carefully.",
       "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
-      "youngDriverNote": "Young driver (under 22 or licence held under 3 years): the deposit may be higher depending on the car."
+      "youngDriverNote": "Young driver (under 22 or licence held under 3 years): the deposit may be higher depending on the car.",
+      "help": "How does it work?"
     },
     "received": {
       "title": "Booking received",
@@ -1458,6 +1461,24 @@
       "policyNumber": "Policy number",
       "excess": "Excess",
       "excessNote": "Maximum amount left to the renter after a claim, under the terms and conditions."
+    },
+    "card": {
+      "title": "Rental contract",
+      "customer": "Customer",
+      "agency": "Agency",
+      "signedOn": "Signed on {date}",
+      "toSign": "To sign",
+      "notSigned": "Not signed",
+      "intro": {
+        "customer": "Your contract is ready: read it and sign it online before you collect the car.",
+        "agency": "The contract is waiting for the agency's signature."
+      },
+      "introDone": "The contract, its amendments and the signatures. Printable or savable as PDF.",
+      "sign": {
+        "customer": "Read and sign my contract",
+        "agency": "Open and sign for the agency"
+      },
+      "open": "See the contract"
     }
   },
   "Audit": {
@@ -1938,5 +1959,231 @@
     "newTab": " (new tab)",
     "mapTitle": "Map of the Locali agency location",
     "pickupPlace": "Pick-up place"
+  },
+  "Help": {
+    "title": "Help",
+    "navLabel": "Help",
+    "intro": "Answers to the most common questions, from booking to returning the car.",
+    "contact": "Can't find your answer? Contact the agency: its details are in the legal notice.",
+    "contactLink": "Legal notice",
+    "public": [
+      {
+        "title": "Booking a car",
+        "items": [
+          {
+            "q": "How do I book?",
+            "a": "Choose your pick-up and return dates, then a car. The booking page shows the total price, the deposit and the conditions before any order. Tick the terms and click “Order with obligation to pay”."
+          },
+          {
+            "q": "Can I book without an account?",
+            "a": "Yes. On the booking page, fill in your details and your driving licence: your account is created for you. You get a “Confirm your booking” email: click the button within the hour and choose your password. Without that click, the booking is cancelled and the car released."
+          },
+          {
+            "q": "I already have an account with this address",
+            "a": "Sign in before booking: your car and dates are kept. Lost password? Use “Forgot password” on the sign-in page."
+          },
+          {
+            "q": "At what time are pick-up and return?",
+            "a": "At the times you choose, in La Réunion time. Each started 24-hour period counts as one day."
+          },
+          {
+            "q": "What does the price include?",
+            "a": "The total shown includes all taxes, no booking fee, unlimited mileage. A current discount is applied automatically: the pick-up date is what counts."
+          },
+          {
+            "q": "How do payment and the deposit work?",
+            "a": "The rental is paid at the counter when you collect the car. The deposit is not charged: it is held on your card a few days before pick-up, online, or at the counter if the agency accepts it."
+          },
+          {
+            "q": "What age and licence do I need?",
+            "a": "22 years old and 3 years of licence. Below that you are a young driver: some cars accept it with a higher deposit, the others refuse it."
+          },
+          {
+            "q": "Can I cancel?",
+            "a": "Cancellation follows the general rental terms. Renting a car for set dates does not give a 14-day withdrawal right."
+          }
+        ]
+      },
+      {
+        "title": "My account",
+        "items": [
+          {
+            "q": "I didn't get the email",
+            "a": "Check your spam folder. From My account → My profile, you can send the address confirmation email again."
+          },
+          {
+            "q": "Change my password or email address",
+            "a": "Password: My account → Security. Email address: My account → My profile; a link is sent to the old address to approve, then to the new one to confirm."
+          },
+          {
+            "q": "What is a passkey?",
+            "a": "A way to sign in without a password, with the fingerprint, face or PIN of your phone or computer. Add one in My account → Security. Your fingerprint never leaves your device."
+          },
+          {
+            "q": "Protect my account with a code",
+            "a": "In My account → Security, turn on two-step verification: a code from an authenticator app, or a code sent by email, is asked at each password sign-in."
+          },
+          {
+            "q": "Get or delete my data",
+            "a": "My account → My profile: “Download my data” gives everything Locali keeps about you; “Delete my account” erases it, except what the law requires us to keep (contracts, invoices)."
+          }
+        ]
+      },
+      {
+        "title": "Rental contract",
+        "items": [
+          {
+            "q": "Where is my contract?",
+            "a": "In My account → My bookings: the booking shows a “Rental contract” card with a button to read and sign it."
+          },
+          {
+            "q": "How do I sign it?",
+            "a": "Read it, type your name and tick the agreement box: this is an electronic signature. Your name, the date, your IP address and a fingerprint of the document are kept with the contract."
+          },
+          {
+            "q": "Why must I sign again?",
+            "a": "An extension or a discount granted after the order adds an amendment to the contract. The new version must be signed; the old signature is kept."
+          },
+          {
+            "q": "Can I print it?",
+            "a": "Yes: “Print” button on the contract page, or “Save as PDF” in the print window."
+          }
+        ]
+      },
+      {
+        "title": "Pick-up and return day",
+        "items": [
+          {
+            "q": "What should I bring?",
+            "a": "Your original driving licence, the card for the deposit and your booking reference (LOC-…)."
+          },
+          {
+            "q": "How does the handover work?",
+            "a": "The agency checks your licence, takes the payment and goes through the pick-up report with you: photos, mileage, fuel. You then find it in your account."
+          },
+          {
+            "q": "And the return?",
+            "a": "A return report is done the same way. The deposit is released if nothing is withheld."
+          },
+          {
+            "q": "Extend my rental",
+            "a": "From the booking page, choose a new return date. If the car is free, the extension is accepted at once; the added days are at the same rate."
+          }
+        ]
+      }
+    ],
+    "admin": {
+      "title": "Agency guide",
+      "intro": "How a rental goes through the back office, from the customer's first click to the invoice.",
+      "sections": [
+        {
+          "title": "Access and security",
+          "items": [
+            {
+              "q": "Entering the back office",
+              "a": "In production, an admin signs in with a passkey, or has two-step verification turned on (app or email code). Otherwise they are sent to My account → Security."
+            },
+            {
+              "q": "Making someone an admin",
+              "a": "Users → the account → change the role. The change is written to the audit log."
+            }
+          ]
+        },
+        {
+          "title": "Bookings",
+          "items": [
+            {
+              "q": "A booking comes in",
+              "a": "It is “Pending” and holds the car. Bookings made without an account expire after one hour if the customer does not click the emailed link: they are then cancelled (“not confirmed in time”)."
+            },
+            {
+              "q": "Booking at the counter or by phone",
+              "a": "Bookings → New booking. Find the customer by email or create them: they get an email to choose their password, which the agency never sees. Same rules as online (price, licence, availability)."
+            },
+            {
+              "q": "Confirming",
+              "a": "“Confirmed” means the deposit is held: online by the customer, or at the counter from the booking page."
+            },
+            {
+              "q": "Cancelling",
+              "a": "From the booking page, with a reason. The customer is told by email; a credit note is issued if there was an invoice."
+            }
+          ]
+        },
+        {
+          "title": "Contract",
+          "items": [
+            {
+              "q": "Getting the contract signed",
+              "a": "The booking page shows a “Rental contract” card: who has signed, and a button to sign for the agency. The customer signs from their account."
+            },
+            {
+              "q": "Amendments",
+              "a": "An extension or a discount granted afterwards changes the contract: both sides sign the new version again."
+            },
+            {
+              "q": "Before the first real rental",
+              "a": "The company details (name, SIREN, VAT, mediator) must be filled in: they are copied onto every contract and invoice, and never change afterwards."
+            }
+          ]
+        },
+        {
+          "title": "Handing over the keys",
+          "items": [
+            {
+              "q": "What is checked",
+              "a": "The site refuses the pick-up report until everything is in order: booking confirmed, licence checked, deposit held, rental paid, car in service and insured until the planned return."
+            },
+            {
+              "q": "Taking the payment",
+              "a": "Booking page → record the payment (card, cash, cheque, transfer). The invoice is issued at the same time; the amount comes from the database, never from typing."
+            },
+            {
+              "q": "Pick-up report",
+              "a": "Photos, mileage, fuel level, damage already there. The customer finds it in their account."
+            }
+          ]
+        },
+        {
+          "title": "Return",
+          "items": [
+            {
+              "q": "Return report",
+              "a": "Same information as at pick-up. The car then goes “out of service”: put it back in service from its page when it is ready (cleaning, check)."
+            },
+            {
+              "q": "Damage",
+              "a": "Open major damage takes the car out of bookings until it is repaired. The deposit can be withheld in full or in part from the booking page."
+            }
+          ]
+        },
+        {
+          "title": "Day to day",
+          "items": [
+            {
+              "q": "Dashboard and planning",
+              "a": "The dashboard lists today's pick-ups, returns and late cars. The planning shows bookings and appointments (inspection, garage) per car."
+            },
+            {
+              "q": "Extensions and discount requests",
+              "a": "An extension is accepted by itself if the car is free. A discount request (offer published after the order) waits for your decision on the booking page."
+            },
+            {
+              "q": "Discounts",
+              "a": "Discounts → as a percentage, on pick-up dates. They never add up: the best one for the customer is used."
+            },
+            {
+              "q": "Accounting",
+              "a": "Invoices → export the period as CSV every month and send it to the accountant."
+            },
+            {
+              "q": "Maintenance",
+              "a": "Technical inspection, service and insurance alerts show on the dashboard and on each car's page."
+            }
+          ]
+        }
+      ],
+      "customerHelp": "What customers read"
+    }
   }
 }
