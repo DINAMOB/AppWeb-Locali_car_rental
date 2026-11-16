@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { AdminSecurityBanner } from "@/components/admin-security-banner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -90,6 +91,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {tNav("skipToContent")}
           </a>
           <SiteHeader />
+          {/* An admin without two-step verification: told on every page (reads the session). */}
+          <Suspense fallback={null}>
+            <AdminSecurityBanner />
+          </Suspense>
           <main id="main" tabIndex={-1} className="wrap flex-1 py-8 outline-none">
             {children}
           </main>

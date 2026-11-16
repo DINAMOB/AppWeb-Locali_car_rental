@@ -1657,6 +1657,12 @@
       "added": "Passkey added. You can use it next time you sign in.",
       "removed": "Passkey removed.",
       "failed": "That did not work. Try again, or check that your device supports passkeys."
+    },
+    "banner": {
+      "label": "Admin account security",
+      "title": "Back office locked.",
+      "text": "To use the admin features, turn on two-step verification (app or email code) or sign in with a passkey.",
+      "action": "Secure my account"
     }
   },
   "Planning": {

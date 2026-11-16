@@ -1657,6 +1657,12 @@
       "added": "Clé d'accès ajoutée. Vous pouvez l'utiliser à la prochaine connexion.",
       "removed": "Clé d'accès supprimée.",
       "failed": "L'opération n'a pas abouti. Réessayez, ou vérifiez que votre appareil prend en charge les clés d'accès."
+    },
+    "banner": {
+      "label": "Sécurité du compte administrateur",
+      "title": "Back-office verrouillé.",
+      "text": "Pour accéder aux fonctions d'administration, activez la vérification en deux étapes (application ou code par e-mail) ou connectez-vous avec une clé d'accès.",
+      "action": "Sécuriser mon compte"
     }
   },
   "Planning": {
