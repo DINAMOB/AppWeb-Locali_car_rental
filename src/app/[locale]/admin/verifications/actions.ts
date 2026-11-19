@@ -13,7 +13,7 @@ const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
 /** Bound to the customer id in the page. The verifier is the signed-in admin. */
 export async function verifyLicenseAction(userId: string): Promise<AdminActionState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("CUSTOMERS");
   if (!isId(userId)) return { error: "invalidForm" };
   const result = await verifyLicense(user, userId, new Date());
   if (!result.ok) return { error: result.error };
@@ -28,7 +28,7 @@ export async function rejectLicenseAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("CUSTOMERS");
   if (!isId(userId)) return { error: "invalidForm" };
   const why = parseReason(formData, LICENSE_REJECT_REASONS);
   if (!why.ok) return { error: why.error };

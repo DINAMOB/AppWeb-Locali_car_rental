@@ -1,5 +1,7 @@
 "use client";
 
+import { SECTION_TITLE } from "@/components/ui";
+
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -39,7 +41,7 @@ export function TestAccounts({
 
   return (
     <aside className="border-accent bg-surface rounded-card max-w-sm space-y-3 border border-dashed p-4">
-      <h2 className="font-semibold">{t("testAccountsTitle")}</h2>
+      <h2 className={SECTION_TITLE}>{t("testAccountsTitle")}</h2>
       <p className="text-muted text-sm">{t("testAccountsHint", { password })}</p>
       <ul className="space-y-2">
         {accounts.map((account) => (
@@ -51,7 +53,7 @@ export function TestAccounts({
               className="border-field bg-field-background rounded-control flex min-h-12 w-full flex-col items-start border px-3 py-2 text-left"
             >
               <span>
-                {t(account.role === "ADMIN" ? "testAccountAdmin" : "testAccountClient")} —{" "}
+                {t(account.role === "CLIENT" ? "testAccountClient" : "testAccountAdmin")} —{" "}
                 {account.name}
               </span>
               <span className="text-muted text-sm">{account.email}</span>

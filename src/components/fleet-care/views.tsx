@@ -1,6 +1,6 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { LABEL } from "@/components/ui";
+import { INFO_TERM, INFO_VALUE, LABEL, SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { FUEL_EIGHTHS_MAX, type DamageSeverity, type InspectionKind } from "@/lib/fleet-care";
 
@@ -78,7 +78,7 @@ export function DamageItem({ damage, meta }: { damage: DamageView; meta?: ReactN
   return (
     <article className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className="text-base">{damage.location}</h3>
+        <h3 className={SUBSECTION_TITLE}>{damage.location}</h3>
         <SeverityBadge severity={damage.severity} />
       </div>
       <p className="text-sm whitespace-pre-line">{damage.description}</p>
@@ -110,7 +110,7 @@ export function InspectionView({
   const format = useFormatter();
   return (
     <section className="space-y-4">
-      <h2 className="text-xl">
+      <h2 className={SECTION_TITLE}>
         {t(`kind.${inspection.kind}`)}
         <span className="text-muted ml-3 text-sm font-normal">
           {format.dateTime(inspection.createdAt, DATE_TIME_FORMAT)}
@@ -118,21 +118,21 @@ export function InspectionView({
       </h2>
       <dl className="border-t">
         <div className="flex justify-between gap-5 border-b py-3">
-          <dt className={`${LABEL} text-muted`}>{t("mileage")}</dt>
-          <dd className="text-sm tabular-nums">
+          <dt className={INFO_TERM}>{t("mileage")}</dt>
+          <dd className={`${INFO_VALUE} tabular-nums`}>
             {t("km", { km: format.number(inspection.mileageKm) })}
           </dd>
         </div>
         <div className="flex justify-between gap-5 border-b py-3">
-          <dt className={`${LABEL} text-muted`}>{t("fuel")}</dt>
-          <dd className="text-sm">
+          <dt className={INFO_TERM}>{t("fuel")}</dt>
+          <dd className={INFO_VALUE}>
             <FuelGauge eighths={inspection.fuelEighths} />
           </dd>
         </div>
         {inspection.kind === "PICKUP" && (
           <div className="flex justify-between gap-5 border-b py-3">
-            <dt className={`${LABEL} text-muted`}>{t("licenseCheckedLabel")}</dt>
-            <dd className="text-sm">
+            <dt className={INFO_TERM}>{t("licenseCheckedLabel")}</dt>
+            <dd className={INFO_VALUE}>
               {t(inspection.licenseChecked ? "licenseCheckedYes" : "licenseCheckedNo")}
             </dd>
           </div>
@@ -142,7 +142,7 @@ export function InspectionView({
       <PhotoGrid photos={inspection.photos} />
       {inspection.damages.length > 0 && (
         <div className="space-y-4">
-          <h3 className={`${LABEL} text-link`}>{t("damagesFound")}</h3>
+          <h3 className={`${SUBSECTION_TITLE} text-danger`}>{t("damagesFound")}</h3>
           {inspection.damages.map((d) => (
             <DamageItem key={d.id} damage={d} />
           ))}

@@ -9,7 +9,7 @@ export async function generateMetadata() {
 }
 
 /** Date of this text; change it with the text. */
-const PRIVACY_DATE = "2026-10-30";
+const PRIVACY_DATE = "2026-11-19";
 /** Provisional until validated by a lawyer (docs/legal.md, section 3). */
 const PRIVACY_DRAFT = true;
 

@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { PAGE_TITLE } from "@/components/ui";
+import { INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DriverForm } from "@/components/driver-form";
@@ -52,8 +52,8 @@ async function DriverDetails({
   return (
     <div className="max-w-3xl space-y-6">
       <dl>
-        <dt className="text-muted text-sm">{t("license")}</dt>
-        <dd>{status}</dd>
+        <dt className={INFO_TERM}>{t("license")}</dt>
+        <dd className={INFO_VALUE}>{status}</dd>
       </dl>
       <div className="space-y-1 text-sm">
         <p>{td("intro")}</p>
@@ -76,6 +76,7 @@ async function DriverDetails({
             city: profile.city,
             country: profile.country,
             licenseNumber: profile.licenseNumber,
+            idDocumentNumber: profile.idDocumentNumber,
             licenseIssuedOn: day(profile.licenseIssuedOn),
             licenseExpiresOn: day(profile.licenseExpiresOn),
           }}

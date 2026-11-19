@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -39,7 +39,7 @@ async function Lookup({
 }: {
   searchParams: PageProps<"/[locale]/admin/drivers">["searchParams"];
 }) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("CUSTOMERS");
   const [t, format, query] = await Promise.all([
     getTranslations("Antai"),
     getFormatter(),
@@ -118,14 +118,14 @@ async function Lookup({
                 {b.returned && ` · ${t("returned", { date: when(b.returned) })}`}
               </p>
               <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[12rem_1fr]">
-                <dt className="text-muted">{t("driver")}</dt>
-                <dd>{b.driverName ?? b.user.name}</dd>
-                <dt className="text-muted">{t("birthDate")}</dt>
-                <dd>{b.driverBirthDate ? day(b.driverBirthDate) : "—"}</dd>
-                <dt className="text-muted">{t("address")}</dt>
-                <dd>{b.driverAddress ?? "—"}</dd>
-                <dt className="text-muted">{t("licenseNumber")}</dt>
-                <dd className="font-mono">
+                <dt className={INFO_TERM}>{t("driver")}</dt>
+                <dd className={INFO_VALUE}>{b.driverName ?? b.user.name}</dd>
+                <dt className={INFO_TERM}>{t("birthDate")}</dt>
+                <dd className={INFO_VALUE}>{b.driverBirthDate ? day(b.driverBirthDate) : "—"}</dd>
+                <dt className={INFO_TERM}>{t("address")}</dt>
+                <dd className={INFO_VALUE}>{b.driverAddress ?? "—"}</dd>
+                <dt className={INFO_TERM}>{t("licenseNumber")}</dt>
+                <dd className={`${INFO_VALUE} font-mono`}>
                   {b.driverLicenseNumber ?? b.user.licenseNumber ?? "—"}
                 </dd>
               </dl>

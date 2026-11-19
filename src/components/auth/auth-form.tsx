@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PasswordField } from "@/components/auth/password-field";
@@ -83,6 +83,23 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     // `destination` is a same-site path already (safeRedirectPath).
     window.location.assign(destination);
   }
+
+  // Passkey offered in the email field's suggestions (iPhone: above the keyboard, Face ID), no
+  // button press needed. Waits silently; the passkey button or the password form cancel it,
+  // and that cancellation is not an error to show.
+  useEffect(() => {
+    if (isSignUp) return;
+    let active = true;
+    void (async () => {
+      const ready = await window.PublicKeyCredential?.isConditionalMediationAvailable?.();
+      if (!ready || !active) return;
+      const result = await authClient.signIn.passkey({ autoFill: true });
+      if (active && result && !result.error) window.location.assign(destination);
+    })().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isSignUp, destination]);
 
   /** Device prompt (fingerprint, face, PIN), no password; strong enough for the back office. */
   async function signInWithPasskey() {
@@ -177,7 +194,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           <input
             {...register("email")}
             type="email"
-            autoComplete="email"
+            autoComplete={isSignUp ? "email" : "email webauthn"}
             spellCheck={false}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={describedBy(errors.email && ids.email)}

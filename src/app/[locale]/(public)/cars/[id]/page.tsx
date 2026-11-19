@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { VehicleQuote } from "@/components/vehicle-quote";
 import { Link } from "@/i18n/navigation";
@@ -74,7 +74,7 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
       {/* A real page rather than a dialog: a customer opens two and compares. */}
       <div className="border-foreground grid items-start gap-8 border-t pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
         {/* Laptop: the photo stays in view while the booking column scrolls. */}
-        <div className="lg:sticky lg:top-20">
+        <div className="lg:sticky lg:top-20 lg:z-30">
           <VehicleImage
             src={vehicle.imageUrl}
             sizes="(min-width: 1024px) 55vw, 100vw"
@@ -97,8 +97,8 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
           <dl className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
             {specs.map((s) => (
               <div key={s.term} className="rounded-card bg-surface px-3 py-2.5">
-                <dt className={`${LABEL} text-muted`}>{s.term}</dt>
-                <dd className="mt-1 text-sm font-medium">{s.value}</dd>
+                <dt className={INFO_TERM}>{s.term}</dt>
+                <dd className={`${INFO_VALUE} mt-1`}>{s.value}</dd>
               </div>
             ))}
           </dl>

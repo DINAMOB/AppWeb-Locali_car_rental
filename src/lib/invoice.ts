@@ -67,7 +67,7 @@ export type InvoiceContent = {
   issuedAt: string;
   /** Credit note only: the invoice it cancels. */
   credits: { number: string; issuedAt: string } | null;
-  /** From LEGAL_INFO at issue time; null = not filled in yet (shown "to be completed"). */
+  /** From the legal notice in force at issue time (/admin/legal); null = not filled in yet (shown "to be completed"). */
   seller: {
     name: Nullable;
     legalForm: Nullable;

@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { PrintButton } from "@/components/print-button";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import type { InvoiceContent } from "@/lib/invoice";
@@ -196,7 +196,7 @@ export async function InvoiceDocument({
 function Party({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-1 text-sm">
-      <h2 className={`${LABEL} text-muted mb-2`}>{title}</h2>
+      <h2 className={`${SECTION_TITLE} mb-3`}>{title}</h2>
       {children}
     </section>
   );

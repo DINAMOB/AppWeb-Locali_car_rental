@@ -8,7 +8,7 @@ import {
   parseInvoiceContent,
   type InvoiceContent,
 } from "@/lib/invoice";
-import { LEGAL_INFO } from "@/lib/legal-info";
+import { getLegalInfo } from "./legal-documents";
 import type { CounterPaymentMethod, PaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
@@ -30,16 +30,19 @@ async function nextInvoiceNumber(tx: Tx, now: Date): Promise<string> {
   return formatInvoiceNumber(year, last);
 }
 
-/** From LEGAL_INFO at issue time, frozen on the document. */
-const seller = (): InvoiceContent["seller"] => ({
-  name: LEGAL_INFO.companyName,
-  legalForm: LEGAL_INFO.legalForm,
-  address: LEGAL_INFO.address,
-  registration: LEGAL_INFO.registration,
-  vatNumber: LEGAL_INFO.vatNumber,
-  email: LEGAL_INFO.email,
-  phone: LEGAL_INFO.phone,
-});
+/** Publisher details in force at issue time (/admin/legal), frozen on the document. */
+async function seller(): Promise<InvoiceContent["seller"]> {
+  const info = await getLegalInfo();
+  return {
+    name: info.companyName,
+    legalForm: info.legalForm,
+    address: info.address,
+    registration: info.registration,
+    vatNumber: info.vatNumber,
+    email: info.email,
+    phone: info.phone,
+  };
+}
 
 function amounts(content: InvoiceContent) {
   const { totalCents, netCents, vatCents, vatRateBp } = content;
@@ -82,7 +85,7 @@ export async function issueInvoice(
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
-    seller: seller(),
+    seller: await seller(),
     // Driver snapshot taken at booking time: who rented, even if the profile changes later.
     buyer: {
       name: booking.driverName ?? booking.user.name,
@@ -238,7 +241,7 @@ export async function issueExtensionInvoice(
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
-    seller: seller(),
+    seller: await seller(),
     buyer: {
       name: booking.driverName ?? booking.user.name,
       email: booking.user.email,

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { SignOutButton } from "@/components/sign-out-button";
 import { StatusBadge } from "@/components/status-badge";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -55,7 +55,7 @@ async function Dashboard() {
       <h1 className={PAGE_TITLE}>{t("welcome", { name: user.name })}</h1>
 
       <section aria-labelledby="next-booking" className="space-y-3">
-        <h2 id="next-booking" className={`${LABEL} text-muted`}>
+        <h2 id="next-booking" className={SECTION_TITLE}>
           {t("nextBooking")}
         </h2>
         {next ? (

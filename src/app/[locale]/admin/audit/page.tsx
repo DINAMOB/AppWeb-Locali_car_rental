@@ -46,7 +46,7 @@ async function AuditList({
 }: {
   searchParams: PageProps<"/[locale]/admin/audit">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("AUDIT");
   const { filter, values } = parseAuditFilter(await searchParams);
   const [t, tadmin, treasons, format, actors, { rows, labels, nextCursor }] = await Promise.all([
     getTranslations("Audit"),
@@ -69,10 +69,18 @@ async function AuditList({
         );
         return names.length ? names.join(", ") : t("none");
       }
+      if (action === "user.permissions") {
+        const names = value.map((p) =>
+          tadmin.has(`permission.${p}` as never) ? tadmin(`permission.${p}` as never) : p,
+        );
+        return names.length ? names.join(", ") : t("none");
+      }
       return value.join(", ");
     }
     const v = String(value);
-    if (action === "user.role" && (v === "ADMIN" || v === "CLIENT")) return tadmin(`role.${v}`);
+    if (action === "user.role" && (v === "ADMIN" || v === "CLIENT" || v === "OWNER")) {
+      return tadmin(`role.${v}`);
+    }
     if (key === "method" && tadmin.has(`payment.method.${v}` as never)) {
       return tadmin(`payment.method.${v}` as never);
     }
@@ -102,6 +110,14 @@ async function AuditList({
   };
   const target = (type: string, id: string | null) => {
     if (type === "licenses" || type === "invoices") return t(`targets.${type}`);
+    // One document each: the line opens the back office page that edits it.
+    if (type === "terms" || type === "legal") {
+      return (
+        <Link href="/admin/legal" className="text-link underline">
+          {t(`targets.${type}`)}
+        </Link>
+      );
+    }
     if (!id) return "—";
     const label = labels.get(id) ?? t("targets.deleted");
     const href = auditTargetHref(type, id);

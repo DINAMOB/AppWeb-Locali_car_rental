@@ -33,8 +33,12 @@ type Kind =
   | "guestBookingConfirm"
   | "accountDeleted"
   | "bookingCancelled"
+  | "cancellationRequestRejected"
   | "bookingConfirmed"
   | "bookingReceived"
+  | "depositReminder"
+  | "depositReminderLast"
+  | "depositReminderCounter"
   | "discountRequestApproved"
   | "discountRequestRejected"
   | "discountOffer"
@@ -160,6 +164,20 @@ export const bookingCancelledEmail = (
     { name, reference },
     reasonParagraphs(locale, "cancel", reason, note),
   );
+
+/** Staff refused the customer's request to cancel: the booking stands. */
+export const cancellationRequestRejectedEmail = (
+  to: string,
+  locale: Locale,
+  name: string,
+  reference: string,
+  bookingId: string,
+) =>
+  build("cancellationRequestRejected", to, locale, {
+    name,
+    reference,
+    url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${bookingId}`,
+  });
 
 /** Staff confirmed the booking (paid at the counter): the invoice now exists. */
 export const bookingConfirmedEmail = (
@@ -294,6 +312,41 @@ export type BookingReceivedDetails = {
  * version of the terms accepted with a link to them. Never the driver's licence number,
  * birth date or address (docs/legal.md: no sensitive data in emails).
  */
+/**
+ * Reminder to hold the deposit online (sendDepositReminders): the first when it opens, the last the
+ * day before the pick-up, which says when the booking lapses without it (src/lib/booking-lapse.ts).
+ */
+export function depositReminderEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  /** 1, 2: online hold; "counter": no online payment, the deposit is taken at the agency. */
+  stage: 1 | 2 | "counter",
+  booking: { id: string; reference: string; startAt: Date; depositCents: number; lapsesAt: Date },
+) {
+  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  return build(
+    stage === 1
+      ? "depositReminder"
+      : stage === 2
+        ? "depositReminderLast"
+        : "depositReminderCounter",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/account/bookings/${booking.id}` },
+    [
+      t("depositReminderDetails", {
+        deposit: formatCents(format, booking.depositCents),
+        start: date(booking.startAt),
+      }),
+      t("depositReminderLapse", { lapse: date(booking.lapsesAt) }),
+    ],
+  );
+}
+
 export function bookingReceivedEmail(
   to: string,
   locale: Locale,

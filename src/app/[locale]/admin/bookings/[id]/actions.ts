@@ -17,10 +17,12 @@ import {
   recordExtensionPayment,
 } from "@/server/extensions";
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
+import { rejectCancellationRequest } from "@/server/cancellation-requests";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
 import {
   bookingCancelledEmail,
+  cancellationRequestRejectedEmail,
   emailLocale,
   extensionDecidedEmail,
 } from "@/server/email-templates";
@@ -36,7 +38,7 @@ export async function recordPaymentAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const method = formData.get("method");
   if (!isId(bookingId) || !isCounterPaymentMethod(method)) return { error: "invalidForm" };
   const result = await recordCounterPayment(
@@ -57,7 +59,7 @@ export async function recordPaymentAction(
 
 /** Bound in the page: the customer may leave the deposit at the counter. Confirms the booking. */
 export async function allowOnSiteDepositAction(bookingId: string): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(bookingId)) return { error: "invalidForm" };
   if (!(await allowOnSiteDeposit(bookingId))) return { error: "statusChanged" };
   await logAudit(admin, {
@@ -71,7 +73,7 @@ export async function allowOnSiteDepositAction(bookingId: string): Promise<Admin
 
 /** Bound in the page: gives the card hold back. */
 export async function releaseDepositAction(bookingId: string): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(bookingId)) return { error: "invalidForm" };
   const result = await releaseDeposit(bookingId);
   if (!result.ok) return { error: result.error };
@@ -91,7 +93,7 @@ export async function captureDepositAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const amount = formData.get("amount");
   const cents = typeof amount === "string" ? parseEurosToCents(amount) : null;
   if (!isId(bookingId) || cents === null) return { error: "invalidAmount" };
@@ -113,12 +115,65 @@ export async function cancelBookingAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(bookingId)) return { error: "invalidForm" };
   const why = parseReason(formData, CANCEL_REASONS);
   if (!why.ok) return { error: why.error };
+  return cancelAndNotify(admin, bookingId, { reason: why.reason, note: why.note });
+}
 
-  const result = await cancelBooking(bookingId, { reason: why.reason, note: why.note }, new Date());
+/**
+ * The customer asked to cancel and staff agrees: the usual cancellation, reason "customerRequest"
+ * (credit note if invoiced, deposit released, email). Any refund is done by the agency itself.
+ */
+export async function acceptCancellationRequestAction(
+  bookingId: string,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  return cancelAndNotify(admin, bookingId, { reason: "customerRequest", note: null });
+}
+
+/** Staff keeps the booking: the request is refused and the customer told. */
+export async function rejectCancellationRequestAction(
+  bookingId: string,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  const booking = await rejectCancellationRequest(bookingId, admin.name, new Date());
+  if (!booking) return { error: "statusChanged" };
+  await logAudit(admin, {
+    action: "cancellation.reject",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { reference: booking.reference },
+  });
+  if (!booking.user.deletedAt) {
+    sendEmailAfterResponse(
+      cancellationRequestRejectedEmail(
+        booking.user.email,
+        emailLocale(booking.user.locale),
+        booking.user.name,
+        booking.reference,
+        bookingId,
+      ),
+    );
+  }
+  refresh();
+  return {};
+}
+
+async function cancelAndNotify(
+  admin: { id: string; name: string },
+  bookingId: string,
+  why: { reason: (typeof CANCEL_REASONS)[number]; note: string | null },
+): Promise<AdminActionState> {
+  const result = await cancelBooking(
+    bookingId,
+    { reason: why.reason, note: why.note },
+    new Date(),
+    admin.name,
+  );
   if (!result.ok) return { error: result.error };
   // The hold has no reason to stay. If Stripe fails, staff still sees it held and can retry.
   await releaseDeposit(bookingId);
@@ -173,7 +228,7 @@ export async function extendBookingAction(
   _prev: ExtensionFormState,
   formData: FormData,
 ): Promise<ExtensionFormState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const newEnd = parseNewEnd(formData);
   if (!isId(bookingId) || !newEnd) return { error: "extensionInvalidDate" };
   const result = await extendByStaff(bookingId, newEnd, admin.name, new Date());
@@ -189,7 +244,7 @@ export async function decideExtensionAction(
   extensionId: string,
   approve: boolean,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(extensionId)) return { error: "invalidForm" };
   const result = await decideExtension(extensionId, approve, admin.name, new Date());
   if (!result.ok) return { error: result.error };
@@ -209,7 +264,7 @@ export async function recordExtensionPaymentAction(
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const method = formData.get("method");
   if (!isId(extensionId) || !isCounterPaymentMethod(method)) return { error: "invalidForm" };
   const result = await recordExtensionPayment(

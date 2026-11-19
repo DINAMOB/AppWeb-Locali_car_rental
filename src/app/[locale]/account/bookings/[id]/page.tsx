@@ -11,7 +11,7 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
@@ -23,10 +23,13 @@ import { getCustomerContract } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
 import { isStripeConfigured } from "@/server/stripe";
 import { getBookingOfferState } from "@/server/discount-requests";
+import { getCancellationState } from "@/server/cancellation-requests";
+import { CANCELLATION_MESSAGE_MAX, cancellationDeadline } from "@/lib/cancellation-request";
 import { getCustomerBookingFile } from "@/server/fleet-care";
 import {
   holdDepositAction,
   payExtensionAction,
+  requestCancellationAction,
   requestDiscountAction,
   requestExtensionAction,
 } from "./actions";
@@ -56,7 +59,7 @@ async function BookingReports({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   await connection(); // request-time work: "now" below must not be frozen at prerender
-  const [t, ta, tb, tsearch, format, booking, offers] = await Promise.all([
+  const [t, ta, tb, tsearch, format, booking, offers, cancellation] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Account"),
     getTranslations("Booking"),
@@ -65,6 +68,7 @@ async function BookingReports({
     // Filtered by the session's user id: someone else's booking is a 404.
     getCustomerBookingFile(user.id, id),
     getBookingOfferState(user.id, id, new Date()),
+    getCancellationState(user.id, id, new Date()),
   ]);
   if (!booking) notFound();
   const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
@@ -137,7 +141,7 @@ async function BookingReports({
       <AgencyLocation variant="compact" />
 
       <section className="bg-surface rounded-card space-y-3 p-4">
-        <h2 className="font-semibold">{tb("depositHold.title", { amount: depositAmount })}</h2>
+        <h2 className={SECTION_TITLE}>{tb("depositHold.title", { amount: depositAmount })}</h2>
         {query.deposit === "done" && booking.depositStatus !== "HELD" && (
           <p role="status">{tb("depositHold.processing")}</p>
         )}
@@ -179,7 +183,7 @@ async function BookingReports({
 
       {(canAskExtension || extensions.length > 0) && (
         <section className="bg-surface rounded-card space-y-3 p-4">
-          <h2 className="font-semibold">{tb("extension.title")}</h2>
+          <h2 className={SECTION_TITLE}>{tb("extension.title")}</h2>
           {query.payment === "done" && <p role="status">{tb("extension.paymentProcessing")}</p>}
           {query.payment === "error" && (
             <p role="alert" className="text-danger">
@@ -246,7 +250,7 @@ async function BookingReports({
 
       {offers?.offer && (
         <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">
-          <h2 className="font-semibold">{tb("offerRequest.title")}</h2>
+          <h2 className={SECTION_TITLE}>{tb("offerRequest.title")}</h2>
           <p>
             {tb("offerRequest.text", {
               percent: offers.offer.discount.percent,
@@ -275,6 +279,52 @@ async function BookingReports({
         <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
           {tb("offerRequest.rejected", offerValues(offers.latest))}
         </p>
+      )}
+
+      {cancellation?.latest?.status === "PENDING" && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4">
+          {tb("cancelRequest.pending", {
+            date: format.dateTime(cancellation.latest.createdAt, DATE_TIME_FORMAT),
+          })}
+        </p>
+      )}
+      {cancellation?.latest?.status === "REJECTED" && cancellation.latest.decidedAt && (
+        <p role="status" className="border-accent border-l-4 py-2 pl-4">
+          {tb("cancelRequest.rejected", {
+            date: format.dateTime(cancellation.latest.decidedAt, DATE_TIME_FORMAT),
+          })}
+        </p>
+      )}
+      {cancellation?.availability === "tooLate" && (
+        <p className="text-muted text-sm">{tb("cancelRequest.tooLate")}</p>
+      )}
+      {cancellation?.canRequest && (
+        <details className="rounded-card border p-4">
+          <summary className="cursor-pointer font-medium">{tb("cancelRequest.title")}</summary>
+          <form
+            action={requestCancellationAction.bind(null, booking.id)}
+            className="mt-4 max-w-prose space-y-3"
+          >
+            <p>
+              {tb("cancelRequest.fee", {
+                percent: RENTAL_POLICY.cancellationFeePercent,
+                fee: formatCents(format, cancellation.feeCents),
+                deadline: format.dateTime(cancellationDeadline(booking.startAt), DATE_TIME_FORMAT),
+              })}
+            </p>
+            <p className="text-muted text-sm">{tb("cancelRequest.intro")}</p>
+            <label className="block space-y-1">
+              <span className="text-muted text-sm">{tb("cancelRequest.message")}</span>
+              <textarea
+                name="message"
+                rows={3}
+                maxLength={CANCELLATION_MESSAGE_MAX}
+                className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+              />
+            </label>
+            <SubmitButton>{tb("cancelRequest.submit")}</SubmitButton>
+          </form>
+        </details>
       )}
 
       {booking.inspections.length === 0 ? (

@@ -8,6 +8,7 @@ import { agencyDay } from "@/lib/driver";
 import { parseDriverForm, type DriverFormError } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
+import { getCurrentTerms } from "@/server/legal-documents";
 import { getSession, requireUser } from "@/server/auth";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -32,7 +33,12 @@ type Order = {
 };
 
 /** The order fields every booking form sends: period, terms box, total shown. Parsed again here. */
-function readOrder(formData: FormData, now: Date): Order | { error: BookingFormError } {
+/** `termsVersion`: the version in force (getCurrentTerms), which the ticked box must match. */
+function readOrder(
+  formData: FormData,
+  now: Date,
+  termsVersion: string,
+): Order | { error: BookingFormError } {
   const field = (key: string) => {
     const value = formData.get(key);
     return typeof value === "string" ? value : undefined;
@@ -45,7 +51,7 @@ function readOrder(formData: FormData, now: Date): Order | { error: BookingFormE
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
   }
-  const terms = readTermsAcceptance(formData, now);
+  const terms = readTermsAcceptance(formData, now, termsVersion);
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
@@ -66,7 +72,7 @@ export async function createBookingAction(
 ): Promise<BookingFormState> {
   const { user } = await requireUser();
   const now = new Date();
-  const order = readOrder(formData, now);
+  const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
 
   // The contract is frozen in the request language: the one the customer read the summary
@@ -117,7 +123,7 @@ export async function createGuestBookingAction(
     return { error: "tooManyAttempts" };
   }
   const now = new Date();
-  const order = readOrder(formData, now);
+  const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
   const driver = parseDriverForm(formData, agencyDay(now));
   if (!driver.ok) return { error: driver.error };

@@ -11,6 +11,7 @@ import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
+import { getCurrentTerms } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -25,7 +26,7 @@ const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
 /** Bound to the page locale, which is also the language of the customer's emails. */
 export async function createClientAction(pageLocale: string, formData: FormData) {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const locale = toLocale(pageLocale);
   const email = String(formData.get("email") ?? "");
   const created = await createClientAccount(
@@ -50,7 +51,7 @@ export async function saveClientDriverAction(
   _prev: DriverFormState,
   formData: FormData,
 ): Promise<DriverFormState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
   const input = parseDriverForm(formData, agencyDay(new Date()));
   if (!input.ok) return { error: input.error };
@@ -79,7 +80,7 @@ export async function createAgencyBookingAction(
   _prev: BookingFormState,
   formData: FormData,
 ): Promise<BookingFormState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(userId)) return { error: "invalidForm" };
   const client = await getClient(userId);
   if (!client) return { error: "invalidForm" };
@@ -97,7 +98,7 @@ export async function createAgencyBookingAction(
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
   }
-  const terms = readTermsAcceptance(formData, now);
+  const terms = readTermsAcceptance(formData, now, (await getCurrentTerms()).version);
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };

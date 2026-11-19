@@ -6,7 +6,12 @@ import {
   deleteAccountAction,
   type DeleteAccountState,
 } from "@/app/[locale]/account/profile/actions";
-import { BUTTON_DANGER, BUTTON_DANGER_SOLID, BUTTON_SECONDARY } from "@/components/ui";
+import {
+  BUTTON_DANGER,
+  BUTTON_DANGER_SOLID,
+  BUTTON_SECONDARY,
+  SECTION_TITLE,
+} from "@/components/ui";
 
 /** Two-step deletion: the first button only reveals what happens and the real confirm button. */
 export function DeleteAccount() {
@@ -33,7 +38,7 @@ export function DeleteAccount() {
 
   return (
     <section className="space-y-3 border-t pt-6">
-      <h2 className="text-lg font-semibold">{t("title")}</h2>
+      <h2 className={SECTION_TITLE}>{t("title")}</h2>
       {!open ? (
         <button ref={startRef} type="button" onClick={() => toggle(true)} className={BUTTON_DANGER}>
           {t("start")}

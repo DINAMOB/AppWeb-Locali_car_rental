@@ -3,13 +3,20 @@ import type Stripe from "stripe";
 import { createTranslator } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import type { AdminActionError } from "@/lib/admin-action";
-import { canHoldDepositOnline, depositCheckoutParams, holdFromIntent } from "@/lib/deposit";
+import { lapsesAt } from "@/lib/booking-lapse";
+import {
+  canHoldDepositOnline,
+  DEPOSIT_HOLD_DAYS_BEFORE_START,
+  depositCheckoutParams,
+  depositReminderDue,
+  holdFromIntent,
+} from "@/lib/deposit";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
-import { sendEmailAfterResponse } from "./email";
-import { bookingConfirmedEmail, emailLocale } from "./email-templates";
+import { sendEmailAfterResponse, sendEmailsAfterResponse, type Email } from "./email";
+import { bookingConfirmedEmail, depositReminderEmail, emailLocale } from "./email-templates";
 import { recordOnlineExtensionPayment } from "./extensions";
 import { getStripe } from "./stripe";
 
@@ -224,4 +231,59 @@ export async function captureDeposit(bookingId: string, cents: number): Promise<
     data: { depositStatus: "CAPTURED", depositCapturedCents: cents, depositHeldUntil: null },
   });
   return { ok: true, reference: booking.reference };
+}
+
+/**
+ * Emails the customers whose deposit is still to hold (depositReminderDue): when online hold opens,
+ * then the day before the pick-up. Run by the scheduled task (/api/cron/bookings). Without Stripe,
+ * one email the day before: the deposit is taken at the counter, what to bring. The counter is raised by a
+ * conditional update first, so two runs at once never send the same reminder twice.
+ */
+export async function sendDepositReminders(now: Date): Promise<number> {
+  const online = Boolean(getStripe());
+  const horizon = new Date(now.getTime() + (DEPOSIT_HOLD_DAYS_BEFORE_START + 1) * 86_400_000);
+  const candidates = await prisma.booking.findMany({
+    where: {
+      status: "PENDING",
+      depositStatus: { in: ["NONE", "RELEASED"] },
+      depositReminders: { lt: 2 },
+      startAt: { gt: now, lt: horizon },
+      user: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      reference: true,
+      status: true,
+      depositStatus: true,
+      depositCents: true,
+      depositReminders: true,
+      startAt: true,
+      user: { select: { email: true, name: true, locale: true } },
+    },
+    take: 100,
+  });
+  const emails: Email[] = [];
+  for (const b of candidates) {
+    const stage = depositReminderDue(b, now, online);
+    if (!stage) continue;
+    const { count } = await prisma.booking.updateMany({
+      where: { id: b.id, status: "PENDING", depositReminders: b.depositReminders },
+      data: { depositReminders: stage },
+    });
+    if (count !== 1) continue;
+    emails.push(
+      depositReminderEmail(
+        b.user.email,
+        emailLocale(b.user.locale),
+        b.user.name,
+        online ? stage : "counter",
+        {
+          ...b,
+          lapsesAt: lapsesAt(b.startAt),
+        },
+      ),
+    );
+  }
+  if (emails.length > 0) sendEmailsAfterResponse(emails);
+  return emails.length;
 }

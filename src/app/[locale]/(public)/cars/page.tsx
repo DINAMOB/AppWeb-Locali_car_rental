@@ -67,7 +67,7 @@ async function SearchResults({
   return (
     <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8">
       {/* Sticky under the sticky header (3.75rem). */}
-      <aside className="lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:pr-6">
+      <aside className="lg:sticky lg:top-20 lg:z-30 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:pr-6">
         <RentalSearchForm variant="sidebar" options={options} values={params as SearchValues} />
       </aside>
 

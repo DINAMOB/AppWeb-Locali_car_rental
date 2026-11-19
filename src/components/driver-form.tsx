@@ -32,6 +32,7 @@ export type DriverFormValues = {
   city: string | null;
   country: string | null;
   licenseNumber: string | null;
+  idDocumentNumber: string | null;
   licenseIssuedOn: string | null;
   licenseExpiresOn: string | null;
 };
@@ -188,6 +189,21 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
           </Field>
         </div>
         <p className="text-muted text-sm">{t("licenseChangeNote")}</p>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="mb-4 text-lg">{t("idDocument")}</legend>
+        <Field label={t("idDocumentNumber")} hint={t("idDocumentNumberHint")}>
+          <input
+            name="idDocumentNumber"
+            required
+            maxLength={30}
+            autoComplete="off"
+            spellCheck={false}
+            defaultValue={values.idDocumentNumber ?? ""}
+            className={`${INPUT} font-mono uppercase`}
+          />
+        </Field>
       </fieldset>
     </>
   );

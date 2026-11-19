@@ -149,11 +149,16 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 ### Bloquant avant lancement : dans l'application
 
-- [x] Page Mentions légales (`/legal`), en FR et EN. **Reste à remplir** : `src/lib/legal-info.ts`
-      est vide, et ces champs sont aussi recopiés sur les contrats et les factures
+- [x] Page Mentions légales (`/legal`), en FR et EN, remplie d'après le RNE (17/11/2026) et modifiable
+      depuis `/admin/legal` (droit Juridique). Recopiée sur chaque nouveau contrat et facture.
+      **Reste à remplir** : le médiateur de la consommation ; à vérifier : TVA (`FR47930838719`) et greffe
 - [x] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation, et
       contrat figé à la commande (texte complet des CGL compris), imprimable par le client
-      (`/account/bookings/<id>/contract`), conservé 10 ans
+      (`/account/bookings/<id>/contract`), conservé 10 ans. Texte : CGL de l'agence (articles 1 à 13),
+      version 0.2 provisoire. Une nouvelle version se publie depuis `/admin/legal/terms` (FR et EN,
+      numéro croissant) ; les anciennes restent en base (`TermsVersion`). Numéro de contrat
+      `CTR-AAAA-000001`, continu par année. Toute modification après la commande est un avenant numéroté
+      (`ContractAmendment`) ajouté à la suite du contrat, qui doit être signé à nouveau
 - [x] Factures et avoirs : émis à la confirmation (avoir à l'annulation d'une réservation
       facturée), numérotation continue sans trou (`F-AAAA-000001`), TVA 8,5 %, pages imprimables,
       export CSV pour le comptable (`/admin/payments`). À faire valider par l'expert-comptable,

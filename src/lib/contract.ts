@@ -1,5 +1,5 @@
 import { createTranslator, type Locale, type Messages } from "next-intl";
-import type { LEGAL_INFO } from "./legal-info";
+import type { LegalInfo } from "./legal-info";
 import { CURRENCY } from "./money";
 import {
   rentalDays,
@@ -7,7 +7,7 @@ import {
   type Transmission,
   type VehicleCategory,
 } from "./rental-search";
-import type { TERMS } from "./terms";
+import { stripTags, type TermsSection } from "./terms";
 
 /**
  * Rental contract frozen at booking time (RentalContract.content), see docs/legal.md
@@ -21,12 +21,16 @@ import type { TERMS } from "./terms";
  * rendering every past schema (a contract is never rewritten).
  */
 export type ContractContent = {
-  /** 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance. */
-  schema: 1 | 2 | 3 | 4 | 5;
+  /**
+   * 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance, 6 customer.phone,
+   * driver.idNumber and places (first page of the agency's CGL).
+   */
+  schema: 1 | 2 | 3 | 4 | 5 | 6;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
-  customer: { name: string; email: string };
+  /** `phone` absent before schema 6; null when the profile had none. */
+  customer: { name: string; email: string; phone?: string | null };
   vehicle: {
     brand: string;
     model: string;
@@ -71,7 +75,15 @@ export type ContractContent = {
     birthDate: string | null;
     address: string | null;
     licenseNumber: string | null;
+    /** Identity card or passport (CGL art. 1). Absent before schema 6. */
+    idNumber?: string | null;
   };
+  /**
+   * Pick-up and return place (the agency, AGENCY.address), and the paid delivery option of the
+   * CGL, which the site does not sell (null: "none"). A change of place is an amendment.
+   * Absent before schema 6.
+   */
+  places?: { pickup: string | null; return: string | null; delivery: null };
   acceptance: {
     termsVersion: string | null;
     termsAcceptedAt: string | null;
@@ -135,8 +147,9 @@ export type ContractInput = {
   locale: Locale;
   /** messages/<locale>.json */
   messages: Messages;
-  terms: typeof TERMS;
-  seller: typeof LEGAL_INFO;
+  /** The terms in force, with the sections of this contract's language. */
+  terms: { version: string; date: string; draft: boolean; sections: TermsSection[] };
+  seller: LegalInfo;
   booking: {
     reference: string;
     startAt: Date;
@@ -151,6 +164,7 @@ export type ContractInput = {
     driverBirthDate: Date | null;
     driverAddress: string | null;
     driverLicenseNumber: string | null;
+    driverIdNumber: string | null;
     termsVersion: string | null;
     termsAcceptedAt: Date | null;
     createdByStaffName: string | null;
@@ -162,7 +176,9 @@ export type ContractInput = {
     insurancePolicyNumber: string | null;
     insuranceExcessCents: number | null;
   };
-  customer: ContractContent["customer"];
+  customer: { name: string; email: string; phone: string | null };
+  /** AGENCY.address when the booking is made. */
+  agencyAddress: string | null;
 };
 
 /** Freezes a booking into a contract. Pure: the caller loads the data and the messages. */
@@ -174,23 +190,25 @@ export function buildContractContent(input: ContractInput): ContractContent {
   };
   const tTerms = createTranslator({ locale, messages, namespace: "Terms", onError });
   const tBooking = createTranslator({ locale, messages, namespace: "Booking", onError });
-  type TermsKey = Parameters<typeof tTerms.markup>[0];
 
-  const sections = Object.entries(messages.Terms.sections).map(([key, section]) => ({
-    key,
-    title: tTerms.markup(`sections.${key}.title` as TermsKey, PLAIN_TAGS),
-    paragraphs: Object.keys(section)
-      .filter((p) => /^p\d+$/.test(p))
-      .map((p) => tTerms.markup(`sections.${key}.${p}` as TermsKey, PLAIN_TAGS)),
+  // The text in force (edited from /admin/legal or the built-in one), tags reduced to text.
+  const sections = input.terms.sections.map((s) => ({
+    key: s.key,
+    title: stripTags(s.title),
+    paragraphs: s.paragraphs.map(stripTags),
   }));
 
   return {
-    schema: 5,
+    schema: 6,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
     ) as ContractContent["seller"],
-    customer: { name: input.customer.name, email: input.customer.email },
+    customer: {
+      name: input.customer.name,
+      email: input.customer.email,
+      phone: input.customer.phone,
+    },
     vehicle: { ...input.vehicle },
     insurance: input.insurance.insurancePolicyNumber
       ? {
@@ -223,7 +241,9 @@ export function buildContractContent(input: ContractInput): ContractContent {
       birthDate: booking.driverBirthDate?.toISOString().slice(0, 10) ?? null,
       address: booking.driverAddress,
       licenseNumber: booking.driverLicenseNumber,
+      idNumber: booking.driverIdNumber,
     },
+    places: { pickup: input.agencyAddress, return: input.agencyAddress, delivery: null },
     acceptance: {
       termsVersion: booking.termsVersion,
       termsAcceptedAt: booking.termsAcceptedAt?.toISOString() ?? null,
@@ -243,11 +263,23 @@ export function buildContractContent(input: ContractInput): ContractContent {
   };
 }
 
+/** CTR-2026-000001: one gapless series per agency year (RentalContract.number). */
+export function formatContractNumber(year: number, n: number): string {
+  if (!Number.isInteger(n) || n < 1 || n > 999_999)
+    throw new RangeError("contract number out of range");
+  return `CTR-${year}-${String(n).padStart(6, "0")}`;
+}
+
 /** Reads RentalContract.content back. Unknown schema = a newer app wrote it: refuse. */
 export function parseContractContent(json: unknown): ContractContent | null {
   if (typeof json !== "object" || json === null) return null;
   const { schema } = json as { schema?: unknown };
-  return schema === 1 || schema === 2 || schema === 3 || schema === 4 || schema === 5
+  return schema === 1 ||
+    schema === 2 ||
+    schema === 3 ||
+    schema === 4 ||
+    schema === 5 ||
+    schema === 6
     ? (json as ContractContent)
     : null;
 }

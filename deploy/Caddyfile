@@ -9,9 +9,35 @@
 		max_size 20MB
 	}
 
-	reverse_proxy app:3000 {
-		# Pages stream in chunks (Suspense): no buffering, as the Next.js self-hosting guide asks.
-		flush_interval -1
+	# Hard switch on the server, for work with the app stopped (docs/deploy-ovh.md §8):
+	# `touch deploy/maintenance/on` shows the maintenance page to everyone, `rm` lifts it.
+	# The everyday switch, which keeps the back office open, is /admin/maintenance.
+	@maintenance file {
+		root /srv/maintenance
+		try_files on
+	}
+	handle @maintenance {
+		root * /srv/maintenance
+		rewrite * /index.html
+		file_server {
+			status 503
+		}
+	}
+
+	handle {
+		reverse_proxy app:3000 {
+			# Pages stream in chunks (Suspense): no buffering, as the Next.js self-hosting guide asks.
+			flush_interval -1
+		}
+	}
+
+	# App stopped or restarting (deployment): the same page rather than a bare "502 Bad Gateway".
+	handle_errors 502 503 504 {
+		root * /srv/maintenance
+		rewrite * /index.html
+		file_server {
+			status 503
+		}
 	}
 }
 

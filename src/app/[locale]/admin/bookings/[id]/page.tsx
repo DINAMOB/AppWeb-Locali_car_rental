@@ -12,7 +12,7 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -22,11 +22,15 @@ import { insuranceCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
+import { cancellationFeeCents } from "@/lib/cancellation-request";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { requireAdmin } from "@/server/auth";
+import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import {
+  acceptCancellationRequestAction,
   allowOnSiteDepositAction,
   cancelBookingAction,
   captureDepositAction,
@@ -34,6 +38,7 @@ import {
   extendBookingAction,
   recordExtensionPaymentAction,
   recordPaymentAction,
+  rejectCancellationRequestAction,
   releaseDepositAction,
 } from "./actions";
 
@@ -53,7 +58,7 @@ export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/
 const KINDS: InspectionKind[] = ["PICKUP", "RETURN"];
 
 async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params">) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const [t, ta, tacc, tr, format, booking] = await Promise.all([
@@ -70,9 +75,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const paid = booking.invoices.length > 0;
   const payable = booking.status === "CONFIRMED" && !paid;
-  const [contract, extensions] = await Promise.all([
+  const [contract, extensions, cancellationRequest] = await Promise.all([
     getContract(booking.id),
     listBookingExtensions(booking.id),
+    getPendingCancellation(booking.id),
   ]);
   const extensionsPaid = !extensions.some(
     (e) => e.status === "APPROVED" && e.billedSeparately && !e.invoice,
@@ -160,6 +166,52 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </Link>
           )}
         </p>
+        {/* The customer asked to cancel: first thing staff sees on the booking. */}
+        {cancellationRequest && (
+          <section
+            aria-labelledby="cancel-request"
+            className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4"
+          >
+            <h2 id="cancel-request" className={SECTION_TITLE}>
+              {ta("cancelRequest.title")}
+            </h2>
+            <p>
+              {ta("cancelRequest.asked", {
+                name: booking.user.name,
+                date: format.dateTime(cancellationRequest.createdAt, DATE_TIME_FORMAT),
+              })}
+            </p>
+            {cancellationRequest.message && (
+              <blockquote className="border-l-2 pl-3 whitespace-pre-line">
+                {cancellationRequest.message}
+              </blockquote>
+            )}
+            <p className="font-medium">
+              {ta("cancelRequest.fee", {
+                percent: RENTAL_POLICY.cancellationFeePercent,
+                fee: formatCents(
+                  format,
+                  cancellationFeeCents(cancellationRequest.booking.totalCents),
+                ),
+              })}
+            </p>
+            <p className="text-muted text-sm">{ta("cancelRequest.refundNote")}</p>
+            <div className="flex flex-wrap gap-3">
+              <ActionButton
+                variant="danger"
+                label={ta("cancelRequest.accept")}
+                confirm={ta("cancelRequest.acceptConfirm")}
+                action={acceptCancellationRequestAction.bind(null, booking.id)}
+              />
+              <ActionButton
+                variant="secondary"
+                label={ta("cancelRequest.reject")}
+                confirm={ta("cancelRequest.rejectConfirm")}
+                action={rejectCancellationRequestAction.bind(null, booking.id)}
+              />
+            </div>
+          </section>
+        )}
         {booking.status === "PENDING" && booking.discountRequests[0] && (
           <div role="note" className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
             <p>
@@ -231,7 +283,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         )}
         {(canExtend || extensions.length > 0) && (
           <section className="space-y-3 border-t pt-3 text-sm">
-            <h2 className={`${LABEL} text-muted`}>{ta("extension.title")}</h2>
+            <h2 className={SECTION_TITLE}>{ta("extension.title")}</h2>
             {extensions.map((e) => (
               <div key={e.id} className="space-y-2">
                 <p>
@@ -347,7 +399,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         );
         return (
           <section key={kind} className="space-y-4">
-            <h2 className="text-xl">{t(`kind.${kind}`)}</h2>
+            <h2 className={SECTION_TITLE}>{t(`kind.${kind}`)}</h2>
             {blocked ? (
               // What stops the handover, said plainly: it is the next thing to fix.
               <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4">

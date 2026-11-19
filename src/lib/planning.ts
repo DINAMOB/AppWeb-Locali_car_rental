@@ -10,6 +10,13 @@ export const PLANNING_SPANS = [7, 14, 31] as const;
 export type PlanningSpan = (typeof PLANNING_SPANS)[number];
 export const DEFAULT_PLANNING_SPAN: PlanningSpan = 14;
 
+/** What the planning can show: bookings by status, and staff appointments (garage, inspection…). */
+export const PLANNING_EVENTS = ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"] as const;
+export type PlanningEvent = (typeof PLANNING_EVENTS)[number];
+
+/** Longest search text (brand, model or plate). */
+const MAX_SEARCH = 60;
+
 export type PlanningParams = {
   /** First day shown, agency time. */
   start: string;
@@ -17,6 +24,12 @@ export type PlanningParams = {
   category?: VehicleCategory;
   fuel?: FuelType;
   showInactive: boolean;
+  /** Event types shown; all of them by default. */
+  show: PlanningEvent[];
+  /** Brand, model or plate contains this. */
+  q?: string;
+  /** Vehicles with at least one shown event in the period only. */
+  busyOnly: boolean;
 };
 
 const DAY_MS = 86_400_000;
@@ -118,7 +131,10 @@ const raw = z.object({
   fuel: z.enum(FUEL_TYPES).optional().catch(undefined),
 });
 
-/** Reads ?start=&days=&category=&fuel=&showInactive= ; anything invalid falls back to defaults. */
+/**
+ * Reads ?start=&days=&category=&fuel=&showInactive=&show=&q=&busyOnly= ; anything invalid falls
+ * back to defaults. `show` repeats (one per event type); none at all means every type.
+ */
 export function parsePlanningParams(
   params: Record<string, string | string[] | undefined>,
   now: Date,
@@ -135,7 +151,16 @@ export function parsePlanningParams(
     category,
     fuel,
     showInactive: first(params.showInactive) === "1",
+    show: parseShown(params.show),
+    q: first(params.q)?.trim().slice(0, MAX_SEARCH) || undefined,
+    busyOnly: first(params.busyOnly) === "1",
   };
+}
+
+function parseShown(value: string | string[] | undefined): PlanningEvent[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  const shown = PLANNING_EVENTS.filter((e) => values.includes(e));
+  return shown.length > 0 ? shown : [...PLANNING_EVENTS];
 }
 
 /** Query string of a planning URL, defaults left out so links stay short. */
@@ -150,6 +175,9 @@ export function planningQuery(
   if (params.category) q.set("category", params.category);
   if (params.fuel) q.set("fuel", params.fuel);
   if (params.showInactive) q.set("showInactive", "1");
+  if (params.show.length < PLANNING_EVENTS.length) for (const e of params.show) q.append("show", e);
+  if (params.q) q.set("q", params.q);
+  if (params.busyOnly) q.set("busyOnly", "1");
   const s = q.toString();
   return s ? `?${s}` : "";
 }

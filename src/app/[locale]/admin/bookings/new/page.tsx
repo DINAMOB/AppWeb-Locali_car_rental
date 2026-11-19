@@ -5,7 +5,15 @@ import { Suspense, type ReactNode } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { DriverForm } from "@/components/driver-form";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  INFO_TERM,
+  INFO_VALUE,
+  LABEL,
+  PAGE_TITLE,
+  SECTION_TITLE,
+} from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -24,7 +32,8 @@ import {
   parseRentalSearch,
   TIME_SLOTS,
 } from "@/lib/rental-search";
-import { TERMS, TERMS_FIELD } from "@/lib/terms";
+import { TERMS_FIELD } from "@/lib/terms";
+import { getCurrentTerms } from "@/server/legal-documents";
 import { findClientByEmail } from "@/server/agency-clients";
 import { requireAdmin } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
@@ -66,7 +75,7 @@ export default function NewAgencyBookingPage({ searchParams }: Props) {
 function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-4 border-t pt-6">
-      <h2 className={`${LABEL} text-muted`}>{title}</h2>
+      <h2 className={SECTION_TITLE}>{title}</h2>
       {children}
     </section>
   );
@@ -78,7 +87,7 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
  * except a new customer account or their driver details, which staff asks for explicitly.
  */
 async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const query = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -196,6 +205,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                       city: client.city,
                       country: client.country,
                       licenseNumber: client.licenseNumber,
+                      idDocumentNumber: client.idDocumentNumber,
                       licenseIssuedOn: day(client.licenseIssuedOn),
                       licenseExpiresOn: day(client.licenseExpiresOn),
                     }}
@@ -292,12 +302,13 @@ async function AgencySummary({
   locale: string;
   errorText: (key: BookingFormError) => string;
 }) {
-  const [t, tb, format, free, discounts] = await Promise.all([
+  const [t, tb, format, free, discounts, terms] = await Promise.all([
     getTranslations("AgencyBooking"),
     getTranslations("Booking"),
     getFormatter(),
     isVehicleFree(vehicle.id, search),
     listVehicleDiscounts(vehicle, client.id, new Date()),
+    getCurrentTerms(),
   ]);
   const quote = quoteRental(vehicle, search, discounts);
   const driverError = checkDriverEligibility(client, search, vehicle);
@@ -327,8 +338,8 @@ async function AgencySummary({
       <dl className="border-t">
         {rows.map((r) => (
           <div key={r.term} className="flex flex-wrap justify-between gap-x-5 border-b py-3">
-            <dt className={`${LABEL} text-muted`}>{r.term}</dt>
-            <dd className="text-sm">{r.value}</dd>
+            <dt className={INFO_TERM}>{r.term}</dt>
+            <dd className={INFO_VALUE}>{r.value}</dd>
           </div>
         ))}
         <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
@@ -365,11 +376,11 @@ async function AgencySummary({
             <input
               type="checkbox"
               name={TERMS_FIELD}
-              value={TERMS.version}
+              value={terms.version}
               required
               className="accent-link mt-1 size-5 shrink-0"
             />
-            <span>{t("termsAccepted", { version: TERMS.version })}</span>
+            <span>{t("termsAccepted", { version: terms.version })}</span>
           </label>
         </BookingForm>
       )}

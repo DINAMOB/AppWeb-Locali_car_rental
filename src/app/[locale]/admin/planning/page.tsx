@@ -15,6 +15,7 @@ import {
   planningBounds,
   planningDays,
   planningQuery,
+  PLANNING_EVENTS,
   PLANNING_SPANS,
   type PlanningParams,
 } from "@/lib/planning";
@@ -62,20 +63,29 @@ async function Planning({
 }: {
   searchParams: PageProps<"/[locale]/admin/planning">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   const query = await searchParams;
   await connection(); // "today" below is the request time
   const now = new Date();
   const params = parsePlanningParams(query, now);
   const days = planningDays(params.start, params.days);
   const { from, to } = planningBounds(params.start, params.days);
-  const [t, tap, format, vehicles] = await Promise.all([
+  const [t, tap, format, allVehicles] = await Promise.all([
     getTranslations("Planning"),
     getTranslations("Appointments"),
     getFormatter(),
     getPlanning({ from, to, ...params }),
   ]);
   const today = agencyToday(now);
+  // Event types left out by the filter are dropped here; "busy only" then hides empty rows.
+  const shown = new Set<string>(params.show);
+  const vehicles = allVehicles
+    .map((v) => ({
+      ...v,
+      bookings: v.bookings.filter((b) => shown.has(b.status)),
+      appointments: shown.has("APPOINTMENT") ? v.appointments : [],
+    }))
+    .filter((v) => !params.busyOnly || v.bookings.length + v.appointments.length > 0);
   // Midday agency time: formatted in Indian/Reunion, the date cannot shift.
   const noon = (day: string) => agencyDateTime(day, "12:00")!;
   const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
@@ -362,6 +372,17 @@ async function Filters({ params }: { params: PlanningParams }) {
   return (
     <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
       <input type="hidden" name="start" value={params.start} />
+      <label className="block min-w-0 sm:col-span-2 lg:col-span-4">
+        <span className={`${LABEL} text-muted mb-1 block`}>{t("search")}</span>
+        <input
+          type="search"
+          name="q"
+          defaultValue={params.q ?? ""}
+          maxLength={60}
+          placeholder={t("searchPlaceholder")}
+          className={INPUT}
+        />
+      </label>
       <label className="block min-w-0">
         <span className={`${LABEL} text-muted mb-1 block`}>{t("days")}</span>
         <select name="days" defaultValue={String(params.days)} className={INPUT}>
@@ -387,10 +408,38 @@ async function Filters({ params }: { params: PlanningParams }) {
       <button type="submit" className={BUTTON_PRIMARY}>
         {t("apply")}
       </button>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
-        <input type="checkbox" name="showInactive" value="1" defaultChecked={params.showInactive} />
-        {t("showInactive")}
-      </label>
+      <fieldset className="sm:col-span-2 lg:col-span-4">
+        <legend className={`${LABEL} text-muted mb-2`}>{t("eventsTitle")}</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          {PLANNING_EVENTS.map((e) => (
+            <label key={e} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                name="show"
+                value={e}
+                defaultChecked={params.show.includes(e)}
+                className="size-4"
+              />
+              {t(`events.${e}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm sm:col-span-2 lg:col-span-4">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" name="busyOnly" value="1" defaultChecked={params.busyOnly} />
+          {t("busyOnly")}
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            name="showInactive"
+            value="1"
+            defaultChecked={params.showInactive}
+          />
+          {t("showInactive")}
+        </label>
+      </div>
     </form>
   );
 }

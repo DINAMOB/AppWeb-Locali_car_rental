@@ -6,11 +6,11 @@ Toutes les pages commencent par la langue : `/fr/...` ou `/en/...`. Elle est not
 
 ## Les trois rôles
 
-| Rôle         | Qui                                       | Comment on l'obtient                                                                         |
-| ------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **Visiteur** | Personne non connectée                    | —                                                                                            |
-| **Client**   | Compte connecté, rôle `CLIENT`            | Inscription (`/sign-up`) ou connexion Google                                                 |
-| **Admin**    | Compte connecté, rôle `ADMIN` (personnel) | Donné par un autre admin (`/admin/users`) ou par le seed. Impossible à s'attribuer soi-même. |
+| Rôle         | Qui                                                                 | Comment on l'obtient                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Visiteur** | Personne non connectée                                              | —                                                                                                                                                                  |
+| **Client**   | Compte connecté, rôle `CLIENT`                                      | Inscription (`/sign-up`) ou connexion Google                                                                                                                       |
+| **Admin**    | Compte connecté, rôle `ADMIN` (personnel) ou `OWNER` (propriétaire) | Admin : donné par le propriétaire (`/admin/users`), limité aux domaines cochés. Propriétaire : `npm run make-owner` ou le seed. Impossible à s'attribuer soi-même. |
 
 Un admin est aussi un utilisateur connecté : il a accès à tout l'espace client (`/account`) en plus du back-office.
 
@@ -36,6 +36,7 @@ Ces pages sont ouvertes à tous, connectés ou non.
 | `/unsubscribe?u=…&t=…`            | Désabonnement des offres depuis un e-mail, sans connexion. Lien signé, confirmation par un bouton                                                                                                                       |
 | `/legal`                          | Mentions légales                                                                                                                                                                                                        |
 | `/terms`                          | Conditions générales de location (version en vigueur)                                                                                                                                                                   |
+| `/maintenance`                    | Page « Site en maintenance », affichée à la place des pages publiques et de l'espace client quand le propriétaire l'active (réponse 503)                                                                                |
 | `/privacy`                        | Politique de confidentialité                                                                                                                                                                                            |
 | `/account-deleted`                | Confirmation affichée après suppression d'un compte                                                                                                                                                                     |
 | `/sign-in`                        | Connexion (e-mail et mot de passe, ou Google). En développement : comptes de test en un clic                                                                                                                            |
@@ -54,7 +55,7 @@ Ces pages demandent d'être connecté. Elles ne montrent que les données du cli
 | Route                             | Contenu                                                                                                                                                                                                                                                       |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, paiement au comptoir, annulation, pas de rétractation), vérification du conducteur, case CGL, bouton « Commander »                                                                                          |
-| `/account`                        | Accueil de l'espace client                                                                                                                                                                                                                                    |
+| `/account`                        | Accueil de l'espace client (barre latérale : locations ; profil, sécurité et documents dans le menu profil en haut à droite)                                                                                                                                  |
 | `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                                                                                                              |
 | `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                                                                                                                |
 | `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                                                                                                               |
@@ -74,36 +75,40 @@ Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles 
 | `/admin/vehicles/new`           | Ajouter un véhicule                                                                                                                                                                                                                               |
 | `/admin/vehicles/{id}`          | Fiche véhicule : calendrier du mois (réservations et rendez-vous), rendez-vous, dégâts, réparations, états des lieux                                                                                                                              |
 | `/admin/vehicles/{id}/edit`     | Modifier un véhicule (prix, caution, photo, actif/masqué…)                                                                                                                                                                                        |
-| `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours                                                                                                                                                                                                 |
-| `/admin/discounts`              | Remises : créer (pourcentage, véhicule ou catégorie, client, durée, dates de départ), activer, désactiver                                                                                                                                         |
+| `/admin/planning`               | Planning de toute la flotte sur 7, 14 ou 31 jours ; filtres : catégorie, énergie, recherche (marque, modèle, plaque), types d'événements affichés, véhicules occupés seulement                                                                    |
+| `/admin/discounts`              | Remises : créer par un formulaire guidé (offres types, questions, résumé en clair ; pourcentage, véhicule ou catégorie, client, durée, dates de départ), activer, désactiver                                                                      |
 | `/admin/bookings`               | Liste des réservations, avec filtres (recherche, statut, période)                                                                                                                                                                                 |
 | `/admin/bookings/new`           | Réservation prise par l'agence (comptoir, téléphone) : client, création de son compte, fiche conducteur, véhicule, dates, récapitulatif                                                                                                           |
 | `/admin/bookings/{id}`          | Détail d'une réservation : caution (autoriser sur place, libérer, retenir ; la caution déposée confirme la réservation), encaissement et facture, annuler avec motif, états des lieux de départ et de retour, dégâts au retour, contrat, factures |
-| `/admin/bookings/{id}/contract` | Contrat figé de la réservation                                                                                                                                                                                                                    |
-| `/admin/users`                  | Utilisateurs, avec filtres (recherche, rôle) : donner ou retirer le rôle admin                                                                                                                                                                    |
+| `/admin/bookings/{id}/contract` | Contrat figé de la réservation ; ajout d'avenants numérotés (conducteur additionnel, lieux, clause) tant qu'elle est en cours                                                                                                                     |
+| `/admin/users`                  | Équipe (grade, rôle ou droits par domaine ; le propriétaire seul ajoute, retire, crée les rôles et choisit les droits) et clients (recherche ; droit Clients)                                                                                     |
 | `/admin/verifications`          | Permis en attente : valider, refuser avec motif. Dernières vérifications                                                                                                                                                                          |
 | `/admin/drivers`                | Recherche ANTAI : qui conduisait tel véhicule à telle date et heure                                                                                                                                                                               |
 | `/admin/payments`               | Factures et avoirs, avec filtres. Export CSV pour le comptable                                                                                                                                                                                    |
 | `/admin/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                                                                                                      |
 | `/admin/help`                   | Guide de l'agence : accès, réservations, contrat, remise des clés, retour, quotidien                                                                                                                                                              |
+| `/admin/legal`                  | Documents juridiques (droit Juridique) : mentions légales (formulaire), CGL en vigueur et historique des versions                                                                                                                                 |
+| `/admin/legal/terms`            | Nouvelle version des CGL : texte FR et EN pré-rempli avec la version en vigueur, numéro, provisoire ou non ; publiée aussitôt                                                                                                                     |
+| `/admin/maintenance`            | Mode maintenance (propriétaire seul) : ferme le site public et l'espace client, l'équipe garde l'administration ; bandeau rouge sur toutes les pages admin tant qu'il est actif                                                                   |
 | `/admin/audit`                  | Journal d'audit : qui a fait ou consulté quoi, avec filtres (dates, action, auteur)                                                                                                                                                               |
 
 ## 4. Routes API
 
 Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur ou un service externe.
 
-| Route                             | Qui                                                     | Rôle                                                                                               |
-| --------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)   |
-| `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation       |
-| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                 |
-| `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                 |
-| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                |
-| `/api/account/export`             | Client connecté (sinon 401)                             | Ses propres données en JSON (droits d'accès et de portabilité)                                     |
-| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                             |
-| `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                    |
-| `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                    |
-| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`) |
+| Route                             | Qui                                                     | Rôle                                                                                                      |
+| --------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)          |
+| `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation              |
+| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                        |
+| `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                        |
+| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                       |
+| `/api/account/export`             | Client connecté (sinon 401)                             | Ses propres données en JSON (droits d'accès et de portabilité)                                            |
+| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                                    |
+| `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                           |
+| `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                           |
+| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`)        |
+| `/api/cron/bookings`              | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Toutes les 15 min : libère les réservations caduques et prévient les clients (`POST`, `docs/payments.md`) |
 
 ## 5. Ce que chaque rôle peut faire
 
@@ -139,6 +144,10 @@ Le client peut tout ce que peut le visiteur, plus :
 **Newsletter des offres**
 
 - S'abonner ou se désabonner depuis `/account/profile`. Jamais d'abonnement automatique : c'est l'action du client qui vaut accord, sa date est conservée. Réservé aux comptes, envoi aux adresses confirmées uniquement.
+
+**Demander l'annulation**
+
+- Sur une réservation en attente ou confirmée, avant la remise des clés : une demande avec un message facultatif (`CancellationRequest`). L'agence accepte (annulation habituelle, motif « Annulation demandée par le client ») ou refuse ; le client est prévenu par e-mail. Le remboursement éventuel est fait par l'agence, hors de l'application.
 
 **Prolonger sa location**
 
@@ -194,7 +203,8 @@ L'admin peut tout ce que peut le client, plus :
 - Remettre un véhicule en service après son retour, ou le mettre hors service : hors service, il n'est plus proposé.
 - Autoriser la caution sur place, libérer ou retenir une caution bloquée en ligne.
 - Encaisser le total à la récupération du véhicule (carte, espèces, chèque, virement) : cela enregistre le paiement et émet la facture. Pas de remise des clés avant.
-- Signer le contrat pour l'agence (`/admin/bookings/{id}/contract`).
+- Signer le contrat pour l'agence et y ajouter un avenant (`/admin/bookings/{id}/contract`) : le client et l'agence signent alors à nouveau.
+- Répondre aux demandes d'annulation des clients : encadré sur la réservation et ligne dans « À traiter en priorité » du tableau de bord.
 - Annuler une réservation, avec un motif obligatoire et un e-mail au client. Si elle était facturée, un avoir est émis. L'annulation est impossible une fois les clés remises.
 - Faire l'état des lieux de départ : kilométrage, carburant, photos, case « original du permis contrôlé » obligatoire. Il est refusé si le permis du client n'est pas validé.
 - Faire l'état des lieux de retour, ce qui clôt la location, et signaler les dégâts constatés.
@@ -203,6 +213,7 @@ L'admin peut tout ce que peut le client, plus :
 
 - Valider un permis (la date et l'auteur sont enregistrés) ou le refuser avec un motif (le numéro est effacé et le client prévenu).
 - Donner ou retirer le rôle admin à un autre compte, jamais à soi-même.
+- Propriétaire : créer des rôles d'équipe (nom et domaines ouverts), les attribuer, les modifier pour tous leurs membres à la fois ; un rôle attribué ne se supprime pas.
 - Retrouver le conducteur d'un véhicule à une date donnée, pour la désignation ANTAI.
 
 **Comptabilité et contrôle**
@@ -217,4 +228,4 @@ L'admin peut tout ce que peut le client, plus :
 Ces opérations ne passent par aucune page :
 
 - **Purge des données** : `npm run purge` (ou `npm run purge:dry` pour simuler), ou un appel quotidien à `/api/cron/purge` par l'hébergeur.
-- **Premier admin** : créé par le seed en développement. En production : `npm run make-admin -- <e-mail>` sur le serveur (`docs/deploy-ovh.md` §6), puis les admins suivants sont nommés depuis `/admin/users`.
+- **Propriétaire** : `admin@example.com` du seed en développement. En production : `npm run make-owner -- <e-mail>` sur le serveur (`docs/deploy-ovh.md` §6), puis il nomme les admins et coche leurs droits depuis `/admin/users`.

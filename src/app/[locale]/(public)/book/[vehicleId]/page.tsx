@@ -10,15 +10,29 @@ import { DriverFields } from "@/components/driver-form";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
 import { TermsCheckbox } from "@/components/terms-checkbox";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  INFO_TERM,
+  INFO_VALUE,
+  LABEL,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SUBSECTION_TITLE,
+} from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { checkDriverEligibility, driverDepositCents, driverLimits } from "@/lib/driver";
+import {
+  checkDriverEligibility,
+  driverDepositCents,
+  driverLimits,
+  missingProfileParts,
+} from "@/lib/driver";
 import { formatCents } from "@/lib/money";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
+import { getCurrentTerms } from "@/server/legal-documents";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle } from "@/server/vehicles";
@@ -89,12 +103,13 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle, { Driver }] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver }, terms] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
     getActiveVehicle(vehicleId),
     getMessages(),
+    getCurrentTerms(),
   ]);
   if (!vehicle) notFound();
   const vehicleHref = { pathname: `/cars/${vehicle.id}`, query: period };
@@ -136,6 +151,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     : vehicle.depositCents;
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   const errorParams = driverLimits(vehicle);
+  const tdrv = await getTranslations("Driver");
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
 
   const rows = [
@@ -168,7 +184,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           aria-labelledby="summary"
           className="bg-surface rounded-panel space-y-5 p-5 sm:p-6 lg:sticky lg:top-20 lg:order-last"
         >
-          <h2 id="summary" className={`${LABEL} text-muted`}>
+          <h2 id="summary" className={SECTION_TITLE}>
             {t("summary")}
           </h2>
           <VehicleImage src={vehicle.imageUrl} sizes="(min-width: 1024px) 24rem, 100vw" />
@@ -176,8 +192,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             {rows.map((r) => (
               // Label left, value right on one row even at 320 px; a note stays under its value.
               <div key={r.term} className="grid grid-cols-[auto_1fr] gap-x-5 border-b py-3">
-                <dt className={`${LABEL} text-muted`}>{r.term}</dt>
-                <dd className="text-right text-sm">
+                <dt className={INFO_TERM}>{r.term}</dt>
+                <dd className={`${INFO_VALUE} text-right`}>
                   {r.value}
                   {r.note && (
                     <span className="text-muted block text-xs text-balance">{r.note}</span>
@@ -197,7 +213,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
         <div className="min-w-0 space-y-10">
           <section aria-labelledby="conditions" className="space-y-4">
-            <h2 id="conditions" className={`${LABEL} text-muted`}>
+            <h2 id="conditions" className={SECTION_TITLE}>
               {t("conditions")}
             </h2>
             <dl className="space-y-4 text-sm">
@@ -205,15 +221,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 <dt className="font-semibold">
                   {t("deposit")} · {formatCents(format, depositCents)}
                 </dt>
-                <dd>{t("depositNote")}</dd>
+                <dd className="text-muted">{t("depositNote")}</dd>
               </div>
               <div>
                 <dt className="font-semibold">{t("payment")}</dt>
-                <dd>{t("paymentNote")}</dd>
+                <dd className="text-muted">{t("paymentNote")}</dd>
               </div>
               <div>
                 <dt className="font-semibold">{t("cancellation")}</dt>
-                <dd>{t.rich("cancellationNote", legalTags)}</dd>
+                <dd className="text-muted">{t.rich("cancellationNote", legalTags)}</dd>
               </div>
             </dl>
             <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
@@ -222,14 +238,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           <AgencyLocation variant="compact" />
 
           <section aria-labelledby="driver" className="space-y-5 border-t pt-6">
-            <h2 id="driver" className={`${LABEL} text-muted`}>
+            <h2 id="driver" className={SECTION_TITLE}>
               {t("driver")}
             </h2>
             {!user ? (
               <div className="space-y-5">
                 <div className="bg-surface rounded-card space-y-2 p-4">
-                  <h3 className="font-semibold">{t("guest.title")}</h3>
-                  <p className="text-sm">{t("guest.intro")}</p>
+                  <h3 className={SUBSECTION_TITLE}>{t("guest.title")}</h3>
+                  <p className="text-muted text-sm">{t("guest.intro")}</p>
                   <p className="text-sm">
                     {t("guest.haveAccount")}{" "}
                     <Link
@@ -281,7 +297,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     <DriverFields values={{}} />
                   </NextIntlClientProvider>
                   <p className="text-muted text-sm">{t("guest.youngDriverNote")}</p>
-                  <TermsCheckbox />
+                  <TermsCheckbox version={terms.version} />
                   <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>
                 </BookingForm>
               </div>
@@ -289,6 +305,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
               <div className="space-y-3">
                 <p role="alert" className="text-danger">
                   {errorText(driverError)}
+                  {driverError === "profileIncomplete" && driver && (
+                    <span className="block font-medium">
+                      {tdrv("missing", {
+                        parts: format.list(
+                          missingProfileParts(driver).map((p) => tdrv(`parts.${p}`)),
+                        ),
+                      })}
+                    </span>
+                  )}
                 </p>
                 <Link
                   href={{ pathname: "/account/documents", query: { next: here } }}
@@ -312,7 +337,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     >
                   }
                 >
-                  <TermsCheckbox />
+                  <TermsCheckbox version={terms.version} />
                 </BookingForm>
                 <p className="text-muted text-xs">{t("afterSubmit")}</p>
               </>

@@ -53,7 +53,7 @@ async function BookingTable({
 }: {
   searchParams: PageProps<"/[locale]/admin/bookings">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   const query: Query = await searchParams;
   const filter = parseBookingFilter(query);
   const [t, ta, tf, format, bookings] = await Promise.all([

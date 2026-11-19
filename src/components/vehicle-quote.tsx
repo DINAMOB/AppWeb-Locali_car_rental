@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
 import { durationKind, type DiscountRule } from "@/lib/discount";
@@ -166,7 +166,7 @@ export function VehicleQuote({
         {quote && (
           <>
             <section aria-labelledby="quote-title">
-              <h2 id="quote-title" className={`${LABEL} text-muted mb-2`}>
+              <h2 id="quote-title" className={`${SECTION_TITLE} mb-3`}>
                 {t("title")}
               </h2>
               <dl className="border-t text-sm">

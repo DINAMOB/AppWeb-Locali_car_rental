@@ -14,6 +14,7 @@ export type DriverFormError =
   | "invalidCity"
   | "invalidCountry"
   | "invalidLicenseNumber"
+  | "invalidIdNumber"
   | "invalidIssueDate"
   | "invalidExpiryDate";
 
@@ -25,6 +26,7 @@ export type DriverInput = {
   city: string;
   country: string;
   licenseNumber: string;
+  idDocumentNumber: string;
   licenseIssuedOn: Date;
   /** Null for licences without expiry (French pink licences issued before 2013). */
   licenseExpiresOn: Date | null;
@@ -43,6 +45,12 @@ const PHONE = /^\+?[\d\s.-]+$/;
 export function normalizeLicenseNumber(input: string): string | null {
   const compact = input.toUpperCase().replace(/\s/g, "");
   return /^[A-Z0-9]{6,20}$/.test(compact) ? compact : null;
+}
+
+/** Identity card or passport number: letters and digits only, as printed ("12AB34567"). */
+export function normalizeIdNumber(input: string): string | null {
+  const compact = input.toUpperCase().replace(/[\s-]/g, "");
+  return /^[A-Z0-9]{5,20}$/.test(compact) ? compact : null;
 }
 
 const field = (formData: FormData, name: string) => {
@@ -84,6 +92,9 @@ export function parseDriverForm(
   const licenseNumber = normalizeLicenseNumber(field(formData, "licenseNumber"));
   if (!licenseNumber) return { ok: false, error: "invalidLicenseNumber" };
 
+  const idDocumentNumber = normalizeIdNumber(field(formData, "idDocumentNumber"));
+  if (!idDocumentNumber) return { ok: false, error: "invalidIdNumber" };
+
   const licenseIssuedOn = parseCalendarDay(field(formData, "licenseIssuedOn"));
   if (!licenseIssuedOn) return { ok: false, error: "invalidIssueDate" };
   const issued = calendarDay(licenseIssuedOn);
@@ -107,6 +118,7 @@ export function parseDriverForm(
       city: city.data,
       country: country.data,
       licenseNumber,
+      idDocumentNumber,
       licenseIssuedOn,
       licenseExpiresOn,
     },

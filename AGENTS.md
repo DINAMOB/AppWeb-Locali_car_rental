@@ -73,11 +73,17 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
 
 ## Authentification et rôles (Better Auth)
 
-- Rôles en base : `CLIENT` (défaut) et `ADMIN`. Un visiteur non connecté n'a pas de rôle.
+- Rôles en base : `CLIENT` (défaut), `ADMIN` et `OWNER` (propriétaire, un seul : tous les droits,
+  seul à gérer l'équipe). Un visiteur non connecté n'a pas de rôle.
+- Un `ADMIN` n'ouvre que les domaines de `User.adminPermissions` (`BOOKINGS`, `FLEET`, `PAYMENTS`,
+  `CUSTOMERS`, `MARKETING`, `LEGAL`, `AUDIT`, `src/server/roles.ts`), cochés par le propriétaire dans
+  `/admin/users`, ou ceux de son rôle d'équipe (`StaffRole`, créé par le propriétaire) : toujours lire les droits
+  par `effectivePermissions`. Nouvelle page admin = `requireAdmin("<DOMAINE>")` et entrée de menu filtrée par `can()`.
 - `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
-  l'attribuer. Seul du code serveur (action admin, seed) peut créer un `ADMIN`.
-- **Chaque page et chaque Server Action protégée appelle `requireUser()` ou `requireAdmin()`**
-  (`src/server/auth.ts`). Les layouts `account/` et `admin/` ne protègent rien : Next les rend
+  l'attribuer. Seul du code serveur (action du propriétaire, seed, `make-admin`, `make-owner`)
+  change un rôle.
+- **Chaque page et chaque Server Action protégée appelle `requireUser()`, `requireAdmin(domaine)`
+  ou `requireOwner()`** (`src/server/auth.ts`). Les layouts `account/` et `admin/` ne protègent rien : Next les rend
   en parallèle des pages. `src/proxy.ts` ne fait qu'une redirection rapide basée sur le cookie.
 - Un client ne lit que ses données : filtrer par `user.id` venant de `requireUser()`, jamais
   par un id reçu du navigateur.
@@ -135,8 +141,11 @@ Conséquences :
   « véhicule indisponible ». Vérifier la forme exacte de l'erreur remontée par Prisma
   avec un test avant de s'y fier.
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
-- Une réservation `PENDING` bloque le créneau : prévoir son expiration si le paiement
-  n'aboutit pas.
+- Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
+  `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
+  après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).
+  Les délais et frais des CGL (non-présentation, annulation, pourcentage) sont dans `RENTAL_POLICY` :
+  si les CGL changent, les changer au même endroit.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
   la même règle que la contrainte : la modifier aux deux endroits ensemble.
 - Les rendez-vous véhicule (`VehicleAppointment` : contrôle technique, garage…) bloquent aussi
@@ -162,6 +171,8 @@ Conséquences :
 - Offre parue après la commande : le client la demande (`src/lib/discount-request.ts`), un admin
   décide. Réservations `PENDING` seulement. Ne jamais parler de « rétractation » à l'écran : la
   location de voiture n'y ouvre pas droit (L221-28 12°), c'est un geste commercial.
+- Annulation demandée par le client (`src/server/cancellation-requests.ts`) : l'admin décide ; accepter passe par
+  `cancelBooking`, qui clôt la demande. Jamais de remboursement automatique ni de « rétractation ».
 - `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
 
 ## Réservation prise par l'agence
@@ -200,7 +211,24 @@ Conséquences :
   quelle que soit la date de retour prévue, et une voiture avec un dégât majeur ouvert.
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
   pour le document courant, l'ancienne reste en base.
+- Avenants (`ContractAmendment`, `src/lib/contract-amendment.ts`) : conducteur additionnel, lieux, clause libre,
+  numérotés par contrat, jamais modifiés. Pas de changement de véhicule ni de prix par avenant (nouvelle
+  réservation, prolongation ou remise).
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
+
+## Maintenance et application mobile
+
+- Mise à jour en direct : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 5 s
+  (onglet visible) et rafraîchit la page quand la séquence `live_version` avance (déclencheurs de la migration
+  `20261119200000_live_version`). Nouvelle table affichée aux utilisateurs = ajouter son déclencheur dans une
+  nouvelle migration. Ne jamais écrire en base pendant le rendu d'une page (boucle de rafraîchissement).
+
+- Mode maintenance : `SiteSettings.maintenance`, basculé par le propriétaire (`/admin/maintenance`).
+  `src/proxy.ts` remplace alors les pages par `/maintenance` (503), sauf `admin` et la connexion
+  (`src/lib/site-maintenance.ts`). Une nouvelle page de connexion s'ajoute à `OPEN_DURING_MAINTENANCE`.
+  Application arrêtée : page statique de Caddy (`deploy/maintenance/index.html`).
+- Manifeste web (`src/app/manifest.ts`) : icônes générées par `node scripts/generate-icons.mjs`
+  depuis `public/brand/app-icon.svg`.
 
 ## À ne pas faire
 

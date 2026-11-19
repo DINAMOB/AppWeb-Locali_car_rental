@@ -1,19 +1,41 @@
-/**
- * Publisher details shown on the legal notice page (/legal), see docs/legal.md section 1.
- * `null` = not known yet: the page shows "to be completed" in red. Fill in from the
- * Kbis/statutes before launch. The hosting provider depends on the deployment and comes
- * from env (LEGAL_HOST_*), not from here.
- */
-export const LEGAL_INFO = {
-  companyName: null as string | null, // e.g. "Locali SAS"
-  legalForm: null as string | null, // e.g. "SAS au capital de 1 000 €"
-  address: null as string | null,
-  registration: null as string | null, // e.g. "RCS Saint-Denis 000 000 000"
-  vatNumber: null as string | null,
-  email: null as string | null,
-  phone: null as string | null,
-  publicationDirector: null as string | null,
+/** Fields of the publisher details, in display order. */
+export const LEGAL_FIELDS = [
+  "companyName",
+  "legalForm",
+  "address",
+  "registration",
+  "vatNumber",
+  "email",
+  "phone",
+  "publicationDirector",
   /** Consumer mediator (mandatory, art. L612-1 code de la consommation). */
-  mediatorName: null as string | null,
-  mediatorWebsite: null as string | null,
+  "mediatorName",
+  "mediatorWebsite",
+] as const;
+
+export type LegalField = (typeof LEGAL_FIELDS)[number];
+
+/** `null` = not known yet: the legal notice shows "to be completed" in red. */
+export type LegalInfo = Record<LegalField, string | null>;
+
+/**
+ * Publisher details shown on the legal notice page (/legal), see docs/legal.md section 1, and
+ * copied as the seller onto contracts and invoices when they are issued.
+ * Staff edit them from /admin/legal (LegalSettings row, src/server/legal-documents.ts); these
+ * values apply until the first save. The hosting provider depends on the deployment and comes
+ * from env (LEGAL_HOST_*), not from here.
+ * Source: RNE registration certificate of LOCALI (INPI, 28 Aug 2026) and the agency's CGL.
+ */
+export const LEGAL_INFO: LegalInfo = {
+  companyName: "LOCALI",
+  legalForm: "SAS au capital de 1 000 €",
+  address: "36 route des Ananas, Sainte-Clotilde, 97490 Saint-Denis, La Réunion",
+  registration: "RCS Saint-Denis 930 838 719 · SIRET 930 838 719 00019 · APE 7711A",
+  // Intra-EU VAT number derived from the SIREN (key 47): to check on the EU VIES service.
+  vatNumber: "FR47930838719",
+  email: "romain.locali@gmail.com",
+  phone: "0692 20 01 44",
+  publicationDirector: "Romain Trulès de Villecourt, président",
+  mediatorName: null,
+  mediatorWebsite: null,
 };

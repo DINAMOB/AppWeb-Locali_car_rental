@@ -24,6 +24,7 @@ export async function exportUserData(userId: string, now: Date) {
       city: true,
       country: true,
       licenseNumber: true,
+      idDocumentNumber: true,
       licenseIssuedOn: true,
       licenseExpiresOn: true,
       licenseVerifiedAt: true,
@@ -83,6 +84,11 @@ export async function exportUserData(userId: string, now: Date) {
             select: { status: true, percent: true, createdAt: true },
             orderBy: { createdAt: "asc" },
           },
+          // The customer's own words; never the staff member's name.
+          cancellationRequests: {
+            select: { status: true, message: true, createdAt: true, decidedAt: true },
+            orderBy: { createdAt: "asc" },
+          },
           inspections: {
             select: {
               kind: true,
@@ -97,12 +103,18 @@ export async function exportUserData(userId: string, now: Date) {
           },
           contract: {
             select: {
+              number: true,
               locale: true,
               createdAt: true,
               content: true,
               signatures: {
                 select: { role: true, signerName: true, signedAt: true, ipAddress: true },
                 orderBy: { signedAt: "asc" },
+              },
+              // What was changed, not who at the agency wrote it (no staff names in the export).
+              amendments: {
+                select: { number: true, createdAt: true, content: true },
+                orderBy: { number: "asc" },
               },
             },
           },

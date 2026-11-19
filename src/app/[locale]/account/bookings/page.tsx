@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { StatusBadge } from "@/components/status-badge";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import { StarInput } from "@/components/star-input";
@@ -117,7 +117,7 @@ async function BookingList() {
       ).map(([key, items]) =>
         items.length === 0 ? null : (
           <section key={key} aria-labelledby={`bookings-${key}`} className="space-y-3">
-            <h2 id={`bookings-${key}`} className={`${LABEL} text-muted`}>
+            <h2 id={`bookings-${key}`} className={SECTION_TITLE}>
               {t(key)}
             </h2>
             {list(items)}

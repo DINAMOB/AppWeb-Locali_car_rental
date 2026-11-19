@@ -30,7 +30,11 @@ export function ChangeEmailForm({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="text-link underline">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="text-link inline-flex min-h-11 items-center underline"
+      >
         {t("start")}
       </button>
     );

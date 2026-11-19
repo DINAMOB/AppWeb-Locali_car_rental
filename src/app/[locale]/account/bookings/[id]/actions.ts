@@ -13,6 +13,8 @@ import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
 import { extensionCustomer, requestExtension, startExtensionPayment } from "@/server/extensions";
 import { startDepositHold } from "@/server/deposits";
 import { requestDiscount } from "@/server/discount-requests";
+import { parseCancellationMessage } from "@/lib/cancellation-request";
+import { requestCancellation } from "@/server/cancellation-requests";
 
 /**
  * Bound to a booking in the page. The user comes from the session, the price is recomputed: the
@@ -22,6 +24,22 @@ export async function requestDiscountAction(bookingId: string) {
   const { user } = await requireUser();
   if (!z.uuid().safeParse(bookingId).success) return;
   await requestDiscount(user.id, bookingId, new Date());
+  refresh();
+}
+
+/**
+ * Bound in the page: the customer asks the agency to cancel, with an optional message. Staff
+ * decides on the booking page (and the dashboard); any refund is handled by the agency.
+ */
+export async function requestCancellationAction(bookingId: string, formData: FormData) {
+  const { user } = await requireUser();
+  if (!z.uuid().safeParse(bookingId).success) return;
+  await requestCancellation(
+    user.id,
+    bookingId,
+    parseCancellationMessage(formData.get("message")),
+    new Date(),
+  );
   refresh();
 }
 

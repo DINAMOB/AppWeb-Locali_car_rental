@@ -6,7 +6,15 @@ import { cache } from "react";
 import { redirect } from "@/i18n/navigation";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
-import { isAdmin, mustSetUpTwoFactor } from "./roles";
+import { prisma } from "@/lib/prisma";
+import {
+  effectivePermissions,
+  hasPermission,
+  isAdmin,
+  isOwner,
+  mustSetUpTwoFactor,
+  type AdminPermission,
+} from "./roles";
 
 // One session lookup per request, however many components ask for it.
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
@@ -19,15 +27,57 @@ export async function requireUser() {
 }
 
 /**
- * Same as requireUser, plus ADMIN role. Non-admins get a 404 so the area stays hidden.
+ * Grade and rights read from the database on each request (not from the session cookie), so a
+ * right the owner removes is gone at the next click. One query per request.
+ */
+/** Grade and rights in force: those of the staff role when the admin has one (effectivePermissions). */
+const getStaffAccess = cache(async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, adminPermissions: true, staffRole: { select: { permissions: true } } },
+  });
+  return user && { role: user.role, adminPermissions: effectivePermissions(user) };
+});
+
+/**
+ * Same as requireUser, plus a staff grade (ADMIN or OWNER) and, when given, the right to use
+ * `permission`'s area. Anyone else gets a 404 so the area stays hidden. Without `permission`:
+ * pages every staff member may see (dashboard, help).
  * In production an admin without two-factor authentication is sent to set it up first.
  */
-export async function requireAdmin() {
+export async function requireAdmin(permission?: AdminPermission) {
   const session = await requireUser();
   if (!isAdmin(session.user)) notFound();
   const passkey = session.session.passkeySignIn === true;
   if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) {
     return redirect({ href: "/account/security?required=1", locale: await getLocale() });
   }
+  if (permission) {
+    const access = await getStaffAccess(session.user.id);
+    if (!access || !hasPermission(access, permission)) notFound();
+  }
   return session;
+}
+
+/** The owner only: naming staff and granting their rights. */
+export async function requireOwner() {
+  const session = await requireAdmin();
+  if (!isOwner(session.user)) notFound();
+  return session;
+}
+
+/** For Route Handlers, which read the session from the request themselves. */
+export async function staffHasPermission(userId: string, permission: AdminPermission) {
+  const access = await getStaffAccess(userId);
+  return !!access && hasPermission(access, permission);
+}
+
+/** What the signed-in staff member may open, for the back-office navigation. */
+export async function getAdminAccess() {
+  const session = await requireAdmin();
+  const access = await getStaffAccess(session.user.id);
+  return {
+    owner: isOwner(session.user),
+    can: (permission: AdminPermission) => !!access && hasPermission(access, permission),
+  };
 }

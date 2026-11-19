@@ -6,6 +6,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { LiveUpdates } from "@/components/live-updates";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
@@ -53,6 +54,8 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   return {
     title: { default: "Locali", template: "%s · Locali" },
     description: t("subtitle"),
+    // Home-screen app on iPhone (the manifest, src/app/manifest.ts, covers Android).
+    appleWebApp: { capable: true, title: "Locali", statusBarStyle: "default" },
   };
 }
 
@@ -103,6 +106,8 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <Suspense fallback={null}>
             <MobileTabBar />
           </Suspense>
+          {/* Refreshes the page when the server data it shows changes. */}
+          <LiveUpdates />
         </NextIntlClientProvider>
       </body>
     </html>

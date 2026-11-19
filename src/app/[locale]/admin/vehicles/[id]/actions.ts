@@ -33,7 +33,7 @@ export async function recordInspectionAction(
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!isId(bookingId) || (kind !== "PICKUP" && kind !== "RETURN")) return { error: "invalidForm" };
   const input = parseInspectionForm(formData, kind);
   if (!input.ok) return { error: input.error };
@@ -51,7 +51,7 @@ export async function reportDamageAction(
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!isId(vehicleId) || (inspectionId !== null && !isId(inspectionId))) {
     return { error: "invalidForm" };
   }
@@ -76,7 +76,7 @@ export async function logRepairAction(
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!isId(vehicleId)) return { error: "invalidForm" };
   const input = parseRepairForm(formData);
   if (!input.ok) return { error: input.error };
@@ -95,7 +95,7 @@ export async function createAppointmentAction(
   _prev: AppointmentState,
   formData: FormData,
 ): Promise<AppointmentState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!isId(vehicleId)) return { error: "invalidForm" };
   const input = parseAppointmentForm(formData);
   if (!input.ok) return { error: input.error };
@@ -114,7 +114,7 @@ export async function createAppointmentAction(
 
 /** Bound to one appointment in the page. */
 export async function deleteAppointmentAction(appointmentId: string): Promise<AdminActionState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!isId(appointmentId)) return { error: "invalidForm" };
   const deleted = await deleteAppointment(appointmentId);
   if (deleted) {
@@ -134,7 +134,7 @@ export async function setVehicleInServiceAction(
   vehicleId: string,
   inService: boolean,
 ): Promise<AdminActionState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
   if (!(await setVehicleInService(vehicleId, inService))) return { error: "statusChanged" };
   await logAudit(user, {

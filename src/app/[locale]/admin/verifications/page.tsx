@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { PAGE_TITLE } from "@/components/ui";
+import { INFO_TERM, INFO_VALUE, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReasonForm } from "@/components/admin/reason-form";
@@ -40,7 +40,7 @@ async function PendingList({
 }: {
   searchParams: PageProps<"/[locale]/admin/verifications">["searchParams"];
 }) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("CUSTOMERS");
   const q = searchText(await searchParams);
   const [t, tr, td, format, pending] = await Promise.all([
     getTranslations("Admin"),
@@ -86,22 +86,24 @@ async function PendingList({
             </div>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
               <div>
-                <dt className="text-muted">{t("columns.licenseNumber")}</dt>
-                <dd className="font-mono" translate="no">
+                <dt className={INFO_TERM}>{t("columns.licenseNumber")}</dt>
+                <dd className={`${INFO_VALUE} font-mono`} translate="no">
                   {u.licenseNumber}
                 </dd>
               </div>
               <div>
-                <dt className="text-muted">{td("birthDate")}</dt>
-                <dd>{day(u.birthDate)}</dd>
+                <dt className={INFO_TERM}>{td("birthDate")}</dt>
+                <dd className={INFO_VALUE}>{day(u.birthDate)}</dd>
               </div>
               <div>
-                <dt className="text-muted">{td("issuedOn")}</dt>
-                <dd>{day(u.licenseIssuedOn)}</dd>
+                <dt className={INFO_TERM}>{td("issuedOn")}</dt>
+                <dd className={INFO_VALUE}>{day(u.licenseIssuedOn)}</dd>
               </div>
               <div>
-                <dt className="text-muted">{td("expiresOn")}</dt>
-                <dd>{u.licenseExpiresOn ? day(u.licenseExpiresOn) : td("noExpiry")}</dd>
+                <dt className={INFO_TERM}>{td("expiresOn")}</dt>
+                <dd className={INFO_VALUE}>
+                  {u.licenseExpiresOn ? day(u.licenseExpiresOn) : td("noExpiry")}
+                </dd>
               </div>
             </dl>
             <div className="flex flex-wrap items-start gap-3">
@@ -128,7 +130,7 @@ async function PendingList({
 }
 
 async function RecentList() {
-  await requireAdmin();
+  await requireAdmin("CUSTOMERS");
   const [t, format, recent] = await Promise.all([
     getTranslations("Admin"),
     getFormatter(),
@@ -137,7 +139,7 @@ async function RecentList() {
   if (recent.length === 0) return null;
   return (
     <section className="space-y-4 pt-8">
-      <h2 className="text-xl">{t("licenseCheck.recent")}</h2>
+      <h2 className={SECTION_TITLE}>{t("licenseCheck.recent")}</h2>
       <DataTable
         headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
         rows={recent.map((u) => [

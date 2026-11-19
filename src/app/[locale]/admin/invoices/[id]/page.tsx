@@ -25,7 +25,7 @@ export default function AdminInvoicePage({ params }: PageProps<"/[locale]/admin/
 async function StaffInvoice({
   params,
 }: Pick<PageProps<"/[locale]/admin/invoices/[id]">, "params">) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("PAYMENTS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const invoice = await getInvoice(id);

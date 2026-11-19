@@ -136,6 +136,9 @@ describe("parsePlanningParams", () => {
       category: undefined,
       fuel: undefined,
       showInactive: false,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
     });
     // 30 Oct 21:00 UTC is already 31 Oct in Réunion.
     expect(parsePlanningParams({}, at("2026-10-30T21:00Z")).start).toBe("2026-10-31");
@@ -152,6 +155,9 @@ describe("parsePlanningParams", () => {
       category: "SUV",
       fuel: "DIESEL",
       showInactive: true,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
     });
   });
   it("falls back on invalid values", () => {
@@ -166,7 +172,29 @@ describe("parsePlanningParams", () => {
       category: undefined,
       fuel: undefined,
       showInactive: false,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
     });
+  });
+});
+
+describe("planning event filters", () => {
+  it("reads the shown event types, the search and busy only", () => {
+    const p = parsePlanningParams(
+      { show: ["APPOINTMENT", "PENDING", "nope"], q: "  AB-123 ", busyOnly: "1" },
+      NOW,
+    );
+    // Canonical order, unknown values dropped.
+    expect(p.show).toEqual(["PENDING", "APPOINTMENT"]);
+    expect(p.q).toBe("AB-123");
+    expect(p.busyOnly).toBe(true);
+    expect(planningQuery(p, { start: null })).toBe(
+      "?show=PENDING&show=APPOINTMENT&q=AB-123&busyOnly=1",
+    );
+  });
+  it("shows everything when nothing valid is ticked", () => {
+    expect(parsePlanningParams({ show: "x" }, NOW).show).toHaveLength(4);
   });
 });
 

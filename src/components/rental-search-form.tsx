@@ -32,6 +32,9 @@ export type SearchValues = {
  * Dates are optional: none = whole fleet (filters only); only one = error shown by
  * parseRentalSearch ("invalidDates").
  */
+/** Id of the home page's booking panel. */
+export const EXPRESS_FORM_ID = "express-search";
+
 export async function RentalSearchForm({
   options,
   values = {},
@@ -122,6 +125,8 @@ export async function RentalSearchForm({
   if (!sidebar) {
     return (
       <form
+        // The home page's sticky bar (sticky-search-bar.tsx) submits this form by its id.
+        id={EXPRESS_FORM_ID}
         action={action}
         method="get"
         // Opaque panel: readability must not depend on the photo behind it.

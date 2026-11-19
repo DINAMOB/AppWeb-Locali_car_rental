@@ -1,4 +1,4 @@
-import { LABEL } from "./ui";
+import { SECTION_TITLE } from "@/components/ui";
 
 export type HelpSection = { title: string; items: { q: string; a: string }[] };
 
@@ -11,7 +11,7 @@ export function HelpSections({ sections }: { sections: HelpSection[] }) {
     <div className="space-y-10">
       {sections.map((section, i) => (
         <section key={section.title} aria-labelledby={`help-${i}`} className="space-y-3">
-          <h2 id={`help-${i}`} className={`${LABEL} text-link`}>
+          <h2 id={`help-${i}`} className={SECTION_TITLE}>
             {section.title}
           </h2>
           <div className="divide-y border-y">

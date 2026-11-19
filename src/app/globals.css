@@ -38,6 +38,10 @@
   --color-inverse-foreground: #ffffff;
   --color-inverse-muted: #c0c3c7; /* 8.3:1 on inverse */
   --color-inverse-accent: var(--color-brand-mango); /* titles on inverse */
+  /* QR codes: dark on light in every theme, or some phone cameras cannot read them. Never
+     redefined in the dark blocks. */
+  --color-scan: var(--color-brand-ink);
+  --color-scan-background: #ffffff;
 
   /* Three radii, no more: beyond that nobody knows which one to use. */
   --radius-control: 0.5rem; /* buttons, chips, small boxes */
@@ -68,6 +72,17 @@
 @theme {
   --animate-marquee-left: marquee-left var(--marquee-duration, 60s) linear infinite;
   --animate-marquee-right: marquee-right var(--marquee-duration, 60s) linear infinite;
+  /* Home "scroll down" cue: three nudges, then still (one deliberate motion, not a loop). */
+  --animate-scroll-cue: scroll-cue 1.4s var(--ease-brand) 0.8s 3;
+  @keyframes scroll-cue {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(6px);
+    }
+  }
   @keyframes marquee-left {
     from {
       transform: translate3d(0, 0, 0);

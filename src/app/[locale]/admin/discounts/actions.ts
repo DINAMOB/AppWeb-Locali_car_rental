@@ -12,13 +12,14 @@ import { sendEmailAfterResponse } from "@/server/email";
 import { discountRequestEmail, emailLocale } from "@/server/email-templates";
 import { announceDiscount } from "@/server/newsletter";
 
-export type DiscountState = { error?: DiscountError; saved?: boolean };
+/** `savedAt` changes on every creation: the form starts afresh (its key). */
+export type DiscountState = { error?: DiscountError; saved?: boolean; savedAt?: number };
 
 export async function createDiscountAction(
   _prev: DiscountState,
   formData: FormData,
 ): Promise<DiscountState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("MARKETING");
   const parsed = parseDiscountForm(formData);
   if (!parsed.ok) return { error: parsed.error };
   const created = await createDiscount(admin.id, parsed.value);
@@ -32,7 +33,7 @@ export async function createDiscountAction(
     details: { percent, minDays, maxDays, personal: clientEmail !== null },
   });
   refresh();
-  return { saved: true };
+  return { saved: true, savedAt: Date.now() };
 }
 
 /** Bound to a customer's request in the page. The customer is told either way. */
@@ -40,7 +41,7 @@ export async function decideDiscountRequestAction(
   requestId: string,
   approve: boolean,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("MARKETING");
   if (!z.uuid().safeParse(requestId).success) return { error: "invalidForm" };
   const decided = await decideDiscountRequest(requestId, approve, admin.name, new Date());
   if (!decided) return { error: "statusChanged" };
@@ -72,7 +73,7 @@ export async function decideDiscountRequestAction(
 
 /** Bound to a discount in the page: emails the subscribers, once (announceDiscount). */
 export async function announceDiscountAction(discountId: string): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("MARKETING");
   if (!z.uuid().safeParse(discountId).success) return { error: "invalidForm" };
   const sent = await announceDiscount(discountId, new Date());
   if (!sent) return { error: "statusChanged" };
@@ -91,7 +92,7 @@ export async function setDiscountActiveAction(
   discountId: string,
   active: boolean,
 ): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("MARKETING");
   if (!z.uuid().safeParse(discountId).success) return { error: "invalidForm" };
   if (!(await setDiscountActive(discountId, active))) return { error: "invalidForm" };
   await logAudit(admin, {

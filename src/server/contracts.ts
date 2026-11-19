@@ -1,13 +1,16 @@
 import "server-only";
+import { AGENCY } from "@/lib/agency";
 import { createHash } from "node:crypto";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
-import { buildContractContent, parseContractContent } from "@/lib/contract";
-import { LEGAL_INFO } from "@/lib/legal-info";
+import { buildContractContent, formatContractNumber, parseContractContent } from "@/lib/contract";
+import { parseAmendmentContent, type AmendmentContent } from "@/lib/contract-amendment";
+import { agencyYear } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
-import { TERMS } from "@/lib/terms";
+import { logAudit } from "./audit";
+import { getCurrentTerms, getLegalInfo } from "./legal-documents";
 
 // Rental contracts frozen at booking time (docs/legal.md section 4, src/lib/contract.ts).
 // A contract is written once, in the same transaction as its booking, and never updated.
@@ -27,6 +30,7 @@ export async function createContract(
     where: { id: bookingId },
     select: {
       reference: true,
+      createdAt: true,
       startAt: true,
       endAt: true,
       dailyRateCents: true,
@@ -39,6 +43,7 @@ export async function createContract(
       driverBirthDate: true,
       driverAddress: true,
       driverLicenseNumber: true,
+      driverIdNumber: true,
       termsVersion: true,
       termsAcceptedAt: true,
       createdByStaffName: true,
@@ -57,28 +62,47 @@ export async function createContract(
           insuranceExcessCents: true,
         },
       },
-      user: { select: { name: true, email: true } },
+      user: { select: { name: true, email: true, phone: true } },
     },
   });
   const {
     vehicle: { insurerName, insurancePolicyNumber, insuranceExcessCents, ...vehicle },
     user,
+    createdAt,
     ...rest
   } = booking;
+  // Read outside the booking's rows: published texts, the same for every booking.
+  const [terms, seller] = await Promise.all([getCurrentTerms(), getLegalInfo()]);
   const content = buildContractContent({
     locale,
     messages: MESSAGES[locale],
-    terms: TERMS,
-    seller: LEGAL_INFO,
+    terms: { ...terms, sections: terms.sections[locale] },
+    seller,
     booking: rest,
     vehicle,
     insurance: { insurerName, insurancePolicyNumber, insuranceExcessCents },
     customer: user,
+    agencyAddress: AGENCY.address,
   });
+  const number = await nextContractNumber(tx, createdAt);
   return tx.rentalContract.create({
-    data: { bookingId, locale, content },
-    select: { id: true },
+    data: { number, bookingId, locale, content },
+    select: { id: true, number: true },
   });
+}
+
+/**
+ * Next number of the agency year of the booking, gapless: same row-lock pattern as invoices
+ * (nextInvoiceNumber). The booking transaction holds the counter row until commit; a rollback
+ * gives the number back.
+ */
+async function nextContractNumber(tx: Prisma.TransactionClient, at: Date): Promise<string> {
+  const year = agencyYear(at);
+  const [{ last }] = await tx.$queryRaw<{ last: number }[]>`
+    INSERT INTO "ContractCounter" ("year", "last") VALUES (${year}, 1)
+    ON CONFLICT ("year") DO UPDATE SET "last" = "ContractCounter"."last" + 1
+    RETURNING "last"`;
+  return formatContractNumber(year, last);
 }
 
 const contractView = {
@@ -88,12 +112,17 @@ const contractView = {
   contract: {
     select: {
       id: true,
+      number: true,
       locale: true,
       content: true,
       createdAt: true,
       signatures: {
         select: { role: true, signerName: true, signedAt: true, digest: true },
         orderBy: { signedAt: "asc" },
+      },
+      amendments: {
+        select: { number: true, content: true, createdAt: true, createdByName: true },
+        orderBy: { number: "asc" },
       },
     },
   },
@@ -116,13 +145,20 @@ type SignedTerms = {
   content: unknown;
   amendments: { percent: number; totalCents: number; decidedAt: Date | null }[];
   extensions: { newEndAt: Date; extraCents: number; totalCents: number; decidedAt: Date | null }[];
+  /** ContractAmendment rows: added driver, places, clause. */
+  changes: { number: number; content: unknown; createdAt: Date }[];
 };
 
 /** What a signature covers: the frozen content and the amendments known when signing. */
-function contractDigest({ content, amendments, extensions }: SignedTerms): string {
-  // Extensions only when there are some: signatures made before they existed stay valid.
-  const signed =
-    extensions.length > 0 ? { content, amendments, extensions } : { content, amendments };
+function contractDigest({ content, amendments, extensions, changes }: SignedTerms): string {
+  // Extensions and changes only when there are some: signatures made before they existed stay
+  // valid.
+  const signed = {
+    content,
+    amendments,
+    ...(extensions.length > 0 && { extensions }),
+    ...(changes.length > 0 && { changes }),
+  };
   return createHash("sha256").update(JSON.stringify(signed)).digest("hex");
 }
 
@@ -138,6 +174,11 @@ function toView(booking: ContractView | null) {
       content: contract.content,
       amendments: booking.discountRequests,
       extensions: booking.extensions,
+      changes: contract.amendments.map(({ number, content, createdAt }) => ({
+        number,
+        content,
+        createdAt,
+      })),
     });
   const current = (role: "CUSTOMER" | "AGENCY"): SignatureView | null =>
     contract?.signatures.findLast((s) => s.role === role && s.digest === digest) ?? null;
@@ -149,7 +190,14 @@ function toView(booking: ContractView | null) {
     signatures: { customer: current("CUSTOMER"), agency: current("AGENCY") },
     // null: booking made before contracts were archived (or unreadable schema).
     contract: contract && {
+      number: contract.number,
       locale: contract.locale,
+      amendments: contract.amendments.map((a) => ({
+        number: a.number,
+        createdAt: a.createdAt,
+        createdByName: a.createdByName,
+        content: parseAmendmentContent(a.content),
+      })),
       createdAt: contract.createdAt,
       content: parseContractContent(contract.content),
     },
@@ -217,6 +265,72 @@ export async function signContract(
     },
   });
   return "signed";
+}
+
+export type AmendContractResult = "amended" | "unavailable";
+
+/**
+ * Adds an amendment to the contract of a booking still open (pending or confirmed). Numbered
+ * after the last one; the unique (contractId, number) settles two staff adding one at once. The
+ * signatures no longer cover the document: both sides sign again. Audit line in the transaction.
+ */
+export async function amendContract(
+  bookingId: string,
+  actor: { id: string; name: string },
+  content: AmendmentContent,
+): Promise<AmendContractResult> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: bookingId },
+          select: {
+            status: true,
+            contract: {
+              select: {
+                id: true,
+                amendments: { select: { number: true }, orderBy: { number: "desc" }, take: 1 },
+              },
+            },
+          },
+        });
+        const contract = booking?.contract;
+        if (!contract || (booking.status !== "PENDING" && booking.status !== "CONFIRMED")) {
+          return "unavailable";
+        }
+        const number = (contract.amendments[0]?.number ?? 0) + 1;
+        await tx.contractAmendment.create({
+          data: {
+            contractId: contract.id,
+            number,
+            content,
+            createdById: actor.id,
+            createdByName: actor.name,
+          },
+        });
+        await logAudit(
+          actor,
+          {
+            action: "contract.amend",
+            targetType: "booking",
+            targetId: bookingId,
+            // Which parts changed, never the driver's documents (AuditLog.details rule).
+            details: {
+              number,
+              fields: (Object.keys(content) as (keyof AmendmentContent)[]).filter(
+                (k) => content[k],
+              ),
+            },
+          },
+          tx,
+        );
+        return "amended" as const;
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002" || attempt === 1) throw e;
+    }
+  }
+  return "unavailable";
 }
 
 /** A booking with its contract, as the contract pages render it. */

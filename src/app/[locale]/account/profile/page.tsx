@@ -4,7 +4,14 @@ import { ChangeEmailForm } from "@/components/auth/change-email-form";
 import { DeleteAccount } from "@/components/delete-account";
 import { Loading } from "@/components/loading";
 import { ResendVerification } from "@/components/resend-verification";
-import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  INFO_TERM,
+  INFO_VALUE,
+  PAGE_TITLE,
+  SECTION_TITLE,
+} from "@/components/ui";
 import { requireUser } from "@/server/auth";
 import { getNewsletterState } from "@/server/newsletter";
 import { setNewsletterAction } from "./actions";
@@ -48,10 +55,10 @@ async function Profile({
   return (
     <div className="max-w-prose space-y-6">
       <dl className="space-y-2">
-        <dt className="text-muted text-sm">{ta("name")}</dt>
-        <dd>{user.name}</dd>
-        <dt className="text-muted text-sm">{ta("email")}</dt>
-        <dd className="space-y-2">
+        <dt className={INFO_TERM}>{ta("name")}</dt>
+        <dd className={INFO_VALUE}>{user.name}</dd>
+        <dt className={INFO_TERM}>{ta("email")}</dt>
+        <dd className={`${INFO_VALUE} space-y-2`}>
           <p>{user.email}</p>
           {emailChangeLink && (
             <p
@@ -63,8 +70,8 @@ async function Profile({
           )}
           <ChangeEmailForm currentEmail={user.email} verified={user.emailVerified} />
         </dd>
-        <dt className="text-muted text-sm">{t("emailStatus")}</dt>
-        <dd className="space-y-2">
+        <dt className={INFO_TERM}>{t("emailStatus")}</dt>
+        <dd className={`${INFO_VALUE} space-y-2`}>
           <p>{t(user.emailVerified ? "emailVerified" : "emailNotVerified")}</p>
           {verifyLinkFailed && (
             <p role="alert" className="text-danger text-sm">
@@ -75,7 +82,7 @@ async function Profile({
         </dd>
       </dl>
       <section aria-labelledby="newsletter" className="space-y-3 border-t pt-6">
-        <h2 id="newsletter" className="font-semibold">
+        <h2 id="newsletter" className={SECTION_TITLE}>
           {tn("title")}
         </h2>
         <p className="text-sm">{tn("text")}</p>
@@ -106,7 +113,7 @@ async function Profile({
         <p className="text-muted text-xs">{tn("legal")}</p>
       </section>
       <section aria-labelledby="my-data" className="space-y-3 border-t pt-6">
-        <h2 id="my-data" className="font-semibold">
+        <h2 id="my-data" className={SECTION_TITLE}>
           {t("dataExport.title")}
         </h2>
         <p className="text-sm">{t("dataExport.text")}</p>

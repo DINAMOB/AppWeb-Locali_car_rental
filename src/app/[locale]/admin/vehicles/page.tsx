@@ -47,7 +47,7 @@ async function VehicleTable({
 }: {
   searchParams: PageProps<"/[locale]/admin/vehicles">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("FLEET");
   const filter = parseAdminVehicleFilter(await searchParams);
   const [t, tc, format, vehicles] = await Promise.all([
     getTranslations("Admin"),

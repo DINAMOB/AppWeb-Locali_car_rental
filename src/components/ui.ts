@@ -34,7 +34,28 @@ export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
 
 /** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
 export const ACTION_LINK =
-  "inline-flex items-baseline gap-2 bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";
+  "relative inline-flex items-baseline gap-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";
 
 /** Page title of the account, back office, sign-in and booking pages: one size everywhere. */
 export const PAGE_TITLE = "text-[clamp(1.5rem,1.2rem+1vw,2rem)] tracking-tight";
+
+/*
+ * Three kinds of text on every page, never styled alike (docs/charte-graphique.md):
+ * a title says what a block is, an information is a label and its value, a description
+ * explains. A title never takes the small grey capitals of a label.
+ */
+
+/** Title of a block inside a page (h2): large, the text colour. */
+export const SECTION_TITLE = "text-xl font-semibold";
+
+/** Title under a section title (h3). */
+export const SUBSECTION_TITLE = "text-base font-semibold";
+
+/** Explanation under a title or beside a form: grey, normal weight, short lines. */
+export const DESCRIPTION = "text-muted max-w-prose";
+
+/** Label of an information (dt): small and grey, so the value stands out. */
+export const INFO_TERM = "text-muted text-sm";
+
+/** Value of an information (dd). */
+export const INFO_VALUE = "font-medium";

@@ -6,7 +6,8 @@
  */
 export const AGENCY = {
   /** Postal address, as printed, e.g. "12 rue du Port, 97434 Saint-Gilles-les-Bains". */
-  address: null as string | null,
+  // From the agency's rental terms (CGL LOCALI, first page). Postal code to confirm.
+  address: "5 allée des Serpentines, Saint-Denis" as string | null,
   /** Decimal degrees (WGS 84), e.g. -21.0547 and 55.2236. */
   latitude: null as number | null,
   longitude: null as number | null,

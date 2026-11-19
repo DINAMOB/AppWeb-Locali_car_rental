@@ -2,7 +2,13 @@ import "server-only";
 import type { DriverInput } from "@/lib/driver-form";
 import type { UserFilter } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
-import { checkRoleChange, type Role, type RoleChangeError } from "./roles";
+import {
+  checkRoleChange,
+  effectivePermissions,
+  type AdminPermission,
+  type Role,
+  type RoleChangeError,
+} from "./roles";
 
 /** Shown at most in the back office list; the search narrows it down. */
 export const USER_LIST_LIMIT = 100;
@@ -15,13 +21,31 @@ const nameOrEmail = (q?: string) =>
     ],
   };
 
-export function listUsers(filter: UserFilter = {}) {
+/** Customer accounts only (staff are listed apart, listStaff). */
+export function listCustomers(filter: UserFilter = {}) {
   return prisma.user.findMany({
-    where: { deletedAt: null, role: filter.role, ...nameOrEmail(filter.q) },
-    select: { id: true, name: true, email: true, role: true, createdAt: true },
+    where: { deletedAt: null, role: "CLIENT", ...nameOrEmail(filter.q) },
+    select: { id: true, name: true, email: true, createdAt: true },
     orderBy: { createdAt: "desc" },
     take: USER_LIST_LIMIT,
   });
+}
+
+/** The agency team: the owner first, then admins by name, with their rights. */
+export async function listStaff() {
+  const staff = await prisma.user.findMany({
+    where: { deletedAt: null, role: { in: ["OWNER", "ADMIN"] } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      adminPermissions: true,
+      staffRole: { select: { id: true, name: true, permissions: true } },
+    },
+    orderBy: { name: "asc" },
+  });
+  return staff.sort((a, b) => Number(b.role === "OWNER") - Number(a.role === "OWNER"));
 }
 
 /**
@@ -59,6 +83,7 @@ export function getUserProfile(userId: string) {
       city: true,
       country: true,
       licenseNumber: true,
+      idDocumentNumber: true,
       licenseIssuedOn: true,
       licenseExpiresOn: true,
       licenseVerifiedAt: true,
@@ -176,20 +201,67 @@ export async function rejectLicense(userId: string) {
   return { ok: true as const, customer };
 }
 
-/** Changes the role of another account. `adminId` comes from requireAdmin(). */
+/**
+ * Puts an account into the team (ADMIN, with no right yet: the owner grants them next) or back
+ * to CLIENT (rights erased). `ownerId` comes from requireOwner(). Never OWNER: that grade is
+ * handed over with scripts/make-owner.ts.
+ */
 export async function setUserRole(
-  adminId: string,
+  ownerId: string,
   userId: string,
-  role: Role,
+  role: Exclude<Role, "OWNER">,
 ): Promise<{ ok: true } | { ok: false; error: RoleChangeError }> {
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, deletedAt: true },
+    select: { id: true, deletedAt: true, role: true },
   });
-  const error = checkRoleChange(adminId, target);
+  const error = checkRoleChange(ownerId, target);
   if (error) return { ok: false, error };
-  await prisma.user.update({ where: { id: userId }, data: { role } });
+  await prisma.user.update({ where: { id: userId }, data: { role, adminPermissions: [] } });
   return { ok: true };
+}
+
+/** Replaces the rights of an ADMIN. `ownerId` comes from requireOwner(). Returns the old ones. */
+/**
+ * One admin's rights: a staff role (its rights apply, and follow its later changes), or, with
+ * `staffRoleId` null, the boxes ticked for them alone. Returns the rights before and after.
+ */
+export async function setAdminPermissions(
+  ownerId: string,
+  userId: string,
+  permissions: AdminPermission[],
+  staffRoleId: string | null = null,
+): Promise<
+  | { ok: true; from: AdminPermission[]; to: AdminPermission[]; roleName: string | null }
+  | { ok: false; error: RoleChangeError | "notStaff" | "unknownRole" }
+> {
+  const target = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      deletedAt: true,
+      role: true,
+      adminPermissions: true,
+      staffRole: { select: { permissions: true } },
+    },
+  });
+  const error = checkRoleChange(ownerId, target);
+  if (error) return { ok: false, error };
+  if (!target || target.role !== "ADMIN") return { ok: false, error: "notStaff" };
+  const role = staffRoleId
+    ? await prisma.staffRole.findUnique({ where: { id: staffRoleId } })
+    : null;
+  if (staffRoleId && !role) return { ok: false, error: "unknownRole" };
+  await prisma.user.update({
+    where: { id: userId },
+    data: role ? { staffRoleId: role.id } : { staffRoleId: null, adminPermissions: permissions },
+  });
+  return {
+    ok: true,
+    from: effectivePermissions(target),
+    to: role ? role.permissions : permissions,
+    roleName: role?.name ?? null,
+  };
 }
 
 export async function getAdminStats() {
@@ -220,7 +292,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
       where: { id: userId },
       select: { role: true, _count: { select: { bookings: true } } },
     });
-    if (user.role === "ADMIN") return { ok: false, error: "admin" };
+    if (user.role !== "CLIENT") return { ok: false, error: "admin" };
 
     const active = await tx.booking.count({
       where: { userId, status: { in: ["PENDING", "CONFIRMED"] }, endAt: { gt: now } },

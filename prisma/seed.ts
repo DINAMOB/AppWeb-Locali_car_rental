@@ -212,7 +212,8 @@ async function main() {
   }
 
   const [admin, customer] = TEST_ACCOUNTS;
-  await upsertUser(admin.email, admin.name, admin.role);
+  // update: an older dev database had this account as ADMIN.
+  await upsertUser(admin.email, admin.name, admin.role, {}, { role: admin.role });
   const client = await upsertUser(
     customer.email,
     customer.name,
@@ -220,6 +221,7 @@ async function main() {
     {
       phone: "+262 692 00 00 00",
       licenseNumber: "123456789012", // pending verification, shows in /admin/verifications
+      idDocumentNumber: "X4RTBPFW4",
     },
     // Complete and eligible driver details (src/lib/driver.ts), so the client can book.
     // Also written on existing databases; the licence itself is left as it is.

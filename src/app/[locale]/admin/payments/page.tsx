@@ -9,7 +9,7 @@ import {
 } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import {
   dayValues,
@@ -51,7 +51,7 @@ async function Invoices({
 }: {
   searchParams: PageProps<"/[locale]/admin/payments">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("PAYMENTS");
   const query: Query = await searchParams;
   const filter = parseInvoiceFilter(query);
   const [t, ta, format, locale, invoices] = await Promise.all([
@@ -71,7 +71,7 @@ async function Invoices({
         action="/api/admin/invoices"
         className="bg-surface rounded-card flex flex-wrap items-end gap-4 p-4"
       >
-        <h2 className={`${LABEL} w-full`}>{t("export.title")}</h2>
+        <h2 className={`${SECTION_TITLE} w-full`}>{t("export.title")}</h2>
         <input type="hidden" name="locale" value={locale} />
         <label className="flex flex-col gap-1 text-sm">
           {t("export.from")}

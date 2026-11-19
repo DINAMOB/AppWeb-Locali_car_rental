@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { PAGE_TITLE } from "@/components/ui";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
@@ -55,7 +55,7 @@ async function Security({
         </p>
       )}
       <section aria-labelledby="password" className="space-y-4">
-        <h2 id="password" className="font-semibold">
+        <h2 id="password" className={SECTION_TITLE}>
           {tp("title")}
         </h2>
         <ChangePasswordForm email={user.email} hasPassword={passwordSet} />
@@ -63,7 +63,7 @@ async function Security({
       {/* The root layout sends the browser only a few namespaces: these forms need "Security". */}
       <NextIntlClientProvider messages={{ Security, Auth }}>
         <section aria-labelledby="passkeys" className="space-y-4 border-t pt-6">
-          <h2 id="passkeys" className="font-semibold">
+          <h2 id="passkeys" className={SECTION_TITLE}>
             {t("passkeys.title")}
           </h2>
           <p>{t("passkeys.intro")}</p>
@@ -76,7 +76,7 @@ async function Security({
           />
         </section>
         <section aria-labelledby="two-factor" className="space-y-4 border-t pt-6">
-          <h2 id="two-factor" className="font-semibold">
+          <h2 id="two-factor" className={SECTION_TITLE}>
             {t("status")}
           </h2>
           <p>{t("intro")}</p>

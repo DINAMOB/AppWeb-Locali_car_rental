@@ -27,6 +27,7 @@ export const AUDIT_ACTIONS = [
   "booking.depositRelease",
   "booking.depositCapture",
   "contract.sign",
+  "contract.amend",
   "extension.create",
   "extension.approve",
   "extension.reject",
@@ -35,11 +36,19 @@ export const AUDIT_ACTIONS = [
   "license.verify",
   "license.reject",
   "user.role",
+  "user.permissions",
   "license.view",
   "driver.lookup",
   "contract.view",
   "invoice.view",
   "invoice.export",
+  "terms.publish",
+  "legal.update",
+  "site.maintenance",
+  "staffRole.create",
+  "staffRole.update",
+  "staffRole.delete",
+  "cancellation.reject",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
@@ -52,6 +61,10 @@ export const AUDIT_TARGETS = [
   "invoice",
   "licenses",
   "invoices",
+  "terms",
+  "legal",
+  "site",
+  "staffRole",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGETS)[number];
 

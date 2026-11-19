@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { PAGE_TITLE } from "@/components/ui";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
@@ -42,7 +42,7 @@ export default async function AdminDiscountsPage() {
 }
 
 async function Discounts() {
-  await requireAdmin();
+  await requireAdmin("MARKETING");
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const now = new Date();
   const [t, tc, format, discounts, vehicles, requests, subscribers] = await Promise.all([
@@ -103,7 +103,7 @@ async function Discounts() {
       <p className="text-sm">{t("subscribers", { count: subscribers })}</p>
       {requests.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold">{t("requests.title")}</h2>
+          <h2 className={SECTION_TITLE}>{t("requests.title")}</h2>
           <p className="text-muted max-w-prose text-sm">{t("requests.intro")}</p>
           <DataTable
             headers={[

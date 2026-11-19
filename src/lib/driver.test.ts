@@ -5,6 +5,7 @@ import {
   driverDepositCents,
   isYoungDriver,
   fullYears,
+  missingProfileParts,
   parseCalendarDay,
   type DriverProfile,
 } from "./driver";
@@ -19,6 +20,7 @@ const driver: DriverProfile = {
   city: "Saint-Denis",
   country: "France",
   licenseNumber: "123456789012",
+  idDocumentNumber: "X4RTBPFW4",
   licenseIssuedOn: day("2015-01-01"),
   licenseExpiresOn: day("2030-01-01"),
 };
@@ -91,6 +93,7 @@ describe("young drivers", () => {
     city: "Saint-Denis",
     country: "FR",
     licenseNumber: "123456789012",
+    idDocumentNumber: "X4RTBPFW4",
     licenseIssuedOn: new Date("2015-01-01T00:00:00Z"),
     licenseExpiresOn: null,
   };
@@ -118,5 +121,15 @@ describe("young drivers", () => {
     const tooRecent = { ...base, licenseIssuedOn: new Date("2026-06-01T00:00:00Z") }; // 0 year
     expect(eligibility(tooYoung, { start, end }, car)).toBe("tooYoung");
     expect(eligibility(tooRecent, { start, end }, car)).toBe("licenseTooRecent");
+  });
+});
+
+describe("missingProfileParts", () => {
+  it("names what is still empty", () => {
+    expect(missingProfileParts(driver)).toEqual([]);
+    expect(missingProfileParts({ ...driver, idDocumentNumber: null, city: null })).toEqual([
+      "address",
+      "idDocument",
+    ]);
   });
 });

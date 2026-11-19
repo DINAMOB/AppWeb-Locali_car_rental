@@ -16,11 +16,22 @@ export async function getPlanning(filter: {
   category?: VehicleCategory;
   fuel?: FuelType;
   showInactive: boolean;
+  /** Brand, model or plate contains this (case ignored). */
+  q?: string;
 }) {
-  const { from, to, category, fuel, showInactive } = filter;
+  const { from, to, category, fuel, showInactive, q } = filter;
   await expireStaleBookings(new Date());
   return prisma.vehicle.findMany({
-    where: { category, fuel, ...(!showInactive && { active: true }) },
+    where: {
+      category,
+      fuel,
+      ...(!showInactive && { active: true }),
+      ...(q && {
+        OR: (["brand", "model", "plate"] as const).map((field) => ({
+          [field]: { contains: q, mode: "insensitive" as const },
+        })),
+      }),
+    },
     orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
     select: {
       id: true,

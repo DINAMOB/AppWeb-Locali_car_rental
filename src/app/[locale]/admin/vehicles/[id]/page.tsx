@@ -10,7 +10,7 @@ import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
 import { DamageItem, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
@@ -44,7 +44,7 @@ async function VehicleFile({
   params,
   searchParams,
 }: Pick<PageProps<"/[locale]/admin/vehicles/[id]">, "params" | "searchParams">) {
-  await requireAdmin();
+  await requireAdmin("FLEET");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   // A malformed id would make Postgres throw.
   if (!z.uuid().safeParse(id).success) notFound();
@@ -174,7 +174,7 @@ async function VehicleFile({
 
       <section id="calendar" className="scroll-mt-20 space-y-6">
         <div className="space-y-2">
-          <h2 className="text-2xl">{tap("title")}</h2>
+          <h2 className={SECTION_TITLE}>{tap("title")}</h2>
           <p className="text-muted max-w-prose text-sm">{tap("intro")}</p>
         </div>
         <VehicleCalendar
@@ -185,7 +185,7 @@ async function VehicleFile({
           appointments={calendar.appointments}
         />
         <div className="space-y-3">
-          <h3 className="text-xl">{tap("upcoming")}</h3>
+          <h3 className={SUBSECTION_TITLE}>{tap("upcoming")}</h3>
           {calendar.upcoming.length === 0 ? (
             <p className="text-muted text-sm">{tap("noUpcoming")}</p>
           ) : (
@@ -222,7 +222,7 @@ async function VehicleFile({
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-2xl">
+        <h2 className={SECTION_TITLE}>
           {t("openDamages")} <span className="text-muted tabular-nums">({open.length})</span>
         </h2>
         {open.length === 0 ? (
@@ -239,7 +239,7 @@ async function VehicleFile({
       </section>
 
       <section className="space-y-6">
-        <h2 className="text-2xl">{t("repairs")}</h2>
+        <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
         <details className="group">
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addRepair")}</summary>
           <div className="mt-4">
@@ -287,7 +287,7 @@ async function VehicleFile({
 
       {fixed.length > 0 && (
         <section className="space-y-6">
-          <h2 className="text-2xl">{t("damageHistory")}</h2>
+          <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
           {fixed.map((d) => (
             <DamageItem
               key={d.id}
@@ -299,7 +299,7 @@ async function VehicleFile({
       )}
 
       <section className="space-y-6">
-        <h2 className="text-2xl">{t("inspections")}</h2>
+        <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
         {vehicle.bookings.length === 0 ? (
           <p className="text-muted">{t("noInspection")}</p>
         ) : (

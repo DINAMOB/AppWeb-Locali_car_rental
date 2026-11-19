@@ -2,9 +2,13 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getSession } from "@/server/auth";
 import { isAdmin } from "@/server/roles";
-import { SignOutButton } from "./sign-out-button";
+import { ProfileMenu } from "./profile-menu";
 import { BUTTON_PRIMARY_SMALL, NAV_LINK } from "./ui";
 
+/**
+ * Right of the header. Signed in: the rentals ("My bookings"), the back office for staff, and
+ * the profile menu, which holds everything about the person (profile, security, documents).
+ */
 export async function UserMenu() {
   const [t, session] = await Promise.all([getTranslations("Nav"), getSession()]);
 
@@ -22,24 +26,19 @@ export async function UserMenu() {
     );
   }
 
+  const staff = isAdmin(session.user);
   return (
     <>
-      {isAdmin(session.user) && (
-        <Link href="/admin" className={NAV_LINK}>
+      {/* Phones: the tab bar has "My booking" and the profile menu has the back office. */}
+      {staff && (
+        <Link href="/admin" className={`${NAV_LINK} max-sm:hidden`}>
           {t("admin")}
         </Link>
       )}
-      {/* Admin on a phone: three links do not fit; the tab bar leads to the account. */}
-      <Link
-        href="/account"
-        className={`${NAV_LINK} ${isAdmin(session.user) ? "max-sm:hidden" : ""}`}
-      >
-        {t("account")}
+      <Link href="/account/bookings" className={`${NAV_LINK} max-sm:hidden`}>
+        {t("bookings")}
       </Link>
-      {/* Phones: no room in the header; the account page has the button. */}
-      <span className="max-sm:hidden">
-        <SignOutButton label={t("signOut")} />
-      </span>
+      <ProfileMenu name={session.user.name} email={session.user.email} staff={staff} />
     </>
   );
 }

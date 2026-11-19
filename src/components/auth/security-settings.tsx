@@ -3,7 +3,14 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { PasswordField } from "@/components/auth/password-field";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import { QrCode } from "@/components/qr-code";
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  INFO_TERM,
+  INFO_VALUE,
+  SECTION_TITLE,
+} from "@/components/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -151,8 +158,8 @@ export function SecuritySettings({
   return (
     <div className="space-y-6">
       <dl>
-        <dt className="text-muted text-sm">{t("status")}</dt>
-        <dd className="font-medium">{t(isEnabled ? "enabled" : "disabled")}</dd>
+        <dt className={INFO_TERM}>{t("status")}</dt>
+        <dd className={INFO_VALUE}>{t(isEnabled ? "enabled" : "disabled")}</dd>
       </dl>
 
       {step.name === "idle" && (
@@ -263,16 +270,20 @@ export function SecuritySettings({
           noValidate
         >
           <ol className="list-decimal space-y-4 pl-5">
-            <li className="space-y-2">
+            <li className="space-y-3">
               <p>{t("addKey")}</p>
+              <QrCode value={step.totpURI} label={t("qrLabel")} />
               <p className="text-muted text-sm">{t("appsHint")}</p>
+              {/* On the phone itself a QR code cannot be scanned: the otpauth link opens the
+                  code app directly (iPhone: Passwords app). */}
+              <a href={step.totpURI} className="text-link block text-sm underline">
+                {t("openInApp")}
+              </a>
+              <p className="text-sm">{t("manualKey")}</p>
               <p className="bg-surface rounded-card p-3 font-mono text-lg tracking-wider break-all">
                 {groupBy4(secretOf(step.totpURI))}
               </p>
               <p className="text-muted text-sm">{t("keyDetails")}</p>
-              <a href={step.totpURI} className="text-link text-sm underline">
-                {t("openInApp")}
-              </a>
             </li>
             <li className="space-y-2">
               <label className="block space-y-1">
@@ -301,7 +312,7 @@ export function SecuritySettings({
 
       {step.name === "showCodes" && (
         <div className="max-w-xl space-y-4">
-          <h2 className="text-lg font-semibold">{t("backupCodesTitle")}</h2>
+          <h2 className={SECTION_TITLE}>{t("backupCodesTitle")}</h2>
           <p>{t("backupCodesHint")}</p>
           <ul className="bg-surface rounded-card grid grid-cols-2 gap-2 p-3 font-mono">
             {step.backupCodes.map((code) => (

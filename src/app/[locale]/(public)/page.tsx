@@ -6,7 +6,8 @@ import { FleetCarousel } from "@/components/fleet-carousel";
 import { AgencyLocation } from "@/components/agency-location";
 import { HomeBackground } from "@/components/home-background";
 import { RatingSummaryView } from "@/components/rating-summary";
-import { RentalSearchForm } from "@/components/rental-search-form";
+import { EXPRESS_FORM_ID, RentalSearchForm } from "@/components/rental-search-form";
+import { StickySearchBar } from "@/components/sticky-search-bar";
 import { SectionHead } from "@/components/section-head";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
@@ -32,6 +33,7 @@ async function ExpressSearch() {
 
 export default function HomePage() {
   const t = useTranslations("Home");
+  const ts = useTranslations("Search");
   const em = (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>;
 
   return (
@@ -41,11 +43,11 @@ export default function HomePage() {
           content, so the search button shows without scrolling. */}
       <section className="bg-inverse text-inverse-foreground relative mx-[calc(50%-50vw)] -mt-8 grid min-h-[30rem] overflow-hidden md:min-h-[calc(100svh-3.75rem)]">
         <HomeBackground />
-        <div className="wrap relative z-10 flex flex-col items-center justify-center gap-4 py-6 md:py-12">
+        <div className="wrap relative z-10 flex flex-col items-center justify-center gap-4 py-6 md:py-10">
           <p className={`${LABEL} bg-inverse self-start px-4 py-2 md:mb-2 md:self-center`}>
             {t("tag")}
           </p>
-          <h1 className="max-w-[20ch] text-center text-2xl md:pb-6 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
+          <h1 className="max-w-[20ch] text-center text-2xl md:pb-3 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
             {t.rich("title", { em })}
           </h1>
           {/* The suggested dates depend on the current time: request data, hence Suspense. The
@@ -56,6 +58,24 @@ export default function HomePage() {
           <p className="text-inverse-muted max-w-[46ch] text-center text-sm md:mt-3 md:text-xl">
             {t("subtitle")}
           </p>
+          {/* More below the fold: said, and one way down. Desktop only: on phones the hero hugs its
+              content and the next section already shows. */}
+          <a
+            href="#facts"
+            className="text-inverse-foreground flex min-h-11 flex-col items-center justify-center gap-1 px-4 text-xs font-medium tracking-[0.12em] uppercase max-md:hidden"
+          >
+            {t("scrollCue")}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="motion-safe:animate-scroll-cue size-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </a>
         </div>
         {/* Naming the place: the shortest way to say "we are from here". */}
         <p
@@ -64,6 +84,17 @@ export default function HomePage() {
           {t("photoPlace")}
         </p>
       </section>
+
+      <StickySearchBar
+        formId={EXPRESS_FORM_ID}
+        labels={{
+          title: ts("sticky.title"),
+          edit: ts("sticky.edit"),
+          submit: ts("sticky.submit"),
+          pickup: ts("pickup"),
+          return: ts("return"),
+        }}
+      />
 
       <Facts />
 
@@ -134,7 +165,7 @@ function Facts() {
   // Rules instead of boxes: vertical between columns, horizontal between the two rows on
   // phones (same cut, turned a quarter).
   return (
-    <dl className="grid grid-cols-2 border-y md:grid-cols-4">
+    <dl id="facts" className="grid scroll-mt-20 grid-cols-2 border-y md:grid-cols-4">
       {facts.map((f) => (
         <div
           key={f.label}

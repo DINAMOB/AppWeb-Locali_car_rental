@@ -10,6 +10,37 @@ Le parcours d'une réservation :
 4. **État des lieux de départ** : refusé tant que la caution n'est pas déposée et le total encaissé.
 5. **Retour** : l'admin libère la caution ou en retient une partie.
 
+## Réservation caduque
+
+Une réservation reste « en attente » tant que la caution n'est pas déposée, et bloque le véhicule. Sans caution
+**1 h après l'heure de départ prévue** (non-présentation, article 11 des CGL ; `RENTAL_POLICY.noShowGraceHours`), elle devient caduque :
+annulée avec le motif « Réservation caduque », le véhicule est libéré et le client reçoit l'e-mail d'annulation.
+Les frais de non-présentation (30 %) sont réclamés par l'agence, hors de l'application. Le tableau de bord
+signale « Caution non déposée » sur chaque départ concerné, pour relancer le client à temps.
+
+Une réservation **confirmée** (caution déposée) n'expire jamais seule : de l'argent est en jeu, l'agence décide
+(le départ en retard reste dans « À traiter en priorité »).
+
+Le traitement se fait à chaque recherche, réservation, planning ou tableau de bord, et par la tâche planifiée
+`/api/cron/bookings` (`docs/deploy-ovh.md` §7), pour prévenir le client même si personne n'ouvre le site.
+
+## Rappels de caution
+
+La tâche planifiée `/api/cron/bookings` écrit au client d'une réservation en attente (`sendDepositReminders`,
+`src/server/deposits.ts`) :
+
+- **Sans paiement en ligne** (aujourd'hui) : un e-mail la veille du départ. Caution au comptoir, montant, permis
+  original et carte bancaire au nom du conducteur, et date à laquelle la réservation devient caduque.
+- **Avec Stripe** : un premier e-mail à l'ouverture du dépôt en ligne (5 jours avant), un dernier la veille.
+
+`Booking.depositReminders` compte les rappels envoyés : jamais deux fois le même.
+
+## Annulation demandée par le client
+
+Jusqu'à 24 h avant le départ (article 11 des CGL), le client demande l'annulation depuis sa réservation ; la page
+affiche les frais de 30 %. L'agence accepte ou refuse, et gère frais et remboursement de son côté. Après ce délai,
+la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancellation-request.ts`.
+
 ## Prolongation
 
 - **Le client** la demande depuis sa réservation, avant le retour prévu. Si le véhicule est libre, elle est

@@ -16,6 +16,8 @@ export type DriverProfile = {
   city: string | null;
   country: string | null;
   licenseNumber: string | null;
+  /** Identity card or passport (CGL art. 1). */
+  idDocumentNumber: string | null;
   licenseIssuedOn: Date | null;
   licenseExpiresOn: Date | null;
 };
@@ -42,6 +44,22 @@ export function fullYears(from: string, to: string): number {
   return ty - fy - (tm < fm || (tm === fm && td < fd) ? 1 : 0);
 }
 
+/** Groups of driver details, as the customer sees them on the form. */
+export const PROFILE_PARTS = ["phone", "birthDate", "address", "license", "idDocument"] as const;
+export type ProfilePart = (typeof PROFILE_PARTS)[number];
+
+/** Which parts are still empty, so the booking page can say exactly what to fill in. */
+export function missingProfileParts(p: DriverProfile): ProfilePart[] {
+  const empty: Record<ProfilePart, boolean> = {
+    phone: !p.phone,
+    birthDate: !p.birthDate,
+    address: !p.addressLine || !p.postalCode || !p.city || !p.country,
+    license: !p.licenseNumber || !p.licenseIssuedOn,
+    idDocument: !p.idDocumentNumber,
+  };
+  return PROFILE_PARTS.filter((part) => empty[part]);
+}
+
 /** Everything needed to rent and to designate the driver (ANTAI) is filled in. */
 export function isProfileComplete(p: DriverProfile): boolean {
   return Boolean(
@@ -52,6 +70,7 @@ export function isProfileComplete(p: DriverProfile): boolean {
     p.city &&
     p.country &&
     p.licenseNumber &&
+    p.idDocumentNumber &&
     p.licenseIssuedOn,
   );
 }

@@ -4,7 +4,8 @@
 export const TEST_PASSWORD = "password123";
 
 export const TEST_ACCOUNTS = [
-  { email: "admin@example.com", name: "Admin Locali", role: "ADMIN", home: "/admin" },
+  // The owner: every right, and the team page to try granting rights.
+  { email: "admin@example.com", name: "Admin Locali", role: "OWNER", home: "/admin" },
   { email: "client@example.com", name: "Camille Test", role: "CLIENT", home: "/account" },
 ] as const;
 

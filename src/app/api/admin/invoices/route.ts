@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { formatCsvAmount, formatCsvDate, parseInvoiceContent, toCsv } from "@/lib/invoice";
 import { agencyDateTime } from "@/lib/rental-search";
 import { logAuditAfterResponse } from "@/server/audit";
+import { staffHasPermission } from "@/server/auth";
 import { listInvoices } from "@/server/invoices";
 import { isAdmin } from "@/server/roles";
 import en from "../../../../../messages/en.json";
@@ -21,7 +22,9 @@ const MESSAGES = { fr, en };
 export async function GET(request: NextRequest) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return new Response(null, { status: 401 });
-  if (!isAdmin(session.user)) return new Response(null, { status: 404 });
+  if (!isAdmin(session.user) || !(await staffHasPermission(session.user.id, "PAYMENTS"))) {
+    return new Response(null, { status: 404 });
+  }
 
   const params = request.nextUrl.searchParams;
   const localeParam = params.get("locale");
