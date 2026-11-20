@@ -194,3 +194,20 @@ des données.
 - [ ] `crontab -l` liste les quatre tâches ; le lendemain, un fichier `.dump` existe dans
       `/srv/locali-backups` et dans le bucket `locali-backups`
 - [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles
+
+## 11. VPN de l'espace développeur
+
+`/developer` (signalements, mode maintenance) ne s'ouvre que depuis le VPN : Caddy répond 404 à
+toute autre adresse (`deploy/Caddyfile`, plage `10.8.0.0/24`). L'administration et le site ne
+sont pas concernés.
+
+- Serveur : WireGuard, interface `wg0` (`/etc/wireguard/wg0.conf`, 10.8.0.1, port UDP 51820 ouvert
+  dans ufw), démarré au boot (`systemctl status wg-quick@wg0`). Pas de routage ni de NAT : le VPN
+  ne sert qu'à joindre ce serveur.
+- Poste du développeur (10.8.0.2) : application WireGuard, fichier `locali-dev.conf` (gardé hors
+  du dépôt). `AllowedIPs` contient l'adresse publique du serveur : une fois le tunnel actif,
+  locali.re est joint par le VPN et Caddy voit l'adresse 10.8.0.2.
+- Ajouter un appareil : `wg genkey | tee x.key | wg pubkey`, ajouter un bloc `[Peer]` avec la clé
+  publique et l'adresse suivante (10.8.0.3/32…), `sudo systemctl restart wg-quick@wg0`, donner le
+  fichier à l'appareil puis effacer la clé privée du serveur.
+- Retirer un appareil (perdu, volé) : supprimer son bloc `[Peer]` puis redémarrer `wg-quick@wg0`.
