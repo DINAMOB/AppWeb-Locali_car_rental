@@ -157,7 +157,9 @@ dc exec -T db pg_restore -U locali -d locali --clean --if-exists < /srv/locali-b
 ```bash
 cd /srv/locali && git pull
 dc build
+dc --profile tools build tools   # le conteneur des migrations (profil à part : pas reconstruit par « dc build »)
 dc run --rm tools     # nouvelles migrations, s'il y en a
+dc restart caddy      # si deploy/Caddyfile a changé
 dc up -d              # remplace l'app ; quelques secondes d'interruption
 docker image prune -f
 ```
