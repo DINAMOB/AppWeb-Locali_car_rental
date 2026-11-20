@@ -7,6 +7,11 @@ import { logAudit, roleBeforeChange } from "@/server/audit";
 import { requireDeveloper, requireOwner } from "@/server/auth";
 import { parsePermissions, parseStaffRoleName } from "@/server/roles";
 import {
+  cancelAccountDeletion,
+  deleteUnverifiedAccount,
+  scheduleAccountDeletion,
+} from "@/server/account-deletion";
+import {
   resetTwoFactor,
   revokeAllSessions,
   sendPasswordResetLink,
@@ -175,4 +180,47 @@ export async function deleteStaffRoleAction(roleId: string): Promise<AdminAction
   if (!result.ok) return { error: result.error };
   refresh();
   return {};
+}
+
+/** Developer only: a customer whose email was never verified, deleted now. */
+export async function deleteUnverifiedAction(userId: string): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
+  const result = await deleteUnverifiedAccount(userId, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "user.delete",
+    targetType: "user",
+    targetId: userId,
+    details: { unverified: true },
+  });
+  refresh();
+  return { done: true };
+}
+
+/** Developer only: a verified customer, deleted in 48 h; warned by email now. */
+export async function scheduleDeletionAction(userId: string): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
+  const result = await scheduleAccountDeletion(userId, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "user.deletionScheduled",
+    targetType: "user",
+    targetId: userId,
+    details: { at: result.at.toISOString() },
+  });
+  refresh();
+  return { done: true };
+}
+
+/** Developer only: the planned deletion is called off. */
+export async function cancelDeletionAction(userId: string): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
+  const result = await cancelAccountDeletion(userId);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, { action: "user.deletionCancelled", targetType: "user", targetId: userId });
+  refresh();
+  return { done: true };
 }

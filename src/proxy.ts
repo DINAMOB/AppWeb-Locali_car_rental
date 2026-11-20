@@ -49,12 +49,12 @@ export default async function proxy(request: NextRequest) {
   if (PROTECTED_SECTIONS.has(section) && !getSessionCookie(request)) {
     if (vpn && (section === "developer" || section === "admin")) {
       const url = new URL("/api/auth/vpn-sign-in", request.url);
-      url.searchParams.set("next", request.nextUrl.pathname);
+      url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
       return NextResponse.redirect(url);
     }
     const locale = hasLocale(routing.locales, maybeLocale) ? maybeLocale : routing.defaultLocale;
     const url = new URL(`/${locale}/sign-in`, request.url);
-    url.searchParams.set("next", request.nextUrl.pathname);
+    url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

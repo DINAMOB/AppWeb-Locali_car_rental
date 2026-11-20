@@ -357,7 +357,11 @@
       "roleInUse": "This role is still given: give the members another role first.",
       "unknownRole": "This role no longer exists. Reload the page.",
       "developer": "This is the developer's account: it is managed from the server, not from this page.",
-      "emailTaken": "This address is already used by another account."
+      "emailTaken": "This address is already used by another account.",
+      "activeBooking": "This customer has a current or upcoming rental: the account cannot be deleted for now.",
+      "admin": "This is a team account: remove it from the team first.",
+      "verified": "This address is verified: schedule the deletion (48 h) instead.",
+      "notVerified": "This address was never verified: delete the account directly."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -574,7 +578,14 @@
     "customers": {
       "title": "Customers",
       "addToTeam": "Add to team",
-      "addToTeamConfirm": "Add {name} to the team? They will only see the dashboard until you give them rights."
+      "addToTeamConfirm": "Add {name} to the team? They will only see the dashboard until you give them rights.",
+      "unverified": "Email not verified",
+      "deletionOn": "Deleted on {date}",
+      "deleteNow": "Delete the account",
+      "deleteNowConfirm": "Delete {name}'s account for good? Their email address was never verified. No email is sent to them.",
+      "scheduleDeletion": "Delete in 48 h",
+      "scheduleDeletionConfirm": "Schedule the deletion of {name}'s account? An email warns them now, and the account is deleted in 48 h unless you cancel before.",
+      "cancelDeletion": "Cancel the deletion"
     },
     "amendment": {
       "title": "Add an amendment",
@@ -1378,6 +1389,18 @@
       "button": "See my reports",
       "reported": "You reported: {description}",
       "note": "Developer's answer: {note}"
+    },
+    "accountDeletionScheduled": {
+      "subject": "Your Locali account will be deleted",
+      "title": "Deletion of your account",
+      "body": "Hello {name}, your Locali account will be deleted on {date}.",
+      "note": "If this is a mistake or you want to keep your account, just reply to this email before that date. Your past rentals are kept for the period required by law, then deleted."
+    },
+    "accountDeletedByAgency": {
+      "subject": "Your Locali account has been deleted",
+      "title": "Account deleted",
+      "body": "Hello {name}, as announced 48 hours ago, your Locali account has been deleted.",
+      "note": "Your past rentals are kept for the period required by law, then deleted. This is the last email you will receive from us. You can create a new account at any time on locali.re."
     }
   },
   "FleetCare": {
@@ -2009,7 +2032,10 @@
         "identity": "Name or email changed",
         "passwordReset": "Password link sent",
         "twoFactorReset": "Two-factor turned off",
-        "sessionsRevoked": "Signed out of every device"
+        "sessionsRevoked": "Signed out of every device",
+        "delete": "Account deleted",
+        "deletionScheduled": "Account deletion scheduled",
+        "deletionCancelled": "Account deletion cancelled"
       },
       "driver": {
         "lookup": "Driver lookup (ANTAI)",

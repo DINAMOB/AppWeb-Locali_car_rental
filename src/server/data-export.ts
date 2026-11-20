@@ -18,6 +18,7 @@ export async function exportUserData(userId: string, now: Date) {
       role: true,
       twoFactorEnabled: true,
       offersOptInAt: true,
+      deletionScheduledAt: true,
       birthDate: true,
       addressLine: true,
       postalCode: true,

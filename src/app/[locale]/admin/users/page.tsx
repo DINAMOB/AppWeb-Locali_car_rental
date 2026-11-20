@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { StaffRoleForm } from "@/components/admin/staff-role-form";
 import {
   BUTTON_SECONDARY,
@@ -15,6 +15,7 @@ import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { parseUserFilter } from "@/lib/admin-filters";
+import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { ADMIN_PERMISSIONS, effectivePermissions, hasAllRights, isDeveloper } from "@/server/roles";
 import { AccountIdentityForm } from "@/components/admin/account-identity-form";
@@ -24,7 +25,10 @@ import {
   createStaffRoleAction,
   deleteStaffRoleAction,
   setPermissionsAction,
+  cancelDeletionAction,
+  deleteUnverifiedAction,
   resetTwoFactorAction,
+  scheduleDeletionAction,
   revokeSessionsAction,
   sendPasswordResetAction,
   setUserRoleAction,
@@ -381,7 +385,9 @@ async function Customers({
 }) {
   const { owner, can } = await getAdminAccess();
   if (!can("CUSTOMERS")) return null; // the tab is not offered without the right
-  const t = await getTranslations("Admin");
+  const { user: me } = await requireAdmin();
+  const developer = isDeveloper(me);
+  const [t, format] = await Promise.all([getTranslations("Admin"), getFormatter()]);
   const filter = parseUserFilter(await searchParams);
   const users = await listCustomers(filter);
   return (
@@ -411,8 +417,24 @@ async function Customers({
                   {u.name}
                 </Link>
                 <p className="text-muted text-sm break-all">{u.email}</p>
+                {(!u.emailVerified || u.deletionScheduledAt) && (
+                  <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                    {!u.emailVerified && (
+                      <span className="text-muted rounded-full border px-2 py-0.5">
+                        {t("customers.unverified")}
+                      </span>
+                    )}
+                    {u.deletionScheduledAt && (
+                      <span className="border-danger text-danger rounded-full border px-2 py-0.5 font-medium">
+                        {t("customers.deletionOn", {
+                          date: format.dateTime(u.deletionScheduledAt, DATE_TIME_FORMAT),
+                        })}
+                      </span>
+                    )}
+                  </p>
+                )}
               </div>
-              {owner && (
+              {owner && !u.deletionScheduledAt && (
                 <ActionButton
                   variant="secondary"
                   label={t("customers.addToTeam")}
@@ -420,6 +442,27 @@ async function Customers({
                   action={setUserRoleAction.bind(null, u.id, "ADMIN")}
                 />
               )}
+              {developer &&
+                (u.deletionScheduledAt ? (
+                  <ActionButton
+                    label={t("customers.cancelDeletion")}
+                    action={cancelDeletionAction.bind(null, u.id)}
+                  />
+                ) : u.emailVerified ? (
+                  <ActionButton
+                    variant="danger"
+                    label={t("customers.scheduleDeletion")}
+                    confirm={t("customers.scheduleDeletionConfirm", { name: u.name })}
+                    action={scheduleDeletionAction.bind(null, u.id)}
+                  />
+                ) : (
+                  <ActionButton
+                    variant="danger"
+                    label={t("customers.deleteNow")}
+                    confirm={t("customers.deleteNowConfirm", { name: u.name })}
+                    action={deleteUnverifiedAction.bind(null, u.id)}
+                  />
+                ))}
             </li>
           ))}
         </ul>

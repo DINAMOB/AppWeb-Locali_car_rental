@@ -27,7 +27,14 @@ const nameOrEmail = (q?: string) =>
 export function listCustomers(filter: UserFilter = {}) {
   return prisma.user.findMany({
     where: { deletedAt: null, role: "CLIENT", ...nameOrEmail(filter.q) },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      emailVerified: true,
+      deletionScheduledAt: true,
+    },
     orderBy: { createdAt: "desc" },
     take: USER_LIST_LIMIT,
   });

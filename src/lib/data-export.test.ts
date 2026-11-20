@@ -13,6 +13,7 @@ const source: DataExportSource = {
     role: "CLIENT",
     twoFactorEnabled: false,
     offersOptInAt: null,
+    deletionScheduledAt: null,
     birthDate: at("1990-05-17T00:00:00Z"),
     addressLine: "1 rue de Paris",
     postalCode: "97400",
