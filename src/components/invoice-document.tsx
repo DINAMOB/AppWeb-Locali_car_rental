@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { PrintButton } from "@/components/print-button";
+import { ScrollX } from "@/components/scroll-x";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -104,7 +105,7 @@ export async function InvoiceDocument({
       </div>
 
       {/* Scrolls on a narrow screen; printed in full (a clipped amount would be lost on paper). */}
-      <div className="overflow-x-auto print:overflow-visible">
+      <ScrollX className="print:overflow-visible">
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b">
@@ -160,7 +161,7 @@ export async function InvoiceDocument({
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
 
       <dl className="ml-auto grid max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1 tabular-nums">
         <dt>{t("totals.net")}</dt>

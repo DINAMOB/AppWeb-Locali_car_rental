@@ -71,7 +71,7 @@ async function Lookup({
   return (
     <div className="space-y-8">
       {/* GET form: the search stays in the URL, staff can reload it. */}
-      <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-[1fr_1fr_8rem_auto] sm:items-end">
+      <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_8rem_auto]">
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("plate")}</span>
           <input

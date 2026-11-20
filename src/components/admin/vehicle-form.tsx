@@ -249,7 +249,7 @@ export function VehicleForm({
           className={`${INPUT} tabular-nums sm:max-w-xs`}
         />
       </Field>
-      <fieldset className="grid gap-4 sm:grid-cols-[15rem_repeat(2,11rem)]">
+      <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[15rem_repeat(2,11rem)]">
         <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
         <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
           <input

@@ -1,5 +1,6 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { PAGE_TITLE } from "@/components/ui";
+import { ScrollX } from "@/components/scroll-x";
 import { getTranslations } from "next-intl/server";
 import { DraftNotice, LegalSection, legalTags } from "@/components/legal-page";
 
@@ -62,7 +63,7 @@ export default function PrivacyPage() {
       <LegalSection title={t("sections.data.title")}>
         {p("data.p1")}
         {p("data.p2")}
-        <div className="rounded-card overflow-x-auto border">
+        <ScrollX className="rounded-card border">
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
@@ -85,7 +86,7 @@ export default function PrivacyPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollX>
       </LegalSection>
 
       <LegalSection title={t("sections.card.title")}>{p("card.p1")}</LegalSection>
