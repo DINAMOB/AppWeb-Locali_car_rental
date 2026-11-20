@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScrollX } from "./scroll-x";
 
 /**
  * A column header, already translated. A plain string is a normal text column.
@@ -36,8 +37,8 @@ export function DataTable({
   };
   return (
     // Focusable when it scrolls sideways, so keyboard users can scroll it too.
-    <div
-      className="scroll-shadow-x relative overflow-x-auto"
+    <ScrollX
+      className="scroll-shadow-x relative"
       {...(label ? { role: "region", "aria-label": label, tabIndex: 0 } : {})}
     >
       {/* Links in cells get a 44 px tall hit area; the look is unchanged. */}
@@ -63,6 +64,6 @@ export function DataTable({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollX>
   );
 }

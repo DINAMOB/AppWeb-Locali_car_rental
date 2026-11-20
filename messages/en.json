@@ -2666,7 +2666,10 @@
       "damageText": "Major damage not repaired",
       "damageAction": "See the damages"
     },
-    "planned": "{count, plural, =0 {None} one {# planned} other {# planned}}"
+    "planned": "{count, plural, =0 {None} one {# planned} other {# planned}}",
+    "tasksCount": "{count, plural, one {# task} other {# tasks}}",
+    "groupRelease": "To put back in service ({count})",
+    "groupDue": "Due dates: inspection, service, insurance ({count})"
   },
   "Agency": {
     "label": "The agency",

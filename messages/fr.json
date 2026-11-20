@@ -2666,7 +2666,10 @@
       "damageText": "Dégât majeur non réparé",
       "damageAction": "Voir les dégâts"
     },
-    "planned": "{count, plural, =0 {Aucun} one {# prévu} other {# prévus}}"
+    "planned": "{count, plural, =0 {Aucun} one {# prévu} other {# prévus}}",
+    "tasksCount": "{count, plural, one {# tâche} other {# tâches}}",
+    "groupRelease": "À remettre en service ({count})",
+    "groupDue": "Échéances : contrôle technique, révision, assurance ({count})"
   },
   "Agency": {
     "label": "L'agence",

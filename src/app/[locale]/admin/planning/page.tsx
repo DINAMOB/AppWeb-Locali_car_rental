@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import { Loading } from "@/components/loading";
+import { ScrollX } from "@/components/scroll-x";
 import { Tip } from "@/components/tip";
 import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -251,11 +252,9 @@ async function Planning({
       {vehicles.length === 0 ? (
         <p>{t("empty")}</p>
       ) : (
-        // Scrolls sideways inside this box only; the vehicle column stays in view.
-        <div
-          className="rounded-card overflow-x-auto border"
-          style={{ scrollPaddingLeft: "13.5rem" }}
-        >
+        // Scrolls sideways inside this box only, with a scrollbar above and below; the vehicle
+        // column stays in view.
+        <ScrollX className="rounded-card border" style={{ scrollPaddingLeft: "13.5rem" }}>
           <div className="grid text-sm" style={gridStyle}>
             <div
               className={`${LABEL} text-muted bg-background sticky left-0 z-20 border-r border-b px-3 py-2`}
@@ -422,7 +421,7 @@ async function Planning({
               ),
             )}
           </div>
-        </div>
+        </ScrollX>
       )}
     </div>
   );

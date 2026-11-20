@@ -323,9 +323,15 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       )}
 
       {part === "today" && (
-        <section aria-labelledby="today" className="space-y-6">
-          <h2 id="today" className={SECTION_TITLE}>
+        <section
+          aria-labelledby="today"
+          className="rounded-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
+        >
+          <h2 id="today" className={`${SECTION_TITLE} flex flex-wrap items-baseline gap-x-3`}>
             {t("today", { count: open })}
+            <span className="text-muted text-base font-normal first-letter:uppercase">
+              {format.dateTime(now, { dateStyle: "full" })}
+            </span>
           </h2>
           {agenda.today.length === 0 ? (
             <p className="text-muted">{t("nothingToday")}</p>
@@ -394,14 +400,20 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       )}
 
       {part === "today" && agenda.upcoming.length > 0 && (
-        <section aria-labelledby="upcoming" className="space-y-6">
+        <section aria-labelledby="upcoming" className="rounded-card space-y-5 border p-4 sm:p-5">
           <h2 id="upcoming" className={SECTION_TITLE}>
             {t("upcoming")}
           </h2>
           {agenda.upcoming.map(({ day, tasks }) => (
-            <div key={day} className="space-y-2">
-              <h3 className="font-medium first-letter:uppercase">{longDay(day)}</h3>
-              <ul className="border-t">{tasks.map((i) => row(i))}</ul>
+            <div key={day} className="space-y-1">
+              {/* Each day opens with a tinted band: where one day ends and the next starts. */}
+              <h3 className="bg-surface rounded-control flex items-baseline justify-between gap-3 px-3 py-2 font-semibold">
+                <span className="first-letter:uppercase">{longDay(day)}</span>
+                <span className="text-muted text-sm font-normal tabular-nums">
+                  {t("tasksCount", { count: tasks.length })}
+                </span>
+              </h3>
+              <ul>{tasks.map((i) => row(i))}</ul>
             </div>
           ))}
           <p>
@@ -702,65 +714,80 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
       </section>
     );
   }
+  const groupTitle = "text-muted border-b pb-1 text-sm font-semibold";
   return (
-    <section aria-labelledby="fleet" className="space-y-4">
-      <h2 id="fleet" className={SECTION_TITLE}>
+    <section aria-labelledby="fleet" className="rounded-card space-y-5 border p-4 sm:p-5">
+      <h2 id="fleet" className="text-lg font-semibold">
         {t("maintenance")}{" "}
         <span className="text-muted text-base font-normal tabular-nums">({cars})</span>
       </h2>
-      <ul className="border-t">
-        {releaseShown.map(({ vehicle, outOfServiceSince }) => (
-          <FleetRow
-            key={`release-${vehicle.id}`}
-            vehicle={vehicle}
-            tone="neutral"
-            text={t("toRelease")}
-            detail={
-              outOfServiceSince ? t("toReleaseSince", { date: shortDate(outOfServiceSince) }) : null
-            }
-            action={
-              <Link href={`/admin/vehicles/${vehicle.id}`} className={ROW_ACTION}>
-                {t("action.release")}
-              </Link>
-            }
-          />
-        ))}
-        {alertsShown.map(({ vehicle, alert }) => (
-          <FleetRow
-            key={`${vehicle.id}-${alert.kind}`}
-            vehicle={vehicle}
-            tone={alert.overdue || alert.kind === "insurance" ? "danger" : "neutral"}
-            text={
-              alert.kind === "inspection"
-                ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
-                    date: format.dateTime(new Date(alert.dueOn), {
-                      dateStyle: "medium",
-                      timeZone: "UTC",
-                    }),
-                  })
-                : alert.kind === "insurance"
-                  ? alert.expiresOn === null
-                    ? t("insuranceMissing")
-                    : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
-                        date: format.dateTime(new Date(alert.expiresOn), {
+      {releaseShown.length > 0 && (
+        <div className="space-y-1">
+          <h3 className={groupTitle}>{t("groupRelease", { count: toRelease.length })}</h3>
+          <ul>
+            {releaseShown.map(({ vehicle, outOfServiceSince }) => (
+              <FleetRow
+                key={`release-${vehicle.id}`}
+                vehicle={vehicle}
+                tone="neutral"
+                text={t("toRelease")}
+                detail={
+                  outOfServiceSince
+                    ? t("toReleaseSince", { date: shortDate(outOfServiceSince) })
+                    : null
+                }
+                action={
+                  <Link href={`/admin/vehicles/${vehicle.id}`} className={ROW_ACTION}>
+                    {t("action.release")}
+                  </Link>
+                }
+              />
+            ))}
+          </ul>
+        </div>
+      )}
+      {alertsShown.length > 0 && (
+        <div className="space-y-1">
+          <h3 className={groupTitle}>{t("groupDue", { count: alerts.length })}</h3>
+          <ul>
+            {alertsShown.map(({ vehicle, alert }) => (
+              <FleetRow
+                key={`${vehicle.id}-${alert.kind}`}
+                vehicle={vehicle}
+                tone={alert.overdue || alert.kind === "insurance" ? "danger" : "neutral"}
+                text={
+                  alert.kind === "inspection"
+                    ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
+                        date: format.dateTime(new Date(alert.dueOn), {
                           dateStyle: "medium",
                           timeZone: "UTC",
                         }),
                       })
-                  : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
-                      due: format.number(alert.dueKm),
-                      km: format.number(alert.currentKm),
-                    })
-            }
-            detail={null}
-            action={
-              <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={ROW_ACTION}>
-                {t("action.update")}
-              </Link>
-            }
-          />
-        ))}
-      </ul>
+                    : alert.kind === "insurance"
+                      ? alert.expiresOn === null
+                        ? t("insuranceMissing")
+                        : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
+                            date: format.dateTime(new Date(alert.expiresOn), {
+                              dateStyle: "medium",
+                              timeZone: "UTC",
+                            }),
+                          })
+                      : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
+                          due: format.number(alert.dueKm),
+                          km: format.number(alert.currentKm),
+                        })
+                }
+                detail={null}
+                action={
+                  <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={ROW_ACTION}>
+                    {t("action.update")}
+                  </Link>
+                }
+              />
+            ))}
+          </ul>
+        </div>
+      )}
       {limit !== undefined && total > limit && (
         <Link href="/admin?tab=fleet" className={ACTION_LINK}>
           {t("seeFleet", { count: cars })}

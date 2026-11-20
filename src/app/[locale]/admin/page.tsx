@@ -78,7 +78,9 @@ function Tile({
   const body = (
     <>
       <span className={`${LABEL} text-muted block`}>{label}</span>
-      <span className="mt-1 block text-3xl font-semibold tracking-tight tabular-nums">{value}</span>
+      <span className="mt-1 block text-3xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+        {value}
+      </span>
       {hint && <span className="text-muted mt-1 block text-sm">{hint}</span>}
     </>
   );
@@ -97,7 +99,7 @@ function Tile({
 }
 
 const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5";
-const GRID_6 = "grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6";
+const GRID_6 = "grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6";
 
 async function Figures() {
   const { can } = await getAdminAccess();

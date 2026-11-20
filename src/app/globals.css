@@ -125,6 +125,44 @@
 /* Wide table in a narrow screen: a soft shadow on the side that still has content to scroll,
    none when everything fits. Pure CSS: the page-coloured covers move with the content
    (attachment local) and hide the shadows (attachment scroll) once an edge is reached. */
+/*
+ * Scrollbars in the site's colours: thin, a rounded grey thumb (the field border colour) on the
+ * surface tint, orange while dragged where the browser allows it. Dark mode follows the tokens.
+ */
+@layer base {
+  /* Firefox: the standard properties. Chromium would honour them too, but then draws arrow
+     buttons and ignores the rounded thumb below, hence only where ::-webkit-scrollbar is unknown. */
+  @supports not selector(::-webkit-scrollbar) {
+    html {
+      scrollbar-color: var(--color-field) var(--color-surface);
+    }
+    * {
+      scrollbar-width: thin;
+    }
+  }
+  /* Chrome, Edge, Safari. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-field);
+    border: 2px solid var(--color-surface);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    background: var(--color-accent);
+  }
+}
+
 @utility scroll-shadow-x {
   /* The covers take the colour of the box the table sits in (--scroll-cover), else the page's:
      a page-coloured cover on a tinted panel drew dark bands on both sides. */
