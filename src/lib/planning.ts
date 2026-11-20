@@ -10,6 +10,20 @@ export const PLANNING_SPANS = [7, 14, 31] as const;
 export type PlanningSpan = (typeof PLANNING_SPANS)[number];
 export const DEFAULT_PLANNING_SPAN: PlanningSpan = 14;
 
+/** What the planning can show: bookings by status, and staff appointments (garage, inspection…). */
+export const PLANNING_EVENTS = ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"] as const;
+export type PlanningEvent = (typeof PLANNING_EVENTS)[number];
+
+/**
+ * Quick views of the planning, one at a time: what the agency looks for (free cars to sell, cars
+ * whose booking still waits for its deposit, cars at the garage). "busy" was the old busyOnly.
+ */
+export const PLANNING_VIEWS = ["all", "busy", "free", "pending", "garage"] as const;
+export type PlanningView = (typeof PLANNING_VIEWS)[number];
+
+/** Longest search text (brand, model or plate). */
+const MAX_SEARCH = 60;
+
 export type PlanningParams = {
   /** First day shown, agency time. */
   start: string;
@@ -17,6 +31,16 @@ export type PlanningParams = {
   category?: VehicleCategory;
   fuel?: FuelType;
   showInactive: boolean;
+  /** Event types shown; all of them by default. */
+  show: PlanningEvent[];
+  /** Brand, model or plate contains this. */
+  q?: string;
+  /** Vehicles with at least one shown event in the period only. */
+  busyOnly: boolean;
+  /** Quick view; "busy" when an old link has busyOnly=1. */
+  view: PlanningView;
+  /** Show the discounts running in the period (?discounts=1). */
+  discounts: boolean;
 };
 
 const DAY_MS = 86_400_000;
@@ -118,7 +142,10 @@ const raw = z.object({
   fuel: z.enum(FUEL_TYPES).optional().catch(undefined),
 });
 
-/** Reads ?start=&days=&category=&fuel=&showInactive= ; anything invalid falls back to defaults. */
+/**
+ * Reads ?start=&days=&category=&fuel=&showInactive=&show=&q=&busyOnly= ; anything invalid falls
+ * back to defaults. `show` repeats (one per event type); none at all means every type.
+ */
 export function parsePlanningParams(
   params: Record<string, string | string[] | undefined>,
   now: Date,
@@ -135,21 +162,66 @@ export function parsePlanningParams(
     category,
     fuel,
     showInactive: first(params.showInactive) === "1",
+    show: parseShown(params.show),
+    q: first(params.q)?.trim().slice(0, MAX_SEARCH) || undefined,
+    busyOnly: first(params.busyOnly) === "1",
+    view:
+      PLANNING_VIEWS.find((v) => v === first(params.view)) ??
+      (first(params.busyOnly) === "1" ? "busy" : "all"),
+    discounts: first(params.discounts) === "1",
   };
+}
+
+/** Whether a vehicle row belongs to a quick view, from its bookings and appointments shown. */
+export function inPlanningView(
+  view: PlanningView,
+  row: { bookings: { status: string }[]; appointments: unknown[] },
+): boolean {
+  const busy = row.bookings.length + row.appointments.length > 0;
+  switch (view) {
+    case "busy":
+      return busy;
+    case "free":
+      return !busy;
+    case "pending":
+      return row.bookings.some((b) => b.status === "PENDING");
+    case "garage":
+      return row.appointments.length > 0;
+    default:
+      return true;
+  }
+}
+
+function parseShown(value: string | string[] | undefined): PlanningEvent[] {
+  const values = Array.isArray(value) ? value : value ? [value] : [];
+  const shown = PLANNING_EVENTS.filter((e) => values.includes(e));
+  return shown.length > 0 ? shown : [...PLANNING_EVENTS];
 }
 
 /** Query string of a planning URL, defaults left out so links stay short. */
 export function planningQuery(
   params: PlanningParams,
-  override: { start?: string | null } = {},
+  override: {
+    start?: string | null;
+    days?: PlanningSpan;
+    view?: PlanningView;
+    discounts?: boolean;
+  } = {},
 ): string {
+  const discounts = override.discounts ?? params.discounts;
+  const days = override.days ?? params.days;
+  const view = override.view ?? params.view;
   const q = new URLSearchParams();
   const start = override.start === undefined ? params.start : override.start;
   if (start) q.set("start", start);
-  if (params.days !== DEFAULT_PLANNING_SPAN) q.set("days", String(params.days));
+  if (days !== DEFAULT_PLANNING_SPAN) q.set("days", String(days));
   if (params.category) q.set("category", params.category);
   if (params.fuel) q.set("fuel", params.fuel);
   if (params.showInactive) q.set("showInactive", "1");
+  if (params.show.length < PLANNING_EVENTS.length) for (const e of params.show) q.append("show", e);
+  if (params.q) q.set("q", params.q);
+  if (view !== "all") q.set("view", view);
+  if (discounts) q.set("discounts", "1");
   const s = q.toString();
   return s ? `?${s}` : "";
 }

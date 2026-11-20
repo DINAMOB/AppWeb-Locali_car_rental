@@ -1,5 +1,6 @@
 "use server";
 
+import { prisma } from "@/lib/prisma";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
@@ -11,6 +12,7 @@ import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
+import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -25,7 +27,7 @@ const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
 /** Bound to the page locale, which is also the language of the customer's emails. */
 export async function createClientAction(pageLocale: string, formData: FormData) {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   const locale = toLocale(pageLocale);
   const email = String(formData.get("email") ?? "");
   const created = await createClientAccount(
@@ -50,8 +52,14 @@ export async function saveClientDriverAction(
   _prev: DriverFormState,
   formData: FormData,
 ): Promise<DriverFormState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
+  // A customer's file only: never a staff member's (or the owner's) identity and licence.
+  const customer = await prisma.user.findFirst({
+    where: { id: userId, role: "CLIENT", deletedAt: null },
+    select: { id: true },
+  });
+  if (!customer) throw new Error("Not a customer");
   const input = parseDriverForm(formData, agencyDay(new Date()));
   if (!input.ok) return { error: input.error };
   const { licenseChanged } = await saveDriverDetails(userId, input.value);
@@ -79,7 +87,7 @@ export async function createAgencyBookingAction(
   _prev: BookingFormState,
   formData: FormData,
 ): Promise<BookingFormState> {
-  const { user: admin } = await requireAdmin();
+  const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(userId)) return { error: "invalidForm" };
   const client = await getClient(userId);
   if (!client) return { error: "invalidForm" };
@@ -97,7 +105,7 @@ export async function createAgencyBookingAction(
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
   }
-  const terms = readTermsAcceptance(formData, now);
+  const terms = readTermsAcceptance(formData, now, (await getCurrentTerms()).version);
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
@@ -121,6 +129,9 @@ export async function createAgencyBookingAction(
     targetId: booking.id,
     details: { reference: booking.reference },
   });
-  sendEmailAfterResponse(bookingReceivedEmail(customer.email, locale, customer.name, booking));
+  const seller = await getLegalInfo();
+  sendEmailAfterResponse(
+    bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+  );
   return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
 }

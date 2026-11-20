@@ -81,7 +81,7 @@ describe("auditTargetHref", () => {
     expect(auditTargetHref("booking", ID)).toBe(`/admin/bookings/${ID}`);
     expect(auditTargetHref("vehicle", ID)).toBe(`/admin/vehicles/${ID}`);
     expect(auditTargetHref("invoice", ID)).toBe(`/admin/invoices/${ID}`);
-    expect(auditTargetHref("user", ID)).toBe("/admin/users");
+    expect(auditTargetHref("user", ID)).toBe(`/admin/users/${ID}`);
     expect(auditTargetHref("licenses", null)).toBeNull();
     expect(auditTargetHref("booking", null)).toBeNull();
   });

@@ -4,6 +4,7 @@
 // (docker compose: see docs/deploy-ovh.md). Logged in the audit trail like a change made in
 // the back office.
 import { prisma } from "@/lib/prisma";
+import { ADMIN_PERMISSIONS } from "@/server/roles";
 
 const email = process.argv[2]?.trim().toLowerCase();
 
@@ -15,12 +16,16 @@ async function main() {
   });
   if (!user)
     throw new Error(`No active account with the email ${email}: sign up on the site first.`);
-  if (user.role === "ADMIN") {
-    console.log(`${email} is already ADMIN.`);
+  if (user.role !== "CLIENT") {
+    console.log(`${email} is already ${user.role}.`);
     return;
   }
   await prisma.$transaction([
-    prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } }),
+    // Every right: the owner narrows them from /admin/users if needed.
+    prisma.user.update({
+      where: { id: user.id },
+      data: { role: "ADMIN", adminPermissions: [...ADMIN_PERMISSIONS] },
+    }),
     prisma.auditLog.create({
       data: {
         actorId: null,

@@ -155,10 +155,11 @@ const RENTED = ["CONFIRMED", "COMPLETED"] as const;
  * licence number may stay in the contract that long, or must be blanked after 1 year like
  * everywhere else, is an open question for the lawyer (docs/legal.md section 4).
  */
-async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean) {
+async function purgeLicenseData(c: RetentionCutoffs, dryRun: boolean) {
   const userWhere: Prisma.UserWhereInput = {
     OR: [
       { licenseNumber: { not: null } },
+      { idDocumentNumber: { not: null } },
       { licenseIssuedOn: { not: null } },
       { licenseExpiresOn: { not: null } },
       { licenseVerifiedAt: { not: null } },
@@ -167,12 +168,18 @@ async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean)
     AND: [
       { bookings: { some: { status: { in: [...RENTED] } } } },
       { bookings: { none: { status: { in: [...RENTED] }, endAt: { gte: c.license } } } },
-      { bookings: { none: { status: { in: ["PENDING", "CONFIRMED"] }, endAt: { gt: now } } } },
+      // Nothing open, whatever its dates (a car not returned on time is still a running rental).
+      { bookings: { none: { status: { in: ["PENDING", "CONFIRMED"] } } } },
     ],
   };
   const bookingWhere: Prisma.BookingWhereInput = {
     endAt: { lt: c.license },
-    OR: [{ driverLicenseNumber: { not: null } }, { driverBirthDate: { not: null } }],
+    status: { in: ["CANCELLED", "COMPLETED"] }, // never the driver of a rental still open
+    OR: [
+      { driverLicenseNumber: { not: null } },
+      { driverIdNumber: { not: null } },
+      { driverBirthDate: { not: null } },
+    ],
   };
   if (dryRun) {
     const [users, bookings] = await Promise.all([
@@ -188,7 +195,7 @@ async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean)
     if (batch.length === 0) return 0;
     // Raw SQL: keeps User.updatedAt, the activity date of the inactive-account rule.
     await prisma.$executeRaw`
-      UPDATE "User" SET "licenseNumber" = NULL, "licenseIssuedOn" = NULL,
+      UPDATE "User" SET "licenseNumber" = NULL, "idDocumentNumber" = NULL, "licenseIssuedOn" = NULL,
         "licenseExpiresOn" = NULL, "licenseVerifiedAt" = NULL, "licenseVerifiedById" = NULL,
         "licenseVerifiedByName" = NULL
       WHERE id = ANY(${batch}::uuid[])`;
@@ -201,7 +208,7 @@ async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean)
     if (batch.length > 0) {
       await prisma.booking.updateMany({
         where: { id: { in: batch } },
-        data: { driverLicenseNumber: null, driverBirthDate: null },
+        data: { driverLicenseNumber: null, driverIdNumber: null, driverBirthDate: null },
       });
     }
     return batch.length;
@@ -385,6 +392,7 @@ async function eraseArchivedAccounts(c: RetentionCutoffs, dryRun: boolean) {
           city: null,
           country: null,
           licenseNumber: null,
+          idDocumentNumber: null,
           licenseIssuedOn: null,
           licenseExpiresOn: null,
           licenseVerifiedAt: null,
@@ -411,7 +419,7 @@ export async function runRetention(
   const verifications = await purgeExpiredVerifications(c, dryRun);
   const auditLogs = await purgeAuditLogs(c, dryRun);
   const inactiveAccounts = await purgeInactiveAccounts(c, now, dryRun);
-  const license = await purgeLicenseData(c, now, dryRun);
+  const license = await purgeLicenseData(c, dryRun);
   const conditionReports = await purgeConditionReports(c, dryRun);
   const contracts = await purgeContracts(c, dryRun);
   const invoices = await purgeInvoices(c, dryRun);

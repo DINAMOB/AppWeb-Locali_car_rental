@@ -4,9 +4,10 @@ import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { LegalSection, legalTags } from "@/components/legal-page";
+import { InfoList } from "@/components/info-list";
 import { Loading } from "@/components/loading";
 import { env } from "@/lib/env";
-import { LEGAL_INFO } from "@/lib/legal-info";
+import { getLegalInfo } from "@/server/legal-documents";
 
 export async function generateMetadata() {
   const t = await getTranslations("Legal");
@@ -21,18 +22,10 @@ export default function LegalPage() {
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
 
       <LegalSection title={t("publisher.title")}>
-        <Fields
-          rows={[
-            [t("publisher.companyName"), LEGAL_INFO.companyName],
-            [t("publisher.legalForm"), LEGAL_INFO.legalForm],
-            [t("publisher.address"), LEGAL_INFO.address],
-            [t("publisher.registration"), LEGAL_INFO.registration],
-            [t("publisher.vatNumber"), LEGAL_INFO.vatNumber],
-            [t("publisher.email"), LEGAL_INFO.email],
-            [t("publisher.phone"), LEGAL_INFO.phone],
-            [t("publisher.director"), LEGAL_INFO.publicationDirector],
-          ]}
-        />
+        {/* Edited from /admin/legal, read at request time. */}
+        <Suspense fallback={<Loading />}>
+          <PublisherFields />
+        </Suspense>
       </LegalSection>
 
       <LegalSection title={t("host.title")}>
@@ -62,14 +55,43 @@ export default function LegalPage() {
 
       <LegalSection title={t("mediation.title")}>
         <p>{t("mediation.intro")}</p>
-        <Fields
-          rows={[
-            [t("mediation.name"), LEGAL_INFO.mediatorName],
-            [t("mediation.website"), LEGAL_INFO.mediatorWebsite],
-          ]}
-        />
+        <Suspense fallback={<Loading />}>
+          <MediatorFields />
+        </Suspense>
       </LegalSection>
     </article>
+  );
+}
+
+async function PublisherFields() {
+  await connection();
+  const [t, info] = await Promise.all([getTranslations("Legal.publisher"), getLegalInfo()]);
+  return (
+    <Fields
+      rows={[
+        [t("companyName"), info.companyName],
+        [t("legalForm"), info.legalForm],
+        [t("address"), info.address],
+        [t("registration"), info.registration],
+        [t("vatNumber"), info.vatNumber],
+        [t("email"), info.email],
+        [t("phone"), info.phone],
+        [t("director"), info.publicationDirector],
+      ]}
+    />
+  );
+}
+
+async function MediatorFields() {
+  await connection();
+  const [t, info] = await Promise.all([getTranslations("Legal.mediation"), getLegalInfo()]);
+  return (
+    <Fields
+      rows={[
+        [t("name"), info.mediatorName],
+        [t("website"), info.mediatorWebsite],
+      ]}
+    />
   );
 }
 
@@ -89,15 +111,6 @@ async function HostFields() {
 
 function Fields({ rows }: { rows: [label: string, value: string | null][] }) {
   const t = useTranslations("Legal");
-  return (
-    <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
-      {rows.map(([label, value]) => (
-        <div key={label} className="contents">
-          <dt className="font-semibold">{label}</dt>
-          {/* Missing details stay visible so they get filled in before launch. */}
-          <dd className={value ? undefined : "text-danger"}>{value ?? t("toComplete")}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  // Missing details stay visible so they get filled in before launch.
+  return <InfoList rows={rows} missing={t("toComplete")} />;
 }

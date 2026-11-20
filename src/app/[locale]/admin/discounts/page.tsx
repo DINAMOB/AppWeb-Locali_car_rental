@@ -1,11 +1,14 @@
 import { connection } from "next/server";
-import { PAGE_TITLE } from "@/components/ui";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { DiscountForm } from "@/components/admin/discount-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
+import { pickTab, TabLinks } from "@/components/tab-links";
+import { AlertPill } from "@/components/admin/alert-pill";
+import { Tip } from "@/components/tip";
 import { Link } from "@/i18n/navigation";
 import { durationKind } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
@@ -26,7 +29,11 @@ export async function generateMetadata() {
   return { title: t("title") };
 }
 
-export default async function AdminDiscountsPage() {
+const TABS = ["active", "create", "past"] as const;
+
+export default async function AdminDiscountsPage({
+  searchParams,
+}: PageProps<"/[locale]/admin/discounts">) {
   const t = await getTranslations("Discounts");
   return (
     <section className="space-y-6">
@@ -35,18 +42,23 @@ export default async function AdminDiscountsPage() {
         <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
-        <Discounts />
+        <Discounts searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function Discounts() {
-  await requireAdmin();
+async function Discounts({
+  searchParams,
+}: Pick<PageProps<"/[locale]/admin/discounts">, "searchParams">) {
+  await requireAdmin("MARKETING");
+  const tab = pickTab((await searchParams).tab, TABS);
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const now = new Date();
-  const [t, tc, format, discounts, vehicles, requests, subscribers] = await Promise.all([
+  const th = await getTranslations("Hints");
+  const [t, g, tc, format, discounts, vehicles, requests, subscribers] = await Promise.all([
     getTranslations("Discounts"),
+    getTranslations("Discounts.guided"),
     getTranslations("Cars"),
     getFormatter(),
     listAllDiscounts(),
@@ -56,54 +68,105 @@ async function Discounts() {
   ]);
 
   const day = (date: Date) => format.dateTime(date, { dateStyle: "medium" });
-  const period = (d: (typeof discounts)[number]) => {
-    // endsAt is exclusive: the last day is the one before that midnight.
-    const until = d.endsAt && day(new Date(d.endsAt.getTime() - 1));
-    const from = d.startsAt && day(d.startsAt);
-    if (from && until) return t("periodBetween", { from, until });
-    if (until) return t("periodUntil", { until });
-    if (from) return t("periodFrom", { from });
-    return t("periodAlways");
-  };
-  const scope = (d: (typeof discounts)[number]) => {
-    if (d.vehicle) return `${d.vehicle.brand} ${d.vehicle.model} (${d.vehicle.plate})`;
-    return d.category ? tc(`category.${d.category}`) : t("scopeAll");
-  };
-  const duration = (d: (typeof discounts)[number]) => {
-    const kind = durationKind(d.minDays, d.maxDays);
-    return t(`duration.${kind}`, { min: d.minDays, max: d.maxDays ?? 0 });
-  };
+  const isRunning = (d: (typeof discounts)[number]) => d.active && !(d.endsAt && d.endsAt <= now);
+  const statusKey = (d: (typeof discounts)[number]) =>
+    !d.active ? "inactive" : d.endsAt && d.endsAt <= now ? "ended" : "active";
   const status = (d: (typeof discounts)[number]) => {
     if (!d.active) return t("status.inactive");
     return d.endsAt && d.endsAt <= now ? t("status.ended") : t("status.active");
   };
+  /** "sur toute la flotte, pour tous les clients, dès 7 jours de location, sur tous les départs". */
+  const rule = (d: (typeof discounts)[number]) => {
+    const on = d.vehicle
+      ? `${d.vehicle.brand} ${d.vehicle.model} (${d.vehicle.plate})`
+      : d.category
+        ? tc(`category.${d.category}`)
+        : g("summary.scopeAll");
+    const kind = durationKind(d.minDays, d.maxDays);
+    const length =
+      kind === "any"
+        ? g("summary.anyDuration")
+        : kind === "from"
+          ? g("summary.from", { min: d.minDays })
+          : kind === "exact"
+            ? g("summary.exact", { min: d.minDays })
+            : g("summary.between", { min: d.minDays, max: d.maxDays ?? d.minDays });
+    const until = d.endsAt && day(new Date(d.endsAt.getTime() - 1));
+    const from = d.startsAt && day(d.startsAt);
+    const when =
+      from && until
+        ? g("summary.datesBetween", { from, until })
+        : from
+          ? g("summary.datesFrom", { from })
+          : until
+            ? g("summary.datesUntil", { until })
+            : g("summary.always");
+    return [
+      t("cardOn", { scope: on }),
+      d.user ? g("summary.oneClient", { email: d.user.name }) : g("summary.allClients"),
+      length,
+      when,
+    ].join(", ");
+  };
+  const running = discounts.filter(isRunning);
+  const past = discounts.filter((d) => !isRunning(d));
 
   /** Same audience as announceDiscount: all subscribers, or the customer of a personal one. */
   const audience = (d: (typeof discounts)[number]) => {
     if (!d.user) return subscribers;
     return d.user.offersOptInAt && d.user.emailVerified && !d.user.deletedAt ? 1 : 0;
   };
-  const announce = (d: (typeof discounts)[number]) => {
-    if (d.announcedAt) return t("announcedOn", { date: day(d.announcedAt) });
-    if (!d.active || (d.endsAt && d.endsAt <= now)) return "—";
-    const count = audience(d);
-    if (count === 0) return t("noSubscribers");
-    return (
-      <ActionButton
-        key="announce"
-        label={t("announce", { count })}
-        confirm={t("announceConfirm", { count })}
-        action={announceDiscountAction.bind(null, d.id)}
-      />
-    );
-  };
 
+  const tabs = (
+    <TabLinks
+      label={t("title")}
+      current={tab}
+      tabs={[
+        {
+          key: "active",
+          label: t("tabs.active"),
+          href: "/admin/discounts",
+          count: running.length,
+        },
+        { key: "create", label: t("tabs.create"), href: "/admin/discounts?tab=create" },
+        {
+          key: "past",
+          label: t("tabs.past"),
+          href: "/admin/discounts?tab=past",
+          count: past.length,
+        },
+      ]}
+    />
+  );
+
+  if (tab === "create") {
+    return (
+      <div className="space-y-6">
+        {tabs}
+        <DiscountForm
+          categories={VEHICLE_CATEGORIES.map((c) => ({
+            value: `category:${c}`,
+            label: tc(`category.${c}`),
+          }))}
+          vehicles={vehicles.map((v) => ({
+            value: `vehicle:${v.id}`,
+            label: `${v.brand} ${v.model} (${v.plate})`,
+          }))}
+        />
+      </div>
+    );
+  }
+
+  const list = tab === "past" ? past : running;
   return (
     <div className="space-y-8">
-      <p className="text-sm">{t("subscribers", { count: subscribers })}</p>
-      {requests.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="font-semibold">{t("requests.title")}</h2>
+      {tabs}
+      {tab === "active" && requests.length > 0 && (
+        <section className="border-accent bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5">
+          <h2 className={SECTION_TITLE}>
+            {t("requests.title")}{" "}
+            <span className="text-muted text-base font-normal">({requests.length})</span>
+          </h2>
           <p className="text-muted max-w-prose text-sm">{t("requests.intro")}</p>
           <DataTable
             headers={[
@@ -117,7 +180,7 @@ async function Discounts() {
               <Link
                 key="booking"
                 href={`/admin/bookings/${r.booking.id}`}
-                className="text-link underline"
+                className="text-link font-mono whitespace-nowrap underline"
               >
                 {r.booking.reference}
               </Link>,
@@ -148,54 +211,98 @@ async function Discounts() {
           />
         </section>
       )}
-      <DiscountForm
-        categories={VEHICLE_CATEGORIES.map((c) => ({
-          value: `category:${c}`,
-          label: tc(`category.${c}`),
-        }))}
-        vehicles={vehicles.map((v) => ({
-          value: `vehicle:${v.id}`,
-          label: `${v.brand} ${v.model} (${v.plate})`,
-        }))}
-      />
-      {discounts.length === 0 ? (
-        <p>{t("empty")}</p>
+      {list.length === 0 ? (
+        <p className="text-muted">
+          {t(tab === "past" ? "emptyPast" : "empty")}{" "}
+          {tab === "active" && (
+            <Link href="/admin/discounts?tab=create" className="text-link underline">
+              {t("tabs.create")}
+            </Link>
+          )}
+        </p>
       ) : (
-        <DataTable
-          label={t("title")}
-          headers={[
-            t("columns.name"),
-            { label: t("columns.percent"), numeric: true },
-            { label: t("columns.duration"), hideBelow: "md" },
-            { label: t("columns.scope"), hideBelow: "md" },
-            { label: t("columns.client"), hideBelow: "md" },
-            t("columns.period"),
-            { label: t("columns.bookings"), numeric: true, hideBelow: "sm" },
-            t("columns.status"),
-            t("columns.announce"),
-            { label: t("columns.actions"), srOnly: true },
-          ]}
-          rows={discounts.map((d) => [
-            d.name,
-            <span key="percent" className="tabular-nums">
-              {t("percentValue", { percent: d.percent })}
-            </span>,
-            duration(d),
-            scope(d),
-            d.user ? `${d.user.name} (${d.user.email})` : t("clientAll"),
-            period(d),
-            d._count.bookings,
-            status(d),
-            announce(d),
-            <ActionButton
-              key="toggle"
-              variant={d.active ? "danger" : "secondary"}
-              label={t(d.active ? "deactivate" : "activate")}
-              confirm={d.active ? t("deactivateConfirm") : undefined}
-              action={setDiscountActiveAction.bind(null, d.id, !d.active)}
-            />,
-          ])}
-        />
+        <section aria-labelledby="discount-list" className="space-y-3">
+          <h2 id="discount-list" className={SECTION_TITLE}>
+            {t(tab === "past" ? "tabs.past" : "tabs.active")}{" "}
+            <span className="text-muted text-base font-normal">({list.length})</span>
+          </h2>
+          {tab === "active" && (
+            <p className="text-muted text-sm">{t("subscribers", { count: subscribers })}</p>
+          )}
+          {/* One card per discount: the percent and how it is obtained first, its conditions as
+              labelled tags, then the figures and the actions. */}
+          <ul className="rounded-card divide-y border">
+            {list.map((d) => {
+              const running = isRunning(d);
+              return (
+                <li
+                  key={d.id}
+                  className={`grid gap-4 p-4 sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-center sm:p-5 ${running ? "" : "bg-surface"}`}
+                >
+                  {/* The percent, big: what the customer gets, read first. */}
+                  <span
+                    className={`rounded-card flex h-16 w-24 items-center justify-center text-2xl font-semibold tabular-nums ${running ? "bg-selected text-selected-foreground" : "bg-background text-muted border"}`}
+                  >
+                    −{d.percent} %
+                  </span>
+
+                  <div className="min-w-0 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="mr-1 font-semibold break-words">{d.name}</p>
+                      <AlertPill
+                        tone={running ? "soon" : "ok"}
+                        hint={th(`discount.${statusKey(d)}`)}
+                      >
+                        {status(d)}
+                      </AlertPill>
+                      {d.code ? (
+                        <Tip text={th("discount.code")} focusable>
+                          <span className="rounded-control border px-2 py-0.5 text-xs">
+                            {t("cardCode")}{" "}
+                            <span className="font-mono font-semibold">{d.code}</span>
+                          </span>
+                        </Tip>
+                      ) : (
+                        <Tip text={th("discount.auto")} focusable>
+                          <span className="text-muted rounded-control border px-2 py-0.5 text-xs">
+                            {t("noCode")}
+                          </span>
+                        </Tip>
+                      )}
+                      {d.user && (
+                        <span className="rounded-control border px-2 py-0.5 text-xs">
+                          {t("cardPersonal", { name: d.user.name })}
+                        </span>
+                      )}
+                    </div>
+                    {/* The rule in one sentence, the way a customer would hear it. */}
+                    <p className="text-sm first-letter:uppercase">{rule(d)}.</p>
+                    <p className="text-muted text-xs">
+                      {t("bookingsCount", { count: d._count.bookings })}
+                      {d.announcedAt && ` · ${t("announcedOn", { date: day(d.announcedAt) })}`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
+                    {!d.announcedAt && running && audience(d) > 0 && (
+                      <ActionButton
+                        label={t("announce", { count: audience(d) })}
+                        confirm={t("announceConfirm", { count: audience(d) })}
+                        action={announceDiscountAction.bind(null, d.id)}
+                      />
+                    )}
+                    <ActionButton
+                      variant={d.active ? "danger" : "secondary"}
+                      label={t(d.active ? "deactivate" : "activate")}
+                      confirm={d.active ? t("deactivateConfirm") : undefined}
+                      action={setDiscountActiveAction.bind(null, d.id, !d.active)}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </div>
   );

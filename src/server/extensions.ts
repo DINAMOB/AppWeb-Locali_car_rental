@@ -396,7 +396,7 @@ export function listPendingExtensions() {
         select: {
           id: true,
           reference: true,
-          user: { select: { name: true } },
+          user: { select: { name: true, phone: true } },
           vehicle: { select: { brand: true, model: true, plate: true } },
         },
       },

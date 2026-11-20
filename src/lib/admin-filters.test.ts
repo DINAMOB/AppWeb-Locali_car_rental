@@ -39,15 +39,12 @@ describe("list filters", () => {
       status: "PENDING",
     });
     expect(parseBookingFilter({ status: "LOST" }).status).toBeUndefined();
-    expect(parseUserFilter({ role: "ADMIN", q: ["a", "b"] })).toEqual({
-      q: undefined,
-      role: "ADMIN",
-    });
+    expect(parseUserFilter({ role: "ADMIN", q: ["a", "b"] })).toEqual({ q: undefined });
     expect(parseInvoiceFilter({ kind: "CREDIT_NOTE" }).kind).toBe("CREDIT_NOTE");
   });
   it("tells whether anything is filtered", () => {
     expect(isFiltered(parseUserFilter({}))).toBe(false);
-    expect(isFiltered(parseUserFilter({ role: "CLIENT" }))).toBe(true);
+    expect(isFiltered(parseUserFilter({ q: "dupont" }))).toBe(true);
     expect(isFiltered({ status: "all", damaged: false })).toBe(false);
   });
 });

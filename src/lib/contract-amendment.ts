@@ -1,0 +1,71 @@
+// Amendment ("avenant") to an issued rental contract: what the agency changes after the order,
+// without rewriting the frozen contract (docs/legal.md section 4). Pure: the staff form, the
+// contract page and tests. A change of vehicle or of price is not an amendment: it goes through
+// a new booking, an extension or a discount, which have their own rules.
+
+import { z } from "zod";
+
+export type AmendmentContent = {
+  /** Driver added to the contract, with the documents checked at the counter. */
+  additionalDriver: { name: string; licenseNumber: string; idNumber: string } | null;
+  /** New place of pick-up / return (agency address, delivery address…). */
+  pickupPlace: string | null;
+  returnPlace: string | null;
+  /** Any other agreed change, in the parties' words. */
+  clause: string | null;
+};
+
+export type AmendmentFormError = "amendmentEmpty" | "driverIncomplete";
+
+const MAX = { short: 120, place: 300, clause: 2000 } as const;
+
+const text = (formData: FormData, name: string, max: number) =>
+  String(formData.get(name) ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .slice(0, max);
+
+/**
+ * Reads the staff form. A driver is added only with name, licence and identity numbers (the CGL
+ * require the documents of every named driver). At least one change is required.
+ */
+export function parseAmendmentForm(
+  formData: FormData,
+): { content: AmendmentContent } | { error: AmendmentFormError } {
+  const driver = {
+    name: text(formData, "driverName", MAX.short),
+    licenseNumber: text(formData, "driverLicenseNumber", MAX.short),
+    idNumber: text(formData, "driverIdNumber", MAX.short),
+  };
+  const filled = Object.values(driver).filter(Boolean).length;
+  if (filled > 0 && filled < 3) return { error: "driverIncomplete" };
+  const content: AmendmentContent = {
+    additionalDriver: filled === 3 ? driver : null,
+    pickupPlace: text(formData, "pickupPlace", MAX.place) || null,
+    returnPlace: text(formData, "returnPlace", MAX.place) || null,
+    // Line breaks kept in a clause: it may be a short list.
+    clause:
+      String(formData.get("clause") ?? "")
+        .replace(/\r\n?/g, "\n")
+        .trim()
+        .slice(0, MAX.clause) || null,
+  };
+  const empty =
+    !content.additionalDriver && !content.pickupPlace && !content.returnPlace && !content.clause;
+  return empty ? { error: "amendmentEmpty" } : { content };
+}
+
+const contentSchema = z.object({
+  additionalDriver: z
+    .object({ name: z.string(), licenseNumber: z.string(), idNumber: z.string() })
+    .nullable(),
+  pickupPlace: z.string().nullable(),
+  returnPlace: z.string().nullable(),
+  clause: z.string().nullable(),
+});
+
+/** ContractAmendment.content back from the database; null if unreadable. */
+export function parseAmendmentContent(json: unknown): AmendmentContent | null {
+  const parsed = contentSchema.safeParse(json);
+  return parsed.success ? parsed.data : null;
+}

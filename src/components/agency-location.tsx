@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { SectionHead } from "@/components/section-head";
-import { ACTION_LINK, LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL, SECTION_TITLE } from "@/components/ui";
 import { AGENCY, agencyPlace, mapEmbedUrl, routeLinks } from "@/lib/agency";
 import { env } from "@/lib/env";
 
@@ -45,7 +45,7 @@ export async function AgencyLocation({ variant }: { variant: "full" | "compact" 
   if (variant === "compact") {
     return (
       <section className="space-y-2">
-        <h2 className={`${LABEL} text-muted`}>{t("pickupPlace")}</h2>
+        <h2 className={SECTION_TITLE}>{t("pickupPlace")}</h2>
         {address}
         {links}
       </section>

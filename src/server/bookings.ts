@@ -1,4 +1,5 @@
 import "server-only";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -18,8 +19,11 @@ import {
 import type { CounterPaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { platePattern, type BookingFilter } from "@/lib/admin-filters";
+import { lapseCutoff } from "@/lib/booking-lapse";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
+import { sendEmailsAfterResponse, type Email } from "./email";
+import { bookingCancelledEmail, emailLocale } from "./email-templates";
 import { listVehicleDiscounts } from "./discounts";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
@@ -43,10 +47,13 @@ export function guestBookingExpiry(now: Date, start: Date): Date {
 }
 
 /**
- * Releases bookings whose confirmation window is over (expiresAt in the past): CANCELLED with
- * reason "notConfirmed", which frees the slot for Booking_no_overlap. Today only bookings made
- * without an account have an expiresAt (guestBookingExpiry); online payment will reuse it. Called before
- * every availability search and booking insert, so an expired PENDING never blocks a slot.
+ * Releases the bookings that no longer hold their car, so an expired PENDING never blocks a slot.
+ * Called before every availability search, booking insert, planning and dashboard.
+ * - Confirmation window over (expiresAt, bookings made without an account; online payment will
+ *   reuse it): CANCELLED with reason "notConfirmed". The address was never confirmed: no email.
+ * - Lapsed (src/lib/booking-lapse.ts): still PENDING, without deposit, a day after the planned
+ *   pick-up. Cancelled like staff would (credit note, open requests closed), reason "lapsed",
+ *   and the customer is told.
  * Returns how many bookings were released.
  */
 export async function expireStaleBookings(now: Date): Promise<number> {
@@ -58,7 +65,38 @@ export async function expireStaleBookings(now: Date): Promise<number> {
       cancelReason: "notConfirmed" satisfies (typeof CANCEL_REASONS)[number],
     },
   });
-  return count;
+  const lapsed = await prisma.booking.findMany({
+    where: { status: "PENDING", startAt: { lt: lapseCutoff(now) } },
+    select: { id: true },
+    orderBy: { startAt: "asc" },
+    take: 50, // the rest goes on the next call
+  });
+  const emails: Email[] = [];
+  for (const { id } of lapsed) {
+    // Conditional update inside: two requests at once cancel (and email) only once.
+    const result = await cancelBooking(
+      id,
+      { reason: "lapsed" satisfies (typeof CANCEL_REASONS)[number], note: null },
+      now,
+    );
+    if (!result.ok) continue;
+    const { user, reference } = result.booking;
+    // Archived accounts have no address left (deleted-…@deleted.invalid).
+    if (!user.deletedAt) {
+      emails.push(
+        bookingCancelledEmail(
+          user.email,
+          emailLocale(user.locale),
+          user.name,
+          reference,
+          "lapsed",
+          null,
+        ),
+      );
+    }
+  }
+  if (emails.length > 0) sendEmailsAfterResponse(emails);
+  return count + emails.length;
 }
 
 const driverProfileFields = {
@@ -70,6 +108,7 @@ const driverProfileFields = {
   city: true,
   country: true,
   licenseNumber: true,
+  idDocumentNumber: true,
   licenseIssuedOn: true,
   licenseExpiresOn: true,
 } as const satisfies Record<keyof DriverProfile, true>;
@@ -81,7 +120,13 @@ export function getDriverProfile(userId: string): Promise<DriverProfile> {
 
 /** Error values are translation keys (messages/*.json, Booking.errors). */
 export type BookingError =
-  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | "priceChanged" | DriverError;
+  | "vehicleNotFound"
+  | "invalidDates"
+  | "startInPast"
+  | "unavailable"
+  | "priceChanged"
+  | "tooManyPending"
+  | DriverError;
 
 /** What the confirmation email and the redirect need. */
 const bookingReceipt = {
@@ -124,6 +169,8 @@ export async function createBooking(
     termsAcceptedAt: Date;
     createdByStaffName?: string;
     expiresAt?: Date;
+    /** Promo code typed on the booking page (normalizeDiscountCode), to price like the summary. */
+    promoCode?: string | null;
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -136,6 +183,13 @@ export async function createBooking(
   if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
 
   await expireStaleBookings(now);
+  // Online orders only: the agency may take several bookings for one customer at the counter.
+  if (!terms.createdByStaffName) {
+    const waiting = await prisma.booking.count({
+      where: { userId, status: "PENDING", endAt: { gt: now } },
+    });
+    if (waiting >= RENTAL_POLICY.maxPendingBookings) return { ok: false, error: "tooManyPending" };
+  }
   const [vehicle, driver] = await Promise.all([
     prisma.vehicle.findFirst({
       where: { id: vehicleId, active: true },
@@ -153,7 +207,12 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const quote = quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now));
+  const { promoCode = null, ...bookingTerms } = terms;
+  const quote = quoteRental(
+    vehicle,
+    period,
+    await listVehicleDiscounts(vehicle, userId, now, promoCode),
+  );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
   if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
@@ -175,10 +234,11 @@ export async function createBooking(
     driverBirthDate: driver.birthDate,
     driverAddress: formatAddress(driver),
     driverLicenseNumber: driver.licenseNumber,
+    driverIdNumber: driver.idDocumentNumber,
     // No automatic expiry by default: the deposit is held closer to the pick-up, staff confirms
     // or cancels. A guest booking brings its own (terms.expiresAt), released if not confirmed.
     expiresAt: null,
-    ...terms,
+    ...bookingTerms,
   };
 
   for (let attempt = 1; ; attempt++) {
@@ -218,6 +278,7 @@ export function listUserBookings(userId: string) {
       vehicle: { select: { brand: true, model: true, imageUrl: true } },
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
+      inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
   });
@@ -280,7 +341,13 @@ const customerOf = {
  * Cancelling frees the slot: Booking_no_overlap only covers PENDING and CONFIRMED. Returns the
  * customer to notify.
  */
-export async function cancelBooking(bookingId: string, why: Cancellation, now: Date) {
+export async function cancelBooking(
+  bookingId: string,
+  why: Cancellation,
+  now: Date,
+  /** Staff member who cancels; none for an automatic release (lapsed booking). */
+  staffName: string | null = null,
+) {
   const target = "CANCELLED";
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
@@ -310,6 +377,11 @@ export async function cancelBooking(bookingId: string, why: Cancellation, now: D
     await tx.discountRequest.updateMany({
       where: { bookingId, status: "PENDING" },
       data: { status: "REJECTED", decidedAt: now },
+    });
+    // The customer asked to cancel: it is done, whatever reason staff picked.
+    await tx.cancellationRequest.updateMany({
+      where: { bookingId, status: "PENDING" },
+      data: { status: "APPROVED", decidedAt: now, decidedByName: staffName },
     });
     return true;
   });

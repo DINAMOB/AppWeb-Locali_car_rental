@@ -12,6 +12,8 @@ export type AgendaBooking = {
   endAt: Date;
   pickedUp: boolean;
   returned: boolean;
+  /** Still PENDING: no deposit yet, the booking lapses if none comes (src/lib/booking-lapse.ts). */
+  depositMissing: boolean;
   vehicle: AgendaVehicle;
   customer: { name: string; phone: string | null };
 };
@@ -135,4 +137,18 @@ export function buildAgenda(
     today: tasksOfDay(bookings, appointments, startOfToday, dayStart(shiftDay(today, 1))),
     upcoming: upcoming.filter((d) => d.tasks.length > 0),
   };
+}
+
+/** Hours shown on the dashboard's day ruler (agency time): the counter's working day. */
+export const RULER_HOURS = { from: 7, to: 20 } as const;
+
+/**
+ * Where an instant sits on the day ruler of `day` (YYYY-MM-DD at the agency), from 0 to 1.
+ * Clamped to the ruler: an early departure shows at its left edge, not off the bar.
+ */
+export function rulerPosition(at: Date, day: string): number {
+  const start = agencyDateTime(day, "00:00")!.getTime();
+  const hours = (at.getTime() - start) / 3_600_000;
+  const span = RULER_HOURS.to - RULER_HOURS.from;
+  return Math.min(1, Math.max(0, (hours - RULER_HOURS.from) / span));
 }

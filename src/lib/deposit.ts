@@ -123,3 +123,24 @@ export function holdFromIntent(intent: {
   if (!bookingId || intent.status !== "requires_capture") return null;
   return { bookingId, intentId: intent.id, amountCents: intent.amount_capturable };
 }
+
+/** The last reminder goes out this long before the pick-up. */
+export const LAST_DEPOSIT_REMINDER_HOURS = 24;
+
+/**
+ * Which deposit reminder a booking is due, given how many it got: 1 when online hold opens
+ * (DEPOSIT_HOLD_DAYS_BEFORE_START), 2 the day before the pick-up. Without online hold (no Stripe)
+ * only the one of the day before, about the deposit at the counter. Only PENDING bookings: a
+ * confirmed one has its deposit. A booking made the day before gets the last one only. Null: none.
+ */
+export function depositReminderDue(
+  b: { status: string; depositStatus: DepositStatus; startAt: Date; depositReminders: number },
+  now: Date,
+  online = true,
+): 1 | 2 | null {
+  if (b.status !== "PENDING" || !needsDeposit(b) || now >= b.startAt) return null;
+  const last = new Date(b.startAt.getTime() - LAST_DEPOSIT_REMINDER_HOURS * 3_600_000);
+  if (now >= last) return b.depositReminders < 2 ? 2 : null;
+  if (online && now >= depositHoldOpensAt(b)) return b.depositReminders < 1 ? 1 : null;
+  return null;
+}

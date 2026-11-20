@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Home-screen icon (scripts/generate-icons.mjs). Drawing kept inside the central 80 %:
+       Android crops maskable icons to a circle. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0.35">
+      <stop offset="0" stop-color="#f2641e"/>
+      <stop offset="1" stop-color="#fbb117"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#1e2a36"/>
+  <g fill="none" stroke="url(#g)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <!-- body: low front, rounded cabin -->
+    <path d="M112 300 v-34 q0-20 20-24 l40-8 q30-60 92-60 h20 q52 0 82 52 l22 4 q30 6 30 36 v34"/>
+    <!-- mountain in the window -->
+    <path d="M196 236 l44-40 24 22 18-14 36 32"/>
+    <!-- sill between the wheels -->
+    <path d="M206 304 h100"/>
+    <path d="M112 304 h14"/>
+    <path d="M386 304 h14"/>
+  </g>
+  <g fill="none" stroke="url(#g)" stroke-width="22">
+    <circle cx="166" cy="306" r="34"/>
+    <circle cx="346" cy="306" r="34"/>
+  </g>
+</svg>

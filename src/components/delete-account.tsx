@@ -32,8 +32,8 @@ export function DeleteAccount() {
   );
 
   return (
-    <section className="space-y-3 border-t pt-6">
-      <h2 className="text-lg font-semibold">{t("title")}</h2>
+    // The page's card (SettingsCard) gives the title and the frame.
+    <div className="space-y-3">
       {!open ? (
         <button ref={startRef} type="button" onClick={() => toggle(true)} className={BUTTON_DANGER}>
           {t("start")}
@@ -67,6 +67,6 @@ export function DeleteAccount() {
           </div>
         </form>
       )}
-    </section>
+    </div>
   );
 }

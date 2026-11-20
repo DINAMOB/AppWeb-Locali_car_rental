@@ -67,6 +67,7 @@ export async function announceDiscount(discountId: string, now: Date) {
     select: {
       id: true,
       percent: true,
+      code: true,
       minDays: true,
       maxDays: true,
       userId: true,

@@ -28,21 +28,21 @@ Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
 Dans le code, on utilise **toujours le jeton sémantique**, jamais le hex ni `brand-*` :
 changer une teinte se fait alors à un seul endroit.
 
-| Rôle                                  | Jeton Tailwind                              | Clair                |
-| ------------------------------------- | ------------------------------------------- | -------------------- |
-| Texte principal                       | `text-foreground` (par défaut)              | Encre                |
-| Texte secondaire                      | `text-muted`                                | `#5D666E`            |
-| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Dégradé, texte encre |
-| Lien, étiquette d'accent              | `text-link`                                 | Orange dense         |
-| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc   |
-| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange               |
-| Surface douce                         | `bg-surface`                                | Crème                |
-| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %         |
-| Contour de champ de saisie            | `border-field`                              | `#7D858D`            |
-| Erreur                                | `text-danger`                               | `#A3231A`            |
-| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc   |
-| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc   |
-| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue    |
+| Rôle                                  | Jeton Tailwind                              | Clair                                                                         |
+| ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| Texte principal                       | `text-foreground` (par défaut)              | Encre                                                                         |
+| Texte secondaire                      | `text-muted`                                | `#5D666E`                                                                     |
+| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Dégradé, texte encre, en minuscules (`text-sm` gras) comme les autres boutons |
+| Lien, étiquette d'accent              | `text-link`                                 | Orange dense                                                                  |
+| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc                                                            |
+| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange                                                                        |
+| Surface douce                         | `bg-surface`                                | Crème                                                                         |
+| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %                                                                  |
+| Contour de champ de saisie            | `border-field`                              | `#7D858D`                                                                     |
+| Erreur                                | `text-danger`                               | `#A3231A`                                                                     |
+| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc                                                            |
+| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc                                                            |
+| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue                                                             |
 
 ### Contrastes mesurés (WCAG)
 

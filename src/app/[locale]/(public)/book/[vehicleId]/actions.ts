@@ -4,10 +4,12 @@ import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
+import { normalizeDiscountCode } from "@/lib/discount";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm, type DriverFormError } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
+import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getSession, requireUser } from "@/server/auth";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -27,12 +29,17 @@ export type BookingFormState = { error?: BookingFormError };
 
 type Order = {
   period: { start: Date; end: Date };
-  terms: { termsVersion: string; termsAcceptedAt: Date };
+  terms: { termsVersion: string; termsAcceptedAt: Date; promoCode: string | null };
   expectedTotalCents: number;
 };
 
 /** The order fields every booking form sends: period, terms box, total shown. Parsed again here. */
-function readOrder(formData: FormData, now: Date): Order | { error: BookingFormError } {
+/** `termsVersion`: the version in force (getCurrentTerms), which the ticked box must match. */
+function readOrder(
+  formData: FormData,
+  now: Date,
+  termsVersion: string,
+): Order | { error: BookingFormError } {
   const field = (key: string) => {
     const value = formData.get(key);
     return typeof value === "string" ? value : undefined;
@@ -45,11 +52,17 @@ function readOrder(formData: FormData, now: Date): Order | { error: BookingFormE
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
   }
-  const terms = readTermsAcceptance(formData, now);
+  const terms = readTermsAcceptance(formData, now, termsVersion);
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
-  return { period: { start: search.start, end: search.end }, terms, expectedTotalCents };
+  // The promo code the summary was priced with (hidden field): createBooking prices the same way.
+  const promoCode = normalizeDiscountCode(field("code"));
+  return {
+    period: { start: search.start, end: search.end },
+    terms: { ...terms, promoCode },
+    expectedTotalCents,
+  };
 }
 
 /**
@@ -66,7 +79,7 @@ export async function createBookingAction(
 ): Promise<BookingFormState> {
   const { user } = await requireUser();
   const now = new Date();
-  const order = readOrder(formData, now);
+  const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
 
   // The contract is frozen in the request language: the one the customer read the summary
@@ -85,8 +98,15 @@ export async function createBookingAction(
 
   // Confirmation on a durable medium (art. L221-13), in the customer's language.
   const { user: customer, ...booking } = result.booking;
+  const seller = await getLegalInfo();
   sendEmailAfterResponse(
-    bookingReceivedEmail(customer.email, emailLocale(customer.locale), customer.name, booking),
+    bookingReceivedEmail(
+      customer.email,
+      emailLocale(customer.locale),
+      customer.name,
+      booking,
+      seller,
+    ),
   );
   return redirect({
     href: { pathname: `/account/bookings/${booking.id}`, query: { booked: "1" } },
@@ -97,6 +117,9 @@ export async function createBookingAction(
 /** Guest bookings per address and quarter of an hour: enough for a family, not for a script. */
 const GUEST_ATTEMPTS = 5;
 const GUEST_WINDOW_MS = 15 * 60_000;
+/** Same email address: twice an hour at most. */
+const GUEST_EMAIL_ATTEMPTS = 2;
+const GUEST_EMAIL_WINDOW_MS = 60 * 60_000;
 
 /**
  * A visitor without an account orders: name, email and driver details typed on the page. The
@@ -117,7 +140,7 @@ export async function createGuestBookingAction(
     return { error: "tooManyAttempts" };
   }
   const now = new Date();
-  const order = readOrder(formData, now);
+  const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
   const driver = parseDriverForm(formData, agencyDay(now));
   if (!driver.ok) return { error: driver.error };
@@ -127,15 +150,23 @@ export async function createGuestBookingAction(
     const value = formData.get(key);
     return typeof value === "string" ? value : "";
   };
+  // Per address as well as per IP: nobody gets a stream of "booking received" emails.
+  const email = text("email").trim().toLowerCase();
+  if (!allowAttempt(`guest-email:${email}`, GUEST_EMAIL_ATTEMPTS, GUEST_EMAIL_WINDOW_MS)) {
+    return { error: "tooManyAttempts" };
+  }
   const result = await createGuestBooking(
-    { name: text("name"), email: text("email"), driver: driver.value, vehicleId, ...order },
+    { name: text("name"), email, driver: driver.value, vehicleId, ...order },
     locale,
     now,
   );
   if (!result.ok) return { error: result.error };
 
   const { user: customer, ...booking } = result.booking;
-  sendEmailAfterResponse(bookingReceivedEmail(customer.email, locale, customer.name, booking));
+  const seller = await getLegalInfo();
+  sendEmailAfterResponse(
+    bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+  );
   return redirect({
     href: { pathname: "/book/received", query: { reference: booking.reference } },
     locale,

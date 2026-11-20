@@ -42,3 +42,8 @@ yarn-error.log*
 next-env.d.ts
 
 /src/generated/prisma
+
+# Source documents of the company (registration certificate, rental terms): reference only, they
+# hold personal data (the president's birth month) and stay out of the repository.
+/RNE LOCALI .pdf
+/CGL LOCALI.pages

@@ -29,7 +29,7 @@ export default async function NewVehiclePage() {
 }
 
 async function NewVehicle() {
-  await requireAdmin();
+  await requireAdmin("FLEET");
   await connection(); // "this year" for the suggested rate
   return <VehicleForm thisYear={new Date().getFullYear()} />;
 }

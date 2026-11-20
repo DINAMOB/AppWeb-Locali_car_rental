@@ -2,7 +2,17 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
-import { ACTION_LINK, BUTTON_PRIMARY, BUTTON_SECONDARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  INFO_TERM,
+  INFO_VALUE,
+  LABEL,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SUBSECTION_TITLE,
+} from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { ContractContent } from "@/lib/contract";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -18,9 +28,12 @@ export async function ContractDocument({
   file,
   backHref,
   signing,
+  amending,
 }: {
   file: ContractFile;
   backHref: string;
+  /** Staff only: the form adding an amendment, while the booking is open. */
+  amending?: ReactNode;
   /** The signature form or button of this side, when there is something left to sign. */
   signing?: ReactNode;
 }) {
@@ -36,6 +49,7 @@ export async function ContractDocument({
         </Link>
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
+        {contract && <p className="font-mono">{t("number", { number: contract.number })}</p>}
       </header>
       {file.discountRequests.map((a, i) => (
         <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
@@ -57,9 +71,61 @@ export async function ContractDocument({
           })}
         </p>
       ))}
+      {contract?.amendments.map((a) => (
+        <section
+          key={`change-${a.number}`}
+          aria-label={t("change.title", { number: a.number })}
+          className="border-accent break-inside-avoid space-y-2 border-l-4 py-2 pl-4"
+        >
+          <p className="font-medium">
+            {t("change.heading", {
+              number: a.number,
+              date: format.dateTime(a.createdAt, DATE_TIME_FORMAT),
+              name: a.createdByName,
+            })}
+          </p>
+          {a.content ? (
+            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+              {a.content.additionalDriver && (
+                <div className="contents">
+                  <dt className={INFO_TERM}>{t("change.additionalDriver")}</dt>
+                  <dd className={INFO_VALUE}>
+                    {t("change.driverLine", {
+                      name: a.content.additionalDriver.name,
+                      license: a.content.additionalDriver.licenseNumber,
+                      id: a.content.additionalDriver.idNumber,
+                    })}
+                  </dd>
+                </div>
+              )}
+              {a.content.pickupPlace && (
+                <div className="contents">
+                  <dt className={INFO_TERM}>{t("change.pickupPlace")}</dt>
+                  <dd className={INFO_VALUE}>{a.content.pickupPlace}</dd>
+                </div>
+              )}
+              {a.content.returnPlace && (
+                <div className="contents">
+                  <dt className={INFO_TERM}>{t("change.returnPlace")}</dt>
+                  <dd className={INFO_VALUE}>{a.content.returnPlace}</dd>
+                </div>
+              )}
+              {a.content.clause && (
+                <div className="contents">
+                  <dt className={INFO_TERM}>{t("change.clause")}</dt>
+                  <dd className={`${INFO_VALUE} whitespace-pre-line`}>{a.content.clause}</dd>
+                </div>
+              )}
+            </dl>
+          ) : (
+            <p className="text-danger text-sm">{t("change.unreadable")}</p>
+          )}
+        </section>
+      ))}
+      {amending}
       {contract?.content && (
         <section className="break-inside-avoid space-y-4">
-          <h2 className={`${LABEL} text-muted`}>{t("signature.title")}</h2>
+          <h2 className={SECTION_TITLE}>{t("signature.title")}</h2>
           <dl className="border-t">
             {(
               [
@@ -68,8 +134,8 @@ export async function ContractDocument({
               ] as const
             ).map(([side, signature]) => (
               <div key={side} className="flex flex-wrap justify-between gap-x-5 border-b py-2">
-                <dt className="text-muted text-sm">{t(`signature.${side}`)}</dt>
-                <dd className="text-right text-sm">
+                <dt className={INFO_TERM}>{t(`signature.${side}`)}</dt>
+                <dd className={`${INFO_VALUE} text-right`}>
                   {signature ? (
                     t("signature.signed", {
                       name: signature.signerName,
@@ -107,7 +173,7 @@ export async function ContractDocument({
       {/* After the contract and the terms: the box says they have been read. */}
       {contract?.content && signing && (
         <section id="sign" className="space-y-4 border-t pt-8 print:hidden">
-          <h2 className="text-xl font-semibold">{t("signature.signTitle")}</h2>
+          <h2 className={SECTION_TITLE}>{t("signature.signTitle")}</h2>
           {signing}
         </section>
       )}
@@ -177,6 +243,10 @@ async function ContractBody({
               rows={[
                 [t("customer.name"), c.customer.name],
                 [t("customer.email"), c.customer.email],
+                // Schema 6 onwards (first page of the agency's CGL).
+                ...(c.customer.phone !== undefined
+                  ? ([[t("customer.phone"), orMissing(c.customer.phone)]] as [string, ReactNode][])
+                  : []),
               ]}
             />
             <Fields
@@ -196,6 +266,12 @@ async function ContractBody({
                 ],
                 [t("driver.address"), orMissing(c.driver.address)],
                 [t("driver.licenseNumber"), orMissing(c.driver.licenseNumber)],
+                ...(c.driver.idNumber !== undefined
+                  ? ([[t("driver.idNumber"), orMissing(c.driver.idNumber)]] as [
+                      string,
+                      ReactNode,
+                    ][])
+                  : []),
               ]}
             />
           </div>
@@ -262,6 +338,13 @@ async function ContractBody({
               </>,
             ],
             [t("period.daysBilled"), t("period.days", { days: c.period.daysBilled })],
+            ...(c.places
+              ? ([
+                  [t("period.pickupPlace"), toComplete(c.places.pickup)],
+                  [t("period.returnPlace"), toComplete(c.places.return)],
+                  [t("period.delivery"), t("period.deliveryNone")],
+                ] as [string, ReactNode][])
+              : []),
           ]}
         />
       </Block>
@@ -345,7 +428,7 @@ async function ContractBody({
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="break-inside-avoid space-y-4">
-      <h2 className={`${LABEL} text-muted`}>{title}</h2>
+      <h2 className={SECTION_TITLE}>{title}</h2>
       {children}
     </section>
   );
@@ -354,7 +437,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 function Fields({ title, rows }: { title?: string; rows: [string, ReactNode][] }) {
   return (
     <div className="space-y-2">
-      {title && <h3 className="font-semibold">{title}</h3>}
+      {title && <h3 className={SUBSECTION_TITLE}>{title}</h3>}
       <dl className="border-t">
         {rows.map(([term, value]) => (
           // Label column + value column, both left-aligned: values can be legal notes.
@@ -362,8 +445,8 @@ function Fields({ title, rows }: { title?: string; rows: [string, ReactNode][] }
             key={term}
             className="grid gap-x-5 gap-y-0.5 border-b py-2 sm:grid-cols-[minmax(7rem,40%)_1fr]"
           >
-            <dt className="text-muted text-sm">{term}</dt>
-            <dd className="min-w-0 text-sm">{value}</dd>
+            <dt className={INFO_TERM}>{term}</dt>
+            <dd className={`${INFO_VALUE} min-w-0`}>{value}</dd>
           </div>
         ))}
       </dl>
@@ -412,7 +495,7 @@ export async function ContractCard({
       className={`rounded-card space-y-4 border p-4 sm:p-5 ${toSign ? "border-accent border-l-4" : ""}`}
     >
       <div className="space-y-1">
-        <h2 id="contract-card" className="font-semibold">
+        <h2 id="contract-card" className={SECTION_TITLE}>
           {t("title")}
         </h2>
         <p className="text-muted text-sm">{t(toSign ? `intro.${side}` : "introDone")}</p>
@@ -420,8 +503,8 @@ export async function ContractCard({
       <dl className="grid gap-2 sm:grid-cols-2">
         {(["customer", "agency"] as const).map((who) => (
           <div key={who} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <dt className={`${LABEL} text-muted`}>{t(who)}</dt>
-            <dd>{status(who)}</dd>
+            <dt className={INFO_TERM}>{t(who)}</dt>
+            <dd className={INFO_VALUE}>{status(who)}</dd>
           </div>
         ))}
       </dl>

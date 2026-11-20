@@ -6,7 +6,9 @@ import { FleetCarousel } from "@/components/fleet-carousel";
 import { AgencyLocation } from "@/components/agency-location";
 import { HomeBackground } from "@/components/home-background";
 import { RatingSummaryView } from "@/components/rating-summary";
-import { RentalSearchForm } from "@/components/rental-search-form";
+import { EXPRESS_FORM_ID, RentalSearchForm } from "@/components/rental-search-form";
+import { ScrollCue } from "@/components/scroll-cue";
+import { StickySearchBar } from "@/components/sticky-search-bar";
 import { SectionHead } from "@/components/section-head";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
@@ -32,6 +34,7 @@ async function ExpressSearch() {
 
 export default function HomePage() {
   const t = useTranslations("Home");
+  const ts = useTranslations("Search");
   const em = (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>;
 
   return (
@@ -45,7 +48,7 @@ export default function HomePage() {
           <p className={`${LABEL} bg-inverse self-start px-4 py-2 md:mb-2 md:self-center`}>
             {t("tag")}
           </p>
-          <h1 className="max-w-[20ch] text-center text-2xl md:pb-6 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
+          <h1 className="max-w-[20ch] text-center text-2xl md:pb-3 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
             {t.rich("title", { em })}
           </h1>
           {/* The suggested dates depend on the current time: request data, hence Suspense. The
@@ -57,6 +60,8 @@ export default function HomePage() {
             {t("subtitle")}
           </p>
         </div>
+        {/* More below the fold: pinned to the screen's bottom, leaves at the first scroll. */}
+        <ScrollCue label={t("scrollCue")} target="facts" />
         {/* Naming the place: the shortest way to say "we are from here". */}
         <p
           className={`${LABEL} text-inverse-muted absolute right-[clamp(1.25rem,6vw,5rem)] bottom-4 z-10 max-md:hidden`}
@@ -64,6 +69,17 @@ export default function HomePage() {
           {t("photoPlace")}
         </p>
       </section>
+
+      <StickySearchBar
+        formId={EXPRESS_FORM_ID}
+        labels={{
+          title: ts("sticky.title"),
+          edit: ts("sticky.edit"),
+          submit: ts("sticky.submit"),
+          pickup: ts("pickup"),
+          return: ts("return"),
+        }}
+      />
 
       <Facts />
 
@@ -134,7 +150,7 @@ function Facts() {
   // Rules instead of boxes: vertical between columns, horizontal between the two rows on
   // phones (same cut, turned a quarter).
   return (
-    <dl className="grid grid-cols-2 border-y md:grid-cols-4">
+    <dl id="facts" className="grid scroll-mt-20 grid-cols-2 border-y md:grid-cols-4">
       {facts.map((f) => (
         <div
           key={f.label}

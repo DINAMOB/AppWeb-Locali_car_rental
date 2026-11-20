@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, type AgendaBooking } from "./agenda";
+import { buildAgenda, rulerPosition, type AgendaBooking } from "./agenda";
 
 const vehicle = { id: "v", brand: "Peugeot", model: "108", plate: "GE-102-AE" };
 const booking = (over: Partial<AgendaBooking>): AgendaBooking => ({
@@ -10,6 +10,7 @@ const booking = (over: Partial<AgendaBooking>): AgendaBooking => ({
   endAt: new Date("2026-11-08T05:00:00Z"),
   pickedUp: false,
   returned: false,
+  depositMissing: false,
   vehicle,
   customer: { name: "Camille", phone: null },
   ...over,
@@ -62,5 +63,18 @@ describe("buildAgenda", () => {
       "appointment",
       "departure",
     ]);
+  });
+});
+
+describe("rulerPosition", () => {
+  // Réunion is UTC+4: 07:00 local = 03:00 UTC, 20:00 local = 16:00 UTC.
+  it("places agency hours between 7:00 and 20:00", () => {
+    expect(rulerPosition(new Date("2026-11-19T03:00:00Z"), "2026-11-19")).toBe(0);
+    expect(rulerPosition(new Date("2026-11-19T16:00:00Z"), "2026-11-19")).toBe(1);
+    expect(rulerPosition(new Date("2026-11-19T09:30:00Z"), "2026-11-19")).toBe(0.5);
+  });
+  it("clamps what falls outside the ruler", () => {
+    expect(rulerPosition(new Date("2026-11-19T00:30:00Z"), "2026-11-19")).toBe(0);
+    expect(rulerPosition(new Date("2026-11-19T19:00:00Z"), "2026-11-19")).toBe(1);
   });
 });

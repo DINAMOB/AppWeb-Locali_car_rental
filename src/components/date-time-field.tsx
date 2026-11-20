@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { agencyDayAndTime, defaultSearchPeriod, TIME_SLOTS } from "@/lib/rental-search";
 
 // Date and time of a pick-up or a return, in the brand's colours: one button opens a panel
@@ -23,6 +23,11 @@ export type DateTimeFieldLabels = {
 };
 
 type Day = string; // "YYYY-MM-DD", agency calendar day
+
+/** Panel size and its distance to the window edges, in px (tablet and up). */
+const PANEL_WIDTH = 400;
+const PANEL_HEIGHT = 440;
+const PANEL_MARGIN = 12;
 
 const toDate = (day: Day) => new Date(`${day}T12:00:00Z`);
 const addDays = (day: Day, n: number): Day =>
@@ -79,7 +84,11 @@ export function DateTimeField({
   const [month, setMonth] = useState("");
   const [focused, setFocused] = useState<Day>("");
   const [min, setMin] = useState<Day>(minDay ?? "");
-  const [alignRight, setAlignRight] = useState(false);
+  /**
+   * Tablet and up: where the panel sits, in viewport pixels. Fixed rather than absolute, so a
+   * column that scrolls (the /cars sidebar) can neither clip it nor scroll sideways under it.
+   */
+  const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
   /** Pick-up only: first slot of today (two hours ahead), earlier ones are greyed out. */
   const [earliest, setEarliest] = useState<{ day: Day; time: string } | null>(null);
 
@@ -89,6 +98,8 @@ export function DateTimeField({
   const grid = useRef<HTMLDivElement>(null);
   const times = useRef<HTMLDivElement>(null);
   const changed = useRef(false);
+  /** Return only: the pick-up as last seen, to tell a return that follows it from a chosen one. */
+  const lastStart = useRef<{ day: string; time: string } | null>(null);
 
   const fmt = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
@@ -105,15 +116,27 @@ export function DateTimeField({
     setTime(nextTime);
   };
 
-  // The return follows the pick-up: never before it (a later return stays as chosen).
+  // The return follows the pick-up. A return exactly one day after it, same time (the default)
+  // keeps following, time included: a return at another hour would bill an extra day without
+  // the customer noticing. Any other return is kept, unless the pick-up moves past it.
   useEffect(() => {
     if (name !== "end") return;
     const form = dateInput.current?.form;
+    const startOf = () => {
+      const day = (form?.elements.namedItem("start") as HTMLInputElement | null)?.value;
+      const at = (form?.elements.namedItem("startTime") as HTMLInputElement | null)?.value;
+      return isDay(day) && at && TIME_SLOTS.includes(at) ? { day, time: at } : null;
+    };
+    lastStart.current ??= startOf();
     const onChange = (e: Event) => {
-      const target = e.target as HTMLInputElement;
-      if (target.name !== "start" || !isDay(target.value)) return;
-      const start = target.value;
-      if (!date || date <= start) choose(addDays(start, 1), time);
+      if ((e.target as HTMLInputElement).name !== "start") return;
+      const start = startOf();
+      if (!start) return;
+      const before = lastStart.current;
+      lastStart.current = start;
+      const following = !!before && date === addDays(before.day, 1) && time === before.time;
+      const notAfter = !date || date < start.day || (date === start.day && time <= start.time);
+      if (following || notAfter) choose(addDays(start.day, 1), start.time);
     };
     form?.addEventListener("change", onChange);
     return () => form?.removeEventListener("change", onChange);
@@ -134,14 +157,39 @@ export function DateTimeField({
       if (isDay(start) && start > floor) floor = start;
     }
     const target = date && date >= floor ? date : floor;
-    // Opens towards the side with room (25rem panel), whatever column the field sits in.
-    const rect = trigger.current?.getBoundingClientRect();
-    setAlignRight(!!rect && rect.left + 400 > window.innerWidth);
+    setPlace(panelPlace());
     setMin(floor);
     setMonth(monthOf(target));
     setFocused(target);
     setOpen(true);
   }
+
+  /** Under the field (above it when the screen lacks room), never past the window's edges. */
+  function panelPlace(): CSSProperties | undefined {
+    const rect = trigger.current?.getBoundingClientRect();
+    if (!rect || window.matchMedia("(max-width: 39.99rem)").matches) return undefined;
+    const width = Math.min(PANEL_WIDTH, window.innerWidth - 2 * PANEL_MARGIN);
+    const left = Math.min(
+      Math.max(PANEL_MARGIN, rect.left),
+      window.innerWidth - width - PANEL_MARGIN,
+    );
+    const below = window.innerHeight - rect.bottom;
+    return below >= PANEL_HEIGHT || below >= rect.top
+      ? { left, width, top: rect.bottom + 8 }
+      : { left, width, bottom: window.innerHeight - rect.top + 8 };
+  }
+
+  // The panel follows its field when the page or a column scrolls, and when the window resizes.
+  useEffect(() => {
+    if (!open) return;
+    const follow = () => setPlace(panelPlace());
+    window.addEventListener("scroll", follow, { capture: true, passive: true });
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, { capture: true });
+      window.removeEventListener("resize", follow);
+    };
+  }, [open]);
 
   function close(returnFocus = true) {
     setOpen(false);
@@ -209,9 +257,11 @@ export function DateTimeField({
     );
   }
 
+  // The year only when it is not this one: the field keeps room for the time, the key value.
+  const otherYear = !!date && date.slice(0, 4) !== String(new Date().getFullYear());
   const shownDate = date
     ? fmt(
-        look === "tile"
+        look === "tile" || !otherYear
           ? { weekday: "short", day: "numeric", month: "short" }
           : { weekday: "short", day: "numeric", month: "short", year: "numeric" },
       ).format(toDate(date))
@@ -298,7 +348,8 @@ export function DateTimeField({
             }
           }}
           // Phones: a sheet at the bottom of the screen, above the tab bar (z-50).
-          className={`bg-background text-foreground rounded-panel shadow-raised z-[60] border p-4 max-sm:fixed max-sm:inset-x-3 max-sm:bottom-3 sm:absolute sm:top-full sm:mt-2 sm:w-[25rem] ${alignRight ? "sm:right-0" : "sm:left-0"}`}
+          style={place}
+          className="bg-background text-foreground rounded-panel shadow-raised fixed z-[60] max-h-[calc(100vh-1.5rem)] overflow-y-auto overscroll-contain border p-4 max-sm:inset-x-3 max-sm:bottom-3"
         >
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
             <div ref={grid}>
@@ -351,7 +402,7 @@ export function DateTimeField({
                               aria-current={day === min ? "date" : undefined}
                               onKeyDown={(e) => onGridKey(e, day)}
                               onClick={() => pickDay(day)}
-                              className="rounded-control hover:bg-surface aria-pressed:bg-selected aria-pressed:text-selected-foreground aria-[current=date]:border-accent disabled:text-muted mx-auto grid size-9 place-items-center border border-transparent tabular-nums transition-colors disabled:cursor-not-allowed disabled:line-through disabled:hover:bg-transparent aria-pressed:font-semibold"
+                              className="rounded-control hover:bg-surface aria-pressed:bg-selected aria-pressed:text-selected-foreground aria-[current=date]:border-accent disabled:text-muted mx-auto grid size-10 place-items-center border border-transparent tabular-nums transition-colors disabled:cursor-not-allowed disabled:line-through disabled:hover:bg-transparent aria-pressed:font-semibold"
                             >
                               {Number(day.slice(8))}
                             </button>
@@ -382,7 +433,7 @@ export function DateTimeField({
                       choose(date, slot);
                       if (date) close();
                     }}
-                    className="rounded-control hover:bg-surface aria-pressed:bg-selected aria-pressed:text-selected-foreground disabled:text-muted min-h-9 px-2 text-sm tabular-nums transition-colors disabled:cursor-not-allowed disabled:line-through disabled:hover:bg-transparent aria-pressed:font-semibold"
+                    className="rounded-control hover:bg-surface aria-pressed:bg-selected aria-pressed:text-selected-foreground disabled:text-muted min-h-10 px-2 text-sm tabular-nums transition-colors disabled:cursor-not-allowed disabled:line-through disabled:hover:bg-transparent aria-pressed:font-semibold"
                   >
                     {slot}
                   </button>

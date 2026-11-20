@@ -133,6 +133,53 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 ## 7. Todo liste
 
+### Mise en cohérence du 20/11/2026 (CGL 0.3, confidentialité, e-mail, récapitulatif)
+
+Les textes décrivent désormais ce que fait le site. Fait :
+
+- **Annulation** : demandée au moins 24 h avant le départ, elle est de droit (CGL art. 11) ; l'agence
+  l'enregistre, le bouton « Refuser » a disparu (les anciennes demandes refusées restent affichées).
+- **Caution et jeunes conducteurs** : plus de montants fixes (900/1 200 €, +1 000 €) ; la caution est celle
+  du véhicule, affichée avant la commande, plus élevée pour un jeune conducteur si le véhicule l'accepte.
+  Jeune conducteur = moins de 22 ans ou moins de 3 ans de permis, refusé sauf véhicule qui l'accepte, jamais
+  avant 21 ans ou 1 an de permis (art. 1, contradiction 22 ans / majoration levée). Franchise : celle du
+  véhicule, indiquée au contrat (art. 8), au lieu des montants fixes que l'app n'applique pas.
+- **Mode de caution**, même formulation partout : empreinte en ligne quelques jours avant le départ quand
+  l'agence le propose (Stripe), sinon au comptoir ; non débitée ; libérée après le retour. Plus de chèque.
+- **Supprimé** : livraison payante, surclassement/déclassement, « réservation payée en totalité ».
+- **Ajouté aux CGL** : réservation sans compte (lien à cliquer dans l'heure), 3 réservations en attente au
+  plus, remises (non cumulées, date de départ, codes promo, offre parue après la commande = geste
+  commercial jusqu'à 14 jours avant), prolongation (art. 12), contrat, signature électronique simple et
+  avenants (art. 13), états des lieux, remise des clés et facture (art. 14). Données personnelles et
+  litiges deviennent les articles 15 et 16.
+- **Permis** : plus de « copies annexées » ; l'agence contrôle les originaux, seuls les numéros sont notés.
+- **Confidentialité** : n° de pièce d'identité, conducteurs additionnels (art. 14 RGPD), demandes du client,
+  compte créé par une réservation sans compte, Stripe (caution, prolongation), clés d'accès et double
+  authentification, IP en mémoire pour limiter les tentatives, signalements du personnel, sauvegardes,
+  suppression refusée tant qu'une réservation n'est pas clôturée, destinataires nommés (OVHcloud, Google
+  Workspace, Stripe).
+- **E-mail « réservation reçue »** (L221-13) : lien vers le contrat figé du client, identité du loueur,
+  rappel annulation et non-présentation, médiateur s'il est renseigné.
+- **Récapitulatif avant commande** (L111-1, L221-5) : loueur et téléphone, franchise du véhicule si
+  renseignée, médiateur s'il est renseigné, lien vers les mentions légales.
+- **Hébergeur** : téléphone d'OVH complet (+33 9 72 10 10 07) dans `deploy/env.production.example`
+  (à recopier dans `.env.production` sur le serveur).
+- Version des CGL passée à **0.3** (toujours provisoire). Si une version a déjà été publiée depuis
+  `/admin/legal/terms`, c'est elle qui s'applique : republier le nouveau texte depuis cette page.
+
+Reste ouvert :
+
+- [ ] Relecture des CGL 0.3 et de la politique de confidentialité par un juriste (notamment : annulation
+      de droit avec 30 % de frais, frais de non-présentation, signature électronique simple, preuve par
+      les photos des états des lieux)
+- [ ] Médiateur de la consommation (s'affichera seul sur le récapitulatif et l'e-mail une fois renseigné)
+- [ ] Durée de conservation de la copie des sauvegardes hors du serveur, et des signalements du personnel
+- [ ] Vérifier avec l'assureur les âges et anciennetés de permis (`RENTAL_POLICY`) et renseigner la
+      franchise de chaque véhicule
+- [ ] Signer les DPA avec OVHcloud, Google (Workspace) et Stripe
+- [ ] Les montants de la grille (pénalités, frais, carrosserie) restent fixes dans les CGL : l'app ne les
+      calcule pas, l'agence les applique
+
 ### Bloquant avant lancement : administratif et juridique
 
 - [ ] Société immatriculée : Kbis, numéro de TVA, adresse du siège
@@ -149,11 +196,16 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 
 ### Bloquant avant lancement : dans l'application
 
-- [x] Page Mentions légales (`/legal`), en FR et EN. **Reste à remplir** : `src/lib/legal-info.ts`
-      est vide, et ces champs sont aussi recopiés sur les contrats et les factures
+- [x] Page Mentions légales (`/legal`), en FR et EN, remplie d'après le RNE (17/11/2026) et modifiable
+      depuis `/admin/legal` (droit Juridique). Recopiée sur chaque nouveau contrat et facture.
+      **Reste à remplir** : le médiateur de la consommation ; à vérifier : TVA (`FR47930838719`) et greffe
 - [x] Page CGL (`/terms`) versionnée ; version acceptée enregistrée sur chaque réservation, et
       contrat figé à la commande (texte complet des CGL compris), imprimable par le client
-      (`/account/bookings/<id>/contract`), conservé 10 ans
+      (`/account/bookings/<id>/contract`), conservé 10 ans. Texte : CGL de l'agence (articles 1 à 16),
+      version 0.3 provisoire (voir « Mise en cohérence du 20/11/2026 » ci-dessous). Une nouvelle version se publie depuis `/admin/legal/terms` (FR et EN,
+      numéro croissant) ; les anciennes restent en base (`TermsVersion`). Numéro de contrat
+      `CTR-AAAA-000001`, continu par année. Toute modification après la commande est un avenant numéroté
+      (`ContractAmendment`) ajouté à la suite du contrat, qui doit être signé à nouveau
 - [x] Factures et avoirs : émis à la confirmation (avoir à l'annulation d'une réservation
       facturée), numérotation continue sans trou (`F-AAAA-000001`), TVA 8,5 %, pages imprimables,
       export CSV pour le comptable (`/admin/payments`). À faire valider par l'expert-comptable,

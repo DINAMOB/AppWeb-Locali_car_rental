@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
-import { buildContractContent, parseContractContent, type ContractInput } from "./contract";
+import {
+  buildContractContent,
+  formatContractNumber,
+  parseContractContent,
+  type ContractInput,
+} from "./contract";
 import { LEGAL_INFO } from "./legal-info";
-import { TERMS } from "./terms";
+import { TERMS, termsFromMessages } from "./terms";
 
 const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
   locale: "fr",
   messages: fr,
-  terms: TERMS,
+  terms: { ...TERMS, sections: termsFromMessages(fr) },
   seller: LEGAL_INFO,
   booking: {
     reference: "LOC-ABC123",
@@ -23,6 +28,7 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
     driverBirthDate: new Date("1990-05-17T00:00:00Z"),
     driverAddress: "1 rue de Paris, 97400 Saint-Denis, FR",
     driverLicenseNumber: "123456789012",
+    driverIdNumber: "X4RTBPFW4",
     termsVersion: TERMS.version,
     termsAcceptedAt: new Date("2031-12-01T10:00:00Z"),
     createdByStaffName: null,
@@ -42,14 +48,23 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
     insurancePolicyNumber: "FLT-2026-42",
     insuranceExcessCents: 100_000,
   },
-  customer: { name: "Marie Payet", email: "marie@example.com" },
+  customer: { name: "Marie Payet", email: "marie@example.com", phone: "0692 00 00 00" },
+  agencyAddress: "5 allée des Serpentines, Saint-Denis",
   ...overrides,
 });
 
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(5);
+    expect(c.schema).toBe(6);
+    // First page of the agency's CGL.
+    expect(c.customer.phone).toBe("0692 00 00 00");
+    expect(c.driver.idNumber).toBe("X4RTBPFW4");
+    expect(c.places).toEqual({
+      pickup: "5 allée des Serpentines, Saint-Denis",
+      return: "5 allée des Serpentines, Saint-Denis",
+      delivery: null,
+    });
     expect(c.acceptance.recordedByStaff).toBe(false);
     expect(c.price.discount).toBeNull();
     expect(c.reference).toBe("LOC-ABC123");
@@ -108,7 +123,9 @@ describe("buildContractContent", () => {
     ["fr", fr],
     ["en", en],
   ] as const)("copies every section and paragraph of the %s terms as plain text", (locale, m) => {
-    const c = buildContractContent(input({ locale, messages: m }));
+    const c = buildContractContent(
+      input({ locale, messages: m, terms: { ...TERMS, sections: termsFromMessages(m) } }),
+    );
     expect(c.terms.title).toBe(m.Terms.title);
     expect(c.terms.sections.map((s) => s.key)).toEqual(Object.keys(m.Terms.sections));
     const paragraphs = c.terms.sections.flatMap((s) => s.paragraphs);
@@ -125,6 +142,17 @@ describe("buildContractContent", () => {
       m.Terms.sections.object.p1,
     );
     expect(c.terms.draftNotice).toBe(TERMS.draft ? m.Terms.draft : null);
+  });
+});
+
+describe("formatContractNumber", () => {
+  it("pads to six digits, one series per year", () => {
+    expect(formatContractNumber(2026, 1)).toBe("CTR-2026-000001");
+    expect(formatContractNumber(2027, 123_456)).toBe("CTR-2027-123456");
+  });
+  it("refuses numbers outside the series", () => {
+    expect(() => formatContractNumber(2026, 0)).toThrow(RangeError);
+    expect(() => formatContractNumber(2026, 1_000_000)).toThrow(RangeError);
   });
 });
 

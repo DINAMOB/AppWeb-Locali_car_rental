@@ -110,12 +110,22 @@ describe("defaultSearchPeriod", () => {
     expect(defaultSearchPeriod(new Date("2026-11-12T06:00:00Z")).startTime).toBe("12:00");
   });
 
-  it("moves to the next agency day late in the evening", () => {
-    // 23:10 in Réunion -> 01:15 the next day
+  it("moves to the next morning in the evening, at opening time", () => {
+    // 23:10 in Réunion -> next day 08:00
     expect(defaultSearchPeriod(new Date("2026-11-12T19:10:00Z"))).toMatchObject({
       start: "2026-11-13",
-      startTime: "01:15",
+      startTime: "08:00",
       end: "2026-11-14",
+    });
+    // 18:00 in Réunion: +2 h is 20:00, after the day -> next day 08:00
+    expect(defaultSearchPeriod(new Date("2026-11-12T14:00:00Z")).startTime).toBe("08:00");
+  });
+
+  it("waits for the morning at night", () => {
+    // 03:00 in Réunion (+2 h = 05:00) -> same day 08:00
+    expect(defaultSearchPeriod(new Date("2026-11-12T23:00:00Z"))).toMatchObject({
+      start: "2026-11-13",
+      startTime: "08:00",
     });
   });
 

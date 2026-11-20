@@ -39,6 +39,7 @@ export async function getAgenda(now: Date) {
       select: {
         id: true,
         reference: true,
+        status: true,
         startAt: true,
         endAt: true,
         vehicle: { select: vehicleFields },
@@ -60,6 +61,7 @@ export async function getAgenda(now: Date) {
     customer: b.user,
     pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
     returned: b.inspections.some((i) => i.kind === "RETURN"),
+    depositMissing: b.status === "PENDING",
   }));
   return buildAgenda(rows, appointments, today, UPCOMING_DAYS);
 }
@@ -77,6 +79,8 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
       insuranceExpiresOn: true,
       inService: true,
       outOfServiceSince: true,
+      // A major damage not repaired yet keeps the car in (operationalVehicle).
+      _count: { select: { damages: { where: { repairId: null, severity: "MAJOR" } } } },
       serviceIntervalKm: true,
       lastServiceKm: true,
       repairs: {
@@ -112,6 +116,7 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
       },
       inService: v.inService,
       outOfServiceSince: v.outOfServiceSince,
+      majorDamage: v._count.damages > 0,
       currentKm,
       nextServiceKm: nextServiceKm(v),
       alerts: maintenanceAlerts(v, currentKm, today),

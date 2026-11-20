@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { HelpSections, type HelpSection } from "@/components/help-sections";
 import { Loading } from "@/components/loading";
@@ -22,14 +23,17 @@ export default function AdminHelpPage() {
 
 async function Guide() {
   await requireAdmin();
-  const t = await getTranslations("Help");
+  const [t, { HelpSearch }] = await Promise.all([getTranslations("Help"), getMessages()]);
   return (
-    <article className="max-w-3xl space-y-8">
+    <article className="max-w-4xl space-y-8">
       <div className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("admin.title")}</h1>
         <p className="text-muted">{t("admin.intro")}</p>
       </div>
-      <HelpSections sections={t.raw("admin.sections") as HelpSection[]} />
+      {/* The search runs in the browser: it needs only its few texts. */}
+      <NextIntlClientProvider messages={{ HelpSearch }}>
+        <HelpSections sections={t.raw("admin.sections") as HelpSection[]} />
+      </NextIntlClientProvider>
       {/* What customers read, to answer them with the same words. */}
       <Link href="/help" className={ACTION_LINK}>
         {t("admin.customerHelp")}

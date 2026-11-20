@@ -49,7 +49,6 @@ export const dayValues = (query: Query) => ({
 });
 
 export const BOOKING_STATUSES = ["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"] as const;
-export const ROLES = ["CLIENT", "ADMIN"] as const;
 export const INVOICE_KINDS = ["INVOICE", "CREDIT_NOTE"] as const;
 
 export type BookingFilter = {
@@ -68,10 +67,11 @@ export function parseBookingFilter(query: Query): BookingFilter {
   };
 }
 
-export type UserFilter = { q?: string; role?: (typeof ROLES)[number] };
+/** Customer list: staff are shown apart, so only a search. */
+export type UserFilter = { q?: string };
 
 export function parseUserFilter(query: Query): UserFilter {
-  return { q: searchText(query), role: pick(ROLES, one(query, "role")) };
+  return { q: searchText(query) };
 }
 
 export type InvoiceFilter = {

@@ -27,7 +27,7 @@ export default function EditVehiclePage({
 async function EditVehicle({
   params,
 }: Pick<PageProps<"/[locale]/admin/vehicles/[id]/edit">, "params">) {
-  await requireAdmin();
+  await requireAdmin("FLEET");
   const { id } = await params;
   await connection(); // "this year" for the suggested rate
   const [t, vehicle] = await Promise.all([getTranslations("Admin"), getVehicle(id)]);

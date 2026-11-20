@@ -28,6 +28,7 @@ export type DataExportSource = {
     city: string | null;
     country: string | null;
     licenseNumber: string | null;
+    idDocumentNumber: string | null;
     licenseIssuedOn: Date | null;
     licenseExpiresOn: Date | null;
     licenseVerifiedAt: Date | null;
@@ -78,6 +79,12 @@ export type DataExportSource = {
       createdAt: Date;
     }[];
     discountRequests: { status: string; percent: number; createdAt: Date }[];
+    cancellationRequests: {
+      status: string;
+      message: string | null;
+      createdAt: Date;
+      decidedAt: Date | null;
+    }[];
     inspections: {
       kind: string;
       mileageKm: number;
@@ -88,10 +95,12 @@ export type DataExportSource = {
       damages: { location: string; description: string; severity: string }[];
     }[];
     contract: {
+      number: string;
       locale: string;
       createdAt: Date;
       content: unknown;
       signatures: { role: string; signerName: string; signedAt: Date; ipAddress: string | null }[];
+      amendments: { number: number; createdAt: Date; content: unknown }[];
     } | null;
   }[];
 };
@@ -125,6 +134,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       },
       licence: {
         number: user.licenseNumber,
+        identityDocumentNumber: user.idDocumentNumber,
         issuedOn: day(user.licenseIssuedOn),
         expiresOn: day(user.licenseExpiresOn),
         verifiedAt: instant(user.licenseVerifiedAt),
@@ -197,6 +207,12 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         percent: r.percent,
         askedAt: instant(r.createdAt),
       })),
+      cancellationRequests: b.cancellationRequests.map((r) => ({
+        status: r.status,
+        message: r.message,
+        askedAt: instant(r.createdAt),
+        answeredAt: r.decidedAt ? instant(r.decidedAt) : null,
+      })),
       conditionReports: b.inspections.map((i) => ({
         kind: i.kind,
         mileageKm: i.mileageKm,
@@ -207,6 +223,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         damages: i.damages,
       })),
       contract: b.contract && {
+        number: b.contract.number,
         language: b.contract.locale,
         issuedAt: instant(b.contract.createdAt),
         // Customer signatures only: the agency signer is a member of staff.
@@ -214,6 +231,11 @@ export function buildDataExport(source: DataExportSource, now: Date) {
           .filter((s) => s.role === "CUSTOMER")
           .map((s) => ({ name: s.signerName, at: instant(s.signedAt), ipAddress: s.ipAddress })),
         content: b.contract.content,
+        amendments: b.contract.amendments.map((a) => ({
+          number: a.number,
+          at: instant(a.createdAt),
+          content: a.content,
+        })),
       },
     })),
   };

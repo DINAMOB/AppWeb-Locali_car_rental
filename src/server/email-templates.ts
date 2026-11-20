@@ -4,7 +4,9 @@ import { routing, type Locale } from "@/i18n/routing";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { durationKind } from "@/lib/discount";
 import { env } from "@/lib/env";
+import type { LegalInfo } from "@/lib/legal-info";
 import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { rentalDays, type VehicleCategory } from "@/lib/rental-search";
 import type { Email } from "./email";
 import en from "../../messages/en.json";
@@ -33,8 +35,13 @@ type Kind =
   | "guestBookingConfirm"
   | "accountDeleted"
   | "bookingCancelled"
+  | "problemReported"
+  | "problemFixed"
   | "bookingConfirmed"
   | "bookingReceived"
+  | "depositReminder"
+  | "depositReminderLast"
+  | "depositReminderCounter"
   | "discountRequestApproved"
   | "discountRequestRejected"
   | "discountOffer"
@@ -161,6 +168,53 @@ export const bookingCancelledEmail = (
     reasonParagraphs(locale, "cancel", reason, note),
   );
 
+/**
+ * To a developer account: a staff member reported a problem (developer space, /dev). Page and
+ * words as typed, escaped in the HTML.
+ */
+export function problemReportedEmail(
+  to: string,
+  locale: Locale,
+  report: { reporterName: string; page: string; description: string; context: string | null },
+) {
+  const t = createTranslator({
+    locale,
+    messages: MESSAGES[locale],
+    namespace: "Email.problemReported",
+  });
+  const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  return build(
+    "problemReported",
+    to,
+    locale,
+    { name: report.reporterName, url: `${site}/${locale}/developer` },
+    [
+      t("page", { page: `${site}${report.page}` }),
+      report.description,
+      ...(report.context ? [t("context", { context: report.context })] : []),
+    ],
+  );
+}
+
+/** To the staff member who reported it: the developer marked the problem fixed. */
+export function problemFixedEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  report: { description: string; devNote: string | null },
+) {
+  const t = createTranslator({
+    locale,
+    messages: MESSAGES[locale],
+    namespace: "Email.problemFixed",
+  });
+  const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
+  return build("problemFixed", to, locale, { name, url: `${site}/${locale}/admin/support` }, [
+    t("reported", { description: report.description.slice(0, 300) }),
+    ...(report.devNote ? [t("note", { note: report.devNote })] : []),
+  ]);
+}
+
 /** Staff confirmed the booking (paid at the counter): the invoice now exists. */
 export const bookingConfirmedEmail = (
   to: string,
@@ -185,6 +239,7 @@ export function discountOfferEmail(
   name: string,
   d: {
     percent: number;
+    code: string | null;
     minDays: number;
     maxDays: number | null;
     userId: string | null;
@@ -233,6 +288,7 @@ export function discountOfferEmail(
       `${t("Quote.offer", { percent: d.percent })}${length}${when}.`,
       scope,
       ...(d.userId ? [t("Email.discountOffer.personal")] : []),
+      ...(d.code ? [t("Email.discountOffer.code", { code: d.code })] : []),
       t("Email.discountOffer.alreadyBooked"),
       t("Email.discountOffer.unsubscribe", { url: `${site}/unsubscribe?${signed}` }),
     ],
@@ -289,16 +345,54 @@ export type BookingReceivedDetails = {
 };
 
 /**
+ * Reminder to hold the deposit online (sendDepositReminders): the first when it opens, the last the
+ * day before the pick-up, which says when the booking lapses without it (src/lib/booking-lapse.ts).
+ */
+export function depositReminderEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  /** 1, 2: online hold; "counter": no online payment, the deposit is taken at the agency. */
+  stage: 1 | 2 | "counter",
+  booking: { id: string; reference: string; startAt: Date; depositCents: number; lapsesAt: Date },
+) {
+  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  return build(
+    stage === 1
+      ? "depositReminder"
+      : stage === 2
+        ? "depositReminderLast"
+        : "depositReminderCounter",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/account/bookings/${booking.id}` },
+    [
+      t("depositReminderDetails", {
+        deposit: formatCents(format, booking.depositCents),
+        start: date(booking.startAt),
+      }),
+      t("depositReminderLapse", { lapse: date(booking.lapsesAt) }),
+    ],
+  );
+}
+
+/**
  * Confirmation of an order on a durable medium (code de la consommation, art. L221-13):
- * what was booked, the price, the payment and deposit terms, the pending status and the
- * version of the terms accepted with a link to them. Never the driver's licence number,
- * birth date or address (docs/legal.md: no sensitive data in emails).
+ * what was booked, the price, the payment and deposit terms, the pending status, the seller,
+ * the cancellation rules, the mediator when known, and the version of the terms accepted with a
+ * link to the customer's frozen contract (which holds their full text). `seller`: getLegalInfo(),
+ * read by the caller so this stays pure. Never the driver's licence number, birth date or address
+ * (docs/legal.md: no sensitive data in emails).
  */
 export function bookingReceivedEmail(
   to: string,
   locale: Locale,
   name: string,
   booking: BookingReceivedDetails,
+  seller: LegalInfo,
 ) {
   const t = createTranslator({
     locale,
@@ -308,6 +402,13 @@ export function bookingReceivedEmail(
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
   const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const join = (parts: (string | null)[], separator: string) =>
+    parts.filter((p): p is string => !!p).join(separator);
+  const sellerText = join([seller.companyName, seller.legalForm, seller.address], ", ");
+  const contact = join([seller.phone, seller.email], " · ");
+  const mediator = seller.mediatorName
+    ? join([seller.mediatorName, seller.mediatorWebsite], " · ")
+    : null;
   return build(
     "bookingReceived",
     to,
@@ -331,10 +432,23 @@ export function bookingReceivedEmail(
           ]),
       t("deposit", { deposit: formatCents(format, booking.depositCents) }),
       t("status"),
+      t("cancellation", {
+        hours: RENTAL_POLICY.cancellationNoticeHours,
+        percent: RENTAL_POLICY.cancellationFeePercent,
+        grace: RENTAL_POLICY.noShowGraceHours,
+      }),
       ...(booking.termsVersion
-        ? [t("terms", { version: booking.termsVersion, url: `${site}/terms` })]
+        ? [
+            t("terms", {
+              version: booking.termsVersion,
+              url: `${site}/account/bookings/${booking.id}/contract`,
+            }),
+          ]
         : []),
       t("noWithdrawal"),
+      ...(sellerText ? [t("seller", { seller: sellerText })] : []),
+      ...(contact ? [t("contact", { contact })] : []),
+      ...(mediator ? [t("mediator", { mediator })] : []),
     ],
   );
 }

@@ -7,9 +7,26 @@ datasource db {
   provider = "postgresql"
 }
 
+/// OWNER: the highest grade, one account (scripts/make-owner.ts). Every right, and the only one
+/// who names staff and grants their rights. ADMIN: staff, limited to User.adminPermissions.
 enum Role {
   CLIENT
   ADMIN
+  OWNER
+  /// The site's developer: a separate account, no access to the back office or its data; answers
+  /// the team's problem reports in /dev only. Named with scripts/make-developer.ts.
+  DEVELOPER
+}
+
+/// Back-office areas an ADMIN may be granted (src/server/roles.ts). OWNER has them all.
+enum AdminPermission {
+  BOOKINGS // bookings, planning, contracts, handovers
+  FLEET // vehicles, maintenance, appointments
+  PAYMENTS // payments, invoices, exports
+  CUSTOMERS // customer list, licence checks, ANTAI
+  MARKETING // discounts, newsletter
+  LEGAL // legal documents (terms, legal notice)
+  AUDIT // audit log
 }
 
 enum Transmission {
@@ -87,48 +104,58 @@ enum BookingStatus {
 // User, Session, Account, Verification: fields required by Better Auth
 // (see node_modules/@better-auth/core/dist/db/get-tables.mjs). Keep names as-is.
 model User {
-  id                    String    @id @default(uuid()) @db.Uuid
+  id                    String            @id @default(uuid()) @db.Uuid
   name                  String
-  email                 String    @unique
-  emailVerified         Boolean   @default(false)
+  email                 String            @unique
+  emailVerified         Boolean           @default(false)
   image                 String?
-  role                  Role      @default(CLIENT)
+  role                  Role              @default(CLIENT)
+  /// Rights of an ADMIN, granted by the OWNER. Ignored for CLIENT and OWNER.
+  adminPermissions      AdminPermission[] @default([])
+  /// Role made by the owner (StaffRole): when set, its rights replace adminPermissions.
+  staffRoleId           String?           @db.Uuid
+  staffRole             StaffRole?        @relation(fields: [staffRoleId], references: [id], onDelete: Restrict)
   /// Better Auth twoFactor plugin; required for admins in production (src/server/auth.ts).
-  twoFactorEnabled      Boolean   @default(false)
+  twoFactorEnabled      Boolean           @default(false)
   /// When the customer asked for the offers newsletter (proof of consent, CPCE L34-5). Null: not
   /// subscribed. Set only by the customer's own action, erased when they leave.
-  offersOptInAt         DateTime? @db.Timestamptz(3)
-  locale                String    @default("fr")
+  offersOptInAt         DateTime?         @db.Timestamptz(3)
+  locale                String            @default("fr")
   phone                 String?
   /// Driver details entered by the customer before booking (src/lib/driver.ts checks them).
   /// Calendar days, not instants: @db.Date (no time zone to get wrong).
-  birthDate             DateTime? @db.Date
+  birthDate             DateTime?         @db.Date
   addressLine           String?
   postalCode            String?
   city                  String?
   country               String?
   licenseNumber         String?
+  /// Identity card or passport number, required by the rental terms (CGL art. 1). Same retention as
+  /// the licence data (docs/legal.md section 4).
+  idDocumentNumber      String?
   /// Issue date of the category B licence (seniority rule, RENTAL_POLICY.minLicenseYears).
-  licenseIssuedOn       DateTime? @db.Date
+  licenseIssuedOn       DateTime?         @db.Date
   /// Null for old French licences without an expiry date.
-  licenseExpiresOn      DateTime? @db.Date
-  licenseVerifiedAt     DateTime? @db.Timestamptz(3)
+  licenseExpiresOn      DateTime?         @db.Date
+  licenseVerifiedAt     DateTime?         @db.Timestamptz(3)
   /// Admin who checked the licence: proof the check happened (docs/legal.md section 3).
-  licenseVerifiedById   String?   @db.Uuid
+  licenseVerifiedById   String?           @db.Uuid
   /// Copy of the verifier's name: the proof survives if that staff account is deleted later.
   licenseVerifiedByName String?
   /// Set when the customer deleted an account that has bookings: sign-in and contact data are
   /// erased, the rest is kept for legal retention (docs/legal.md section 4) until purged.
-  deletedAt             DateTime? @db.Timestamptz(3)
-  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt             DateTime?         @db.Timestamptz(3)
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
 
-  sessions   Session[]
-  twoFactors TwoFactor[]
-  passkeys   Passkey[]
-  auditLogs  AuditLog[]
-  accounts   Account[]
-  bookings   Booking[]
+  sessions           Session[]
+  twoFactors         TwoFactor[]
+  passkeys           Passkey[]
+  auditLogs          AuditLog[]
+  termsPublished     TermsVersion[]
+  contractAmendments ContractAmendment[]
+  accounts           Account[]
+  bookings           Booking[]
 
   licenseVerifiedBy User?  @relation("LicenseVerification", fields: [licenseVerifiedById], references: [id], onDelete: SetNull)
   licensesVerified  User[] @relation("LicenseVerification")
@@ -144,6 +171,7 @@ model User {
   discountsCreated    Discount[]           @relation("DiscountCreator")
   /// Discounts reserved for this customer.
   personalDiscounts   Discount[]           @relation("DiscountCustomer")
+  problemReports      ProblemReport[]
 }
 
 model Session {
@@ -269,6 +297,8 @@ model Booking {
   depositHeldAt           DateTime?     @db.Timestamptz(3)
   depositHeldUntil        DateTime?     @db.Timestamptz(3)
   depositCapturedCents    Int?
+  /// Deposit reminders emailed to the customer (src/lib/deposit.ts, depositReminderDue): 0, 1 or 2.
+  depositReminders        Int           @default(0)
   /// Discount applied at booking time, already taken off totalCents (days × rate − discount).
   discountCents           Int           @default(0)
   discountPercent         Int?
@@ -288,6 +318,7 @@ model Booking {
   driverBirthDate         DateTime?     @db.Date
   driverAddress           String?
   driverLicenseNumber     String?
+  driverIdNumber          String?
   /// Unpaid booking released after this instant (src/server/bookings.ts, expireStaleBookings).
   /// Null: no automatic expiry (payment at the counter, confirmed by staff).
   expiresAt               DateTime?     @db.Timestamptz(3)
@@ -299,16 +330,17 @@ model Booking {
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
-  vehicle          Vehicle            @relation(fields: [vehicleId], references: [id])
-  user             User               @relation(fields: [userId], references: [id])
-  discount         Discount?          @relation(fields: [discountId], references: [id], onDelete: SetNull)
-  rating           Rating?
-  inspections      Inspection[]
-  contract         RentalContract?
-  invoices         Invoice[]
-  payments         Payment[]
-  extensions       BookingExtension[]
-  discountRequests DiscountRequest[]
+  vehicle              Vehicle               @relation(fields: [vehicleId], references: [id])
+  user                 User                  @relation(fields: [userId], references: [id])
+  discount             Discount?             @relation(fields: [discountId], references: [id], onDelete: SetNull)
+  rating               Rating?
+  inspections          Inspection[]
+  contract             RentalContract?
+  invoices             Invoice[]
+  payments             Payment[]
+  extensions           BookingExtension[]
+  discountRequests     DiscountRequest[]
+  cancellationRequests CancellationRequest[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -434,6 +466,9 @@ model Photo {
 /// online contract of 120 EUR or more (C. conso L213-1, D213-1), readable by the customer.
 model RentalContract {
   id        String   @id @default(uuid()) @db.Uuid
+  /// Continuous number without gaps, per agency year: CTR-2026-000001 (ContractCounter).
+  /// Outside `content`: adding it did not change what earlier signatures cover.
+  number    String   @unique
   bookingId String   @unique @db.Uuid
   /// Language the customer read the contract in.
   locale    String
@@ -443,6 +478,27 @@ model RentalContract {
 
   booking    Booking             @relation(fields: [bookingId], references: [id])
   signatures ContractSignature[]
+  amendments ContractAmendment[]
+}
+
+/// Amendment ("avenant") to an issued contract, numbered 1, 2… per contract: added driver, new
+/// places, agreed clause (src/lib/contract-amendment.ts). Never edited. Part of what a signature
+/// covers: the customer signs again after one.
+model ContractAmendment {
+  id            String   @id @default(uuid()) @db.Uuid
+  contractId    String   @db.Uuid
+  number        Int
+  /// AmendmentContent (src/lib/contract-amendment.ts).
+  content       Json
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  createdById   String?  @db.Uuid
+  /// Copy of the staff name, like Booking.createdByStaffName.
+  createdByName String
+
+  contract  RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([contractId, number])
 }
 
 enum InvoiceKind {
@@ -490,6 +546,13 @@ model InvoiceCounter {
   last Int
 }
 
+/// Last contract number used per agency year. Incremented in the booking transaction, like
+/// InvoiceCounter: a rolled-back booking gives its number back.
+model ContractCounter {
+  year Int @id
+  last Int
+}
+
 /// TOTP secret and backup codes of the Better Auth twoFactor plugin (fields required by
 /// node_modules/better-auth/dist/plugins/two-factor/schema.mjs). Keep names as-is.
 /// Passkey (WebAuthn) of a user, for @better-auth/passkey. Only the public key is stored: the
@@ -528,6 +591,93 @@ model TwoFactor {
   @@index([userId])
 }
 
+/// Publisher details of the legal notice, edited from /admin/legal. One row (id 1); absent until
+/// the first save, LEGAL_INFO (src/lib/legal-info.ts) applies meanwhile. Contracts and invoices
+/// copy it when issued: a later change never alters them.
+/// Named set of back-office rights made by the owner in /admin/users ("Comptoir", "Comptable"…).
+/// Editing it changes the rights of every admin who has it. Not deletable while in use.
+model StaffRole {
+  id          String            @id @default(uuid()) @db.Uuid
+  name        String            @unique
+  permissions AdminPermission[] @default([])
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
+  users       User[]
+}
+
+enum ProblemReportStatus {
+  NEW
+  IN_PROGRESS
+  FIXED
+}
+
+/// A problem a staff member saw on the site, sent to the developer accounts (Role DEVELOPER, /dev). The page and the
+/// reporter's name are copied: the report stays readable if the account or the page goes.
+model ProblemReport {
+  id           String              @id @default(uuid()) @db.Uuid
+  reporterId   String?             @db.Uuid
+  reporterName String
+  /// Path of the page where the problem was seen, e.g. /fr/admin/bookings/….
+  page         String
+  description  String
+  /// Screen size and browser, filled in by the page: helps reproduce.
+  context      String?
+  status       ProblemReportStatus @default(NEW)
+  /// The developer's answer, shown to the reporter.
+  devNote      String?
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  resolvedAt   DateTime?           @db.Timestamptz(3)
+  reporter     User?               @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
+/// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
+/// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
+model SiteSettings {
+  id               Int       @id @default(1)
+  maintenance      Boolean   @default(false)
+  maintenanceSince DateTime? @db.Timestamptz(3)
+  updatedByName    String?
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+model LegalSettings {
+  id                  Int      @id @default(1)
+  companyName         String?
+  legalForm           String?
+  address             String?
+  registration        String?
+  vatNumber           String?
+  email               String?
+  phone               String?
+  publicationDirector String?
+  mediatorName        String?
+  mediatorWebsite     String?
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+  /// Copy of the name, like AuditLog.actorName.
+  updatedByName       String?
+}
+
+/// A published version of the rental terms (CGL). The newest is in force; a row is never edited
+/// (a change is a new version), so the text a customer accepted stays readable.
+model TermsVersion {
+  id              String   @id @default(uuid()) @db.Uuid
+  /// "major.minor", growing (src/lib/terms.ts).
+  version         String   @unique
+  draft           Boolean
+  /// { fr: TermsSection[], en: TermsSection[] } (src/lib/terms.ts).
+  content         Json
+  publishedAt     DateTime @default(now()) @db.Timestamptz(3)
+  publishedById   String?  @db.Uuid
+  publishedByName String
+
+  publishedBy User? @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+}
+
 /// What staff did or looked at with personal data: role changes, licence checks, booking
 /// status changes, vehicle edits, driver lookups (docs/legal.md sections 3 and 4).
 /// Append-only; purged after 1 year (src/server/retention.ts).
@@ -560,6 +710,9 @@ model Discount {
   id          String           @id @default(uuid()) @db.Uuid
   /// Staff wording, never shown to customers (not translated).
   name        String
+  /// Promo code (upper case, normalizeDiscountCode): set, the discount only applies to a booking
+  /// made with this code typed on the booking page. Null: applies on its own, as before.
+  code        String?          @unique
   percent     Int
   minDays     Int              @default(1)
   /// Null: no maximum. Same as minDays: that exact length.
@@ -588,6 +741,31 @@ model Discount {
 
   @@index([active])
   @@index([userId])
+}
+
+enum CancellationRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// The customer asks to cancel from their booking page; staff decides. Accepting cancels the booking
+/// (cancelBooking, reason customerRequest); any refund is handled by the agency outside the app.
+/// One PENDING request per booking at most (partial unique index, written by hand in the migration).
+model CancellationRequest {
+  id            String                    @id @default(uuid()) @db.Uuid
+  bookingId     String                    @db.Uuid
+  /// The customer's words, optional.
+  message       String?
+  status        CancellationRequestStatus @default(PENDING)
+  createdAt     DateTime                  @default(now()) @db.Timestamptz(3)
+  decidedAt     DateTime?                 @db.Timestamptz(3)
+  /// Copy of the staff member's name: the proof survives if that account is deleted later.
+  decidedByName String?
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
 }
 
 enum DiscountRequestStatus {

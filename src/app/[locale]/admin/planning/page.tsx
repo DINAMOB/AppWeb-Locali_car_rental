@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import { Loading } from "@/components/loading";
+import { Tip } from "@/components/tip";
 import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -10,17 +11,22 @@ import {
   addDays,
   assignLanes,
   bookingSpan,
+  DEFAULT_PLANNING_SPAN,
+  inPlanningView,
   isWeekend,
   parsePlanningParams,
   planningBounds,
   planningDays,
   planningQuery,
   PLANNING_SPANS,
+  PLANNING_VIEWS,
   type PlanningParams,
+  type PlanningView,
 } from "@/lib/planning";
-import { agencyDateTime, FUEL_TYPES, VEHICLE_CATEGORIES } from "@/lib/rental-search";
+import { agencyDateTime, VEHICLE_CATEGORIES } from "@/lib/rental-search";
 import { requireAdmin } from "@/server/auth";
 import { getPlanning } from "@/server/planning";
+import { listAllDiscounts } from "@/server/discounts";
 
 export async function generateMetadata() {
   const t = await getTranslations("Planning");
@@ -36,10 +42,11 @@ type ShownStatus = "PENDING" | "CONFIRMED" | "COMPLETED";
 /** Staff appointment (technical inspection, garage…): the car is not available. */
 const APPOINTMENT_BAR = "bg-background text-danger border-danger";
 
-const BAR: Record<ShownStatus, string> = {
+const BAR: Record<ShownStatus | "OVERDUE", string> = {
+  OVERDUE: "bg-background text-danger border-danger",
   CONFIRMED: "bg-selected text-selected-foreground border-selected",
   PENDING: "bg-background text-foreground border-accent border-dashed",
-  COMPLETED: "bg-line text-foreground border-line",
+  COMPLETED: "bg-surface text-muted border-line",
 };
 
 export default async function PlanningPage({
@@ -62,30 +69,74 @@ async function Planning({
 }: {
   searchParams: PageProps<"/[locale]/admin/planning">["searchParams"];
 }) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   const query = await searchParams;
   await connection(); // "today" below is the request time
   const now = new Date();
   const params = parsePlanningParams(query, now);
   const days = planningDays(params.start, params.days);
   const { from, to } = planningBounds(params.start, params.days);
-  const [t, tap, format, vehicles] = await Promise.all([
+  const [t, tap, format, allVehicles] = await Promise.all([
     getTranslations("Planning"),
     getTranslations("Appointments"),
     getFormatter(),
     getPlanning({ from, to, ...params }),
   ]);
+  // Discounts running in the period, when asked: shown above the grid and beside each car.
+  const discounts = params.discounts
+    ? (await listAllDiscounts()).filter(
+        (d) => d.active && (!d.startsAt || d.startsAt < to) && (!d.endsAt || d.endsAt > from),
+      )
+    : [];
+  const discountsOf = (v: { id: string; category: string }) =>
+    discounts.filter((d) =>
+      d.vehicleId ? d.vehicleId === v.id : !d.category || d.category === v.category,
+    );
+  const tc = await getTranslations("Cars");
+  const shortDay = (d: Date) => format.dateTime(d, { day: "numeric", month: "short" });
   const today = agencyToday(now);
+  /** Why a car must not go out now (not back in service, inspection overdue), else null. */
+  const blockedReason = (v: {
+    _count: { damages: number };
+    inService: boolean;
+    technicalInspectionDueOn: Date | null;
+  }) =>
+    v._count.damages > 0
+      ? t("majorDamageHint")
+      : !v.inService
+        ? t("notInService")
+        : v.technicalInspectionDueOn &&
+            v.technicalInspectionDueOn.toISOString().slice(0, 10) < today
+          ? t("inspectionOverdue")
+          : null;
+  // Event types left out (old links) are dropped here; the quick view then picks the rows.
+  const shown = new Set<string>(params.show);
+  const candidates = allVehicles.map((v) => ({
+    ...v,
+    bookings: v.bookings.filter((b) => shown.has(b.status)),
+    appointments: shown.has("APPOINTMENT") ? v.appointments : [],
+  }));
+  const counts = Object.fromEntries(
+    PLANNING_VIEWS.map((view) => [view, candidates.filter((v) => inPlanningView(view, v)).length]),
+  ) as Record<PlanningView, number>;
+  const vehicles = candidates.filter((v) => inPlanningView(params.view, v));
   // Midday agency time: formatted in Indian/Reunion, the date cannot shift.
   const noon = (day: string) => agencyDateTime(day, "12:00")!;
   const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
-  const nav = "rounded-control border-field border px-3 py-1.5 text-sm hover:underline";
+  const nav =
+    "rounded-control border-field inline-flex min-h-10 items-center border px-3 text-sm hover:underline";
 
   // Rows of the single grid: a header row, then each vehicle takes as many rows as it has
   // lanes (bookings handed over on the same day are stacked).
   const laidOut = vehicles.map((v) => {
     const bookingBars = v.bookings.flatMap((b) => {
-      const span = bookingSpan(params, b.startAt, b.endAt);
+      // Still out after its planned return: drawn up to today (end of the agency day), red.
+      const out =
+        b.status === "CONFIRMED" &&
+        b.inspections.some((i) => i.kind === "PICKUP") &&
+        !b.inspections.some((i) => i.kind === "RETURN");
+      const shownEnd = out && b.endAt < now ? agencyDateTime(addDays(today, 1), "00:00")! : b.endAt;
+      const span = bookingSpan(params, b.startAt, shownEnd);
       return span ? [{ booking: b, span }] : [];
     });
     const appointmentBars = v.appointments.flatMap((a) => {
@@ -122,7 +173,7 @@ async function Planning({
 
   return (
     <div className="space-y-4">
-      <Filters params={params} />
+      <Filters params={params} counts={counts} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-medium">
@@ -136,8 +187,7 @@ async function Planning({
             href={`/admin/planning${planningQuery(params, { start: addDays(params.start, -params.days) })}`}
             className={nav}
           >
-            <span aria-hidden="true">← </span>
-            {t("previous")}
+            <span aria-hidden="true">←</span> {t("previous")}
           </Link>
           <Link href={`/admin/planning${planningQuery(params, { start: null })}`} className={nav}>
             {t("today")}
@@ -146,13 +196,53 @@ async function Planning({
             href={`/admin/planning${planningQuery(params, { start: addDays(params.start, params.days) })}`}
             className={nav}
           >
-            {t("next")}
-            <span aria-hidden="true"> →</span>
+            {t("next")} <span aria-hidden="true">→</span>
           </Link>
         </nav>
       </div>
 
       <Legend />
+
+      {params.discounts && (
+        <section
+          aria-labelledby="planning-discounts"
+          className="bg-surface rounded-card space-y-2 p-3"
+        >
+          <h2 id="planning-discounts" className="text-sm font-semibold">
+            {t("discountsTitle", { count: discounts.length })}
+          </h2>
+          {discounts.length === 0 ? (
+            <p className="text-muted text-sm">{t("discountsNone")}</p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {discounts.map((d) => (
+                <li
+                  key={d.id}
+                  className="bg-background rounded-control flex flex-wrap items-center gap-x-2 border px-2 py-1 text-sm"
+                >
+                  <span className="text-link font-semibold tabular-nums">−{d.percent} %</span>
+                  <span>{d.name}</span>
+                  <span className="text-muted">
+                    {d.vehicle
+                      ? `${d.vehicle.brand} ${d.vehicle.model}`
+                      : d.category
+                        ? tc(`category.${d.category}`)
+                        : t("discountsFleet")}
+                    {" · "}
+                    {d.startsAt || d.endsAt
+                      ? t("discountsDates", {
+                          from: d.startsAt ? shortDay(d.startsAt) : "…",
+                          to: d.endsAt ? shortDay(new Date(d.endsAt.getTime() - 1)) : "…",
+                        })
+                      : t("discountsAlways")}
+                  </span>
+                  {d.code && <span className="font-mono text-xs">{d.code}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <p className="text-muted text-sm" aria-live="polite">
         {t("count", { count: vehicles.length })}
@@ -162,7 +252,10 @@ async function Planning({
         <p>{t("empty")}</p>
       ) : (
         // Scrolls sideways inside this box only; the vehicle column stays in view.
-        <div className="rounded-card overflow-x-auto border">
+        <div
+          className="rounded-card overflow-x-auto border"
+          style={{ scrollPaddingLeft: "13.5rem" }}
+        >
           <div className="grid text-sm" style={gridStyle}>
             <div
               className={`${LABEL} text-muted bg-background sticky left-0 z-20 border-r border-b px-3 py-2`}
@@ -195,7 +288,7 @@ async function Planning({
                 <Fragment key={v.id}>
                   <div
                     className={`bg-background sticky left-0 z-10 border-r border-b px-3 py-2 ${
-                      v._count.damages > 0 ? "border-l-danger border-l-4" : ""
+                      blockedReason(v) ? "border-l-danger border-l-4" : ""
                     }`}
                     style={{ gridRow: `${r} / span ${count}`, gridColumn: 1 }}
                   >
@@ -206,10 +299,33 @@ async function Planning({
                       {v.brand} {v.model}
                     </Link>
                     <span className="text-muted block font-mono text-xs">{v.plate}</span>
+                    {params.discounts &&
+                      (() => {
+                        const own = discountsOf(v);
+                        if (own.length === 0) return null;
+                        const best = Math.max(...own.map((d) => d.percent));
+                        return (
+                          <span
+                            className="text-link block text-xs font-semibold"
+                            title={own.map((d) => `−${d.percent} % ${d.name}`).join(" · ")}
+                          >
+                            {t("discountUpTo", { percent: best, count: own.length })}
+                          </span>
+                        );
+                      })()}
                     {!v.active && (
                       <span className={`${LABEL} text-muted block text-[0.625rem]`}>
                         {t("inactive")}
                       </span>
+                    )}
+                    {v._count.damages === 0 && blockedReason(v) && (
+                      <Link
+                        href={`/admin/vehicles/${v.id}`}
+                        className="text-danger block text-xs font-semibold underline"
+                      >
+                        <span aria-hidden="true">⚠ </span>
+                        {blockedReason(v)}
+                      </Link>
                     )}
                     {v._count.damages > 0 && (
                       <Link
@@ -233,7 +349,14 @@ async function Planning({
                   ))}
                   {bars.map(({ booking: b, span }, k) => {
                     const status = b.status as ShownStatus;
+                    const overdue =
+                      b.status === "CONFIRMED" &&
+                      b.endAt < now &&
+                      b.inspections.some((i) => i.kind === "PICKUP") &&
+                      !b.inspections.some((i) => i.kind === "RETURN");
+                    // The vehicle first: off screen the row is not seen, only read.
                     const label = [
+                      `${v.brand} ${v.model} (${v.plate})`,
                       t("bar", {
                         reference: b.reference,
                         customer: b.user.name,
@@ -241,6 +364,7 @@ async function Planning({
                         start: when(b.startAt),
                         end: when(b.endAt),
                       }),
+                      overdue && t("overdue"),
                       span.clippedStart && t("startsBefore"),
                       span.clippedEnd && t("endsAfter"),
                     ]
@@ -252,7 +376,7 @@ async function Planning({
                         href={`/admin/bookings/${b.id}`}
                         title={label}
                         aria-label={label}
-                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[status]} ${
+                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[overdue ? "OVERDUE" : status]} ${
                           span.clippedStart ? "rounded-l-none" : "rounded-l-control"
                         } ${span.clippedEnd ? "rounded-r-none" : "rounded-r-control"}`}
                         style={{
@@ -262,6 +386,7 @@ async function Planning({
                       >
                         {span.clippedStart && <span aria-hidden="true">◀</span>}
                         <span className="truncate">
+                          {overdue && <span className="font-semibold">{t("overdueShort")} · </span>}
                           <span className="font-mono">{b.reference}</span>
                           {span.length >= 3 && ` · ${b.user.name}`}
                         </span>
@@ -339,58 +464,116 @@ async function Legend() {
 }
 
 /** GET form: the view lives in the URL, it can be reloaded or bookmarked. */
-async function Filters({ params }: { params: PlanningParams }) {
-  const [t, tc] = await Promise.all([getTranslations("Planning"), getTranslations("Cars")]);
-  const select = (
-    name: string,
-    label: string,
-    value: string | undefined,
-    options: { value: string; label: string }[],
-  ) => (
-    <label className="block min-w-0">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      <select name={name} defaultValue={value ?? ""} className={INPUT}>
-        <option value="">{t("any")}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+/**
+ * One line to search (brand, model or plate, and category), then the length of the period as
+ * three buttons and the quick views with their counts. The rarely used settings (event types,
+ * energy, deactivated cars) still work from the URL but are no longer on screen.
+ */
+async function Filters({
+  params,
+  counts,
+}: {
+  params: PlanningParams;
+  counts: Record<PlanningView, number>;
+}) {
+  const [t, tc, th] = await Promise.all([
+    getTranslations("Planning"),
+    getTranslations("Cars"),
+    getTranslations("Hints"),
+  ]);
+  const chip = (active: boolean) =>
+    `rounded-control inline-flex min-h-10 items-center gap-2 border px-3 text-sm font-medium ${
+      active
+        ? "bg-selected text-selected-foreground border-transparent"
+        : "border-field bg-field-background hover:border-foreground"
+    }`;
   return (
-    <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end">
-      <input type="hidden" name="start" value={params.start} />
-      <label className="block min-w-0">
-        <span className={`${LABEL} text-muted mb-1 block`}>{t("days")}</span>
-        <select name="days" defaultValue={String(params.days)} className={INPUT}>
-          {PLANNING_SPANS.map((d) => (
-            <option key={d} value={d}>
-              {t("daysOption", { count: d })}
-            </option>
+    <div className="space-y-3">
+      <form role="search" className="bg-surface rounded-card flex flex-wrap items-center gap-3 p-3">
+        <input type="hidden" name="start" value={params.start} />
+        {params.days !== DEFAULT_PLANNING_SPAN && (
+          <input type="hidden" name="days" value={params.days} />
+        )}
+        {params.view !== "all" && <input type="hidden" name="view" value={params.view} />}
+        {params.discounts && <input type="hidden" name="discounts" value="1" />}
+        <label className="relative min-w-0 flex-1 basis-56">
+          <span className="sr-only">{t("search")}</span>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <input
+            type="search"
+            name="q"
+            defaultValue={params.q ?? ""}
+            maxLength={60}
+            placeholder={t("searchPlaceholder")}
+            className={`${INPUT} pl-10`}
+          />
+        </label>
+        <label className="min-w-0 basis-52">
+          <span className="sr-only">{t("category")}</span>
+          <select name="category" defaultValue={params.category ?? ""} className={INPUT}>
+            <option value="">{t("allCategories")}</option>
+            {VEHICLE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {tc(`category.${c}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="submit" className={BUTTON_PRIMARY}>
+          {t("apply")}
+        </button>
+      </form>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Quick views: what the agency looks for, with how many cars each one holds. */}
+        <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
+          {PLANNING_VIEWS.map((v) => (
+            <Link
+              key={v}
+              href={`/admin/planning${planningQuery(params, { view: v })}`}
+              aria-current={params.view === v ? "page" : undefined}
+              className={`${chip(params.view === v)} ${
+                v === "pending" && counts.pending > 0 && params.view !== v ? "text-danger" : ""
+              }`}
+            >
+              <Tip text={th(`planningView.${v}`)}>
+                <span>{t(`views.${v}`)}</span>
+              </Tip>
+              <span className="tabular-nums">{counts[v]}</span>
+            </Link>
           ))}
-        </select>
-      </label>
-      {select(
-        "category",
-        t("category"),
-        params.category,
-        VEHICLE_CATEGORIES.map((c) => ({ value: c, label: tc(`category.${c}`) })),
-      )}
-      {select(
-        "fuel",
-        t("fuel"),
-        params.fuel,
-        FUEL_TYPES.map((f) => ({ value: f, label: tc(`fuel.${f}`) })),
-      )}
-      <button type="submit" className={BUTTON_PRIMARY}>
-        {t("apply")}
-      </button>
-      <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-4">
-        <input type="checkbox" name="showInactive" value="1" defaultChecked={params.showInactive} />
-        {t("showInactive")}
-      </label>
-    </form>
+        </nav>
+        <Link
+          href={`/admin/planning${planningQuery(params, { discounts: !params.discounts })}`}
+          aria-pressed={params.discounts}
+          className={`${chip(params.discounts)} ml-auto`}
+        >
+          {t(params.discounts ? "hideDiscounts" : "showDiscounts")}
+        </Link>
+        <nav aria-label={t("days")} className="flex gap-1">
+          {PLANNING_SPANS.map((d) => (
+            <Link
+              key={d}
+              href={`/admin/planning${planningQuery(params, { days: d })}`}
+              aria-current={params.days === d ? "page" : undefined}
+              className={chip(params.days === d)}
+            >
+              {t("daysShort", { count: d })}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </div>
   );
 }

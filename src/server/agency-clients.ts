@@ -19,6 +19,7 @@ const clientFields = {
   city: true,
   country: true,
   licenseNumber: true,
+  idDocumentNumber: true,
   licenseIssuedOn: true,
   licenseExpiresOn: true,
 } as const;

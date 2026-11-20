@@ -1,11 +1,17 @@
+import { connection } from "next/server";
+import { AlertPill } from "@/components/admin/alert-pill";
+import { Link } from "@/i18n/navigation";
+import { agencyDay, fullYears } from "@/lib/driver";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { PAGE_TITLE } from "@/components/ui";
+import { INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReasonForm } from "@/components/admin/reason-form";
-import { FilterForm, SearchField } from "@/components/admin/filter-form";
+import { QuickSearch } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
+import { pickTab, TabLinks } from "@/components/tab-links";
 import { LICENSE_REJECT_REASONS } from "@/lib/admin-action";
 import { searchText } from "@/lib/admin-filters";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -28,10 +34,43 @@ export default async function AdminVerificationsPage({
       <h1 className={PAGE_TITLE}>{t("verifications")}</h1>
       <p className="text-muted max-w-prose text-sm">{t("licenseCheck.intro")}</p>
       <Suspense fallback={<Loading />}>
-        <PendingList searchParams={searchParams} />
-        <RecentList />
+        <Tabs searchParams={searchParams} />
       </Suspense>
     </section>
+  );
+}
+
+const TABS = ["pending", "recent"] as const;
+
+/** To check and already checked in two tabs: the decision buttons stay alone on their screen. */
+async function Tabs({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/admin/verifications">["searchParams"];
+}) {
+  await requireAdmin("CUSTOMERS");
+  const [t, query] = await Promise.all([getTranslations("Admin"), searchParams]);
+  const tab = pickTab(query.tab, TABS);
+  return (
+    <div className="space-y-6">
+      <TabLinks
+        label={t("verifications")}
+        current={tab}
+        tabs={[
+          { key: "pending", label: t("licenseCheck.tabPending"), href: "/admin/verifications" },
+          {
+            key: "recent",
+            label: t("licenseCheck.recent"),
+            href: "/admin/verifications?tab=recent",
+          },
+        ]}
+      />
+      {tab === "pending" ? (
+        <PendingList searchParams={searchParams} />
+      ) : (
+        <RecentList searchParams={searchParams} />
+      )}
+    </div>
   );
 }
 
@@ -40,7 +79,7 @@ async function PendingList({
 }: {
   searchParams: PageProps<"/[locale]/admin/verifications">["searchParams"];
 }) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("CUSTOMERS");
   const q = searchText(await searchParams);
   const [t, tr, td, format, pending] = await Promise.all([
     getTranslations("Admin"),
@@ -53,14 +92,16 @@ async function PendingList({
   const day = (date: Date | null) =>
     date ? format.dateTime(date, { dateStyle: "medium", timeZone: "UTC" }) : "—";
   const search = (
-    <FilterForm resetHref="/admin/verifications" filtered={Boolean(q)}>
-      <SearchField value={q} placeholder={t("filters.placeholders.verifications")} />
-    </FilterForm>
+    <QuickSearch
+      value={q}
+      placeholder={t("filters.placeholders.verifications")}
+      resetHref="/admin/verifications"
+    />
   );
   if (pending.length === 0) {
     return (
       <div className="space-y-4">
-        {q && search}
+        {search}
         <p>{t(q ? "filters.empty" : "noPendingVerifications")}</p>
       </div>
     );
@@ -72,72 +113,166 @@ async function PendingList({
     details: { count: pending.length },
   });
   // Licence scans (upload, signed URLs) come later: for now staff check the original document.
+  await connection(); // today's date for the age and licence checks below
+  const today = agencyDay(new Date());
+  const iso = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
+  // Who leaves soonest first: their licence is the one to check now.
+  const sorted = [...pending].sort(
+    (a, b) =>
+      (a.bookings[0]?.startAt.getTime() ?? Infinity) -
+      (b.bookings[0]?.startAt.getTime() ?? Infinity),
+  );
   return (
     <div className="space-y-4">
       {search}
-      {/* One card per person: the refusal form opens full width under the details (a table
-          cell squeezed it on a phone). */}
-      <ul className="border-t">
-        {pending.map((u) => (
-          <li key={u.id} className="space-y-3 border-b py-4">
-            <div>
-              <p className="font-semibold">{u.name}</p>
-              <p className="text-muted text-sm break-all">{u.email}</p>
-            </div>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-              <div>
-                <dt className="text-muted">{t("columns.licenseNumber")}</dt>
-                <dd className="font-mono" translate="no">
-                  {u.licenseNumber}
-                </dd>
+      <ul className="space-y-4">
+        {sorted.map((u) => {
+          const next = u.bookings[0];
+          const age = u.birthDate ? fullYears(iso(u.birthDate)!, today) : null;
+          const seniority = u.licenseIssuedOn ? fullYears(iso(u.licenseIssuedOn)!, today) : null;
+          const expired = !!u.licenseExpiresOn && iso(u.licenseExpiresOn)! < today;
+          // What the site can tell from the typed data; the original document says the rest.
+          const checks = [
+            {
+              ok: age !== null && age >= RENTAL_POLICY.minDriverAge,
+              text:
+                age === null
+                  ? t("licenseCheck.ageUnknown")
+                  : t("licenseCheck.age", { age, min: RENTAL_POLICY.minDriverAge }),
+            },
+            {
+              ok: seniority !== null && seniority >= RENTAL_POLICY.minLicenseYears,
+              text:
+                seniority === null
+                  ? t("licenseCheck.seniorityUnknown")
+                  : t("licenseCheck.seniority", {
+                      years: seniority,
+                      min: RENTAL_POLICY.minLicenseYears,
+                    }),
+            },
+            {
+              ok: !expired,
+              text: u.licenseExpiresOn
+                ? t(expired ? "licenseCheck.expired" : "licenseCheck.validUntil", {
+                    date: day(u.licenseExpiresOn),
+                  })
+                : td("noExpiry"),
+            },
+          ];
+          return (
+            <li key={u.id} className="rounded-card space-y-4 border p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="text-lg font-semibold underline-offset-2 hover:underline"
+                  >
+                    {u.name}
+                  </Link>
+                  <p className="text-muted text-sm break-all">{u.email}</p>
+                </div>
+                {next ? (
+                  <Link href={`/admin/bookings/${next.id}`} className="shrink-0">
+                    <AlertPill tone="danger">
+                      {t("licenseCheck.nextPickup", {
+                        date: format.dateTime(next.startAt, DATE_TIME_FORMAT),
+                      })}
+                    </AlertPill>
+                  </Link>
+                ) : (
+                  <AlertPill tone="ok">{t("licenseCheck.noBooking")}</AlertPill>
+                )}
               </div>
-              <div>
-                <dt className="text-muted">{td("birthDate")}</dt>
-                <dd>{day(u.birthDate)}</dd>
+
+              <div className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                  <div className="col-span-2">
+                    <dt className={INFO_TERM}>{t("columns.licenseNumber")}</dt>
+                    <dd className={`${INFO_VALUE} font-mono text-base`} translate="no">
+                      {u.licenseNumber}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className={INFO_TERM}>{td("birthDate")}</dt>
+                    <dd className={INFO_VALUE}>{day(u.birthDate)}</dd>
+                  </div>
+                  <div>
+                    <dt className={INFO_TERM}>{td("issuedOn")}</dt>
+                    <dd className={INFO_VALUE}>{day(u.licenseIssuedOn)}</dd>
+                  </div>
+                </dl>
+                <ul className="space-y-1.5 text-sm" aria-label={t("licenseCheck.autoChecks")}>
+                  {checks.map((c) => (
+                    <li key={c.text} className="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? "bg-selected text-selected-foreground" : "border-danger text-danger border"}`}
+                      >
+                        {c.ok ? "✓" : "!"}
+                      </span>
+                      <span className={c.ok ? "" : "text-danger font-medium"}>{c.text}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div>
-                <dt className="text-muted">{td("issuedOn")}</dt>
-                <dd>{day(u.licenseIssuedOn)}</dd>
+
+              <div className="flex flex-wrap items-start gap-3 border-t pt-4">
+                <ActionButton
+                  variant="primary"
+                  label={t("licenseCheck.verify")}
+                  confirm={t("licenseCheck.verifyConfirm", { name: u.name })}
+                  action={verifyLicenseAction.bind(null, u.id)}
+                />
+                <ReasonForm
+                  label={t("licenseCheck.reject")}
+                  submit={t("licenseCheck.rejectSubmit")}
+                  reasons={LICENSE_REJECT_REASONS.map((r) => ({
+                    value: r,
+                    label: tr(`license.${r}`),
+                  }))}
+                  action={rejectLicenseAction.bind(null, u.id)}
+                />
               </div>
-              <div>
-                <dt className="text-muted">{td("expiresOn")}</dt>
-                <dd>{u.licenseExpiresOn ? day(u.licenseExpiresOn) : td("noExpiry")}</dd>
-              </div>
-            </dl>
-            <div className="flex flex-wrap items-start gap-3">
-              <ActionButton
-                label={t("licenseCheck.verify")}
-                confirm={t("licenseCheck.verifyConfirm", { name: u.name })}
-                action={verifyLicenseAction.bind(null, u.id)}
-              />
-              <ReasonForm
-                label={t("licenseCheck.reject")}
-                submit={t("licenseCheck.rejectSubmit")}
-                reasons={LICENSE_REJECT_REASONS.map((r) => ({
-                  value: r,
-                  label: tr(`license.${r}`),
-                }))}
-                action={rejectLicenseAction.bind(null, u.id)}
-              />
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
 }
 
-async function RecentList() {
-  await requireAdmin();
+async function RecentList({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/admin/verifications">["searchParams"];
+}) {
+  await requireAdmin("CUSTOMERS");
+  const q = searchText(await searchParams);
   const [t, format, recent] = await Promise.all([
     getTranslations("Admin"),
     getFormatter(),
-    listRecentLicenseVerifications(),
+    listRecentLicenseVerifications(q),
   ]);
-  if (recent.length === 0) return null;
+  const search = (
+    <QuickSearch
+      value={q}
+      placeholder={t("filters.placeholders.verifications")}
+      resetHref="/admin/verifications?tab=recent"
+      hidden={{ tab: "recent" }}
+    />
+  );
+  if (recent.length === 0) {
+    return (
+      <div className="space-y-4">
+        {search}
+        <p className="text-muted">{t(q ? "filters.empty" : "licenseCheck.recentEmpty")}</p>
+      </div>
+    );
+  }
   return (
-    <section className="space-y-4 pt-8">
-      <h2 className="text-xl">{t("licenseCheck.recent")}</h2>
+    <section className="space-y-4">
+      {search}
+      <h2 className="sr-only">{t("licenseCheck.recent")}</h2>
       <DataTable
         headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
         rows={recent.map((u) => [

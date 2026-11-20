@@ -131,7 +131,9 @@ export const getActiveVehicle = cache(async (id: string) => {
 
 /** Back office list, active or not, narrowed by the filters of the page (all by default). */
 export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
-  const { q, category, fuel, transmission, status = "all", damaged = false } = filter;
+  // The state quick filters (rented, at the garage…) are applied by the page, which computes
+  // each car's state: here only what the database narrows cheaply.
+  const { q, category, fuel, transmission } = filter;
   // "ab123cd", "AB 123" also find the stored "AB-123-CD".
   const plate = q ? platePattern(q) : null;
   return prisma.vehicle.findMany({
@@ -139,8 +141,6 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
       category,
       fuel,
       transmission,
-      ...(status !== "all" && { active: status === "active" }),
-      ...(damaged && { damages: { some: { repairId: null } } }),
       ...(q && {
         OR: [
           { brand: { contains: q, mode: "insensitive" } },
@@ -151,8 +151,27 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
       }),
     },
     orderBy: [{ brand: "asc" }, { model: "asc" }],
-    // Open damage (not linked to a repair yet), shown in the admin list.
-    include: { _count: { select: { damages: { where: { repairId: null } } } } },
+    include: {
+      // Open damage (not linked to a repair yet), shown in the admin list.
+      _count: { select: { damages: { where: { repairId: null } } } },
+      // Open damages by severity: the list says when one keeps the car in.
+      damages: { where: { repairId: null }, select: { severity: true } },
+      // At the garage right now (an appointment running): the "at the garage" badge.
+      appointments: {
+        where: { startAt: { lte: new Date() }, endAt: { gt: new Date() } },
+        select: { kind: true, endAt: true },
+        take: 1,
+      },
+      // Out with a customer now (same rule as operationalVehicle): the "rented" badge.
+      bookings: {
+        where: {
+          status: "CONFIRMED",
+          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+        },
+        select: { id: true, endAt: true },
+        take: 1,
+      },
+    },
   });
 }
 

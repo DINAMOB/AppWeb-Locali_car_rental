@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -12,21 +13,26 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { checkAdminTransition } from "@/lib/booking-status";
+import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
+import { PhaseBadge } from "@/components/status-badge";
 import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
 import { insuranceCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
+import { cancellationFeeCents } from "@/lib/cancellation-request";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { requireAdmin } from "@/server/auth";
+import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import {
+  acceptCancellationRequestAction,
   allowOnSiteDepositAction,
   cancelBookingAction,
   captureDepositAction,
@@ -39,7 +45,7 @@ import {
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
-  return { title: t("bookings") };
+  return { title: t("bookingPageTitle") };
 }
 
 export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/bookings/[id]">) {
@@ -53,13 +59,12 @@ export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/
 const KINDS: InspectionKind[] = ["PICKUP", "RETURN"];
 
 async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params">) {
-  await requireAdmin();
+  await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tacc, tr, format, booking] = await Promise.all([
+  const [t, ta, tr, format, booking] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
-    getTranslations("Account"),
     getTranslations("Reasons"),
     getFormatter(),
     getBookingInspections(id),
@@ -70,9 +75,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const paid = booking.invoices.length > 0;
   const payable = booking.status === "CONFIRMED" && !paid;
-  const [contract, extensions] = await Promise.all([
+  const [contract, extensions, cancellationRequest] = await Promise.all([
     getContract(booking.id),
     listBookingExtensions(booking.id),
+    getPendingCancellation(booking.id),
   ]);
   const extensionsPaid = !extensions.some(
     (e) => e.status === "APPROVED" && e.billedSeparately && !e.invoice,
@@ -96,43 +102,138 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   );
   const can = (target: "CONFIRMED" | "CANCELLED") =>
     checkAdminTransition({ status: booking.status, pickedUp }, target) === null;
+  await connection(); // "now": what is going on with the booking
+  const now = new Date();
+  const phase = phaseOf(booking, now);
+  const tphase = await getTranslations("BookingPhase");
+  const vehicleReady =
+    booking.vehicle.inService &&
+    insuranceCovers(booking.vehicle.insuranceExpiresOn, agencyToday(booking.endAt));
+  // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
+  const steps: { key: string; label: string; done: boolean; href?: string }[] =
+    booking.status !== "CONFIRMED" && booking.status !== "PENDING"
+      ? []
+      : !pickedUp
+        ? [
+            {
+              key: "license",
+              label: ta("bookingFile.stepLicense"),
+              done: licenseVerified,
+              href: "../verifications", // relative: keeps the language
+            },
+            {
+              key: "deposit",
+              label: ta("bookingFile.stepDeposit"),
+              done: isDepositSecured(booking.depositStatus),
+              href: "#deposit",
+            },
+            { key: "payment", label: ta("bookingFile.stepPayment"), done: paid, href: "#payment" },
+            {
+              key: "vehicle",
+              label: ta("bookingFile.stepVehicle"),
+              done: vehicleReady,
+              href: `../vehicles/${booking.vehicle.id}`,
+            },
+            {
+              key: "pickup",
+              label: ta("bookingFile.stepPickup"),
+              done: false,
+              href: "#inspection-PICKUP",
+            },
+          ]
+        : !returned
+          ? [
+              { key: "out", label: ta("bookingFile.stepOut"), done: true },
+              {
+                key: "extensions",
+                label: ta("bookingFile.stepExtensions"),
+                done: extensionsPaid,
+                href: "#payment",
+              },
+              {
+                key: "return",
+                label: ta("bookingFile.stepReturn", { date: when(booking.endAt) }),
+                done: false,
+                href: "#inspection-RETURN",
+              },
+            ]
+          : [];
 
   return (
     <article className="space-y-10">
-      <header className="space-y-3">
-        <Link href="/admin/bookings" className={ACTION_LINK}>
-          <span aria-hidden="true">←</span>
-          {ta("bookings")}
-        </Link>
-        <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
-        <h1 className={PAGE_TITLE}>
-          <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="hover:text-link">
-            {booking.vehicle.brand} {booking.vehicle.model}
-          </Link>{" "}
-          <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
-        </h1>
-        <p className="text-sm">
-          {booking.user.name} ·{" "}
-          {format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)} ·{" "}
-          {tacc(`status.${booking.status}`)}
-        </p>
-        {/* Amounts frozen at booking time: editing the vehicle does not change them. */}
-        <p className="text-sm tabular-nums">
-          {ta("bookingActions.amounts", {
-            rate: formatCents(format, booking.dailyRateCents),
-            deposit: formatCents(format, booking.depositCents),
-            total: formatCents(format, booking.totalCents),
-          })}
-          {booking.discountPercent !== null && (
-            <>
-              {" · "}
-              {ta("bookingActions.discount", {
-                percent: booking.discountPercent,
-                amount: formatCents(format, booking.discountCents),
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className={PAGE_TITLE}>
+            {ta("bookingFile.title", { reference: booking.reference })}
+          </h1>
+          <PhaseBadge phase={phase} label={tphase(phase)} />
+        </div>
+        {/* Who, when, which car, how much: one grid, each fact under its label. */}
+        <dl className="bg-surface rounded-card grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-muted text-xs">{ta("bookingFile.customer")}</dt>
+            <dd className="font-medium">
+              <Link
+                href={`/admin/users/${booking.user.id}`}
+                className="text-link underline-offset-2 hover:underline"
+              >
+                {booking.user.name}
+              </Link>
+            </dd>
+            {booking.user.phone && (
+              <dd>
+                <a
+                  href={`tel:${booking.user.phone.replace(/\s+/g, "")}`}
+                  className="text-link text-sm underline"
+                >
+                  {booking.user.phone}
+                </a>
+              </dd>
+            )}
+            <dd className="text-muted text-sm break-all">{booking.user.email}</dd>
+          </div>
+          <div>
+            <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>
+            <dd className="font-medium">{when(booking.startAt)}</dd>
+            <dd className="font-medium">→ {when(booking.endAt)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted text-xs">{ta("bookingFile.vehicle")}</dt>
+            <dd className="font-medium">
+              <Link
+                href={`/admin/vehicles/${booking.vehicle.id}`}
+                className="text-link underline-offset-2 hover:underline"
+              >
+                {booking.vehicle.brand} {booking.vehicle.model}
+              </Link>
+            </dd>
+            <dd>
+              <span className="border-foreground rounded-control border-2 px-1.5 font-mono text-xs font-semibold">
+                {booking.vehicle.plate}
+              </span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted text-xs">{ta("bookingFile.amounts")}</dt>
+            <dd className="text-lg font-semibold tabular-nums">
+              {formatCents(format, booking.totalCents)}
+            </dd>
+            <dd className="text-muted text-sm tabular-nums">
+              {ta("bookingFile.rateAndDeposit", {
+                rate: formatCents(format, booking.dailyRateCents),
+                deposit: formatCents(format, booking.depositCents),
               })}
-            </>
-          )}
-        </p>
+            </dd>
+            {booking.discountPercent !== null && (
+              <dd className="text-sm">
+                {ta("bookingActions.discount", {
+                  percent: booking.discountPercent,
+                  amount: formatCents(format, booking.discountCents),
+                })}
+              </dd>
+            )}
+          </div>
+        </dl>
         {booking.createdByStaffName && (
           <p className="text-muted text-sm">
             {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
@@ -149,17 +250,94 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </p>
         )}
-        <p className="text-sm">
-          {booking.user.email} · {ta("fieldLabel", { label: tacc("license") })}{" "}
-          <span className={licenseVerified ? undefined : "text-danger"}>
-            {tacc(licenseVerified ? "licenseVerified" : "licenseNotVerified")}
-          </span>{" "}
-          {!licenseVerified && (
-            <Link href="/admin/verifications" className="text-link underline">
-              {ta("verifications")}
-            </Link>
-          )}
-        </p>
+
+        {/* The steps of the day, in order: done ones ticked, the next one points to where it is done. */}
+        {steps.length > 0 && (
+          <section aria-labelledby="steps" className="rounded-card space-y-3 border p-4">
+            <h2 id="steps" className="font-semibold">
+              {ta(pickedUp ? "bookingFile.stepsReturn" : "bookingFile.stepsPickup")}
+            </h2>
+            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {steps.map((s, i) => {
+                const isNext = !s.done && steps.findIndex((x) => !x.done) === i;
+                return (
+                  <li
+                    key={s.key}
+                    className={`rounded-control flex items-start gap-2 border p-2 text-sm ${
+                      isNext ? "border-accent bg-surface font-semibold" : s.done ? "text-muted" : ""
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        s.done ? "bg-selected text-selected-foreground" : "border"
+                      }`}
+                    >
+                      {s.done ? "✓" : i + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block">{s.label}</span>
+                      {isNext && s.href && (
+                        <a href={s.href} className="text-link text-xs font-medium underline">
+                          {ta("bookingFile.doIt")}
+                        </a>
+                      )}
+                    </span>
+                    <span className="sr-only">
+                      {s.done
+                        ? ta("bookingFile.stepDone")
+                        : isNext
+                          ? ta("bookingFile.stepNext")
+                          : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+
+        {/* The customer asked to cancel: first thing staff sees on the booking. */}
+        {cancellationRequest && (
+          <section
+            aria-labelledby="cancel-request"
+            className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4"
+          >
+            <h2 id="cancel-request" className={SECTION_TITLE}>
+              {ta("cancelRequest.title")}
+            </h2>
+            <p>
+              {ta("cancelRequest.asked", {
+                name: booking.user.name,
+                date: format.dateTime(cancellationRequest.createdAt, DATE_TIME_FORMAT),
+              })}
+            </p>
+            {cancellationRequest.message && (
+              <blockquote className="border-l-2 pl-3 whitespace-pre-line">
+                {cancellationRequest.message}
+              </blockquote>
+            )}
+            <p className="font-medium">
+              {ta("cancelRequest.fee", {
+                percent: RENTAL_POLICY.cancellationFeePercent,
+                fee: formatCents(
+                  format,
+                  cancellationFeeCents(cancellationRequest.booking.totalCents),
+                ),
+              })}
+            </p>
+            <p className="text-muted text-sm">{ta("cancelRequest.refundNote")}</p>
+            {/* Asked in time (CGL art. 11): a right, recorded by staff, never refused. */}
+            <div className="flex flex-wrap gap-3">
+              <ActionButton
+                variant="danger"
+                label={ta("cancelRequest.accept")}
+                confirm={ta("cancelRequest.acceptConfirm")}
+                action={acceptCancellationRequestAction.bind(null, booking.id)}
+              />
+            </div>
+          </section>
+        )}
         {booking.status === "PENDING" && booking.discountRequests[0] && (
           <div role="note" className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
             <p>
@@ -173,7 +351,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </Link>
           </div>
         )}
-        <div className="space-y-3 border-t pt-3 text-sm">
+        <div id="deposit" className="scroll-mt-24 space-y-3 border-t pt-3 text-sm">
+          <h2 className="text-base font-semibold">{ta("bookingFile.depositTitle")}</h2>
           <p>
             {ta(`deposit.status.${booking.depositStatus}`, {
               amount: formatCents(format, booking.depositCents),
@@ -211,27 +390,21 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         </div>
-        {(payable || can("CANCELLED")) && (
-          <div className="flex flex-wrap gap-4 pt-2">
-            {payable && (
-              <PaymentForm
-                total={formatCents(format, booking.totalCents)}
-                action={recordPaymentAction.bind(null, booking.id)}
-              />
-            )}
-            {can("CANCELLED") && (
-              <ReasonForm
-                label={ta("bookingActions.cancel")}
-                submit={ta("bookingActions.cancelSubmit")}
-                reasons={CANCEL_REASONS.map((r) => ({ value: r, label: tr(`cancel.${r}`) }))}
-                action={cancelBookingAction.bind(null, booking.id)}
-              />
-            )}
+        {payable && (
+          <div id="payment" className="scroll-mt-24 space-y-2 border-t pt-3">
+            <h2 className="text-base font-semibold">{ta("bookingFile.paymentTitle")}</h2>
+            <PaymentForm
+              total={formatCents(format, booking.totalCents)}
+              action={recordPaymentAction.bind(null, booking.id)}
+            />
           </div>
         )}
         {(canExtend || extensions.length > 0) && (
-          <section className="space-y-3 border-t pt-3 text-sm">
-            <h2 className={`${LABEL} text-muted`}>{ta("extension.title")}</h2>
+          // Folded while nothing is asked: the day's steps stay the first thing in view.
+          <details open={extensions.length > 0} className="space-y-3 border-t pt-3 text-sm">
+            <summary className="cursor-pointer text-base font-semibold">
+              {ta("extension.title")}
+            </summary>
             {extensions.map((e) => (
               <div key={e.id} className="space-y-2">
                 <p>
@@ -288,7 +461,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 }}
               />
             )}
-          </section>
+          </details>
         )}
         {booking.payments.map((p) => (
           <p key={p.id} className="text-sm">
@@ -346,8 +519,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           kind,
         );
         return (
-          <section key={kind} className="space-y-4">
-            <h2 className="text-xl">{t(`kind.${kind}`)}</h2>
+          <section key={kind} id={`inspection-${kind}`} className="scroll-mt-24 space-y-4">
+            <h2 className={SECTION_TITLE}>{t(`kind.${kind}`)}</h2>
             {blocked ? (
               // What stops the handover, said plainly: it is the next thing to fix.
               <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4">
@@ -359,6 +532,23 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </section>
         );
       })}
+      {can("CANCELLED") && (
+        <section
+          aria-labelledby="cancel"
+          className="border-danger rounded-card space-y-3 border p-4"
+        >
+          <h2 id="cancel" className="text-danger font-semibold">
+            {ta("bookingFile.cancelTitle")}
+          </h2>
+          <p className="text-muted text-sm">{ta("bookingFile.cancelHint")}</p>
+          <ReasonForm
+            label={ta("bookingActions.cancel")}
+            submit={ta("bookingActions.cancelSubmit")}
+            reasons={CANCEL_REASONS.map((r) => ({ value: r, label: tr(`cancel.${r}`) }))}
+            action={cancelBookingAction.bind(null, booking.id)}
+          />
+        </section>
+      )}
     </article>
   );
 }

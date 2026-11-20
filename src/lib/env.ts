@@ -25,6 +25,11 @@ const schema = z
     SMTP_USER: optional,
     SMTP_PASSWORD: optional,
     MAIL_FROM: optional, // "Locali <no-reply@example.com>"
+    // Where replies go when MAIL_FROM is a no-reply address (contact@…). Optional.
+    MAIL_REPLY_TO: z
+      .email()
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
     // Private S3-compatible bucket for photos (inspections, damage, repairs), see
     // src/server/storage.ts. No S3_BUCKET: photo uploads are refused with a message.
     // S3_ENDPOINT only for non-AWS providers (Scaleway, OVH, local S3Mock…).

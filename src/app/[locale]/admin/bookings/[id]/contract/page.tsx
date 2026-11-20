@@ -3,12 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
+import { AmendmentForm } from "@/components/admin/amendment-form";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getContract } from "@/server/contracts";
-import { signContractForAgencyAction } from "./actions";
+import { amendContractAction, signContractForAgencyAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contract");
@@ -29,7 +30,7 @@ export default function AdminContractPage({
 async function StaffContract({
   params,
 }: Pick<PageProps<"/[locale]/admin/bookings/[id]/contract">, "params">) {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const file = await getContract(id);
@@ -44,6 +45,11 @@ async function StaffContract({
     <ContractDocument
       file={file}
       backHref={`/admin/bookings/${file.id}`}
+      amending={
+        file.canSign ? (
+          <AmendmentForm action={amendContractAction.bind(null, file.id)} />
+        ) : undefined
+      }
       signing={
         file.canSign && !file.signatures.agency ? (
           <div className="print:hidden">

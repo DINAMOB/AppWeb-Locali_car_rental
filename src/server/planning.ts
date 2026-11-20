@@ -16,11 +16,22 @@ export async function getPlanning(filter: {
   category?: VehicleCategory;
   fuel?: FuelType;
   showInactive: boolean;
+  /** Brand, model or plate contains this (case ignored). */
+  q?: string;
 }) {
-  const { from, to, category, fuel, showInactive } = filter;
+  const { from, to, category, fuel, showInactive, q } = filter;
   await expireStaleBookings(new Date());
   return prisma.vehicle.findMany({
-    where: { category, fuel, ...(!showInactive && { active: true }) },
+    where: {
+      category,
+      fuel,
+      ...(!showInactive && { active: true }),
+      ...(q && {
+        OR: (["brand", "model", "plate"] as const).map((field) => ({
+          [field]: { contains: q, mode: "insensitive" as const },
+        })),
+      }),
+    },
     orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
     select: {
       id: true,
@@ -28,11 +39,24 @@ export async function getPlanning(filter: {
       model: true,
       plate: true,
       active: true,
+      category: true,
+      inService: true,
+      technicalInspectionDueOn: true,
       bookings: {
         where: {
-          status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
-          startAt: { lt: to },
-          endAt: { gt: from },
+          OR: [
+            {
+              status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+              startAt: { lt: to },
+              endAt: { gt: from },
+            },
+            // Out and not back: on the planning until its return is recorded.
+            {
+              status: "CONFIRMED",
+              startAt: { lt: to },
+              inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+            },
+          ],
         },
         orderBy: { startAt: "asc" },
         select: {
@@ -42,6 +66,7 @@ export async function getPlanning(filter: {
           startAt: true,
           endAt: true,
           user: { select: { name: true } },
+          inspections: { select: { kind: true } },
         },
       },
       // Staff appointments (technical inspection, garage…) block the car like a booking.

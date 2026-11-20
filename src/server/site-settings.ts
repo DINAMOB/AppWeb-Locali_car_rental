@@ -1,0 +1,25 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import type { AuditActor } from "./audit";
+import { logAudit } from "./audit";
+
+export type MaintenanceState = { on: boolean; since: Date | null; byName: string | null };
+
+/** Current state, read fresh (the proxy keeps its own short memo). */
+export async function getMaintenance(): Promise<MaintenanceState> {
+  const row = await prisma.siteSettings.findUnique({ where: { id: 1 } });
+  return {
+    on: row?.maintenance ?? false,
+    since: row?.maintenanceSince ?? null,
+    byName: row?.updatedByName ?? null,
+  };
+}
+
+/** Owner only (the caller ran requireOwner()). Audited. */
+export async function setMaintenance(actor: AuditActor, on: boolean, now: Date): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const data = { maintenance: on, maintenanceSince: on ? now : null, updatedByName: actor.name };
+    await tx.siteSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
+    await logAudit(actor, { action: "site.maintenance", targetType: "site", details: { on } }, tx);
+  });
+}

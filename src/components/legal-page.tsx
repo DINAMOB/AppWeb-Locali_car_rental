@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import { SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
+import { splitTags } from "@/lib/terms";
 
 /** Shared layout of the legal pages (/legal, /terms, /privacy). */
 export function LegalSection({
@@ -14,8 +16,9 @@ export function LegalSection({
 }) {
   const Heading = level === 3 ? "h3" : "h2";
   return (
-    <section className="space-y-3">
-      <Heading className="text-lg font-semibold">{title}</Heading>
+    // A rule above each section: the title starts a block, the text below belongs to it.
+    <section className={level === 3 ? "space-y-3" : "space-y-4 border-t pt-8"}>
+      <Heading className={level === 3 ? SUBSECTION_TITLE : SECTION_TITLE}>{title}</Heading>
       {children}
     </section>
   );
@@ -57,9 +60,29 @@ export const legalTags = {
       {chunks}
     </Link>
   ),
+  // The address is the text of the tag itself: <email>contact@…</email>.
+  email: (chunks: ReactNode) => (
+    <a href={`mailto:${String(chunks)}`} className="text-link underline">
+      {chunks}
+    </a>
+  ),
   cnil: (chunks: ReactNode) => (
     <a href="https://www.cnil.fr" className="text-link underline" rel="noopener">
       {chunks}
     </a>
   ),
 };
+
+/**
+ * A paragraph of the terms as staff wrote it (/admin/legal), with the tags of TERMS_TAGS turned
+ * into bold text or links. Anything else is shown as typed: React escapes it, no HTML is read.
+ */
+export function LegalText({ text }: { text: string }) {
+  return splitTags(text).map((part, i) =>
+    "tag" in part ? (
+      <Fragment key={i}>{legalTags[part.tag](part.text)}</Fragment>
+    ) : (
+      <Fragment key={i}>{part.text}</Fragment>
+    ),
+  );
+}

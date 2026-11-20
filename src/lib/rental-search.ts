@@ -30,6 +30,12 @@ export const TIME_SLOTS: readonly string[] = Array.from({ length: 96 }, (_, i) =
 const QUARTER_MS = 15 * 60_000;
 const AGENCY_OFFSET_MS = 4 * 3_600_000;
 
+/**
+ * Hours a pick-up is suggested by default (agency time): a search started in the evening
+ * proposes the next morning. Any time can still be chosen.
+ */
+export const DEFAULT_DAY = { first: "08:00", last: "19:00" } as const;
+
 /** Earliest pick-up offered by default: two hours from now, time to prepare the car. */
 export const DEFAULT_LEAD_MINUTES = 120;
 
@@ -45,9 +51,18 @@ export function agencyDayAndTime(d: Date): { day: string; time: string } {
  * day). Pure: the page passes `now`.
  */
 export function defaultSearchPeriod(now: Date) {
-  const start = new Date(
+  let start = new Date(
     Math.ceil((now.getTime() + DEFAULT_LEAD_MINUTES * 60_000) / QUARTER_MS) * QUARTER_MS,
   );
+  // Outside the agency's usual day (evening or night): the next morning at opening time.
+  const first = agencyDayAndTime(start);
+  if (first.time >= DEFAULT_DAY.last || first.time < DEFAULT_DAY.first) {
+    const day =
+      first.time < DEFAULT_DAY.first
+        ? first.day
+        : agencyDayAndTime(new Date(start.getTime() + 86_400_000)).day;
+    start = agencyDateTime(day, DEFAULT_DAY.first)!;
+  }
   const end = new Date(start.getTime() + 86_400_000);
   const s = agencyDayAndTime(start);
   const e = agencyDayAndTime(end);

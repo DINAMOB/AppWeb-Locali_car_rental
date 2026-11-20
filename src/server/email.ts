@@ -37,7 +37,7 @@ export async function sendEmail(email: Email): Promise<void> {
     console.info(`[email not sent: no SMTP_HOST] to=${email.to} subject="${email.subject}"`);
     return;
   }
-  await getTransporter().sendMail({ from: env.MAIL_FROM, ...email });
+  await getTransporter().sendMail({ from: env.MAIL_FROM, replyTo: env.MAIL_REPLY_TO, ...email });
 }
 
 /**

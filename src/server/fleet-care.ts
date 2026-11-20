@@ -346,7 +346,7 @@ export function getBookingInspections(bookingId: string) {
         select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
         orderBy: { paidAt: "asc" },
       },
-      user: { select: { id: true, name: true, email: true, licenseVerifiedAt: true } },
+      user: { select: { id: true, name: true, email: true, phone: true, licenseVerifiedAt: true } },
       vehicle: {
         select: {
           id: true,
@@ -371,6 +371,9 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
     where: { id: bookingId, userId },
     select: {
       id: true,
+      totalCents: true,
+      discountCents: true,
+      discountPercent: true,
       depositCents: true,
       dailyRateCents: true,
       depositStatus: true,

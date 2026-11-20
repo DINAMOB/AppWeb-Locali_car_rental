@@ -38,6 +38,10 @@
   --color-inverse-foreground: #ffffff;
   --color-inverse-muted: #c0c3c7; /* 8.3:1 on inverse */
   --color-inverse-accent: var(--color-brand-mango); /* titles on inverse */
+  /* QR codes: dark on light in every theme, or some phone cameras cannot read them. Never
+     redefined in the dark blocks. */
+  --color-scan: var(--color-brand-ink);
+  --color-scan-background: #ffffff;
 
   /* Three radii, no more: beyond that nobody knows which one to use. */
   --radius-control: 0.5rem; /* buttons, chips, small boxes */
@@ -68,6 +72,38 @@
 @theme {
   --animate-marquee-left: marquee-left var(--marquee-duration, 60s) linear infinite;
   --animate-marquee-right: marquee-right var(--marquee-duration, 60s) linear infinite;
+  /* Home "scroll down" cue: the mouse wheel glows, rolls down and fades, a slow, quiet loop. */
+  --animate-scroll-wheel: scroll-wheel 1.8s var(--ease-brand) 0.6s infinite;
+  /* The cue arrives once, shortly after the page: up and in. */
+  --animate-cue-in: cue-in 0.6s var(--ease-brand) 0.8s backwards;
+  @keyframes cue-in {
+    from {
+      opacity: 0;
+      translate: -50% 12px;
+    }
+    to {
+      opacity: 1;
+      translate: -50% 0;
+    }
+  }
+  @keyframes scroll-wheel {
+    0% {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    65% {
+      transform: translateY(8px);
+      opacity: 1;
+    }
+    85% {
+      transform: translateY(10px);
+      opacity: 0;
+    }
+    100% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+  }
   @keyframes marquee-left {
     from {
       transform: translate3d(0, 0, 0);
@@ -90,11 +126,13 @@
    none when everything fits. Pure CSS: the page-coloured covers move with the content
    (attachment local) and hide the shadows (attachment scroll) once an edge is reached. */
 @utility scroll-shadow-x {
+  /* The covers take the colour of the box the table sits in (--scroll-cover), else the page's:
+     a page-coloured cover on a tinted panel drew dark bands on both sides. */
   background:
-    linear-gradient(to right, var(--color-background) 30%, transparent) left / 2.5rem 100% no-repeat
-      local,
-    linear-gradient(to left, var(--color-background) 30%, transparent) right / 2.5rem 100% no-repeat
-      local,
+    linear-gradient(to right, var(--scroll-cover, var(--color-background)) 30%, transparent) left /
+      2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--scroll-cover, var(--color-background)) 30%, transparent) right /
+      2.5rem 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, var(--color-line), transparent) left / 0.875rem 100%
       no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, var(--color-line), transparent) right / 0.875rem 100%
@@ -102,11 +140,45 @@
 }
 
 /* Page column: full width up to 88rem, with a gutter that grows with the screen. */
+/* "My details" pages (profile, documents, security): their tabs replace the account sidebar,
+   and the page takes the full width. */
+body:has([data-settings]) [data-account-nav] {
+  display: none;
+}
+
+/* Tinted panels: tables scrolling inside them blend their edge covers with the panel. */
+.bg-surface {
+  --scroll-cover: var(--color-surface);
+}
+
+/* Placeholders: the muted text colour, readable on fields in both themes (WCAG 1.4.3). */
+::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
 @utility wrap {
   margin-inline: auto;
   width: 100%;
   max-width: 88rem;
   padding-inline: clamp(1.25rem, 6vw, 5rem);
+}
+
+/*
+ * Back office console (admin/layout.tsx, data-console): a work tool, not a showcase. The page
+ * uses the width of the screen, the public footer and phone tab bar give way to the console's
+ * own menu and bottom bar.
+ */
+body:has([data-console]) {
+  & [data-site-footer],
+  & [data-public-tabs] {
+    display: none;
+  }
+  & #main {
+    max-width: 112rem;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+    padding-top: 1.5rem;
+  }
 }
 
 /*

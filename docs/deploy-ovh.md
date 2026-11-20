@@ -107,13 +107,20 @@ dc logs -f caddy app            # Ctrl+C pour quitter
 
 Ouvrir https://locali.re : la page d'accueil doit s'afficher, avec le cadenas.
 
-## 6. Premier administrateur
+## 6. Propriétaire et administrateurs
 
 1. Créer son compte normalement sur https://locali.re/fr/sign-up et confirmer l'e-mail.
-2. Sur le serveur : `dc run --rm tools npm run make-admin -- votre@adresse.fr`
+2. Sur le serveur : `dc run --rm tools npm run make-owner -- votre@adresse.fr`. Le propriétaire a tous
+   les droits et il est le seul à gérer l'équipe. S'il y en avait déjà un, il devient admin avec tous les droits.
 3. Se reconnecter : la double authentification est demandée avant d'entrer dans `/admin`.
 
-Les admins suivants se nomment depuis `/admin/users`. Le changement est inscrit au journal d'audit.
+Les admins se nomment ensuite depuis `/admin/users` (« Ajouter à l'équipe »), puis le propriétaire coche
+leurs droits par domaine. `npm run make-admin -- <e-mail>` nomme un admin avec tous les droits depuis la
+console. Chaque changement est inscrit au journal d'audit.
+
+**Développeur** : son propre compte, distinct de l'équipe. Il s'inscrit sur le site, puis
+`dc run --rm tools npm run make-developer -- <e-mail>`. Il ne voit que `/developer` (signalements de l'équipe),
+jamais l'administration ni les données. Plus tard : `/developer` derrière le VPN, bloc prêt dans `deploy/Caddyfile`.
 
 ## 7. Tâches planifiées (cron)
 
@@ -124,6 +131,8 @@ Les admins suivants se nomment depuis `/admin/users`. Le changement est inscrit 
 0 23 * * * /srv/locali/deploy/backup.sh >> /var/log/locali-backup.log 2>&1
 # Purge RGPD des données expirées (docs/legal.md §4)
 30 23 * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/purge > /dev/null
+# Réservations caduques (docs/payments.md) : libère le véhicule et prévient le client
+*/15 * * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/bookings > /dev/null
 ```
 
 Créer le dossier de sauvegarde une fois : `sudo mkdir -p /srv/locali-backups && sudo chown "$USER" /srv/locali-backups`.
@@ -157,6 +166,15 @@ Revenir en arrière : `git checkout <commit précédent>`, puis les mêmes comma
 déjà appliquée ne s'annule pas toute seule : restaurer la sauvegarde de la nuit si elle a abîmé
 des données.
 
+**Maintenance.** Pendant `dc up -d`, Caddy affiche la page « Site en maintenance »
+(`deploy/maintenance/index.html`) au lieu d'une erreur. Pour une intervention plus longue :
+
+- **Sans arrêter le site** : `/developer` (compte développeur). Les clients voient la page de
+  maintenance et ne peuvent plus réserver ; l'équipe garde l'administration.
+- **Application arrêtée** (restauration de la base…) : `touch /srv/locali/deploy/maintenance/on`
+  montre la page à tout le monde, `rm /srv/locali/deploy/maintenance/on` rouvre. Après une
+  modification du `Caddyfile` : `dc restart caddy`.
+
 ## 9. Brancher les services externes
 
 | Service | À faire                                                                                                                             |
@@ -173,6 +191,23 @@ des données.
 - [ ] Ajout d'une photo de véhicule : elle s'affiche (bucket privé, servie par le site)
 - [ ] `/fr/legal` : l'hébergeur s'affiche ; les informations de la société sont remplies
       (`src/lib/legal-info.ts`, bloquant avant la première vraie commande)
-- [ ] `crontab -l` liste les trois tâches ; le lendemain, un fichier `.dump` existe dans
+- [ ] `crontab -l` liste les quatre tâches ; le lendemain, un fichier `.dump` existe dans
       `/srv/locali-backups` et dans le bucket `locali-backups`
 - [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles
+
+## 11. VPN de l'espace développeur
+
+`/developer` (signalements, mode maintenance) ne s'ouvre que depuis le VPN : Caddy répond 404 à
+toute autre adresse (`deploy/Caddyfile`, plage `10.8.0.0/24`). L'administration et le site ne
+sont pas concernés.
+
+- Serveur : WireGuard, interface `wg0` (`/etc/wireguard/wg0.conf`, 10.8.0.1, port UDP 51820 ouvert
+  dans ufw), démarré au boot (`systemctl status wg-quick@wg0`). Pas de routage ni de NAT : le VPN
+  ne sert qu'à joindre ce serveur.
+- Poste du développeur (10.8.0.2) : application WireGuard, fichier `locali-dev.conf` (gardé hors
+  du dépôt). `AllowedIPs` contient l'adresse publique du serveur : une fois le tunnel actif,
+  locali.re est joint par le VPN et Caddy voit l'adresse 10.8.0.2.
+- Ajouter un appareil : `wg genkey | tee x.key | wg pubkey`, ajouter un bloc `[Peer]` avec la clé
+  publique et l'adresse suivante (10.8.0.3/32…), `sudo systemctl restart wg-quick@wg0`, donner le
+  fichier à l'appareil puis effacer la clé privée du serveur.
+- Retirer un appareil (perdu, volé) : supprimer son bloc `[Peer]` puis redémarrer `wg-quick@wg0`.

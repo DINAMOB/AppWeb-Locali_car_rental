@@ -1,93 +1,369 @@
 import { getTranslations } from "next-intl/server";
-import { PAGE_TITLE } from "@/components/ui";
+import { StaffRoleForm } from "@/components/admin/staff-role-form";
+import {
+  BUTTON_SECONDARY,
+  DESCRIPTION,
+  INFO_TERM,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SUBSECTION_TITLE,
+} from "@/components/ui";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
-import { FilterForm, ResultCount, SearchField, SelectField } from "@/components/admin/filter-form";
-import { DataTable } from "@/components/data-table";
+import { QuickSearch, ResultCount } from "@/components/admin/filter-form";
 import { Loading } from "@/components/loading";
-import { isFiltered, parseUserFilter, ROLES } from "@/lib/admin-filters";
-import { requireAdmin } from "@/server/auth";
-import { listUsers, USER_LIST_LIMIT } from "@/server/users";
-import { setUserRoleAction } from "./actions";
+import { Link } from "@/i18n/navigation";
+import { pickTab, TabLinks } from "@/components/tab-links";
+import { parseUserFilter } from "@/lib/admin-filters";
+import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { ADMIN_PERMISSIONS, effectivePermissions, isOwner } from "@/server/roles";
+import { listStaffRoles } from "@/server/staff-roles";
+import { listCustomers, listStaff, USER_LIST_LIMIT } from "@/server/users";
+import {
+  createStaffRoleAction,
+  deleteStaffRoleAction,
+  setPermissionsAction,
+  setUserRoleAction,
+  updateStaffRoleAction,
+} from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
   return { title: t("users") };
 }
 
+// Two tabs: the team (members, then the roles the owner creates for them) and the customers
+// (CUSTOMERS right). Every staff member sees the team; only the owner changes it.
 export default async function AdminUsersPage({ searchParams }: PageProps<"/[locale]/admin/users">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-4">
+    <section className="space-y-6">
       <h1 className={PAGE_TITLE}>{t("users")}</h1>
       <Suspense fallback={<Loading />}>
-        <UserTable searchParams={searchParams} />
+        <Tabs searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function UserTable({
+const TABS = ["team", "customers"] as const;
+
+async function Tabs({
   searchParams,
 }: {
   searchParams: PageProps<"/[locale]/admin/users">["searchParams"];
 }) {
-  const { user: me } = await requireAdmin();
-  const filter = parseUserFilter(await searchParams);
-  const [t, users] = await Promise.all([getTranslations("Admin"), listUsers(filter)]);
+  const { can } = await getAdminAccess();
+  const [t, query] = await Promise.all([getTranslations("Admin"), searchParams]);
+  const visible = TABS.filter((k) => k === "team" || can("CUSTOMERS"));
+  // An old link to the former "roles" tab lands on the team, where the roles now are.
+  const tab = pickTab(query.tab, visible);
   return (
-    <div className="space-y-4">
-      <FilterForm resetHref="/admin/users" filtered={isFiltered(filter)}>
-        <SearchField value={filter.q} placeholder={t("filters.placeholders.users")} />
-        <SelectField
-          name="role"
-          label={t("columns.role")}
-          value={filter.role}
-          options={ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))}
-        />
-      </FilterForm>
+    <div className="space-y-8">
+      <TabLinks
+        label={t("users")}
+        current={tab}
+        tabs={visible.map((k) => ({
+          key: k,
+          label: t(`usersTabs.${k}`),
+          href: k === "team" ? "/admin/users" : `/admin/users?tab=${k}`,
+        }))}
+      />
+      {tab === "team" ? (
+        <div className="space-y-8">
+          <Team />
+          <StaffRoles />
+        </div>
+      ) : (
+        <Customers searchParams={searchParams} />
+      )}
+    </div>
+  );
+}
+
+/** Small tag for one right ("Bookings and planning"). */
+function RightTag({ children }: { children: React.ReactNode }) {
+  return <span className="bg-surface rounded-control px-2 py-0.5 text-xs">{children}</span>;
+}
+
+/** Initials in a round badge: tells members apart at a glance. */
+function Initials({ name }: { name: string }) {
+  const letters = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join("");
+  return (
+    <span
+      aria-hidden="true"
+      className="bg-selected text-selected-foreground inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+    >
+      {letters}
+    </span>
+  );
+}
+
+async function Team() {
+  const { user: me } = await requireAdmin();
+  const owner = isOwner(me);
+  const [t, staff, roles] = await Promise.all([
+    getTranslations("Admin"),
+    listStaff(),
+    listStaffRoles(),
+  ]);
+  return (
+    <section aria-labelledby="team" className="rounded-card space-y-4 border p-4 sm:p-6">
+      <div className="space-y-1">
+        <h2 id="team" className={SECTION_TITLE}>
+          {t("team.title")}{" "}
+          <span className="text-muted text-base font-normal">({staff.length})</span>
+        </h2>
+        <p className="text-muted max-w-prose text-sm">
+          {t(owner ? "team.introShort" : "team.introReadOnly")}
+        </p>
+      </div>
+      <ul className="divide-y border-y">
+        {staff.map((u) => {
+          const editable = owner && u.role === "ADMIN" && u.id !== me.id;
+          const rights = effectivePermissions(u);
+          const roleLabel =
+            u.role === "OWNER"
+              ? t("role.OWNER")
+              : u.staffRole
+                ? u.staffRole.name
+                : t("team.customRole");
+          return (
+            <li key={u.id} className="space-y-3 py-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Initials name={u.name} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">
+                    {u.name}
+                    {u.id === me.id && (
+                      <span className="text-muted text-sm font-normal">
+                        {" "}
+                        · {t("roleChange.you")}
+                      </span>
+                    )}
+                  </p>
+                  <p className="text-muted text-sm break-all">{u.email}</p>
+                </div>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                    u.role === "OWNER"
+                      ? "bg-selected text-selected-foreground border-transparent"
+                      : "border-accent"
+                  }`}
+                >
+                  {roleLabel}
+                </span>
+                {editable && (
+                  <ActionButton
+                    variant="danger"
+                    label={t("team.remove")}
+                    confirm={t("team.removeConfirm", { name: u.name })}
+                    action={setUserRoleAction.bind(null, u.id, "CLIENT")}
+                  />
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 pl-14">
+                {u.role === "OWNER" ? (
+                  <RightTag>{t("team.all")}</RightTag>
+                ) : rights.length > 0 ? (
+                  rights.map((p) => <RightTag key={p}>{t(`permission.${p}`)}</RightTag>)
+                ) : (
+                  <span className="text-danger text-sm">{t("team.none")}</span>
+                )}
+              </div>
+              {editable && (
+                <details className="pl-14">
+                  <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                    {t("team.customize")}
+                  </summary>
+                  <form
+                    // New key once saved: the fields show the saved choice, not the old one.
+                    key={`rights-${u.staffRole?.id ?? "custom"}-${rights.join(",")}`}
+                    action={setPermissionsAction.bind(null, u.id)}
+                    className="bg-surface rounded-card mt-3 max-w-2xl space-y-3 p-4"
+                  >
+                    <label className="block space-y-1">
+                      <span className={INFO_TERM}>{t("staffRoles.roleOf", { name: u.name })}</span>
+                      <select
+                        name="staffRoleId"
+                        defaultValue={u.staffRole?.id ?? ""}
+                        className="border-field bg-field-background rounded-card w-full max-w-sm border px-3 py-2"
+                      >
+                        <option value="">{t("staffRoles.custom")}</option>
+                        {roles.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <fieldset className="space-y-1">
+                      <legend className={`${INFO_TERM} pb-1`}>
+                        {t("staffRoles.customRights")}
+                      </legend>
+                      <div className="grid gap-1 sm:grid-cols-2">
+                        {ADMIN_PERMISSIONS.map((p) => (
+                          <label key={p} className="flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              name="permission"
+                              value={p}
+                              defaultChecked={u.adminPermissions.includes(p)}
+                              className="size-4"
+                            />
+                            {t(`permission.${p}`)}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <button type="submit" className={BUTTON_SECONDARY}>
+                      {t("team.save")}
+                    </button>
+                  </form>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {owner && (
+        <p className="text-sm">
+          {t("team.howToAdd")}{" "}
+          <Link href="/admin/users?tab=customers" className="text-link underline">
+            {t("usersTabs.customers")}
+          </Link>
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The roles the owner creates (counter, accountant…), inside the team tab. Owner only. */
+async function StaffRoles() {
+  const { user: me } = await requireAdmin();
+  if (!isOwner(me)) return null;
+  const [t, roles] = await Promise.all([getTranslations("Admin"), listStaffRoles()]);
+  return (
+    <section aria-labelledby="staff-roles" className="rounded-card space-y-4 border p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 id="staff-roles" className={SECTION_TITLE}>
+            {t("staffRoles.title")}{" "}
+            <span className="text-muted text-base font-normal">({roles.length})</span>
+          </h2>
+          <p className={`${DESCRIPTION} text-sm`}>{t("staffRoles.intro")}</p>
+        </div>
+      </div>
+      {roles.length === 0 ? (
+        <p className="text-muted text-sm">{t("staffRoles.empty")}</p>
+      ) : (
+        <ul className="divide-y border-y">
+          {roles.map((r) => (
+            <li key={r.id} className="space-y-2 py-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className={SUBSECTION_TITLE}>{r.name}</h3>
+                <span className="text-muted text-sm">
+                  {t("staffRoles.members", { count: r._count.users })}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {r.permissions.length > 0 ? (
+                  r.permissions.map((p) => <RightTag key={p}>{t(`permission.${p}`)}</RightTag>)
+                ) : (
+                  <span className="text-danger text-sm">{t("team.none")}</span>
+                )}
+              </div>
+              <details>
+                <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                  {t("staffRoles.edit")}
+                </summary>
+                <div className="bg-surface rounded-card mt-3 space-y-4 p-4">
+                  <StaffRoleForm
+                    action={updateStaffRoleAction.bind(null, r.id)}
+                    role={{ name: r.name, permissions: r.permissions }}
+                  />
+                  {r._count.users === 0 && (
+                    <ActionButton
+                      variant="danger"
+                      label={t("staffRoles.delete")}
+                      confirm={t("staffRoles.deleteConfirm", { name: r.name })}
+                      action={deleteStaffRoleAction.bind(null, r.id)}
+                    />
+                  )}
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+      {/* Creating a role: folded under its button, the list stays the first thing read. */}
+      <details className="group">
+        <summary className={`${BUTTON_SECONDARY} cursor-pointer list-none`}>
+          <span aria-hidden="true">+</span> {t("staffRoles.new")}
+        </summary>
+        <div className="bg-surface rounded-card mt-3 p-4 sm:p-5">
+          <StaffRoleForm action={createStaffRoleAction} />
+        </div>
+      </details>
+    </section>
+  );
+}
+
+async function Customers({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/admin/users">["searchParams"];
+}) {
+  const { owner, can } = await getAdminAccess();
+  if (!can("CUSTOMERS")) return null; // the tab is not offered without the right
+  const t = await getTranslations("Admin");
+  const filter = parseUserFilter(await searchParams);
+  const users = await listCustomers(filter);
+  return (
+    <section aria-labelledby="customers" className="space-y-4">
+      <h2 id="customers" className="sr-only">
+        {t("customers.title")}
+      </h2>
+      <QuickSearch
+        value={filter.q}
+        placeholder={t("filters.placeholders.users")}
+        resetHref="/admin/users?tab=customers"
+        hidden={{ tab: "customers" }}
+      />
       <ResultCount count={users.length} capped={USER_LIST_LIMIT} />
       {users.length === 0 ? (
         <p>{t("filters.empty")}</p>
       ) : (
-        <DataTable
-          headers={[
-            t("columns.name"),
-            { label: t("columns.email"), hideBelow: "sm" },
-            t("columns.role"),
-            { label: t("columns.actions"), srOnly: true },
-          ]}
-          rows={users.map((u) => {
-            const next = u.role === "ADMIN" ? "CLIENT" : "ADMIN";
-            return [
-              u.name,
-              u.email,
-              t(`role.${u.role}`),
-              // No button on one's own row: an admin cannot demote themself (src/server/roles.ts).
-              u.id === me.id ? (
-                <span key="me" className="text-muted text-sm">
-                  {t("roleChange.you")}
-                </span>
-              ) : (
+        <ul className="rounded-card divide-y border">
+          {users.map((u) => (
+            <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <Initials name={u.name} />
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/admin/users/${u.id}`}
+                  className="text-link font-semibold underline-offset-2 hover:underline"
+                >
+                  {u.name}
+                </Link>
+                <p className="text-muted text-sm break-all">{u.email}</p>
+              </div>
+              {owner && (
                 <ActionButton
-                  key="role"
-                  variant={next === "ADMIN" ? "secondary" : "danger"}
-                  label={t(next === "ADMIN" ? "roleChange.makeAdmin" : "roleChange.makeClient")}
-                  confirm={t(
-                    next === "ADMIN"
-                      ? "roleChange.makeAdminConfirm"
-                      : "roleChange.makeClientConfirm",
-                    {
-                      name: u.name,
-                    },
-                  )}
-                  action={setUserRoleAction.bind(null, u.id, next)}
+                  variant="secondary"
+                  label={t("customers.addToTeam")}
+                  confirm={t("customers.addToTeamConfirm", { name: u.name })}
+                  action={setUserRoleAction.bind(null, u.id, "ADMIN")}
                 />
-              ),
-            ];
-          })}
-        />
+              )}
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </section>
   );
 }

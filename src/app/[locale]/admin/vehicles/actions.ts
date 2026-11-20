@@ -19,7 +19,7 @@ export async function saveVehicleAction(
   _prev: VehicleFormState,
   formData: FormData,
 ): Promise<VehicleFormState> {
-  const { user } = await requireAdmin();
+  const { user } = await requireAdmin("FLEET");
   if (vehicleId !== null && !z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
   const input = parseVehicleForm(formData, new Date().getFullYear());
   if (!input.ok) return { error: input.error };

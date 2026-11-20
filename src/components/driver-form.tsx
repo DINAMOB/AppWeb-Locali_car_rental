@@ -6,7 +6,7 @@ import {
   saveDriverDetailsAction,
   type DriverFormState,
 } from "@/app/[locale]/account/documents/actions";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_ROW, FIELD_WIDTH, LABEL } from "@/components/ui";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
 // re-validates everything (src/lib/driver-form.ts).
@@ -32,6 +32,7 @@ export type DriverFormValues = {
   city: string | null;
   country: string | null;
   licenseNumber: string | null;
+  idDocumentNumber: string | null;
   licenseIssuedOn: string | null;
   licenseExpiresOn: string | null;
 };
@@ -89,7 +90,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
     <>
       <fieldset className="space-y-4">
         <legend className="mb-4 text-lg">{t("contact")}</legend>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={FIELD_ROW.twoMedium}>
           <Field label={t("phone")}>
             <input
               name="phone"
@@ -122,7 +123,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
             className={INPUT}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className={FIELD_ROW.postalCityCountry}>
           <Field label={t("postalCode")}>
             <input
               name="postalCode"
@@ -165,10 +166,10 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
             maxLength={30}
             autoComplete="off"
             defaultValue={values.licenseNumber ?? ""}
-            className={`${INPUT} font-mono uppercase`}
+            className={`${INPUT} ${FIELD_WIDTH.medium} font-mono uppercase`}
           />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={FIELD_ROW.twoMedium}>
           <Field label={t("licenseIssuedOn")} hint={t("licenseIssuedOnHint")}>
             <input
               name="licenseIssuedOn"
@@ -188,6 +189,21 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
           </Field>
         </div>
         <p className="text-muted text-sm">{t("licenseChangeNote")}</p>
+      </fieldset>
+
+      <fieldset className="space-y-4">
+        <legend className="mb-4 text-lg">{t("idDocument")}</legend>
+        <Field label={t("idDocumentNumber")} hint={t("idDocumentNumberHint")}>
+          <input
+            name="idDocumentNumber"
+            required
+            maxLength={30}
+            autoComplete="off"
+            spellCheck={false}
+            defaultValue={values.idDocumentNumber ?? ""}
+            className={`${INPUT} ${FIELD_WIDTH.medium} font-mono uppercase`}
+          />
+        </Field>
       </fieldset>
     </>
   );

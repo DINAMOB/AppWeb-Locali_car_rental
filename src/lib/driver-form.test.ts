@@ -17,6 +17,7 @@ const ok = {
   city: "Saint-Denis",
   country: "France",
   licenseNumber: "12ab 345 678",
+  idDocumentNumber: " x4rt bpfw4 ",
   licenseIssuedOn: "2012-06-01",
   licenseExpiresOn: "",
 };
@@ -49,6 +50,7 @@ describe("parseDriverForm", () => {
         city: "Saint-Denis",
         country: "France",
         licenseNumber: "12AB345678",
+        idDocumentNumber: "X4RTBPFW4",
         licenseIssuedOn: new Date("2012-06-01T00:00:00Z"),
         licenseExpiresOn: null,
       },
@@ -82,6 +84,8 @@ describe("parseDriverForm", () => {
     expect(err({ postalCode: "" })).toBe("invalidPostalCode");
     expect(err({ city: "" })).toBe("invalidCity");
     expect(err({ licenseNumber: "AB/123456" })).toBe("invalidLicenseNumber");
+    expect(err({ idDocumentNumber: "" })).toBe("invalidIdNumber");
+    expect(err({ idDocumentNumber: "AB/12" })).toBe("invalidIdNumber");
     expect(err({ licenseIssuedOn: "" })).toBe("invalidIssueDate");
     expect(err({ licenseExpiresOn: "2033-13-01" })).toBe("invalidExpiryDate");
   });

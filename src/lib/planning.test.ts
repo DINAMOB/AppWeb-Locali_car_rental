@@ -3,6 +3,7 @@ import {
   addDays,
   assignLanes,
   bookingSpan,
+  inPlanningView,
   isWeekend,
   parsePlanningParams,
   planningBounds,
@@ -136,6 +137,11 @@ describe("parsePlanningParams", () => {
       category: undefined,
       fuel: undefined,
       showInactive: false,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
+      view: "all",
+      discounts: false,
     });
     // 30 Oct 21:00 UTC is already 31 Oct in Réunion.
     expect(parsePlanningParams({}, at("2026-10-30T21:00Z")).start).toBe("2026-10-31");
@@ -152,6 +158,11 @@ describe("parsePlanningParams", () => {
       category: "SUV",
       fuel: "DIESEL",
       showInactive: true,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
+      view: "all",
+      discounts: false,
     });
   });
   it("falls back on invalid values", () => {
@@ -166,7 +177,31 @@ describe("parsePlanningParams", () => {
       category: undefined,
       fuel: undefined,
       showInactive: false,
+      show: ["CONFIRMED", "PENDING", "COMPLETED", "APPOINTMENT"],
+      q: undefined,
+      busyOnly: false,
+      view: "all",
+      discounts: false,
     });
+  });
+});
+
+describe("planning event filters", () => {
+  it("reads the shown event types, the search and busy only", () => {
+    const p = parsePlanningParams(
+      { show: ["APPOINTMENT", "PENDING", "nope"], q: "  AB-123 ", busyOnly: "1" },
+      NOW,
+    );
+    // Canonical order, unknown values dropped.
+    expect(p.show).toEqual(["PENDING", "APPOINTMENT"]);
+    expect(p.q).toBe("AB-123");
+    expect(p.busyOnly).toBe(true);
+    expect(planningQuery(p, { start: null })).toBe(
+      "?show=PENDING&show=APPOINTMENT&q=AB-123&view=busy",
+    );
+  });
+  it("shows everything when nothing valid is ticked", () => {
+    expect(parsePlanningParams({ show: "x" }, NOW).show).toHaveLength(4);
   });
 });
 
@@ -176,5 +211,23 @@ describe("planningQuery", () => {
     expect(planningQuery(params)).toBe("?start=2026-10-30&days=7&fuel=PETROL");
     expect(planningQuery(params, { start: null })).toBe("?days=7&fuel=PETROL");
     expect(planningQuery(parsePlanningParams({}, NOW), { start: null })).toBe("");
+  });
+});
+
+describe("planning views", () => {
+  it("reads the view, an old busyOnly link means busy", () => {
+    expect(parsePlanningParams({ view: "pending" }, NOW).view).toBe("pending");
+    expect(parsePlanningParams({ busyOnly: "1" }, NOW).view).toBe("busy");
+    expect(parsePlanningParams({ view: "nope" }, NOW).view).toBe("all");
+  });
+  it("sorts a row into the views", () => {
+    const pending = { bookings: [{ status: "PENDING" }], appointments: [] };
+    const garage = { bookings: [], appointments: [{}] };
+    const empty = { bookings: [], appointments: [] };
+    expect(inPlanningView("pending", pending)).toBe(true);
+    expect(inPlanningView("busy", garage)).toBe(true);
+    expect(inPlanningView("garage", pending)).toBe(false);
+    expect(inPlanningView("free", empty)).toBe(true);
+    expect(inPlanningView("free", pending)).toBe(false);
   });
 });

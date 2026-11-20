@@ -2,8 +2,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { StatusBadge } from "@/components/status-badge";
-import { ACTION_LINK, LABEL, PAGE_TITLE } from "@/components/ui";
+import { PhaseBadge } from "@/components/status-badge";
+import { phaseOf } from "@/lib/booking-status";
+import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import { StarInput } from "@/components/star-input";
@@ -43,12 +44,26 @@ async function BookingList() {
 
   await connection(); // "now" decides which rentals are over, at request time
   const now = new Date();
+  const tp = await getTranslations("BookingPhase");
 
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   // Upcoming: still to happen or under way, and not cancelled. The rest is history.
-  const upcoming = bookings.filter(
-    (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
-  );
+  // Under way first (out, late, leaving today), then the soonest pick-up.
+  const rank = (b: (typeof bookings)[number]) => {
+    const phase = phaseOf(b, now);
+    return phase === "overdue" || phase === "ongoing" || phase === "returnToday"
+      ? 0
+      : phase === "pickupToday"
+        ? 1
+        : 2;
+  };
+  const upcoming = bookings
+    .filter(
+      (b) =>
+        (b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED")) ||
+        phaseOf(b, now) === "overdue",
+    )
+    .sort((a, b) => rank(a) - rank(b) || a.startAt.getTime() - b.startAt.getTime());
   const past = bookings.filter((b) => !upcoming.includes(b));
   // Contracts still to sign, shown on their booking: signing is easy to miss otherwise.
   const toSign = await contractsToSign(
@@ -69,7 +84,7 @@ async function BookingList() {
                 <p className="text-muted font-mono text-xs tracking-widest">
                   {t("reference", { reference: b.reference })}
                 </p>
-                <StatusBadge status={b.status} label={t(`status.${b.status}`)} />
+                <PhaseBadge phase={phaseOf(b, now)} label={tp(phaseOf(b, now))} />
               </div>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <p className="font-semibold">
@@ -92,7 +107,7 @@ async function BookingList() {
                   </Link>
                 )}
                 <Link href={`/account/bookings/${b.id}`} className={ACTION_LINK}>
-                  {t(b._count.inspections > 0 ? "inspectionLink" : "bookingLink")}
+                  {t("bookingLink")}
                 </Link>
               </div>
             </div>
@@ -117,7 +132,7 @@ async function BookingList() {
       ).map(([key, items]) =>
         items.length === 0 ? null : (
           <section key={key} aria-labelledby={`bookings-${key}`} className="space-y-3">
-            <h2 id={`bookings-${key}`} className={`${LABEL} text-muted`}>
+            <h2 id={`bookings-${key}`} className={SECTION_TITLE}>
               {t(key)}
             </h2>
             {list(items)}

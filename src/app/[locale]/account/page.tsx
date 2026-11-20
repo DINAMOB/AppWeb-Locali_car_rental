@@ -3,8 +3,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { SignOutButton } from "@/components/sign-out-button";
-import { StatusBadge } from "@/components/status-badge";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { PhaseBadge } from "@/components/status-badge";
+import { phaseOf } from "@/lib/booking-status";
+import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -36,10 +37,21 @@ async function Dashboard() {
   ]);
   await connection(); // "now" decides which rental comes next, at request time
   const now = new Date();
-  // The soonest rental still to come or under way (the list is newest first).
-  const next = bookings.findLast(
-    (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
-  );
+  const tp = await getTranslations("BookingPhase");
+  // A car the customer has now (handed over, not back: COMPLETED comes with the return
+  // inspection), even past its return date; else the soonest rental to come (newest first).
+  // Leaving today comes first (the customer is on the way), then a car they have now.
+  const leavingToday = bookings.find((b) => phaseOf(b, now) === "pickupToday");
+  const ongoing = leavingToday
+    ? undefined
+    : bookings.find((b) => b.status === "CONFIRMED" && b._count.inspections > 0);
+  const next =
+    leavingToday ??
+    ongoing ??
+    bookings.findLast(
+      (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
+    );
+  const overdue = !!ongoing && ongoing.endAt < now;
 
   const nextToSign = next ? (await contractsToSign(user.id, [next.id])).has(next.id) : false;
 
@@ -55,8 +67,8 @@ async function Dashboard() {
       <h1 className={PAGE_TITLE}>{t("welcome", { name: user.name })}</h1>
 
       <section aria-labelledby="next-booking" className="space-y-3">
-        <h2 id="next-booking" className={`${LABEL} text-muted`}>
-          {t("nextBooking")}
+        <h2 id="next-booking" className={SECTION_TITLE}>
+          {t(leavingToday ? "todayBooking" : ongoing ? "currentBooking" : "nextBooking")}
         </h2>
         {next ? (
           <div className="rounded-panel flex flex-col gap-5 border p-5 sm:flex-row sm:items-center">
@@ -68,11 +80,22 @@ async function Dashboard() {
                 <p className="text-xl font-semibold">
                   {next.vehicle.brand} {next.vehicle.model}
                 </p>
-                <StatusBadge status={next.status} label={t(`status.${next.status}`)} />
+                <PhaseBadge phase={phaseOf(next, now)} label={tp(phaseOf(next, now))} />
               </div>
-              <p className="text-sm">
-                {format.dateTimeRange(next.startAt, next.endAt, DATE_TIME_FORMAT)}
-              </p>
+              {ongoing ? (
+                <p
+                  className={`text-sm font-medium ${overdue ? "text-danger" : ""}`}
+                  role={overdue ? "alert" : undefined}
+                >
+                  {t(overdue ? "returnOverdue" : "returnDue", {
+                    date: format.dateTime(next.endAt, DATE_TIME_FORMAT),
+                  })}
+                </p>
+              ) : (
+                <p className="text-sm">
+                  {format.dateTimeRange(next.startAt, next.endAt, DATE_TIME_FORMAT)}
+                </p>
+              )}
               <p className="text-muted font-mono text-xs tracking-widest">{next.reference}</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
                 {nextToSign && (

@@ -19,6 +19,7 @@ const source: DataExportSource = {
     city: "Saint-Denis",
     country: "FR",
     licenseNumber: "123456789012",
+    idDocumentNumber: "X4RTBPFW4",
     licenseIssuedOn: at("2010-01-04T00:00:00Z"),
     licenseExpiresOn: null,
     licenseVerifiedAt: at("2026-10-01T08:00:00Z"),
@@ -63,6 +64,7 @@ const source: DataExportSource = {
       ],
       extensions: [],
       discountRequests: [],
+      cancellationRequests: [],
       inspections: [
         {
           kind: "PICKUP",
@@ -75,6 +77,8 @@ const source: DataExportSource = {
         },
       ],
       contract: {
+        number: "CTR-2026-000001",
+        amendments: [],
         locale: "fr",
         createdAt: at("2026-10-01T09:00:00Z"),
         content: { schema: 5, reference: "LOC-ABC123" },

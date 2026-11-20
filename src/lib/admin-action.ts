@@ -12,13 +12,21 @@ export type AdminActionError =
   | "notPending"
   | "self"
   | "unknownUser"
+  | "owner"
+  | "developer"
   | "noteRequired"
   | "paymentNotDue"
   | "depositNotHeld"
   | "depositUnavailable"
   | "depositVehicleOut"
   | "invalidAmount"
+  | "nameTaken"
+  | "roleInUse"
+  | "unknownRole"
   | ExtensionError;
+
+/** Outcome of a form that stays on the page: an error, or done (shown as a confirmation). */
+export type AdminFormState = { error?: AdminActionError; done?: boolean };
 
 export type AdminActionState = { error?: AdminActionError };
 
@@ -27,6 +35,7 @@ export const CANCEL_REASONS = [
   "customerRequest",
   "paymentMissing",
   "notConfirmed",
+  "lapsed",
   "vehicleUnavailable",
   "licenseInvalid",
   "other",

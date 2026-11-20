@@ -2,8 +2,10 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
-import { SectionNav } from "@/components/section-nav";
-import { requireAdmin } from "@/server/auth";
+import { PageTracker } from "@/components/admin/page-tracker";
+import { ConsoleBreadcrumb, ConsoleNav } from "@/components/admin/console-nav";
+import { listAdminSectionGroups } from "@/server/admin-nav";
+import { getMaintenance } from "@/server/site-settings";
 
 // The guard here only hides the admin navigation from non-admins. It does NOT protect
 // the pages: Next renders layouts and pages in parallel, so each page calls requireAdmin().
@@ -16,43 +18,39 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 }
 
 async function AdminShell({ children }: { children: ReactNode }) {
-  await requireAdmin();
-  const [t, tantai, taudit, tplanning, tdiscounts, messages, thelp] = await Promise.all([
+  const [t, messages, tm, maintenance, groups] = await Promise.all([
     getTranslations("Admin"),
-    getTranslations("Antai"),
-    getTranslations("Audit"),
-    getTranslations("Planning"),
-    getTranslations("Discounts"),
     getMessages(),
-    getTranslations("Help"),
+    getTranslations("MaintenanceAdmin"),
+    getMaintenance(),
+    listAdminSectionGroups(),
   ]);
-  const { Admin, Appointments, Cars, Common, Discounts, FleetCare } = messages;
+  const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support } = messages;
   return (
-    <div className="flex flex-col gap-8 md:flex-row">
-      <SectionNav
-        title={t("title")}
-        items={[
-          { href: "/admin", label: t("dashboard") },
-          { href: "/admin/vehicles", label: t("vehicles") },
-          { href: "/admin/bookings", label: t("bookings") },
-          { href: "/admin/planning", label: tplanning("title") },
-          { href: "/admin/discounts", label: tdiscounts("title") },
-          { href: "/admin/users", label: t("users") },
-          { href: "/admin/verifications", label: t("verifications") },
-          { href: "/admin/drivers", label: tantai("title") },
-          { href: "/admin/payments", label: t("payments") },
-          { href: "/admin/audit", label: taudit("title") },
-          { href: "/admin/help", label: thelp("navLabel") },
-        ]}
-      />
-      {/* Back office Client Components (forms, action buttons) need these namespaces; kept out
-          of the root layout so public pages do not ship admin texts. A nested provider replaces
-          the parent messages, hence FleetCare and Common again. */}
-      <NextIntlClientProvider
-        messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare }}
-      >
-        <div className="min-w-0 flex-1">{children}</div>
-      </NextIntlClientProvider>
-    </div>
+    // Back office Client Components (menu, forms, action buttons) need these namespaces; kept
+    // out of the root layout so public pages do not ship admin texts. A nested provider replaces
+    // the parent messages, hence FleetCare and Common again.
+    <NextIntlClientProvider
+      messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support }}
+    >
+      {/* data-console: globals.css hides the public footer and tab bar and widens the page. */}
+      <div data-console className="flex flex-col gap-6 md:flex-row md:gap-8">
+        <ConsoleNav title={t("title")} groups={groups} />
+        <PageTracker />
+        <div className="min-w-0 flex-1 space-y-6 max-md:pb-16">
+          <ConsoleBreadcrumb title={t("title")} groups={groups} />
+          {/* Staff must not forget that customers cannot reach the site. */}
+          {maintenance.on && (
+            <p
+              role="status"
+              className="border-danger bg-surface rounded-card border-l-4 p-3 font-medium"
+            >
+              {tm("banner")}
+            </p>
+          )}
+          <div>{children}</div>
+        </div>
+      </div>
+    </NextIntlClientProvider>
   );
 }

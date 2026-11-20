@@ -63,6 +63,8 @@ services:
       - "443:443/udp"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Maintenance page served while the app is down (deploy/maintenance/index.html).
+      - ./deploy/maintenance:/srv/maintenance:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:

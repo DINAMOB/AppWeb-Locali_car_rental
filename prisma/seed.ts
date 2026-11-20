@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 import { generateBookingReference } from "../src/lib/booking-reference";
 import { TERMS } from "../src/lib/terms";
+import { seedScenarios } from "./seed-scenarios";
 import { TEST_ACCOUNTS, TEST_PASSWORD } from "../src/lib/test-accounts";
 import {
   PrismaClient,
@@ -16,6 +17,11 @@ import {
 
 if (process.env.NODE_ENV === "production") {
   throw new Error("Refusing to seed with NODE_ENV=production");
+}
+// Known passwords: local databases only (this machine or the docker compose "db" service).
+const dbHost = new URL(process.env.DATABASE_URL ?? "postgres://localhost").hostname;
+if (!["localhost", "127.0.0.1", "::1", "db"].includes(dbHost)) {
+  throw new Error(`Refusing to seed a database on ${dbHost}: local databases only`);
 }
 
 const prisma = new PrismaClient({
@@ -211,8 +217,11 @@ async function main() {
     await prisma.vehicle.upsert({ where: { plate: v.plate }, update: data, create: data });
   }
 
-  const [admin, customer] = TEST_ACCOUNTS;
-  await upsertUser(admin.email, admin.name, admin.role);
+  const [admin, customer, developer] = TEST_ACCOUNTS;
+  // Developer account (/developer): problem reports and maintenance only, never staff.
+  await upsertUser(developer.email, developer.name, developer.role, {}, { role: developer.role });
+  // update: an older dev database had this account as ADMIN.
+  const adminUser = await upsertUser(admin.email, admin.name, admin.role, {}, { role: admin.role });
   const client = await upsertUser(
     customer.email,
     customer.name,
@@ -220,6 +229,7 @@ async function main() {
     {
       phone: "+262 692 00 00 00",
       licenseNumber: "123456789012", // pending verification, shows in /admin/verifications
+      idDocumentNumber: "X4RTBPFW4",
     },
     // Complete and eligible driver details (src/lib/driver.ts), so the client can book.
     // Also written on existing databases; the licence itself is left as it is.
@@ -307,8 +317,11 @@ async function main() {
     }
   }
 
+  // Rentals in every situation (today's departures and returns, late, out, coming, requests…).
+  console.log(await seedScenarios(prisma, adminUser.id, adminUser.name));
+
   console.log(
-    `Seed OK: ${fleet.length} vehicles, admin@example.com + client@example.com (password: ${TEST_PASSWORD})`,
+    `Seed OK: ${fleet.length} vehicles, admin@example.com + client@example.com + dev@example.com (password: ${TEST_PASSWORD})`,
   );
 }
 

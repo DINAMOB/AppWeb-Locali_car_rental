@@ -84,6 +84,10 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     window.location.assign(destination);
   }
 
+  // No automatic passkey request on page load (conditional mediation): on Windows it opened the
+  // system passkey dialog at every visit or focus of the email field. A passkey is only asked
+  // for when the person presses "Sign in with a passkey".
+
   /** Device prompt (fingerprint, face, PIN), no password; strong enough for the back office. */
   async function signInWithPasskey() {
     setServerError(null);
@@ -165,6 +169,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             <input
               {...register("name")}
               autoComplete="name"
+              aria-required="true"
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={describedBy(errors.name && ids.name)}
               className="border-field bg-field-background rounded-card w-full border px-3 py-2"
@@ -177,6 +182,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           <input
             {...register("email")}
             type="email"
+            aria-required="true"
             autoComplete="email"
             spellCheck={false}
             aria-invalid={errors.email ? true : undefined}
@@ -188,6 +194,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         <PasswordField
           {...register("password")}
           label={t("password")}
+          aria-required="true"
           autoComplete={isSignUp ? "new-password" : "current-password"}
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(isSignUp && ids.hint, errors.password && ids.password)}

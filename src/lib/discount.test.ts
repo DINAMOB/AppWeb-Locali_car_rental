@@ -100,6 +100,7 @@ describe("parseDiscountForm", () => {
       ok: true,
       value: {
         name: "Noël",
+        code: null,
         percent: 10,
         minDays: 1,
         maxDays: null,
@@ -109,6 +110,14 @@ describe("parseDiscountForm", () => {
         startsAt: null,
         endsAt: null,
       },
+    });
+  });
+  it("reads a promo code, upper-cased, and refuses a malformed one", () => {
+    const parsed = parseDiscountForm(form({ code: " ete-2027 " }));
+    expect(parsed.ok && parsed.value.code).toBe("ETE-2027");
+    expect(parseDiscountForm(form({ code: "été 27" }))).toEqual({
+      ok: false,
+      error: "invalidCode",
     });
   });
   it("reads the scope", () => {
