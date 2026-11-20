@@ -31,6 +31,10 @@ services:
     environment:
       # Built here so the password is written once (hex, nothing to escape in the URL).
       DATABASE_URL: postgresql://locali:${POSTGRES_PASSWORD}@db:5432/locali
+      # Photos kept on this server while no S3 bucket is configured (S3_BUCKET wins when set).
+      STORAGE_DIR: /data/photos
+    volumes:
+      - photos:/data/photos
     depends_on:
       db:
         condition: service_healthy
@@ -74,5 +78,6 @@ services:
 
 volumes:
   db-data:
+  photos:
   caddy-data:
   caddy-config:

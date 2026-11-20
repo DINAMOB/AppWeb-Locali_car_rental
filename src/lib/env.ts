@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import "server-only";
 import { z } from "zod";
 
@@ -41,6 +42,12 @@ const schema = z
     ),
     S3_ACCESS_KEY_ID: optional,
     S3_SECRET_ACCESS_KEY: optional,
+    // Photos on the server's own disk instead of a bucket (absolute folder, a Docker volume in
+    // production). Used only when S3_BUCKET is empty; switching to a bucket later needs a copy.
+    STORAGE_DIR: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().refine(isAbsolute, "STORAGE_DIR must be an absolute path").optional(),
+    ),
     // "true" for providers that only serve https://endpoint/bucket/key (S3Mock, some others).
     S3_FORCE_PATH_STYLE: z
       .enum(["true", "false", ""])
