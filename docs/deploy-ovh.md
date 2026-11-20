@@ -132,7 +132,8 @@ puis `dc run --rm tools npm run make-developer -- dev@locali.invalid`.
 0 23 * * * /srv/locali/deploy/backup.sh >> /var/log/locali-backup.log 2>&1
 # Purge RGPD des données expirées (docs/legal.md §4)
 30 23 * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/purge > /dev/null
-# Réservations caduques (docs/payments.md) : libère le véhicule et prévient le client
+# Toutes les 15 min : réservations caduques (docs/payments.md), rappels de caution et comptes
+# dont la suppression programmée (48 h) est échue
 */15 * * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/bookings > /dev/null
 ```
 

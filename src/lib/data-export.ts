@@ -22,6 +22,7 @@ export type DataExportSource = {
     role: string;
     twoFactorEnabled: boolean;
     offersOptInAt: Date | null;
+    deletionScheduledAt: Date | null;
     birthDate: Date | null;
     addressLine: string | null;
     postalCode: string | null;
@@ -122,6 +123,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       role: user.role,
       twoFactorEnabled: user.twoFactorEnabled,
       offersNewsletterSince: instant(user.offersOptInAt),
+      deletionScheduledFor: instant(user.deletionScheduledAt),
       createdAt: instant(user.createdAt),
     },
     driver: {

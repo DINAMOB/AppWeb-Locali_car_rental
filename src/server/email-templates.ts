@@ -25,6 +25,8 @@ export function emailLocale(value: unknown): Locale {
 
 type Kind =
   | "test"
+  | "accountDeletionScheduled"
+  | "accountDeletedByAgency"
   | "verifyEmail"
   | "resetPassword"
   | "passwordChanged"
@@ -58,7 +60,14 @@ function build(
   kind: Kind,
   to: string,
   locale: Locale,
-  values: { name?: string; url?: string; reference?: string; email?: string; code?: string } = {},
+  values: {
+    name?: string;
+    url?: string;
+    reference?: string;
+    email?: string;
+    code?: string;
+    date?: string;
+  } = {},
   extra: string[] = [],
 ): Email {
   const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
@@ -67,6 +76,7 @@ function build(
     reference: values.reference ?? "",
     email: values.email ?? "",
     code: values.code ?? "",
+    date: values.date ?? "",
   };
   const tr = (key: string) => t(`${kind}.${key}` as Parameters<typeof t>[0], vars);
   const has = (key: string) => t.has(`${kind}.${key}` as Parameters<typeof t>[0]);
@@ -133,6 +143,18 @@ export const changeEmailConfirmationEmail = (
 
 export const accountDeletedEmail = (to: string, locale: Locale, name: string) =>
   build("accountDeleted", to, locale, { name });
+
+/** Deletion planned by the agency: `date` (already formatted) is when it happens. */
+export const accountDeletionScheduledEmail = (
+  to: string,
+  locale: Locale,
+  name: string,
+  date: string,
+) => build("accountDeletionScheduled", to, locale, { name, date });
+
+/** Sent once the planned deletion is done: the last email to this address. */
+export const accountDeletedByAgencyEmail = (to: string, locale: Locale, name: string) =>
+  build("accountDeletedByAgency", to, locale, { name });
 
 /**
  * "Reason: …" and the staff note, in the customer's language. Reason keys come from

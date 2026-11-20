@@ -77,16 +77,18 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         : item.kind === "departure" || item.kind === "lateDeparture"
           ? t("action.departure")
           : t("action.return");
+    // One line per task only when the list itself is wide enough (a container query, not the
+    // screen): beside the side menu, a 800 px screen squeezed the car and customer column.
     return (
       <li
         key={item.key}
-        className="grid grid-cols-[4.5rem_1fr] items-center gap-x-4 gap-y-2 border-b py-3 sm:grid-cols-[4.5rem_10rem_1fr_auto]"
+        className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b py-3 @2xl:grid-cols-[4.5rem_10rem_minmax(0,1fr)_auto]"
       >
         <span className={`tabular-nums ${item.done ? "text-muted" : "font-medium"}`}>{moment}</span>
         <KindTag kind={item.kind} done={item.done}>
           {kindLabel(item)}
         </KindTag>
-        <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 sm:col-start-auto">
+        <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 @2xl:col-start-auto">
           <span className="font-medium">
             {vehicle.brand} {vehicle.model}
           </span>
@@ -112,7 +114,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               <span className="text-danger text-sm font-medium">{t("depositMissing")}</span>
             )}
         </div>
-        <div className="col-start-2 sm:col-start-auto">
+        <div className="col-start-2 @2xl:col-start-auto">
           {item.done ? (
             <span className="text-muted inline-flex items-center gap-1 text-sm font-medium">
               <CheckIcon />
@@ -286,7 +288,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             {agenda.today.length === 0 ? (
               <p className="text-muted">{t("nothingToday")}</p>
             ) : (
-              <ul className="border-t">
+              <ul className="@container border-t">
                 {agenda.today
                   .filter((i) => !i.done)
                   .slice(0, SUMMARY_ITEMS)
@@ -413,7 +415,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
                   {t("tasksCount", { count: tasks.length })}
                 </span>
               </h3>
-              <ul>{tasks.map((i) => row(i))}</ul>
+              <ul className="@container">{tasks.map((i) => row(i))}</ul>
             </div>
           ))}
           <p>

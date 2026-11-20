@@ -145,6 +145,9 @@ model User {
   /// Set when the customer deleted an account that has bookings: sign-in and contact data are
   /// erased, the rest is kept for legal retention (docs/legal.md section 4) until purged.
   deletedAt             DateTime?         @db.Timestamptz(3)
+  /// Deletion planned by the developer (src/server/account-deletion.ts): done at this time, 48 h
+  /// after the warning email, unless cancelled.
+  deletionScheduledAt   DateTime?         @db.Timestamptz(3)
   createdAt             DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
 

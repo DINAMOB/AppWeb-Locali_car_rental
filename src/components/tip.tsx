@@ -25,11 +25,13 @@ export function Tip({
       {...(focusable && { tabIndex: 0 })}
     >
       {children}
+      <span className="sr-only">, {text}</span>
+      {/* Out of the layout until shown (display, not opacity): a hidden bubble near the edge of
+          a wide table made it scroll into empty space, and widened the page on phones. */}
       <span
-        role="tooltip"
-        className={`bg-inverse text-inverse-foreground rounded-control shadow-raised pointer-events-none absolute top-full z-50 mt-2 w-max max-w-64 px-3 py-2 text-left text-xs leading-snug font-normal tracking-normal whitespace-normal normal-case opacity-0 transition-opacity delay-150 group-hover/tip:opacity-100 group-focus/tip:opacity-100 max-sm:max-w-56 ${position}`}
+        aria-hidden="true"
+        className={`bg-inverse text-inverse-foreground rounded-control shadow-raised pointer-events-none absolute top-full z-50 mt-2 hidden w-max max-w-64 px-3 py-2 text-left text-xs leading-snug font-normal tracking-normal whitespace-normal normal-case transition-[display,opacity] transition-discrete delay-150 group-hover/tip:block group-focus/tip:block max-sm:max-w-56 starting:opacity-0 ${position}`}
       >
-        <span className="sr-only">, </span>
         {text}
       </span>
     </span>

@@ -357,7 +357,11 @@
       "roleInUse": "Ce rôle est encore attribué : donnez d'abord un autre rôle aux membres concernés.",
       "unknownRole": "Ce rôle n'existe plus. Rechargez la page.",
       "developer": "Ce compte est celui du développeur : il se gère depuis le serveur, pas depuis cette page.",
-      "emailTaken": "Cette adresse est déjà utilisée par un autre compte."
+      "emailTaken": "Cette adresse est déjà utilisée par un autre compte.",
+      "activeBooking": "Ce client a une location en cours ou à venir : son compte ne peut pas être supprimé pour l'instant.",
+      "admin": "C'est un compte de l'équipe : retirez-le d'abord de l'équipe.",
+      "verified": "Cette adresse est vérifiée : programmez la suppression (48 h) à la place.",
+      "notVerified": "Cette adresse n'a jamais été vérifiée : supprimez le compte directement."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -574,7 +578,14 @@
     "customers": {
       "title": "Clients",
       "addToTeam": "Ajouter à l'équipe",
-      "addToTeamConfirm": "Ajouter {name} à l'équipe ? Il n'aura accès qu'au tableau de bord tant que vous ne lui donnez pas de droits."
+      "addToTeamConfirm": "Ajouter {name} à l'équipe ? Il n'aura accès qu'au tableau de bord tant que vous ne lui donnez pas de droits.",
+      "unverified": "E-mail non vérifié",
+      "deletionOn": "Supprimé le {date}",
+      "deleteNow": "Supprimer le compte",
+      "deleteNowConfirm": "Supprimer définitivement le compte de {name} ? Son adresse e-mail n'a jamais été vérifiée. Aucun e-mail ne lui est envoyé.",
+      "scheduleDeletion": "Supprimer dans 48 h",
+      "scheduleDeletionConfirm": "Programmer la suppression du compte de {name} ? Un e-mail le prévient maintenant, et le compte sera supprimé dans 48 h, sauf si vous annulez d'ici là.",
+      "cancelDeletion": "Annuler la suppression"
     },
     "amendment": {
       "title": "Ajouter un avenant",
@@ -1378,6 +1389,18 @@
       "button": "Voir mes signalements",
       "reported": "Vous aviez signalé : {description}",
       "note": "Réponse du développeur : {note}"
+    },
+    "accountDeletionScheduled": {
+      "subject": "Votre compte Locali va être supprimé",
+      "title": "Suppression de votre compte",
+      "body": "Bonjour {name}, votre compte Locali sera supprimé le {date}.",
+      "note": "Si c'est une erreur ou si vous souhaitez garder votre compte, répondez simplement à cet e-mail avant cette date. Vos locations passées sont conservées le temps imposé par la loi, puis supprimées."
+    },
+    "accountDeletedByAgency": {
+      "subject": "Votre compte Locali a été supprimé",
+      "title": "Compte supprimé",
+      "body": "Bonjour {name}, comme annoncé il y a 48 heures, votre compte Locali a été supprimé.",
+      "note": "Vos locations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part. Vous pouvez créer un nouveau compte à tout moment sur locali.re."
     }
   },
   "FleetCare": {
@@ -2009,7 +2032,10 @@
         "identity": "Nom ou e-mail modifié",
         "passwordReset": "Lien de mot de passe envoyé",
         "twoFactorReset": "Double authentification désactivée",
-        "sessionsRevoked": "Déconnecté de tous ses appareils"
+        "sessionsRevoked": "Déconnecté de tous ses appareils",
+        "delete": "Compte supprimé",
+        "deletionScheduled": "Suppression du compte programmée",
+        "deletionCancelled": "Suppression du compte annulée"
       },
       "driver": {
         "lookup": "Recherche de conducteur (ANTAI)",
