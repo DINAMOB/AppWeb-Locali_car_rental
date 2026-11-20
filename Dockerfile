@@ -32,6 +32,9 @@ COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
 # Resized images (next/image) are cached here: owned by the user the server runs as.
 RUN mkdir -p .next/cache && chown -R node:node .next/cache
+# Photos on the server's disk (STORAGE_DIR, docker-compose.prod.yml volume): a new named volume
+# copies this folder, so it starts owned by the server's user.
+RUN mkdir -p /data/photos && chown node:node /data/photos
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
