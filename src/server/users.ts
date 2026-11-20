@@ -3,8 +3,10 @@ import type { DriverInput } from "@/lib/driver-form";
 import type { UserFilter } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
 import {
+  ADMIN_PERMISSIONS,
   checkRoleChange,
   effectivePermissions,
+  isDeveloper,
   type AdminPermission,
   type Role,
   type RoleChangeError,
@@ -216,26 +218,49 @@ export async function rejectLicense(userId: string) {
 
 /**
  * Puts an account into the team (ADMIN, with no right yet: the owner grants them next) or back
- * to CLIENT (rights erased). `ownerId` comes from requireOwner(). Never OWNER: that grade is
- * handed over with scripts/make-owner.ts.
+ * to CLIENT (rights erased). `actor` comes from requireOwner(). OWNER: the developer only; the
+ * previous owner then becomes an ADMIN with every right (as scripts/make-owner.ts does), and so
+ * does an owner the developer moves back to ADMIN. Returns the ids of the demoted owners.
  */
 export async function setUserRole(
-  ownerId: string,
+  actor: { id: string; role?: string | null },
   userId: string,
-  role: Exclude<Role, "OWNER">,
-): Promise<{ ok: true } | { ok: false; error: RoleChangeError }> {
+  role: Exclude<Role, "DEVELOPER">,
+): Promise<{ ok: true; demoted: string[] } | { ok: false; error: RoleChangeError }> {
   const target = await prisma.user.findUnique({
     where: { id: userId },
     select: { id: true, deletedAt: true, role: true },
   });
-  const error = checkRoleChange(ownerId, target);
+  const developer = isDeveloper(actor);
+  const error = checkRoleChange(actor.id, target, developer);
   if (error) return { ok: false, error };
-  // Rights and staff role both reset: back in the team later, they start with none.
-  await prisma.user.update({
-    where: { id: userId },
-    data: { role, adminPermissions: [], staffRoleId: null },
+  if (role === "OWNER" && !developer) return { ok: false, error: "owner" };
+  return prisma.$transaction(async (tx) => {
+    let demoted: string[] = [];
+    if (role === "OWNER") {
+      const previous = await tx.user.findMany({
+        where: { role: "OWNER", id: { not: userId } },
+        select: { id: true },
+      });
+      demoted = previous.map((p) => p.id);
+      await tx.user.updateMany({
+        where: { id: { in: demoted } },
+        data: { role: "ADMIN", adminPermissions: [...ADMIN_PERMISSIONS], staffRoleId: null },
+      });
+    }
+    // Rights and staff role both reset: back in the team later, they start with none. A former
+    // owner kept in the team keeps every right.
+    const keepsAll = role === "ADMIN" && target?.role === "OWNER";
+    await tx.user.update({
+      where: { id: userId },
+      data: {
+        role,
+        adminPermissions: keepsAll ? [...ADMIN_PERMISSIONS] : [],
+        staffRoleId: null,
+      },
+    });
+    return { ok: true as const, demoted };
   });
-  return { ok: true };
 }
 
 /** Replaces the rights of an ADMIN. `ownerId` comes from requireOwner(). Returns the old ones. */

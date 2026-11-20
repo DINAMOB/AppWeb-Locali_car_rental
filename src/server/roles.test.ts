@@ -66,6 +66,11 @@ describe("checkRoleChange", () => {
     expect(checkRoleChange("admin", null)).toBe("unknownUser");
     expect(checkRoleChange("admin", { id: "u1", deletedAt: new Date() })).toBe("unknownUser");
   });
+  it("lets the developer change the owner, never another developer", () => {
+    expect(checkRoleChange("dev", { ...user, role: "OWNER" }, true)).toBeNull();
+    expect(checkRoleChange("dev", { ...user, role: "DEVELOPER" }, true)).toBe("developer");
+    expect(checkRoleChange("dev", { id: "dev", deletedAt: null }, true)).toBe("self");
+  });
 });
 
 describe("mustSetUpTwoFactor", () => {

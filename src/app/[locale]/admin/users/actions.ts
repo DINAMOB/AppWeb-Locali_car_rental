@@ -4,26 +4,33 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { logAudit, roleBeforeChange } from "@/server/audit";
-import { requireOwner } from "@/server/auth";
+import { requireDeveloper, requireOwner } from "@/server/auth";
 import { parsePermissions, parseStaffRoleName } from "@/server/roles";
+import {
+  resetTwoFactor,
+  revokeAllSessions,
+  sendPasswordResetLink,
+  updateAccountIdentity,
+} from "@/server/staff-accounts";
 import { createStaffRole, deleteStaffRole, updateStaffRole } from "@/server/staff-roles";
 import { setAdminPermissions, setUserRole } from "@/server/users";
 
 /**
  * Bound to a user and the new grade in the page: into the team (ADMIN, no right yet) or back to
- * CLIENT. The owner only; besides the seed and the console scripts, the only way to name staff
- * (role is input: false in src/lib/auth.ts). Takes effect on the next request.
+ * CLIENT; OWNER and changes to the owner by the developer only (setUserRole). Besides the seed and
+ * the console scripts, the only way to name staff (role is input: false in src/lib/auth.ts).
+ * Takes effect on the next request.
  */
 export async function setUserRoleAction(
   userId: string,
-  role: "ADMIN" | "CLIENT",
+  role: "ADMIN" | "CLIENT" | "OWNER",
 ): Promise<AdminActionState> {
   const { user } = await requireOwner();
-  if (!z.uuid().safeParse(userId).success || (role !== "ADMIN" && role !== "CLIENT")) {
+  if (!z.uuid().safeParse(userId).success || !["ADMIN", "CLIENT", "OWNER"].includes(role)) {
     return { error: "invalidForm" };
   }
   const from = await roleBeforeChange(userId);
-  const result = await setUserRole(user.id, userId, role);
+  const result = await setUserRole(user, userId, role);
   if (!result.ok) return { error: result.error };
   await logAudit(user, {
     action: "user.role",
@@ -31,8 +38,77 @@ export async function setUserRoleAction(
     targetId: userId,
     details: { from, to: role },
   });
+  for (const id of result.demoted) {
+    await logAudit(user, {
+      action: "user.role",
+      targetType: "user",
+      targetId: id,
+      details: { from: "OWNER", to: "ADMIN" },
+    });
+  }
   refresh();
   return {};
+}
+
+const identityForm = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.email().trim().toLowerCase(),
+});
+
+/** Name and email of a team member, corrected by the developer. */
+export async function updateIdentityAction(
+  userId: string,
+  _state: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  const parsed = identityForm.safeParse({
+    name: formData.get("name"),
+    email: String(formData.get("email") ?? "").trim(),
+  });
+  if (!z.uuid().safeParse(userId).success || !parsed.success) return { error: "invalidForm" };
+  const result = await updateAccountIdentity(user.id, userId, parsed.data.name, parsed.data.email);
+  if (!result.ok) return { error: result.error };
+  if (result.fields.length > 0) {
+    await logAudit(user, {
+      action: "user.identity",
+      targetType: "user",
+      targetId: userId,
+      details: { fields: result.fields },
+    });
+  }
+  refresh();
+  return { done: true };
+}
+
+/** Developer only: one click on someone else's account (password link, 2FA off, sign-out). */
+async function accountAction(
+  userId: string,
+  run: (
+    actorId: string,
+    userId: string,
+  ) => Promise<{ ok: true } | { ok: false; error: AdminFormState["error"] }>,
+  action: "user.passwordReset" | "user.twoFactorReset" | "user.sessionsRevoked",
+): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
+  const result = await run(user.id, userId);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, { action, targetType: "user", targetId: userId });
+  refresh();
+  return { done: true };
+}
+
+export async function sendPasswordResetAction(userId: string): Promise<AdminFormState> {
+  return accountAction(userId, sendPasswordResetLink, "user.passwordReset");
+}
+
+export async function resetTwoFactorAction(userId: string): Promise<AdminFormState> {
+  return accountAction(userId, resetTwoFactor, "user.twoFactorReset");
+}
+
+export async function revokeSessionsAction(userId: string): Promise<AdminFormState> {
+  return accountAction(userId, revokeAllSessions, "user.sessionsRevoked");
 }
 
 /**

@@ -93,18 +93,20 @@ export function developerAccessAllowed(o: {
 export type RoleChangeError = "self" | "unknownUser" | "owner" | "developer";
 
 /**
- * Whether the owner may change `target`'s grade or rights. Never one's own (the owner cannot
- * lock themself out), never the owner's (handed over with scripts/make-owner.ts only).
+ * Whether the owner may change `target`'s grade, rights or account. Never one's own (the owner
+ * cannot lock themself out), never a developer account (scripts/make-developer.ts only).
+ * The owner's account: the developer only (`actorIsDeveloper`), else scripts/make-owner.ts.
  * Deleted (archived) accounts keep their role frozen.
  */
 export function checkRoleChange(
   actorId: string,
   target: { id: string; deletedAt: Date | null; role?: string | null } | null,
+  actorIsDeveloper = false,
 ): RoleChangeError | null {
   if (!target || target.deletedAt) return "unknownUser";
   if (target.id === actorId) return "self";
   if (isDeveloper(target)) return "developer"; // scripts/make-developer.ts only
-  return isOwner(target) ? "owner" : null;
+  return isOwner(target) && !actorIsDeveloper ? "owner" : null;
 }
 
 /**

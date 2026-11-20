@@ -14,6 +14,7 @@ export type AdminActionError =
   | "unknownUser"
   | "owner"
   | "developer"
+  | "emailTaken"
   | "noteRequired"
   | "paymentNotDue"
   | "depositNotHeld"

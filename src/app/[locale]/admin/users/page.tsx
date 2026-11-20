@@ -16,14 +16,19 @@ import { Link } from "@/i18n/navigation";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { parseUserFilter } from "@/lib/admin-filters";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
-import { ADMIN_PERMISSIONS, effectivePermissions, hasAllRights } from "@/server/roles";
+import { ADMIN_PERMISSIONS, effectivePermissions, hasAllRights, isDeveloper } from "@/server/roles";
+import { AccountIdentityForm } from "@/components/admin/account-identity-form";
 import { listStaffRoles } from "@/server/staff-roles";
 import { listCustomers, listStaff, USER_LIST_LIMIT } from "@/server/users";
 import {
   createStaffRoleAction,
   deleteStaffRoleAction,
   setPermissionsAction,
+  resetTwoFactorAction,
+  revokeSessionsAction,
+  sendPasswordResetAction,
   setUserRoleAction,
+  updateIdentityAction,
   updateStaffRoleAction,
 } from "./actions";
 
@@ -107,6 +112,7 @@ function Initials({ name }: { name: string }) {
 async function Team() {
   const { user: me } = await requireAdmin();
   const owner = hasAllRights(me);
+  const developer = isDeveloper(me);
   const [t, staff, roles] = await Promise.all([
     getTranslations("Admin"),
     listStaff(),
@@ -126,6 +132,9 @@ async function Team() {
       <ul className="divide-y border-y">
         {staff.map((u) => {
           const editable = owner && u.role === "ADMIN" && u.id !== me.id;
+          // The developer also acts on the owner's account (checkRoleChange).
+          const removable = editable || (developer && u.role === "OWNER" && u.id !== me.id);
+          const manageable = developer && u.id !== me.id;
           const rights = effectivePermissions(u);
           const roleLabel =
             u.role === "OWNER"
@@ -158,7 +167,7 @@ async function Team() {
                 >
                   {roleLabel}
                 </span>
-                {editable && (
+                {removable && (
                   <ActionButton
                     variant="danger"
                     label={t("team.remove")}
@@ -225,6 +234,57 @@ async function Team() {
                       {t("team.save")}
                     </button>
                   </form>
+                </details>
+              )}
+              {manageable && (
+                <details className="pl-14">
+                  <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                    {t("account.manage")}
+                  </summary>
+                  <div className="bg-surface rounded-card mt-3 max-w-3xl space-y-5 p-4">
+                    <p className="text-muted text-sm">{t("account.intro")}</p>
+                    <AccountIdentityForm
+                      action={updateIdentityAction.bind(null, u.id)}
+                      name={u.name}
+                      email={u.email}
+                    />
+                    <div className="space-y-2">
+                      <p className={INFO_TERM}>{t("account.grade")}</p>
+                      {u.role === "OWNER" ? (
+                        <ActionButton
+                          label={t("account.makeAdmin")}
+                          confirm={t("account.makeAdminConfirm", { name: u.name })}
+                          action={setUserRoleAction.bind(null, u.id, "ADMIN")}
+                        />
+                      ) : (
+                        <ActionButton
+                          label={t("account.makeOwner")}
+                          confirm={t("account.makeOwnerConfirm", { name: u.name })}
+                          action={setUserRoleAction.bind(null, u.id, "OWNER")}
+                        />
+                      )}
+                    </div>
+                    <div className="flex flex-col items-start gap-3 border-t pt-4">
+                      <ActionButton
+                        label={t("account.resetPassword")}
+                        doneLabel={t("account.resetPasswordDone")}
+                        action={sendPasswordResetAction.bind(null, u.id)}
+                      />
+                      <ActionButton
+                        label={t("account.revokeSessions")}
+                        confirm={t("account.revokeSessionsConfirm", { name: u.name })}
+                        doneLabel={t("account.revokeSessionsDone")}
+                        action={revokeSessionsAction.bind(null, u.id)}
+                      />
+                      <ActionButton
+                        variant="danger"
+                        label={t("account.resetTwoFactor")}
+                        confirm={t("account.resetTwoFactorConfirm", { name: u.name })}
+                        doneLabel={t("account.resetTwoFactorDone")}
+                        action={resetTwoFactorAction.bind(null, u.id)}
+                      />
+                    </div>
+                  </div>
                 </details>
               )}
             </li>
