@@ -19,7 +19,20 @@ export type DiscountRule = {
   category: VehicleCategory | null;
   startsAt: Date | null;
   endsAt: Date | null;
+  /** Promo code: such a rule is only listed for a customer who typed it (listActiveDiscounts). */
+  code?: string | null;
 };
+
+/**
+ * A promo code as stored and compared: upper case, letters, digits and dashes, 3 to 30 long
+ * (CHECK Discount_code_format). Spaces around are ignored. Null: empty or not a code.
+ */
+export function normalizeDiscountCode(value: unknown): string | null {
+  const code = String(value ?? "")
+    .trim()
+    .toUpperCase();
+  return /^[A-Z0-9-]{3,30}$/.test(code) ? code : null;
+}
 
 /** How a rule's length reads, for the translations (`duration.<kind>`). */
 export function durationKind(minDays: number, maxDays: number | null) {
@@ -63,10 +76,18 @@ export function discountAmountCents(grossCents: number, percent: number): number
 }
 
 export type DiscountError =
-  "invalidForm" | "invalidPercent" | "invalidDuration" | "invalidDates" | "clientNotFound";
+  | "invalidForm"
+  | "invalidPercent"
+  | "invalidDuration"
+  | "invalidDates"
+  | "clientNotFound"
+  | "invalidCode"
+  | "codeTaken";
 
 export type DiscountInput = {
   name: string;
+  /** Promo code (normalizeDiscountCode). Null: applies without a code. */
+  code: string | null;
   percent: number;
   minDays: number;
   maxDays: number | null;
@@ -124,6 +145,9 @@ export function parseDiscountForm(
     .safeParse(field("maxDays"));
   if (field("maxDays") && !maxDays.success) return { ok: false, error: "invalidDuration" };
 
+  const code = normalizeDiscountCode(field("code"));
+  if (field("code") && !code) return { ok: false, error: "invalidCode" };
+
   const clientEmail = field("clientEmail").toLowerCase();
   if (clientEmail && !z.email().safeParse(clientEmail).success) {
     return { ok: false, error: "clientNotFound" };
@@ -141,6 +165,7 @@ export function parseDiscountForm(
     value: {
       ...base.data,
       ...scope,
+      code,
       percent: percent.data,
       maxDays: field("maxDays") && maxDays.success ? maxDays.data : null,
       clientEmail: clientEmail || null,

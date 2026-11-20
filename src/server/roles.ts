@@ -1,5 +1,5 @@
 // Pure role helpers: no Next or DB imports, so they are unit-testable.
-export type Role = "CLIENT" | "ADMIN" | "OWNER";
+export type Role = "CLIENT" | "ADMIN" | "OWNER" | "DEVELOPER";
 
 /** Back-office areas an ADMIN may be granted (AdminPermission in prisma/schema.prisma). */
 export const ADMIN_PERMISSIONS = [
@@ -18,6 +18,14 @@ type RoleHolder = { role?: string | null };
 /** Staff: ADMIN or OWNER. Everything that was "admin only" before grades existed. */
 export function isAdmin(user: RoleHolder): boolean {
   return user.role === "ADMIN" || user.role === "OWNER";
+}
+
+/**
+ * The site's developer: not staff. No back office page, no customer, vehicle or booking data;
+ * only the team's problem reports (/developer). Named from the server console, never by the owner.
+ */
+export function isDeveloper(user: RoleHolder): boolean {
+  return user.role === "DEVELOPER";
 }
 
 /** The highest grade: every right, and the only one who manages staff. */
@@ -50,10 +58,15 @@ export function mustSetUpTwoFactor(
   isProduction: boolean,
   passkeySignIn = false,
 ): boolean {
-  return isProduction && isAdmin(user) && user.twoFactorEnabled !== true && !passkeySignIn;
+  return (
+    isProduction &&
+    (isAdmin(user) || isDeveloper(user)) &&
+    user.twoFactorEnabled !== true &&
+    !passkeySignIn
+  );
 }
 
-export type RoleChangeError = "self" | "unknownUser" | "owner";
+export type RoleChangeError = "self" | "unknownUser" | "owner" | "developer";
 
 /**
  * Whether the owner may change `target`'s grade or rights. Never one's own (the owner cannot
@@ -66,6 +79,7 @@ export function checkRoleChange(
 ): RoleChangeError | null {
   if (!target || target.deletedAt) return "unknownUser";
   if (target.id === actorId) return "self";
+  if (isDeveloper(target)) return "developer"; // scripts/make-developer.ts only
   return isOwner(target) ? "owner" : null;
 }
 

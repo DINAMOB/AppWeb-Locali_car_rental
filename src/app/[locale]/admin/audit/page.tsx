@@ -90,11 +90,20 @@ async function AuditList({
     }
     return v;
   };
+  // One way to say "nothing here" in every column.
+  const EMPTY = <span className="text-muted">—</span>;
   const details = (action: string, json: unknown) => {
-    if (!json || typeof json !== "object" || Array.isArray(json)) return null;
-    // A booking id alone says little: the target column already links what matters.
-    const entries = Object.entries(json).filter(([k]) => k !== "booking");
-    if (entries.length === 0) return null;
+    if (!json || typeof json !== "object" || Array.isArray(json)) return EMPTY;
+    // A booking id alone says little: the target column already links what matters. Empty values
+    // are left out (an export without dates says nothing about dates), and "from" reads before "to".
+    const ORDER = ["from", "to"];
+    const entries = Object.entries(json)
+      .filter(
+        ([k, v]) =>
+          k !== "booking" && v !== null && v !== "" && !(Array.isArray(v) && v.length === 0),
+      )
+      .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+    if (entries.length === 0) return EMPTY;
     return (
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
         {entries.map(([k, v]) => (
@@ -118,7 +127,8 @@ async function AuditList({
         </Link>
       );
     }
-    if (!id) return "—";
+    // A switch of the whole site (maintenance): no row, the target type says it.
+    if (!id) return t.has(`targets.${type}` as never) ? t(`targets.${type}` as never) : EMPTY;
     const label = labels.get(id) ?? t("targets.deleted");
     const href = auditTargetHref(type, id);
     return href && labels.has(id) ? (

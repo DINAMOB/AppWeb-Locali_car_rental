@@ -243,7 +243,11 @@ export function formatCsvDate(date: Date): string {
 }
 
 function csvCell(value: string): string {
-  return /[;"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+  // A cell starting with = + - @ (or a tab/CR) is a formula for Excel: kept as text with a quote.
+  // Plain numbers stay numbers (credit note amounts are negative: "-12,50").
+  const formula = /^[=+\-@\t\r]/.test(value) && !/^-?\d[\d\s.,]*$/.test(value);
+  const safe = formula ? `'${value}` : value;
+  return /[;"\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }
 
 /**

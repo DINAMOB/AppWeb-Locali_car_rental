@@ -7,6 +7,7 @@ import {
   type Transmission,
   type VehicleCategory,
 } from "./rental-search";
+import { RENTAL_POLICY } from "./rental-policy";
 import { stripTags, type TermsSection } from "./terms";
 
 /**
@@ -143,6 +144,13 @@ const PLAIN_TAGS = Object.fromEntries(
   ]),
 );
 
+/** Values of the rental rules quoted by the notes (cancellation delay, fee, no-show). */
+export const POLICY_VALUES = {
+  hours: RENTAL_POLICY.cancellationNoticeHours,
+  percent: RENTAL_POLICY.cancellationFeePercent,
+  grace: RENTAL_POLICY.noShowGraceHours,
+} as const;
+
 export type ContractInput = {
   locale: Locale;
   /** messages/<locale>.json */
@@ -258,7 +266,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
       sections,
     },
     notes: Object.fromEntries(
-      NOTE_KEYS.map((key) => [key, tBooking.markup(key, PLAIN_TAGS)]),
+      NOTE_KEYS.map((key) => [key, tBooking.markup(key, { ...PLAIN_TAGS, ...POLICY_VALUES })]),
     ) as ContractContent["notes"],
   };
 }

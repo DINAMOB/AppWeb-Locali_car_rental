@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PasswordField } from "@/components/auth/password-field";
@@ -84,22 +84,9 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     window.location.assign(destination);
   }
 
-  // Passkey offered in the email field's suggestions (iPhone: above the keyboard, Face ID), no
-  // button press needed. Waits silently; the passkey button or the password form cancel it,
-  // and that cancellation is not an error to show.
-  useEffect(() => {
-    if (isSignUp) return;
-    let active = true;
-    void (async () => {
-      const ready = await window.PublicKeyCredential?.isConditionalMediationAvailable?.();
-      if (!ready || !active) return;
-      const result = await authClient.signIn.passkey({ autoFill: true });
-      if (active && result && !result.error) window.location.assign(destination);
-    })().catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [isSignUp, destination]);
+  // No automatic passkey request on page load (conditional mediation): on Windows it opened the
+  // system passkey dialog at every visit or focus of the email field. A passkey is only asked
+  // for when the person presses "Sign in with a passkey".
 
   /** Device prompt (fingerprint, face, PIN), no password; strong enough for the back office. */
   async function signInWithPasskey() {
@@ -182,6 +169,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
             <input
               {...register("name")}
               autoComplete="name"
+              aria-required="true"
               aria-invalid={errors.name ? true : undefined}
               aria-describedby={describedBy(errors.name && ids.name)}
               className="border-field bg-field-background rounded-card w-full border px-3 py-2"
@@ -194,7 +182,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           <input
             {...register("email")}
             type="email"
-            autoComplete={isSignUp ? "email" : "email webauthn"}
+            aria-required="true"
+            autoComplete="email"
             spellCheck={false}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={describedBy(errors.email && ids.email)}
@@ -205,6 +194,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         <PasswordField
           {...register("password")}
           label={t("password")}
+          aria-required="true"
           autoComplete={isSignUp ? "new-password" : "current-password"}
           aria-invalid={errors.password ? true : undefined}
           aria-describedby={describedBy(isSignUp && ids.hint, errors.password && ids.password)}

@@ -17,12 +17,10 @@ import {
   recordExtensionPayment,
 } from "@/server/extensions";
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
-import { rejectCancellationRequest } from "@/server/cancellation-requests";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
 import {
   bookingCancelledEmail,
-  cancellationRequestRejectedEmail,
   emailLocale,
   extensionDecidedEmail,
 } from "@/server/email-templates";
@@ -123,8 +121,9 @@ export async function cancelBookingAction(
 }
 
 /**
- * The customer asked to cancel and staff agrees: the usual cancellation, reason "customerRequest"
- * (credit note if invoiced, deposit released, email). Any refund is done by the agency itself.
+ * The customer asked to cancel in time (CGL art. 11): a right, so staff records it, never refuses.
+ * The usual cancellation, reason "customerRequest" (credit note if invoiced, deposit released,
+ * email). Any refund is done by the agency itself.
  */
 export async function acceptCancellationRequestAction(
   bookingId: string,
@@ -132,35 +131,6 @@ export async function acceptCancellationRequestAction(
   const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(bookingId)) return { error: "invalidForm" };
   return cancelAndNotify(admin, bookingId, { reason: "customerRequest", note: null });
-}
-
-/** Staff keeps the booking: the request is refused and the customer told. */
-export async function rejectCancellationRequestAction(
-  bookingId: string,
-): Promise<AdminActionState> {
-  const { user: admin } = await requireAdmin("BOOKINGS");
-  if (!isId(bookingId)) return { error: "invalidForm" };
-  const booking = await rejectCancellationRequest(bookingId, admin.name, new Date());
-  if (!booking) return { error: "statusChanged" };
-  await logAudit(admin, {
-    action: "cancellation.reject",
-    targetType: "booking",
-    targetId: bookingId,
-    details: { reference: booking.reference },
-  });
-  if (!booking.user.deletedAt) {
-    sendEmailAfterResponse(
-      cancellationRequestRejectedEmail(
-        booking.user.email,
-        emailLocale(booking.user.locale),
-        booking.user.name,
-        booking.reference,
-        bookingId,
-      ),
-    );
-  }
-  refresh();
-  return {};
 }
 
 async function cancelAndNotify(

@@ -30,7 +30,7 @@ export function AmendmentForm({
       // Kept open once used: closing it would hide the error or the confirmation.
       open={state.error || state.done ? true : undefined}
     >
-      <summary className="cursor-pointer text-lg font-semibold">{t("title")}</summary>
+      <summary className="cursor-pointer py-1.5 text-lg font-semibold">{t("title")}</summary>
       <form
         ref={form}
         onSubmit={(e) => {

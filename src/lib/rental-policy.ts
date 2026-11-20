@@ -18,6 +18,11 @@ export const RENTAL_POLICY = {
    * (the database still decides). False: staff answers each request.
    */
   autoApproveExtensions: true,
+  /**
+   * Bookings a customer may hold at once while they wait for their deposit (PENDING): fake
+   * orders cannot block the fleet. Bookings taken by the agency are not counted against it.
+   */
+  maxPendingBookings: 3,
   /** CGL art. 11: a booking is held this long after the planned pick-up, then it is a no-show. */
   noShowGraceHours: 1,
   /** CGL art. 11: the customer cancels at the latest this long before the pick-up… */

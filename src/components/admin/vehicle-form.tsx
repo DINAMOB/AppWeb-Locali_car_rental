@@ -114,7 +114,7 @@ export function VehicleForm({
       }}
       className="bg-surface rounded-card space-y-4 p-4 sm:p-6"
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
         <Field label={t("brand")}>
           <input
             name="brand"
@@ -145,7 +145,7 @@ export function VehicleForm({
           />
         </Field>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">
         <Field label={t("plate")} hint={t("plateHint")}>
           <input
             name="plate"
@@ -249,7 +249,7 @@ export function VehicleForm({
           className={`${INPUT} tabular-nums sm:max-w-xs`}
         />
       </Field>
-      <fieldset className="grid gap-4 sm:grid-cols-3">
+      <fieldset className="grid gap-4 sm:grid-cols-[15rem_repeat(2,11rem)]">
         <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
         <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
           <input

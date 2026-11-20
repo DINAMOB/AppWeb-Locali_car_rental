@@ -19,7 +19,11 @@ export function SectionNavList({
     <nav aria-label={title} className="w-full min-w-0 shrink-0 md:w-52 print:hidden">
       <p className="mb-2 font-semibold">{title}</p>
       {/* Phones: the current entry comes first, and the right edge fades to show the row scrolls. */}
-      <ul className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 max-md:mask-r-from-85% md:mx-0 md:flex-col md:overflow-visible md:px-0">
+      <ul
+        className={`-mx-1 flex gap-1 px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0 ${
+          items.length <= 3 ? "flex-wrap" : "overflow-x-auto max-md:mask-r-from-85%"
+        }`}
+      >
         {items.map((item) => (
           <li key={item.href} className="shrink-0 max-md:has-[[aria-current=page]]:order-first">
             <Link

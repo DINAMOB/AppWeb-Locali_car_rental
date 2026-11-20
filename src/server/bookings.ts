@@ -1,4 +1,5 @@
 import "server-only";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
@@ -119,7 +120,13 @@ export function getDriverProfile(userId: string): Promise<DriverProfile> {
 
 /** Error values are translation keys (messages/*.json, Booking.errors). */
 export type BookingError =
-  "vehicleNotFound" | "invalidDates" | "startInPast" | "unavailable" | "priceChanged" | DriverError;
+  | "vehicleNotFound"
+  | "invalidDates"
+  | "startInPast"
+  | "unavailable"
+  | "priceChanged"
+  | "tooManyPending"
+  | DriverError;
 
 /** What the confirmation email and the redirect need. */
 const bookingReceipt = {
@@ -162,6 +169,8 @@ export async function createBooking(
     termsAcceptedAt: Date;
     createdByStaffName?: string;
     expiresAt?: Date;
+    /** Promo code typed on the booking page (normalizeDiscountCode), to price like the summary. */
+    promoCode?: string | null;
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -174,6 +183,13 @@ export async function createBooking(
   if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
 
   await expireStaleBookings(now);
+  // Online orders only: the agency may take several bookings for one customer at the counter.
+  if (!terms.createdByStaffName) {
+    const waiting = await prisma.booking.count({
+      where: { userId, status: "PENDING", endAt: { gt: now } },
+    });
+    if (waiting >= RENTAL_POLICY.maxPendingBookings) return { ok: false, error: "tooManyPending" };
+  }
   const [vehicle, driver] = await Promise.all([
     prisma.vehicle.findFirst({
       where: { id: vehicleId, active: true },
@@ -191,7 +207,12 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const quote = quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now));
+  const { promoCode = null, ...bookingTerms } = terms;
+  const quote = quoteRental(
+    vehicle,
+    period,
+    await listVehicleDiscounts(vehicle, userId, now, promoCode),
+  );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
   if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
@@ -217,7 +238,7 @@ export async function createBooking(
     // No automatic expiry by default: the deposit is held closer to the pick-up, staff confirms
     // or cancels. A guest booking brings its own (terms.expiresAt), released if not confirmed.
     expiresAt: null,
-    ...terms,
+    ...bookingTerms,
   };
 
   for (let attempt = 1; ; attempt++) {
@@ -257,6 +278,7 @@ export function listUserBookings(userId: string) {
       vehicle: { select: { brand: true, model: true, imageUrl: true } },
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
+      inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
   });

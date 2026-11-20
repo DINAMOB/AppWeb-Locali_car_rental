@@ -63,12 +63,20 @@ export function ProfileMenu({
     };
   }, [shown]);
 
-  const links = [
-    { href: "/account/profile", label: t("menu.profile"), hint: t("menu.profileHint") },
-    { href: "/account/security", label: t("menu.security"), hint: t("menu.securityHint") },
-    { href: "/account/documents", label: t("menu.documents"), hint: t("menu.documentsHint") },
-    { href: "/help", label: t("menu.help") },
-  ];
+  // Staff: their own profile and security only; rentals and licence are the customers' side.
+  const links = staff
+    ? [
+        { href: "/account/profile", label: t("menu.profile"), hint: t("menu.profileHint") },
+        { href: "/account/security", label: t("menu.security"), hint: t("menu.securityHint") },
+      ]
+    : [
+        { href: "/account", label: t("account"), hint: t("menu.accountHint") },
+        { href: "/account/bookings", label: t("bookings") },
+        { href: "/account/profile", label: t("menu.profile"), hint: t("menu.profileHint") },
+        { href: "/account/security", label: t("menu.security"), hint: t("menu.securityHint") },
+        { href: "/account/documents", label: t("menu.documents"), hint: t("menu.documentsHint") },
+        { href: "/help", label: t("menu.help") },
+      ];
   const firstName = name.split(/\s+/)[0] ?? name;
 
   return (

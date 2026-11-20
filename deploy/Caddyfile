@@ -24,6 +24,16 @@
 		}
 	}
 
+	# Later: the developer space (/fr/developer, /en/developer) reachable through the VPN only. Uncomment and
+	# set the VPN's address range (WireGuard, e.g. 10.8.0.0/24); others get a plain 404.
+	# @devOutsideVpn {
+	# 	path_regexp ^/[a-z]{2}/developer(/|$)
+	# 	not remote_ip 10.8.0.0/24
+	# }
+	# handle @devOutsideVpn {
+	# 	respond 404
+	# }
+
 	handle {
 		reverse_proxy app:3000 {
 			# Pages stream in chunks (Suspense): no buffering, as the Next.js self-hosting guide asks.

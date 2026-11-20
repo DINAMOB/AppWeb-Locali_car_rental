@@ -157,7 +157,7 @@ export async function RentalSearchForm({
   // without JavaScript, and never hides the column on a larger screen, even for an instant.
   return (
     <div className="border-b pb-4 lg:border-b-0 lg:pb-0">
-      <input id="fleet-filters" type="checkbox" className="peer sr-only" />
+      <input id="fleet-filters" type="checkbox" className="peer sr-only lg:hidden" />
       <label
         htmlFor="fleet-filters"
         className={`${LABEL} rounded-control border-field peer-focus-visible:outline-link flex min-h-12 cursor-pointer items-center justify-between border px-4 peer-focus-visible:outline-2 lg:hidden`}

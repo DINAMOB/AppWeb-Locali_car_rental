@@ -1,5 +1,6 @@
 import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -12,6 +13,7 @@ import { Loading } from "@/components/loading";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import {
   ACTION_LINK,
+  BUTTON_SECONDARY,
   INFO_TERM,
   INFO_VALUE,
   LABEL,
@@ -21,7 +23,9 @@ import {
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
+import { POLICY_VALUES } from "@/lib/contract";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { normalizeDiscountCode } from "@/lib/discount";
 import {
   checkDriverEligibility,
   driverDepositCents,
@@ -29,10 +33,12 @@ import {
   missingProfileParts,
 } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
-import { getCurrentTerms } from "@/server/legal-documents";
+import { allowAttempt, clientIp } from "@/server/rate-limit";
+import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle } from "@/server/vehicles";
@@ -44,6 +50,10 @@ export async function generateMetadata() {
 }
 
 type Props = PageProps<"/[locale]/book/[vehicleId]">;
+
+/** Promo codes tried per address and hour: enough for typos, not for guessing codes. */
+const PROMO_TRIES = 10;
+const PROMO_WINDOW_MS = 60 * 60_000;
 
 export default function BookPage({ params, searchParams }: Props) {
   return (
@@ -61,6 +71,7 @@ const BOOKING_FORM_ERRORS = [
   "startInPast",
   "unavailable",
   "priceChanged",
+  "tooManyPending",
   "profileIncomplete",
   "tooYoung",
   "licenseTooRecent",
@@ -88,14 +99,22 @@ const INPUT = "rounded-control border-field bg-field-background w-full border px
 
 /**
  * Pre-contract summary (code de la consommation, L111-1 and L221-5), then the order. Shown
- * before any commitment: price all taxes included, deposit, payment, cancellation and the
- * absence of a withdrawal right (L221-28 12°). The order button names the obligation to pay
+ * before any commitment: price all taxes included, deposit, insurance excess, payment,
+ * cancellation, the absence of a withdrawal right (L221-28 12°), the seller and the mediator. The order button names the obligation to pay
  * (L221-14).
  */
 async function PreBooking({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   const [{ vehicleId }, query, locale] = await Promise.all([params, searchParams, getLocale()]);
+  // A promo code typed below (GET form): it rides along with the dates, up to the order.
+  const typedCode = typeof query.code === "string" ? query.code.trim().slice(0, 30) : "";
+  // Limited tries per address: the list of codes cannot be found by trying them one by one.
+  const codeTriesLeft =
+    !typedCode ||
+    allowAttempt(`promo-code:${clientIp(await headers())}`, PROMO_TRIES, PROMO_WINDOW_MS);
+  const code = codeTriesLeft ? normalizeDiscountCode(typedCode) : null;
   const period = periodQuery(query);
-  const qs = new URLSearchParams(period).toString();
+  const order = code ? { ...period, code } : period;
+  const qs = new URLSearchParams(order).toString();
   const here = `/${locale}/book/${encodeURIComponent(vehicleId)}${qs ? `?${qs}` : ""}`;
   // Signed out: the same summary, with a form to book without an account (or sign in, back
   // here with the same dates).
@@ -103,13 +122,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle, { Driver }, terms] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver }, terms, seller] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
     getActiveVehicle(vehicleId),
     getMessages(),
     getCurrentTerms(),
+    getLegalInfo(),
   ]);
   if (!vehicle) notFound();
   const vehicleHref = { pathname: `/cars/${vehicle.id}`, query: period };
@@ -141,7 +161,10 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     );
   }
 
-  const discounts = await listVehicleDiscounts(vehicle, user?.id ?? null, new Date());
+  const discounts = await listVehicleDiscounts(vehicle, user?.id ?? null, new Date(), code);
+  // Accepted: a discount of this code exists for this car. Applied: it is the one priced (the
+  // best one wins, never cumulated: another offer may beat the code).
+  const codeKnown = !!code && discounts.some((d) => d.code === code);
   const quote = quoteRental(vehicle, search, discounts);
   const driver = user && (await getDriverProfile(user.id));
   const driverError = driver && checkDriverEligibility(driver, search, vehicle);
@@ -150,7 +173,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     ? driverDepositCents(vehicle, driver, search.start)
     : vehicle.depositCents;
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
-  const errorParams = driverLimits(vehicle);
+  const errorParams = { ...driverLimits(vehicle), max: RENTAL_POLICY.maxPendingBookings };
   const tdrv = await getTranslations("Driver");
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
 
@@ -209,6 +232,44 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             </div>
           </dl>
           <p className="text-muted text-sm">{t("totalNote")}</p>
+          <form method="get" className="space-y-2 border-t pt-4">
+            {Object.entries(period).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <label htmlFor="promo-code" className={`${LABEL} text-muted block`}>
+              {t("promo.label")}
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="promo-code"
+                name="code"
+                defaultValue={typedCode}
+                maxLength={30}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                className={`${INPUT} min-w-0 font-mono uppercase`}
+              />
+              <button type="submit" className={BUTTON_SECONDARY}>
+                {t("promo.apply")}
+              </button>
+            </div>
+            {typedCode && (
+              <p
+                role={codeKnown ? "status" : "alert"}
+                className={codeKnown ? "text-sm" : "text-danger text-sm"}
+              >
+                {!codeTriesLeft
+                  ? t("promo.tooManyTries")
+                  : !codeKnown
+                    ? t("promo.invalid")
+                    : quote.discount?.id &&
+                        discounts.find((d) => d.id === quote.discount?.id)?.code === code
+                      ? t("promo.applied")
+                      : t("promo.notBest")}
+              </p>
+            )}
+          </form>
         </section>
 
         <div className="min-w-0 space-y-10">
@@ -223,16 +284,47 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 </dt>
                 <dd className="text-muted">{t("depositNote")}</dd>
               </div>
+              {vehicle.insuranceExcessCents !== null && (
+                <div>
+                  <dt className="font-semibold">
+                    {t("excess")} · {formatCents(format, vehicle.insuranceExcessCents)}
+                  </dt>
+                  <dd className="text-muted">{t("excessNote")}</dd>
+                </div>
+              )}
               <div>
                 <dt className="font-semibold">{t("payment")}</dt>
                 <dd className="text-muted">{t("paymentNote")}</dd>
               </div>
               <div>
                 <dt className="font-semibold">{t("cancellation")}</dt>
-                <dd className="text-muted">{t.rich("cancellationNote", legalTags)}</dd>
+                <dd className="text-muted">
+                  {t.rich("cancellationNote", { ...legalTags, ...POLICY_VALUES })}
+                </dd>
               </div>
             </dl>
             <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
+            {/* The seller (L221-5): who the customer contracts with, and the mediator. */}
+            <div className="space-y-1 border-t pt-4 text-sm">
+              <p>
+                <span className="font-semibold">{t("seller")}</span>{" "}
+                {[seller.companyName, seller.phone].filter(Boolean).join(" · ")}
+              </p>
+              {seller.mediatorName && (
+                <p className="text-muted">
+                  {t("mediator", {
+                    mediator: [seller.mediatorName, seller.mediatorWebsite]
+                      .filter(Boolean)
+                      .join(" · "),
+                  })}
+                </p>
+              )}
+              <p>
+                <Link href="/legal" className="text-link underline">
+                  {t("legalNotice")}
+                </Link>
+              </p>
+            </div>
           </section>
 
           <AgencyLocation variant="compact" />
@@ -262,7 +354,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 </div>
                 <BookingForm
                   action={createGuestBookingAction.bind(null, vehicle.id, locale)}
-                  period={period}
+                  period={order}
                   expectedTotalCents={quote.totalCents}
                   labels={{ submit: t("submit"), submitting: t("submitting") }}
                   errors={Object.fromEntries(GUEST_FORM_ERRORS.map((k) => [k, errorText(k)]))}
@@ -296,7 +388,12 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   <NextIntlClientProvider messages={{ Driver }}>
                     <DriverFields values={{}} />
                   </NextIntlClientProvider>
-                  <p className="text-muted text-sm">{t("guest.youngDriverNote")}</p>
+                  <p className="text-muted text-sm">
+                    {t("guest.youngDriverNote", {
+                      age: RENTAL_POLICY.minDriverAge,
+                      years: RENTAL_POLICY.minLicenseYears,
+                    })}
+                  </p>
                   <TermsCheckbox version={terms.version} />
                   <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>
                 </BookingForm>
@@ -327,7 +424,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 <p className="text-sm">{t("driverOk")}</p>
                 <BookingForm
                   action={createBookingAction.bind(null, vehicle.id, locale)}
-                  period={period}
+                  period={order}
                   expectedTotalCents={quote.totalCents}
                   labels={{ submit: t("submit"), submitting: t("submitting") }}
                   errors={

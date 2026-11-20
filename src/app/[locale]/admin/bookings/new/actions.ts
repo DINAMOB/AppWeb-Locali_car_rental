@@ -1,5 +1,6 @@
 "use server";
 
+import { prisma } from "@/lib/prisma";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
@@ -11,7 +12,7 @@ import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
-import { getCurrentTerms } from "@/server/legal-documents";
+import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -53,6 +54,12 @@ export async function saveClientDriverAction(
 ): Promise<DriverFormState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
   if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
+  // A customer's file only: never a staff member's (or the owner's) identity and licence.
+  const customer = await prisma.user.findFirst({
+    where: { id: userId, role: "CLIENT", deletedAt: null },
+    select: { id: true },
+  });
+  if (!customer) throw new Error("Not a customer");
   const input = parseDriverForm(formData, agencyDay(new Date()));
   if (!input.ok) return { error: input.error };
   const { licenseChanged } = await saveDriverDetails(userId, input.value);
@@ -122,6 +129,9 @@ export async function createAgencyBookingAction(
     targetId: booking.id,
     details: { reference: booking.reference },
   });
-  sendEmailAfterResponse(bookingReceivedEmail(customer.email, locale, customer.name, booking));
+  const seller = await getLegalInfo();
+  sendEmailAfterResponse(
+    bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+  );
   return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
 }

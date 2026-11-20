@@ -37,10 +37,11 @@ export function DataTable({
   return (
     // Focusable when it scrolls sideways, so keyboard users can scroll it too.
     <div
-      className="scroll-shadow-x overflow-x-auto"
+      className="scroll-shadow-x relative overflow-x-auto"
       {...(label ? { role: "region", "aria-label": label, tabIndex: 0 } : {})}
     >
-      <table className="w-full text-left text-sm">
+      {/* Links in cells get a 44 px tall hit area; the look is unchanged. */}
+      <table className="w-full text-left text-sm [&_td_a]:relative [&_td_a]:before:absolute [&_td_a]:before:-inset-x-1 [&_td_a]:before:-inset-y-3 [&_td_a]:before:content-['']">
         <thead>
           <tr className="border-b">
             {columns.map((c, j) => (

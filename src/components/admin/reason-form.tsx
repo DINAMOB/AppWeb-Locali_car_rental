@@ -30,7 +30,7 @@ export function ReasonForm({
   const [state, run, pending] = useActionState(action, {});
   const id = useId();
   return (
-    <details className="group w-full">
+    <details className="group open:w-full">
       <summary
         className={`${BUTTON_DANGER} group-open:border-danger cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
       >

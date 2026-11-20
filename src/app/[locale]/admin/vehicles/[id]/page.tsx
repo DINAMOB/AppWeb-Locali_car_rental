@@ -10,21 +10,31 @@ import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
 import { DamageItem, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_SECONDARY,
+  LABEL,
+  PAGE_TITLE,
+  SECTION_TITLE,
+  SUBSECTION_TITLE,
+} from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { listMaintenance } from "@/server/agenda";
-import { requireAdmin } from "@/server/auth";
+import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { listAllDiscounts } from "@/server/discounts";
+import { DiscountForm } from "@/components/admin/discount-form";
+import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
 import { deleteAppointmentAction, setVehicleInServiceAction } from "./actions";
 
 export async function generateMetadata() {
-  const t = await getTranslations("Admin");
-  return { title: t("vehicles") };
+  const t = await getTranslations("FleetCare");
+  return { title: t("pageTitle") };
 }
 
 export default function AdminVehiclePage({
@@ -52,12 +62,13 @@ async function VehicleFile({
   const now = new Date();
   const month = parseMonth(query.month) ?? agencyMonth(now);
   const grid = monthGrid(month);
-  const [t, ta, tp, tap, tag, format, vehicle, calendar, [maintenance]] = await Promise.all([
+  const [t, ta, tp, tap, tag, tt, format, vehicle, calendar, [maintenance]] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Planning"),
     getTranslations("Appointments"),
     getTranslations("Agenda"),
+    getTranslations("FleetCare.tiles"),
     getFormatter(),
     getVehicleFile(id),
     getVehicleCalendar(id, grid.from, grid.to, now),
@@ -65,6 +76,10 @@ async function VehicleFile({
   ]);
   if (!vehicle) notFound();
   const today = agencyToday(now);
+  // Who has the car right now (a confirmed booking under way), for the "Service" tile.
+  const current = calendar.bookings.find(
+    (b) => b.status === "CONFIRMED" && b.startAt <= now && b.endAt > now,
+  );
   const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
 
   const open = vehicle.damages.filter((d) => !d.repair);
@@ -83,88 +98,39 @@ async function VehicleFile({
       .join(" · ");
 
   return (
-    <article className="space-y-12">
-      <header className="space-y-3">
-        <Link href="/admin/vehicles" className={ACTION_LINK}>
-          <span aria-hidden="true">←</span>
-          {ta("vehicles")}
-        </Link>
-        <h1 className={PAGE_TITLE}>
-          {vehicle.brand} {vehicle.model}
-        </h1>
-        <p className="text-muted font-mono text-sm">
-          {vehicle.plate} · {vehicle.year}
-        </p>
-        <p className="flex flex-wrap items-center gap-4 text-sm">
-          <span>
-            {formatCents(format, vehicle.dailyRateCents)} {ta("vehicleForm.perDay")} ·{" "}
-            {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
-          </span>
-          <Link href={`/admin/vehicles/${vehicle.id}/edit`} className="text-link underline">
-            {ta("vehicleForm.edit")}
-          </Link>
-          <Link href="/admin/planning" className="text-link underline">
-            {tp("openPlanning")}
-          </Link>
-        </p>
-        {maintenance && (
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <span className={maintenance.inService ? undefined : "text-danger"}>
-              {maintenance.inService
-                ? tag("inService")
-                : tag("outOfService", {
-                    date: maintenance.outOfServiceSince
-                      ? format.dateTime(maintenance.outOfServiceSince, DATE_TIME_FORMAT)
-                      : "",
-                  })}
-            </span>
-            <ActionButton
-              variant={maintenance.inService ? "secondary" : "primary"}
-              label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
-              confirm={tag(
-                maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
-              )}
-              action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
-            />
+    <article className="space-y-8">
+      <header className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className={PAGE_TITLE}>
+              {vehicle.brand} {vehicle.model}
+            </h1>
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold">
+                {vehicle.plate}
+              </span>
+              <span className="text-muted">{vehicle.year}</span>
+            </p>
           </div>
-        )}
-        {maintenance && (
-          <p className="text-sm tabular-nums">
-            {tag("vehicleLine", {
-              inspection: maintenance.technicalInspectionDueOn
-                ? format.dateTime(maintenance.technicalInspectionDueOn, {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })
-                : tag("notFilled"),
-              km:
-                maintenance.currentKm === null
-                  ? tag("notFilled")
-                  : format.number(maintenance.currentKm),
-              next: format.number(maintenance.nextServiceKm),
-            })}
-          </p>
-        )}
-        {maintenance && (
-          <p
-            className={`text-sm tabular-nums ${maintenance.alerts.some((a) => a.kind === "insurance" && a.overdue) ? "text-danger" : ""}`}
-          >
-            {tag("insuranceLine", {
-              insurer: maintenance.insurance.insurerName ?? tag("notFilled"),
-              policy: maintenance.insurance.policyNumber ?? tag("notFilled"),
-              excess:
-                maintenance.insurance.excessCents === null
-                  ? tag("notFilled")
-                  : formatCents(format, maintenance.insurance.excessCents),
-              until: maintenance.insurance.expiresOn
-                ? format.dateTime(maintenance.insurance.expiresOn, {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })
-                : tag("notFilled"),
-            })}
-          </p>
-        )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
+              {ta("vehicleForm.edit")}
+            </Link>
+            <Link href="/admin/planning" className={BUTTON_SECONDARY}>
+              {tp("openPlanning")}
+            </Link>
+            {maintenance && (
+              <ActionButton
+                variant={maintenance.inService ? "danger" : "primary"}
+                label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
+                confirm={tag(
+                  maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
+                )}
+                action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
+              />
+            )}
+          </div>
+        </div>
         {!isStorageConfigured() && (
           <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4 text-sm">
             {t("errors.storageUnavailable")}
@@ -172,7 +138,107 @@ async function VehicleFile({
         )}
       </header>
 
-      <section id="calendar" className="scroll-mt-20 space-y-6">
+      {/* The car at a glance: four tiles, red when something needs doing. */}
+      {maintenance && (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Tile title={tt("price")}>
+            <p className="text-2xl font-semibold tabular-nums">
+              {formatCents(format, vehicle.dailyRateCents)}
+              <span className="text-muted text-sm font-normal"> {ta("vehicleForm.perDay")}</span>
+            </p>
+            <p className="text-sm">
+              {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
+            </p>
+          </Tile>
+          <Tile title={tt("service")} warn={!maintenance.inService}>
+            <p className="text-lg font-semibold">
+              {current
+                ? tt("rented")
+                : maintenance.inService
+                  ? tt("inService")
+                  : tt("outOfService")}
+            </p>
+            {current && (
+              <p className="text-sm">
+                {tt("rentedBy", {
+                  name: current.user.name,
+                  date: format.dateTime(current.endAt, DATE_TIME_FORMAT),
+                })}
+              </p>
+            )}
+            {!maintenance.inService && maintenance.outOfServiceSince && (
+              <p className="text-sm">
+                {tt("since", {
+                  date: format.dateTime(maintenance.outOfServiceSince, DATE_TIME_FORMAT),
+                })}
+              </p>
+            )}
+          </Tile>
+          <Tile
+            title={tt("maintenance")}
+            warn={maintenance.alerts.some((a) => a.kind !== "insurance" && a.overdue)}
+          >
+            <dl className="space-y-1 text-sm">
+              {[
+                [
+                  tt("inspection"),
+                  maintenance.technicalInspectionDueOn
+                    ? format.dateTime(maintenance.technicalInspectionDueOn, {
+                        dateStyle: "medium",
+                        timeZone: "UTC",
+                      })
+                    : tag("notFilled"),
+                ],
+                [
+                  tt("odometer"),
+                  maintenance.currentKm === null
+                    ? tag("notFilled")
+                    : t("km", { km: format.number(maintenance.currentKm) }),
+                ],
+                [tt("nextService"), t("km", { km: format.number(maintenance.nextServiceKm) })],
+              ].map(([term, value]) => (
+                <div key={term} className="flex justify-between gap-3">
+                  <dt className="text-muted">{term}</dt>
+                  <dd className="text-right font-medium tabular-nums">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Tile>
+          <Tile
+            title={tt("insurance")}
+            warn={maintenance.alerts.some((a) => a.kind === "insurance")}
+          >
+            <dl className="space-y-1 text-sm">
+              {[
+                [tt("insurer"), maintenance.insurance.insurerName ?? tag("notFilled")],
+                [tt("policy"), maintenance.insurance.policyNumber ?? tag("notFilled")],
+                [
+                  tt("excess"),
+                  maintenance.insurance.excessCents === null
+                    ? tag("notFilled")
+                    : formatCents(format, maintenance.insurance.excessCents),
+                ],
+                [
+                  tt("until"),
+                  maintenance.insurance.expiresOn
+                    ? format.dateTime(maintenance.insurance.expiresOn, {
+                        dateStyle: "medium",
+                        timeZone: "UTC",
+                      })
+                    : tag("notFilled"),
+                ],
+              ].map(([term, value]) => (
+                <div key={term} className="flex justify-between gap-3">
+                  <dt className="text-muted">{term}</dt>
+                  <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </Tile>
+        </ul>
+      )}
+
+      <section id="calendar" className="rounded-card scroll-mt-20 space-y-5 border p-4 sm:p-6">
         <div className="space-y-2">
           <h2 className={SECTION_TITLE}>{tap("title")}</h2>
           <p className="text-muted max-w-prose text-sm">{tap("intro")}</p>
@@ -221,9 +287,12 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section className="space-y-6">
+      <section className="rounded-card space-y-5 border p-4 sm:p-6">
         <h2 className={SECTION_TITLE}>
-          {t("openDamages")} <span className="text-muted tabular-nums">({open.length})</span>
+          {t("openDamages")}{" "}
+          <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>
+            ({open.length})
+          </span>
         </h2>
         {open.length === 0 ? (
           <p className="text-muted">{t("noOpenDamage")}</p>
@@ -238,7 +307,7 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section className="space-y-6">
+      <section className="rounded-card space-y-5 border p-4 sm:p-6">
         <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
         <details className="group">
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addRepair")}</summary>
@@ -285,8 +354,10 @@ async function VehicleFile({
         )}
       </section>
 
+      <VehicleDiscounts vehicle={vehicle} now={now} />
+
       {fixed.length > 0 && (
-        <section className="space-y-6">
+        <section className="rounded-card space-y-5 border p-4 sm:p-6">
           <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
           {fixed.map((d) => (
             <DamageItem
@@ -298,7 +369,7 @@ async function VehicleFile({
         </section>
       )}
 
-      <section className="space-y-6">
+      <section className="rounded-card space-y-5 border p-4 sm:p-6">
         <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
         {vehicle.bookings.length === 0 ? (
           <p className="text-muted">{t("noInspection")}</p>
@@ -324,5 +395,112 @@ async function VehicleFile({
         )}
       </section>
     </article>
+  );
+}
+
+/** One fact tile of the vehicle header. `warn`: something to do, red edge. */
+function Tile({
+  title,
+  warn = false,
+  children,
+}: {
+  title: string;
+  warn?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li
+      className={`bg-surface rounded-card space-y-2 border-l-4 p-4 ${warn ? "border-l-danger" : "border-l-line"}`}
+    >
+      <p className={`${LABEL} ${warn ? "text-danger" : "text-muted"}`}>{title}</p>
+      {children}
+    </li>
+  );
+}
+
+/**
+ * Discounts this car gets (fleet-wide, its category or itself), running ones only, and a form
+ * to create one for this car alone. Marketing right only: the page checks FLEET, this checks
+ * MARKETING (the Server Action checks it again).
+ */
+async function VehicleDiscounts({
+  vehicle,
+  now,
+}: {
+  vehicle: { id: string; brand: string; model: string; plate: string; category: VehicleCategory };
+  now: Date;
+}) {
+  const { can } = await getAdminAccess();
+  if (!can("MARKETING")) return null;
+  const [t, tc, format, all] = await Promise.all([
+    getTranslations("Discounts"),
+    getTranslations("Cars"),
+    getFormatter(),
+    listAllDiscounts(),
+  ]);
+  const running = all.filter(
+    (d) =>
+      d.active &&
+      !(d.endsAt && d.endsAt <= now) &&
+      (d.vehicleId ? d.vehicleId === vehicle.id : !d.category || d.category === vehicle.category),
+  );
+  const day = (date: Date) => format.dateTime(date, { dateStyle: "medium" });
+  const scope = (d: (typeof running)[number]) =>
+    d.vehicleId ? t("vehicleOnly") : d.category ? tc(`category.${d.category}`) : t("scopeAll");
+  const label = `${vehicle.brand} ${vehicle.model} (${vehicle.plate})`;
+  return (
+    <section id="discounts" className="rounded-card scroll-mt-20 space-y-4 border p-4 sm:p-6">
+      <h2 className={SECTION_TITLE}>
+        {t("vehicleTitle")}{" "}
+        <span className="text-muted text-base font-normal">({running.length})</span>
+      </h2>
+      {running.length === 0 ? (
+        <p className="text-muted text-sm">{t("vehicleNone")}</p>
+      ) : (
+        <ul className="divide-y border-y">
+          {running.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+              <span className="bg-selected text-selected-foreground rounded-control px-2 py-1 font-semibold tabular-nums">
+                −{d.percent} %
+              </span>
+              <span className="font-medium">{d.name}</span>
+              <span className="text-muted text-sm">{scope(d)}</span>
+              {d.code && (
+                <span className="rounded-control border px-2 py-0.5 font-mono text-xs">
+                  {d.code}
+                </span>
+              )}
+              {d.user && (
+                <span className="rounded-control border px-2 py-0.5 text-xs">
+                  {t("cardPersonal", { name: d.user.name })}
+                </span>
+              )}
+              {d.endsAt && (
+                <span className="text-muted text-sm">
+                  {t("periodUntil", { until: day(new Date(d.endsAt.getTime() - 1)) })}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex flex-wrap items-center gap-4">
+        <Link href="/admin/discounts" className="text-link text-sm underline">
+          {t("allDiscounts")}
+        </Link>
+      </div>
+      <details className="group">
+        <summary className={`${BUTTON_SECONDARY} cursor-pointer list-none`}>
+          <span aria-hidden="true">+</span> {t("createForVehicle")}
+        </summary>
+        <div className="mt-4">
+          <DiscountForm
+            categories={[]}
+            vehicles={[{ value: `vehicle:${vehicle.id}`, label }]}
+            lockedScope={{ value: `vehicle:${vehicle.id}`, label }}
+          />
+        </div>
+      </details>
+    </section>
   );
 }

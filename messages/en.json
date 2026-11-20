@@ -29,8 +29,12 @@
       "securityHint": "Password, passkeys, two-step verification",
       "documents": "My documents",
       "documentsHint": "Driving licence",
-      "help": "Help"
-    }
+      "help": "Help",
+      "accountHint": "My rental, my bookings, my details"
+    },
+    "dev": "Developer space",
+    "mainNav": "Main navigation",
+    "devShort": "Dev"
   },
   "Home": {
     "title": "Rent a car <em>in a few clicks</em>",
@@ -72,7 +76,7 @@
       },
       "book": {
         "title": "Book online",
-        "text": "Choose your car and confirm. The deposit (card hold or cheque) is made at the counter, not charged."
+        "text": "Choose your car and confirm. The deposit is a hold on your card, not charged: online a few days before pick-up, or at the counter."
       },
       "pay": {
         "title": "Pay at the agency",
@@ -116,7 +120,11 @@
       "transmission": "Gearbox",
       "fuel": "Fuel",
       "deposit": "Deposit"
-    }
+    },
+    "deposit": "Deposit {amount}",
+    "unlimitedKm": "Unlimited km",
+    "pickDates": "Enter your pick-up and return dates: you will only see the cars that are free, with the total price of the rental.",
+    "listHeading": "Vehicles offered"
   },
   "Auth": {
     "signInTitle": "Sign in",
@@ -184,7 +192,8 @@
     "useEmailCode": "Get a code by email",
     "codeNotSent": "The code could not be sent. Try again in a few minutes.",
     "signInWithPasskey": "Sign in with a passkey",
-    "passkeyFailed": "Passkey sign-in did not go through. Try again, or use your password."
+    "passkeyFailed": "Passkey sign-in did not go through. Try again, or use your password.",
+    "testAccountDeveloper": "Developer"
   },
   "Account": {
     "title": "My account",
@@ -215,7 +224,7 @@
       "deleting": "Deleting…",
       "cancel": "Cancel",
       "errors": {
-        "activeBooking": "You have an ongoing or upcoming booking. Cancel it or wait until it ends before deleting your account.",
+        "activeBooking": "You have a booking that is ongoing, upcoming or not yet closed by the agency. Wait until it is closed (or cancel it) before deleting your account.",
         "admin": "An administrator account cannot be deleted from this page."
       },
       "doneTitle": "Account deleted",
@@ -279,7 +288,12 @@
     "past": "Past",
     "nextBooking": "Your next rental",
     "browseCars": "See available cars",
-    "signContract": "Sign my contract"
+    "signContract": "Sign my contract",
+    "currentBooking": "Your current rental",
+    "returnDue": "Due back on {date}, at the agency.",
+    "returnOverdue": "The car was due back on {date}. Bring it back or call the agency as soon as possible.",
+    "bookingPageTitle": "My booking",
+    "todayBooking": "Your pick-up today"
   },
   "Admin": {
     "title": "Admin",
@@ -289,15 +303,11 @@
     "users": "Users",
     "verifications": "Verifications",
     "payments": "Invoices",
-    "stats": {
-      "vehicles": "Active vehicles",
-      "bookings": "Upcoming bookings",
-      "users": "Customers"
-    },
     "role": {
       "CLIENT": "Customer",
       "ADMIN": "Administrator",
-      "OWNER": "Owner"
+      "OWNER": "Owner",
+      "DEVELOPER": "Developer"
     },
     "columns": {
       "vehicle": "Vehicle",
@@ -345,7 +355,8 @@
       "owner": "The owner role is not changed here: it is handed over from the server console.",
       "nameTaken": "A role already has this name.",
       "roleInUse": "This role is still given: give the members another role first.",
-      "unknownRole": "This role no longer exists. Reload the page."
+      "unknownRole": "This role no longer exists. Reload the page.",
+      "developer": "This is the developer's account: it is managed from the server, not from this page."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -358,12 +369,23 @@
       "createdByStaff": "Booking taken by the agency: {name}."
     },
     "licenseCheck": {
-      "intro": "Check the original licence (valid, category B, expiry date) before approving it. Your name and the date are recorded as proof of the check. A refused licence is erased and the customer receives the reason by email.",
+      "intro": "Compare with the original licence (same name, category B, photo matches) before validating. Age and seniority checks are computed from what the customer typed. Your name and the date are kept as proof; a refused licence is erased and the customer gets the reason by email.",
       "verify": "Approve",
       "verifyConfirm": "Confirm that you have checked {name}'s licence?",
       "reject": "Refuse",
       "recent": "Latest checks",
-      "rejectSubmit": "Refuse and notify the customer"
+      "rejectSubmit": "Refuse and notify the customer",
+      "tabPending": "To check",
+      "recentEmpty": "No recent check.",
+      "autoChecks": "Automatic checks",
+      "age": "{age} years old (minimum {min})",
+      "ageUnknown": "Date of birth missing",
+      "seniority": "Licence held {years} years (minimum {min})",
+      "seniorityUnknown": "Issue date missing",
+      "validUntil": "Valid until {date}",
+      "expired": "Expired since {date}",
+      "nextPickup": "Pick-up {date}",
+      "noBooking": "No upcoming booking"
     },
     "roleChange": {
       "you": "You"
@@ -462,7 +484,8 @@
         "users": "Name or email",
         "verifications": "Customer name or email",
         "invoices": "Number, booking reference, customer"
-      }
+      },
+      "searchSubmit": "Search"
     },
     "newBooking": "New booking",
     "payment": {
@@ -541,11 +564,14 @@
       "none": "No right",
       "save": "Save rights",
       "remove": "Remove from team",
-      "removeConfirm": "Remove {name} from the team? Their account becomes a customer account again and loses every right."
+      "removeConfirm": "Remove {name} from the team? Their account becomes a customer account again and loses every right.",
+      "customize": "Customise rights",
+      "introShort": "Each member's role sets what they can open. The owner has every right.",
+      "customRole": "Custom rights",
+      "howToAdd": "To add someone, their account must exist: open the tab"
     },
     "customers": {
       "title": "Customers",
-      "hidden": "The customer list needs the “Customers and licences” right.",
       "addToTeam": "Add to team",
       "addToTeamConfirm": "Add {name} to the team? They will only see the dashboard until you give them rights."
     },
@@ -556,7 +582,7 @@
       "driverName": "Full name",
       "driverLicenseNumber": "Licence no.",
       "driverIdNumber": "Identity document no.",
-      "driverHint": "All three fields, after checking the originals at the counter. Attach the copies to the file.",
+      "driverHint": "All three fields, after checking the originals at the counter. No copy is kept.",
       "places": "Places",
       "pickupPlace": "New pick-up place",
       "returnPlace": "New return place",
@@ -580,23 +606,113 @@
       "created": "Role created.",
       "save": "Save the role",
       "saved": "Role saved.",
-      "new": "New role",
+      "new": "Create a role",
       "delete": "Delete the role",
       "deleteConfirm": "Delete the role “{name}”?",
       "members": "{count, plural, =0 {Nobody has this role} one {# member} other {# members}}",
       "roleOf": "Role of {name}",
       "custom": "Custom (boxes below)",
-      "customRights": "Custom rights"
+      "customRights": "Custom rights",
+      "empty": "No role yet.",
+      "edit": "Edit the role"
     },
     "cancelRequest": {
       "title": "Customer's cancellation request",
       "asked": "{name} asks to cancel this booking (on {date}).",
-      "refundNote": "Accepting cancels the booking (reason “Cancellation requested by the customer”, email to the customer, credit note if invoiced, deposit released). The fee and the refund of the balance are handled on your side.",
-      "accept": "Accept and cancel",
-      "acceptConfirm": "Cancel this booking at the customer's request? The customer is told by email.",
-      "reject": "Refuse",
-      "rejectConfirm": "Refuse the request? The booking stands and the customer is told by email.",
+      "refundNote": "Asked within the time set by the rental terms (article 11), the cancellation is a right: it cannot be refused. Recording it cancels the booking (reason “Cancellation requested by the customer”, email to the customer, credit note if invoiced, deposit released). The fee and the refund of the balance are handled on your side.",
+      "accept": "Record the cancellation",
+      "acceptConfirm": "Record the cancellation the customer asked for? The booking is cancelled and the customer told by email.",
       "fee": "Fee under the rental terms (article 11): {percent}% of the total, that is {fee}."
+    },
+    "supportNav": "Report a problem",
+    "usersTabs": {
+      "team": "Team",
+      "customers": "Customers"
+    },
+    "vehicleState": {
+      "column": "State",
+      "rented": "Rented out",
+      "outOfService": "Out of service",
+      "hidden": "Hidden from the site",
+      "available": "Available",
+      "returnOn": "Due back {date}",
+      "atGarage": "At the garage",
+      "backOn": "{kind} · until {date}"
+    },
+    "navGroups": {
+      "daily": "Operations",
+      "customers": "Customers and sales",
+      "management": "Management",
+      "support": "Support"
+    },
+    "menu": "Menu",
+    "menuClose": "Close",
+    "breadcrumb": "Breadcrumb",
+    "homeShort": "Home",
+    "vehicleAlerts": {
+      "column": "Watch",
+      "ok": "All good",
+      "lateReturn": "Late return",
+      "majorDamage": "Major damage: kept in",
+      "damages": "{count, plural, one {# damage to repair} other {# damages to repair}}",
+      "inspectionOverdue": "Inspection overdue",
+      "inspectionDue": "Inspection before {date}",
+      "serviceOverdue": "Service overdue",
+      "serviceDue": "Service at {km} km",
+      "insuranceMissing": "Insurance not filled in",
+      "insuranceExpired": "Insurance expired",
+      "insuranceDue": "Insured until {date}",
+      "summaryBlocking": "{count, plural, one {# vehicle blocked or overdue} other {# vehicles blocked or overdue}}",
+      "summaryToPlan": "{count} to plan"
+    },
+    "vehicleSearch": {
+      "quick": "Filter by state",
+      "states": {
+        "all": "All",
+        "available": "Available",
+        "rented": "Rented out",
+        "atGarage": "At the garage",
+        "outOfService": "Out of service",
+        "hidden": "Hidden",
+        "watch": "With an alert"
+      },
+      "anyCategory": "All categories",
+      "anyFuel": "All energies",
+      "anyTransmission": "All gearboxes",
+      "sort": "Sort by",
+      "sorts": {
+        "watch": "To watch first",
+        "brand": "Brand and model",
+        "priceAsc": "Price, low to high",
+        "priceDesc": "Price, high to low"
+      },
+      "submit": "Search"
+    },
+    "bookingPageTitle": "Booking details",
+    "bookingFile": {
+      "title": "Booking {reference}",
+      "customer": "Customer",
+      "dates": "Pick-up and return",
+      "vehicle": "Vehicle",
+      "amounts": "Amount",
+      "rateAndDeposit": "{rate} / day · deposit {deposit}",
+      "stepsPickup": "Before handing over the keys",
+      "stepsReturn": "During the rental",
+      "doIt": "Go there",
+      "stepDone": "done",
+      "stepNext": "next step",
+      "stepLicense": "Licence checked",
+      "stepDeposit": "Deposit taken",
+      "stepPayment": "Rental paid",
+      "stepVehicle": "Vehicle in service and insured",
+      "stepPickup": "Pick-up condition report (keys handed over)",
+      "stepOut": "Keys handed over",
+      "stepExtensions": "Extensions paid",
+      "stepReturn": "Return and condition report ({date})",
+      "depositTitle": "Deposit",
+      "paymentTitle": "Payment",
+      "cancelTitle": "Cancel the booking",
+      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced."
     }
   },
   "NotFound": {
@@ -644,7 +760,8 @@
     "home": "Home",
     "cars": "Cars",
     "myBooking": "My booking",
-    "label": "Main navigation"
+    "label": "Main navigation",
+    "account": "My account"
   },
   "Footer": {
     "tagline": "Car rental, without the counter.",
@@ -670,7 +787,7 @@
       "companyName": "Company name",
       "legalForm": "Legal form and share capital",
       "address": "Registered office",
-      "registration": "Registration",
+      "registration": "Registration (RCS, SIRET, APE)",
       "vatNumber": "EU VAT number",
       "email": "Email",
       "phone": "Phone",
@@ -718,12 +835,17 @@
       "booking": {
         "title": "Booking and prices",
         "p1": "Bookings are made on this website or with the agency, for a given vehicle and dates. A booking reference (LOC-XXXXXX) and a contract number are then given. Before booking, the Renter accepts these terms; the accepted version is kept with the booking.",
-        "p2": "Prices are in euros including VAT, per rental day. Any started 24-hour period is charged as a full day; times are agency times (Réunion time). Mileage is unlimited. The rental price is paid at the agency when the vehicle is handed over.",
-        "p3": "The vehicle is handed over and returned at 5 allée des Serpentines, Saint-Denis, or at the agreed delivery or collection address (paid option, if taken). Any extension of the rental must be agreed by the parties and is recorded in a written amendment."
+        "p2": "Booking without an account: a Renter who books without signing in gives their contact and driver details; a customer account is then created automatically in their name. An email is sent to them: the booking is kept only if they click the link in that email within one hour, a link that also lets them choose their password. Otherwise, the booking is cancelled and the vehicle released.",
+        "p3": "A booking remains pending until the security deposit is made (article 11), and holds the vehicle meanwhile. A customer may not have more than 3 pending bookings at a time; bookings taken by the agency are not counted.",
+        "p4": "Prices are in euros including VAT, per rental day. Any started 24-hour period is charged as a full day; times are agency times (Réunion time). Mileage is unlimited, with no booking fee. The rental price is paid at the agency counter when the vehicle is handed over: no online payment is asked when ordering. An invoice is issued on payment (article 14).",
+        "p5": "Discounts: a discount may apply automatically (depending on the vehicle, its category, the length or the dates of the rental), be reserved for one customer, or depend on a promo code typed on the booking page. Discounts are never combined: the most favourable one for the Renter applies. They are assessed on the pick-up date of the rental, not on the order date. The discount applied is shown on the summary, the contract and the invoice; a later change to the offers does not alter a booking already made.",
+        "p6": "Offer published after the order: as long as the booking is waiting for its security deposit, and at the latest 14 days before pick-up, the Renter may ask from their account to benefit from an offer published after their order. The Lessor is free to grant it or not: it is a commercial gesture, which gives no right of withdrawal (article 11). Whatever the answer, the booking stands.",
+        "p7": "The vehicle is handed over and returned at 5 allée des Serpentines, Saint-Denis, unless another place is agreed by the parties and stated in the contract or in an amendment (article 13). Extending the rental is governed by article 12."
       },
       "drivers": {
         "title": "Article 1 – Authorised drivers",
-        "p1": "Only the persons expressly named in the contract, whose identity documents and driving licences have been checked and attached, may drive the vehicle. The driver must be at least 22 years old and have held a licence for at least 3 years. A higher security deposit applies to drivers under 22 or with less than 3 years of licence (article 11)."
+        "p1": "Only the persons expressly named in the contract (the Renter and, where applicable, additional drivers added by amendment) may drive the vehicle. The Lessor checks the original driving licence and identity document of each of them when the keys are handed over; only their numbers are written in the contract, and no copy is kept.",
+        "p2": "The driver must be at least 22 years old and have held a category B driving licence for at least 3 years, valid for the whole rental. Below either threshold, they are a young driver: the rental is refused, except for vehicles marked as open to young drivers, with a higher security deposit (article 11). No vehicle is rented to a driver under 21 or with less than 1 year of licence."
       },
       "use": {
         "title": "Article 2 – Use of the vehicle and transfer of custody",
@@ -743,7 +865,7 @@
       "return": {
         "title": "Article 4 – Return of the vehicle (delays and personal belongings)",
         "p1": "The Renter undertakes to return the vehicle on the agreed date, time and place, handing the keys to the Lessor in person.",
-        "p2": "Delay and extension: 30 minutes of tolerance are allowed. Beyond that, an extra day is charged at the public rate. Without prior written agreement to extend the rental, the Renter may face legal action, loses insurance cover and must pay a penalty of €30 including VAT per day of delay, in addition to the extra day due.",
+        "p2": "Delay and extension: 30 minutes of tolerance are allowed. Beyond that, an extra day is charged at the public rate. Without an extension agreed beforehand (article 12), the Renter may face legal action, loses insurance cover and must pay a penalty of €30 including VAT per day of delay, in addition to the extra day due.",
         "p3": "Unauthorised place (abandonment): if the vehicle is returned elsewhere than agreed without consent, a fixed penalty of €100 including VAT applies, in addition to the actual recovery costs (tow truck).",
         "p4": "Personal belongings: the Renter must check that nothing is left on board. The Lessor accepts no liability for loss or theft of items left in the vehicle. If forgotten items have to be sent on, a handling fee of €30 including VAT applies, plus postage, charged to the guarantee card."
       },
@@ -770,7 +892,7 @@
       },
       "insurance": {
         "title": "Article 8 – Claims, insurance and excess",
-        "p1": "The vehicle has the compulsory third-party liability insurance. In the event of a claim (accident, theft, damage), an excess remains payable by the Renter, unless a liable third party is formally identified and recognised as such by the insurer. Excess: glass breakage, €120 including VAT; fire, theft and all-accident damage, €900 including VAT for vehicles first registered before 2024 and €1,200 including VAT for vehicles first registered from 2024.",
+        "p1": "The vehicle has the compulsory third-party liability insurance. In the event of a claim (accident, theft, fire, glass breakage, damage), an excess remains payable by the Renter, unless a liable third party is formally identified and recognised as such by the insurer. The excess amount is specific to each vehicle: it is stated in the rental contract and, when known, on the summary before ordering.",
         "p2": "After an accident, the Renter fills in an accident report (even without a third party) and sends it to the Lessor within 24 hours. They collect the other party's details (name, phone, licence or identity card number, registration, insurance details) and take photos of the scene (vehicles, plates, damage, surroundings).",
         "p3": "Theft or vandalism must be reported to the authorities within 48 hours, and the report and original keys handed to the Lessor. Missing these deadlines makes the full excess payable.",
         "p4": "No cover applies, and the Renter is liable for all damage (market value of the vehicle and damage to third parties), in case of: driving under the influence of alcohol, drugs or incompatible medication; theft of the keys or inability to return them; deliberate damage, overloading or off-road use; damage to the upper parts (above the windscreen) and lower parts (under the chassis or bumpers).",
@@ -796,24 +918,43 @@
         "p7": "Damage affecting the market value includes the expert's fee, towing and a €50 handling fee including VAT."
       },
       "deposit": {
-        "title": "Article 11 – Security deposit, cancellation, changes and delays",
-        "p1": "Amount: €900 for vehicles first registered before 2024 and €1,200 for vehicles first registered from 2024. For a driver under 22 or with less than 3 years of licence, the deposit is increased by €1,000, i.e. €1,900 or €2,200. It is not cashed: it is a card authorisation (or a cheque) made before the vehicle is handed over.",
-        "p2": "Use: the deposit covers damage, cleaning, missing fuel, fines or unpaid sums related to the rental. Any deduction is justified by supporting documents (invoices, quotes, photos or a joint report) sent to the Renter in writing (email).",
-        "p3": "Continuing liability: release of the deposit is not a discharge. The Renter remains liable, on supporting documents, for any sum arising during the rental, even if discovered after the vehicle is returned (hidden damage, fine…). If the sums due exceed the deposit, the Lessor sends a formal notice; without payment within 8 days, recovery proceedings are started. The deposit amount is never a cap on liability.",
-        "p4": "Cancellation: any cancellation by the Renter notified at least 24 hours before the start of the rental incurs a fee of 30% of the total booking amount. If the booking was paid in full, the balance is refunded by bank transfer within 15 days on written request (bank details required).",
-        "p5": "No right of withdrawal: under article L221-28, 12° of the French Consumer Code, renting a vehicle for a set date carries no right of withdrawal. Only the cancellation terms above apply.",
-        "p6": "Change of category: for an upgrade, the price difference is charged and paid before the keys are handed over; for a downgrade, no refund or credit is given.",
-        "p7": "No-show: the booking is held for 1 hour after the agreed time. After that, without news from the Renter, it is considered cancelled and a fee of 30% of the total amount is due (taken from the deposit or from the sum already paid).",
+        "title": "Article 11 – Security deposit, cancellation and no-show",
+        "p1": "Amount: the security deposit is specific to each vehicle. Its amount is shown on the vehicle page, on the summary before ordering and in the contract. For a young driver (article 1), a vehicle that accepts them has a higher security deposit, also shown before ordering.",
+        "p2": "How it is made: the security deposit is not cashed. It is a hold on the Renter's bank card: online, from their account, a few days before pick-up when the Lessor offers this service; otherwise at the counter, when the vehicle is handed over. The booking is confirmed when the deposit is made online, or when the Lessor agrees that it is made at the counter. The hold is released after the vehicle is returned, less any deductions.",
+        "p3": "Use: the deposit covers damage, cleaning, missing fuel, fines or unpaid sums related to the rental. Any deduction is justified by supporting documents (invoices, quotes, photos or a joint report) sent to the Renter in writing (email).",
+        "p4": "Continuing liability: release of the deposit is not a discharge. The Renter remains liable, on supporting documents, for any sum arising during the rental, even if discovered after the vehicle is returned (hidden damage, fine…). If the sums due exceed the deposit, the Lessor sends a formal notice; without payment within 8 days, recovery proceedings are started. The deposit amount is never a cap on liability.",
+        "p5": "Cancellation: the Renter may cancel their booking at the latest 24 hours before the planned pick-up time, from their account or with the agency. Made within this time, the cancellation is a right: the Lessor records it and cannot refuse it. It incurs a fee of 30% of the total booking amount. Any security deposit already made is released; if sums have already been paid, the balance is refunded within 15 days. Less than 24 hours before pick-up, cancelling online is no longer possible: the Renter contacts the agency, and the no-show rules below apply.",
+        "p6": "No right of withdrawal: under article L221-28, 12° of the French Consumer Code, renting a vehicle for a set date carries no right of withdrawal. Only the cancellation terms above apply.",
+        "p7": "No-show: the booking is held until 1 hour after the planned pick-up time. After that, without news from the Renter, it is considered cancelled and a fee of 30% of the total booking amount is due. A booking whose security deposit has not been made by then lapses automatically: it is cancelled, the vehicle is released and the Renter is told by email.",
         "p8": "Early return: no refund or credit is given for unused days."
       },
+      "extension": {
+        "title": "Article 12 – Extension",
+        "p1": "The Renter may ask to extend their rental from their account, before the planned return time, or with the agency. If the vehicle is free over the added period, an extension asked online is accepted at once and confirmed by email; otherwise, it cannot be granted. An extension may not exceed 90 days: beyond that, a new booking is needed.",
+        "p2": "The added days are charged at the daily rate and with the discount of the booking; any started 24-hour period over the whole rental counts as a day.",
+        "p3": "Before the vehicle is handed over, the extra amount is added to the price paid at the counter. After the handover, it is paid separately, online from the account or at the agency, and has its own invoice; the return report is made only once this extra amount is paid.",
+        "p4": "The extension is added to the contract by an amendment (article 13). A late return without an agreed extension falls under article 4."
+      },
+      "contract": {
+        "title": "Article 13 – Contract, electronic signature and amendments",
+        "p1": "When the order is placed, a numbered rental contract is drawn up. It sets out the booking, the driver, the prices and the full text of these terms in the accepted version; it is not changed afterwards. The Renter can view and print it at any time from their account.",
+        "p2": "The contract is signed by the Renter and by the Lessor with a simple electronic signature: the signatory types their name and ticks a consent box. The name, date and time, IP address and a digital fingerprint of the signed document are kept as evidence (articles 1366 and 1367 of the Civil Code).",
+        "p3": "Any change agreed after the order (additional driver, pick-up or return place, extension, other clause) is recorded in a dated and numbered amendment, added after the contract without changing its text. Each amendment requires a new signature from both parties. A change of vehicle requires a new booking."
+      },
+      "inspections": {
+        "title": "Article 14 – Condition reports, handover of the keys and invoice",
+        "p1": "A condition report is made when the vehicle leaves and when it is returned: mileage, fuel level, damage found and photographs of the vehicle. The photographs show the vehicle, not people. The condition report is evidence of the vehicle's condition and supports any deduction (articles 5, 10 and 11). The Renter can view it in their account.",
+        "p2": "The keys are handed over only once the original driving licence has been checked, the security deposit made and the rental price paid.",
+        "p3": "An invoice is issued when the rental is paid, and for each extension amount paid afterwards. It is available in the account. Cancelling a booking already invoiced gives rise to a credit note."
+      },
       "privacy": {
-        "title": "Article 12 – Personal data (GDPR)",
+        "title": "Article 15 – Personal data (GDPR)",
         "p1": "The Lessor processes the personal data collected (name, contact details, identity documents, vehicle data) only to perform the contract, manage the rental and invoice it. The data is kept only as long as needed for the contract and the Lessor's legal obligations.",
         "p2": "The Renter has the right to access, correct, erase and port their data, by email to contact@locali.re. Details are in the <privacy>privacy policy</privacy>."
       },
       "disputes": {
-        "title": "Article 13 – Disputes and jurisdiction",
-        "p1": "In the event of a dispute, an amicable contact must first be made by email to romain.locali@gmail.com.",
+        "title": "Article 16 – Disputes and jurisdiction",
+        "p1": "In the event of a dispute, an amicable contact must first be made by email to contact@locali.re.",
         "p2": "If the Renter is a consumer and no amicable solution is found, they may refer the matter free of charge to the consumer mediator named in the <legal>legal notice</legal>.",
         "p3": "If the Renter is a business, the courts with jurisdiction over the Lessor's registered office have exclusive jurisdiction. A consumer may choose the court of their place of residence or that of the Lessor's registered office, as provided by the Consumer Code. These terms are governed by French law."
       }
@@ -838,6 +979,12 @@
         "basis": "Contract",
         "duration": "While the account is active. Deleted after 3 years without sign-in or booking (see “Deleting your account”)"
       },
+      "guestBooking": {
+        "data": "Booking without an account: name, email and driver details typed on the booking page",
+        "purpose": "Create your account and send you the link that confirms the booking and lets you choose a password",
+        "basis": "Pre-contractual steps; contract",
+        "duration": "Same as the account. Without a click on the link within the hour, the booking is cancelled; the account remains, and you can delete it"
+      },
       "password": {
         "data": "Password (hashed, unreadable to us)",
         "purpose": "Sign you in",
@@ -850,11 +997,29 @@
         "basis": "Contract",
         "duration": "Until the account is deleted"
       },
+      "passkeys": {
+        "data": "Passkeys: public key, device name and type, creation date. Your fingerprint or face never leaves your device",
+        "purpose": "Sign you in without a password",
+        "basis": "Contract",
+        "duration": "Until you delete them or the account is deleted"
+      },
+      "twoFactor": {
+        "data": "Two-step verification: authenticator app secret, backup codes, attempt counter",
+        "purpose": "Protect your account (mandatory for staff)",
+        "basis": "Contract; data security",
+        "duration": "Until it is turned off or the account is deleted"
+      },
       "sessions": {
         "data": "Sign-in sessions: IP address, browser",
         "purpose": "Keep your account secure",
         "basis": "Legitimate interest",
         "duration": "Deleted automatically when they expire; only the date of last activity stays on the account"
+      },
+      "attempts": {
+        "data": "IP address when signing in, booking without an account or typing a promo code",
+        "purpose": "Limit the number of attempts and block abuse",
+        "basis": "Legitimate interest; security",
+        "duration": "In the server's memory only, 1 minute to 1 hour; never stored in the database"
       },
       "license": {
         "data": "Driving licence: number, issue and expiry dates, date and author of the check",
@@ -862,17 +1027,29 @@
         "basis": "Contract; legal obligation",
         "duration": "1 year after the end of your last rental, if no booking is in progress or upcoming (see “Driving licence”)"
       },
+      "idDocument": {
+        "data": "Identity document: identity card or passport number (not its image)",
+        "purpose": "Identify the driver, as required by the rental terms (article 1)",
+        "basis": "Contract",
+        "duration": "Same as the licence: 1 year after the end of your last rental, if no booking is ongoing or upcoming"
+      },
       "bookings": {
-        "data": "Bookings: dates, vehicle, amount, accepted terms, driver (name, address, date of birth, licence number)",
+        "data": "Bookings: dates, vehicle, amount, accepted terms, driver (name, address, date of birth, licence and identity document numbers)",
         "purpose": "Perform the rental; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
-        "duration": "Driver's licence number and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Deleting your account”"
+        "duration": "Driver's licence and identity document numbers and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Account deletion”"
       },
       "contract": {
-        "data": "Rental contract: frozen copy of the booking, the driver (including the licence number), the prices and the accepted terms",
+        "data": "Rental contract: frozen copy of the booking, the driver (including their licence and identity document numbers), the prices, the accepted terms and the amendments",
         "purpose": "Prove what was agreed; you can read it in your account",
         "basis": "Legal obligation (French Consumer Code, L213-1)",
         "duration": "10 years after the end of the rental"
+      },
+      "additionalDrivers": {
+        "data": "Additional drivers added by amendment: name, licence and identity document numbers",
+        "purpose": "Name in the contract the persons allowed to drive; designate the driver for a fine",
+        "basis": "Contract; legal obligation",
+        "duration": "Same as the contract: 10 years after the end of the rental"
       },
       "invoices": {
         "data": "Invoices and credit notes: name, email, address, vehicle, dates, amounts",
@@ -886,9 +1063,15 @@
         "basis": "Contract; legitimate interest",
         "duration": "5 years after the end of the rental"
       },
+      "requests": {
+        "data": "Your requests about a booking: cancellation (with your optional message), discount, extension; the answer and its date",
+        "purpose": "Handle your request and keep a record of the answer",
+        "basis": "Contract",
+        "duration": "With the booking"
+      },
       "payment": {
-        "data": "Stripe payment identifier",
-        "purpose": "Find your payment",
+        "data": "Deposit and online payments: Stripe identifiers, amount, status (never the card number)",
+        "purpose": "Hold and release the deposit, take an extension payment, find a payment",
         "basis": "Contract",
         "duration": "With the booking"
       },
@@ -934,8 +1117,8 @@
         "p2": "These periods are enforced by an automatic task, run regularly, that deletes or anonymises data once its period has ended."
       },
       "card": {
-        "title": "Payment",
-        "p1": "Payments are processed by Stripe. Locali never sees or stores your card number or security code."
+        "title": "Payment and deposit",
+        "p1": "The rental is paid at the agency counter. Online, the deposit (a card hold, not charged) and the extra amount of an extension are handled by Stripe (Stripe Payments Europe, Ltd., Ireland). Locali never sees or keeps your card number or security code: only the Stripe identifiers of the payment, its amount and its status."
       },
       "license": {
         "title": "Driving licence",
@@ -949,17 +1132,25 @@
         "p1": "At key handover and at return, our staff photograph the vehicle (bodywork, odometer, damage). These photos record its condition and help settle any disagreement about damage. They show the vehicle, not people.",
         "p2": "You can see the condition reports and photos of your rentals in your account. They are kept for 5 years after the end of the rental, in private storage, then deleted. Damage not yet repaired by then stays in the vehicle's history, no longer linked to your rental."
       },
+      "thirdParties": {
+        "title": "Additional drivers",
+        "p1": "If an additional driver is added to your contract by amendment, we record their name and their licence and identity document numbers, after checking the originals at the agency. This data is not collected from them: you undertake to inform them of this processing and of this policy (article 14 of the GDPR). It is kept with the contract."
+      },
       "recipients": {
         "title": "Recipients",
         "p1": "Within Locali, only the staff who need it can access your data. Their viewing and changes of personal data are recorded in a log kept for 1 year.",
-        "p2": "Our providers process your data on our behalf and on our instructions: the hosting provider of the site and database, the email sending service (SMTP), the photo storage service (private S3-compatible storage) and Stripe for payment.",
-        "p3": "If you sign in with Google, Google acts as an independent controller for its own processing. Your data may then be transferred to the United States, under the EU–US Data Privacy Framework.",
-        "p4": "<todo>To be completed: name and hosting country of each provider once chosen.</todo>"
+        "p2": "Our providers process your data on our behalf and on our instructions: OVHcloud (OVH SAS, France) hosts the website, the database, the condition report photos and the backups, in data centres in France; Google (Google Workspace) sends the website's emails; Stripe (Stripe Payments Europe, Ltd., Ireland) handles the deposit and online payments.",
+        "p3": "Google may transfer data to the United States (the content of the emails sent and, if you sign in with Google, your sign-in data), under the EU–US Data Privacy Framework. For Google sign-in, Google also acts as an independent controller for its own processing."
       },
       "staff": {
         "title": "Data about our staff",
         "p1": "The name of the staff member who made a condition report, reported damage, logged a repair, added a photo or checked a licence is kept with that record, for the same period. It proves who did the check.",
-        "p2": "The log of their actions on personal data is kept for 1 year. Staff accounts are not subject to the automatic deletion for inactivity."
+        "p2": "The log of their actions on personal data is kept for 1 year. Staff accounts are not subject to the automatic deletion for inactivity.",
+        "p3": "When a staff member reports a problem with the website, the report (page concerned, description, author's name) is sent to the developer accounts in charge of maintenance. No customer data is asked for. <todo>Retention period of the reports to be decided.</todo>"
+      },
+      "backups": {
+        "title": "Backups",
+        "p1": "The database is backed up every night. Backups are kept 14 days on the server, and a copy is kept off the server, in OVHcloud storage in France, <todo>for a period to be completed</todo>. Data deleted from the website therefore disappears from the backups at the end of these periods."
       },
       "cookies": {
         "title": "Cookies",
@@ -975,7 +1166,8 @@
       "deletion": {
         "title": "Deleting your account",
         "p1": "You can delete your account yourself from <profile>My profile</profile>. An account without sign-in or booking for 3 years is deleted automatically, in the same way.",
-        "p2": "If you have never booked, the account is erased entirely. Otherwise your sign-in methods, email and phone are erased straight away; your name, bookings, contracts, invoices and condition reports are kept for the periods above. Once no contract or invoice is kept any more, and at the earliest 10 years after your last rental, your name, address and date of birth are erased too."
+        "p2": "If you have never booked, the account is erased entirely. Otherwise your sign-in methods, email and phone are erased straight away; your name, bookings, contracts, invoices and condition reports are kept for the periods above. Once no contract or invoice is kept any more, and at the earliest 10 years after your last rental, your name, address and date of birth are erased too.",
+        "p3": "Deletion is refused while one of your bookings is ongoing, upcoming or not yet closed by the agency: cancel it or wait until it is closed."
       }
     }
   },
@@ -1033,13 +1225,17 @@
       "vehicle": "Vehicle: {vehicle}.",
       "dates": "From {start} to {end} (Réunion time), {days, plural, one {# day billed} other {# days billed}}.",
       "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
-      "deposit": "Deposit: {deposit}, not charged, to hold on your card from your account a few days before pick-up, or at the counter if the agency agrees.",
+      "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, online from your account a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. It is released after the return.",
       "status": "Status: waiting for the deposit. You will be told by email if it is cancelled.",
-      "terms": "You accepted the rental terms and conditions, version {version}: {url}",
+      "terms": "You accepted the rental terms and conditions, version {version}. Your rental contract, which includes their full text, is in your account: {url}",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
       "note": "For any question, quote the reference {reference}.",
-      "discount": "{percent}% discount included: {amount} off the price."
+      "discount": "{percent}% discount included: {amount} off the price.",
+      "cancellation": "Cancellation: your right up to {hours} hours before pick-up, with a fee of {percent}% of the total. Without news {grace, plural, one {# hour} other {# hours}} after the planned pick-up time, the booking is cancelled with the same fee.",
+      "seller": "Lessor: {seller}.",
+      "contact": "Agency contact: {contact}.",
+      "mediator": "Consumer mediator, for a dispute not settled with the agency: {mediator}."
     },
     "bookingConfirmed": {
       "subject": "Your booking {reference} is confirmed",
@@ -1072,7 +1268,8 @@
       "personal": "This offer is reserved for your account.",
       "alreadyBooked": "It applies automatically to your new orders. If you already have a pending booking, you can ask for it from there.",
       "unsubscribe": "You are receiving this email because you subscribed to our offers. To unsubscribe: {url}",
-      "button": "See the cars"
+      "button": "See the cars",
+      "code": "Your promo code: {code} (to type on the booking page)."
     },
     "extensionApproved": {
       "subject": "Your rental {reference} is extended",
@@ -1144,12 +1341,21 @@
       "note": "Bring your original driving licence and a bank card in the driver's name. Something came up? Call the agency with your reference.",
       "button": "See my booking"
     },
-    "cancellationRequestRejected": {
-      "subject": "Your cancellation request for booking {reference}",
-      "title": "Your booking stands",
-      "body": "Hello {name}, the agency did not accept your request to cancel booking {reference}. Your booking stands on the agreed terms.",
-      "note": "To talk about it, call the agency with your reference.",
-      "button": "See my booking"
+    "problemReported": {
+      "subject": "Problem reported by {name}",
+      "title": "New report",
+      "body": "{name} reported a problem on the Locali site.",
+      "button": "Open the developer space",
+      "page": "Page: {page}",
+      "context": "Device: {context}"
+    },
+    "problemFixed": {
+      "subject": "Your report is fixed",
+      "title": "Problem fixed",
+      "body": "Hello {name}, the problem you reported is fixed.",
+      "button": "See my reports",
+      "reported": "You reported: {description}",
+      "note": "Developer's answer: {note}"
     }
   },
   "FleetCare": {
@@ -1229,7 +1435,26 @@
     "licenseCheckedYes": "Checked at key handover",
     "licenseCheckedNo": "Not checked (report made before this check existed)",
     "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back.",
-    "photosReady": "{count, plural, one {# photo ready} other {# photos ready}}"
+    "photosReady": "{count, plural, one {# photo ready} other {# photos ready}}",
+    "tiles": {
+      "price": "Rental",
+      "service": "Service",
+      "inService": "In service",
+      "outOfService": "Out of service",
+      "since": "since {date}",
+      "maintenance": "Maintenance",
+      "inspection": "Technical inspection",
+      "odometer": "Odometer",
+      "nextService": "Next service",
+      "insurance": "Insurance",
+      "insurer": "Insurer",
+      "policy": "Policy no.",
+      "excess": "Excess",
+      "until": "Until",
+      "rented": "Rented out",
+      "rentedBy": "With {name}, due back {date}"
+    },
+    "pageTitle": "Vehicle file"
   },
   "Reasons": {
     "cancel": {
@@ -1323,12 +1548,17 @@
     "total": "Total incl. taxes",
     "totalNote": "All taxes included. Unlimited mileage, no booking fee and no hidden fees.",
     "deposit": "Deposit",
-    "depositNote": "Not cashed: card hold (or cheque) made at the counter before the car is handed over (article 11 of the rental terms).",
+    "depositNote": "Not charged: a hold on your bank card, online from your account a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. Released after the return (article 11 of the rental terms).",
     "payment": "Payment",
     "paymentNote": "The total is paid at the agency counter, when you collect the vehicle.",
     "cancellation": "Cancellation",
-    "cancellationNote": "Up to 24 hours before the pick-up, a fee of 30% of the total, the balance refunded by bank transfer within 15 days. Without news 1 hour after the planned time, the booking is cancelled with the same fee (article 11 of the <terms>rental terms</terms>).",
+    "cancellationNote": "Up to {hours} hours before pick-up, you are entitled to cancel, with a fee of {percent}% of the total. Without news {grace, plural, one {# hour} other {# hours}} after the planned time, the booking is cancelled with the same fee (article 11 of the <terms>rental terms</terms>).",
     "noWithdrawal": "No right of withdrawal: car rental on fixed dates is excluded from the 14-day withdrawal period (article L221-28, 12° of the French Consumer Code). The cancellation conditions above apply.",
+    "excess": "Insurance excess",
+    "excessNote": "Payable by you in the event of a claim, unless a liable third party is identified (article 8 of the rental terms).",
+    "seller": "Lessor:",
+    "mediator": "Consumer mediator: {mediator}.",
+    "legalNotice": "Lessor's legal notice",
     "driver": "Driver",
     "driverOk": "Your driver details are complete. Bring your original licence when you collect the keys.",
     "driverFix": "Complete my driver details",
@@ -1360,7 +1590,8 @@
       "invalidContact": "Enter your name and a valid email address.",
       "emailTaken": "This email address already has an account: sign in to book (your car and dates are kept).",
       "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
-      "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits."
+      "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
+      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again."
     },
     "booked": {
       "title": "Booking received",
@@ -1384,7 +1615,7 @@
       "explain": "The amount is held on your card, not charged. It is released after the vehicle is returned.",
       "submit": "Hold my deposit",
       "later": "You can hold your deposit online from {date}: a card hold only lasts a few days.",
-      "counterOnly": "The agency will tell you how to leave your deposit.",
+      "counterOnly": "Your deposit is left at the counter when the car is handed over: a hold on your card, not charged, released after the return.",
       "processing": "Thank you, your deposit is being recorded. Reload the page in a moment.",
       "failed": "The secure payment page could not open. Try again in a moment or contact the agency.",
       "held": "Your deposit is held on your card, not charged. Your booking is confirmed.",
@@ -1432,7 +1663,7 @@
       "email": "Email address",
       "emailHint": "The confirmation link is sent there: check it carefully.",
       "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
-      "youngDriverNote": "Young driver (under 22 or licence held under 3 years): the deposit may be higher depending on the car.",
+      "youngDriverNote": "Young driver (under {age} or licence held under {years} years): only some cars accept it, with a higher deposit.",
       "help": "How does it work?"
     },
     "received": {
@@ -1446,13 +1677,21 @@
     },
     "cancelRequest": {
       "title": "Cancel my booking",
-      "intro": "Your request goes to the agency, which answers by email and refunds any balance. Until the agency answers, your booking stands.",
+      "intro": "Made within this time, the cancellation is your right: the agency records it, confirms it by email and refunds any balance.",
       "message": "Message for the agency (optional)",
       "submit": "Ask to cancel",
-      "pending": "Cancellation request sent on {date}: the agency answers by email. Your booking stands meanwhile.",
-      "rejected": "The agency did not accept your cancellation request of {date}: your booking stands. To talk about it, call the agency.",
+      "pending": "Cancellation request sent on {date}: the agency records it and confirms the cancellation by email.",
+      "rejected": "Your cancellation request of {date} was not recorded: your booking stands. To talk about it, call the agency.",
       "fee": "Under article 11 of the rental terms, you can cancel until {deadline} (24 hours before the pick-up), with a fee of {percent}% of the total, that is {fee}.",
       "tooLate": "The pick-up is less than 24 hours away: cancelling online is no longer possible. Call the agency. Without news 1 hour after the planned time, the booking is cancelled and the fee of the rental terms is due."
+    },
+    "promo": {
+      "label": "Promo code",
+      "apply": "Apply",
+      "applied": "Code applied: the discount is in the total.",
+      "notBest": "Valid code, but a better offer already applies (discounts are not cumulated).",
+      "invalid": "This code does not exist, has expired or does not apply to this rental (vehicle, length or dates).",
+      "tooManyTries": "Too many codes tried. Try again in an hour."
     }
   },
   "Antai": {
@@ -1486,7 +1725,7 @@
     "buyer": "Customer",
     "sellerFields": {
       "legalForm": "Legal form",
-      "registration": "Registration",
+      "registration": "Registration (RCS, SIRET, APE)",
       "vatNumber": "VAT number",
       "email": "Email",
       "phone": "Phone"
@@ -1583,7 +1822,7 @@
       "companyName": "Company name",
       "legalForm": "Legal form and share capital",
       "address": "Registered office",
-      "registration": "Registration",
+      "registration": "Registration (RCS, SIRET, APE)",
       "vatNumber": "EU VAT number",
       "email": "Email",
       "phone": "Phone",
@@ -1690,7 +1929,7 @@
       "title": "Amendment no. {number}",
       "heading": "Amendment no. {number} of {date}, made by the agency ({name}). The rest of the contract is unchanged.",
       "additionalDriver": "Added driver",
-      "driverLine": "{name}: licence no. {license}, identity document no. {id} (copies attached)",
+      "driverLine": "{name}: licence no. {license}, identity document no. {id} (originals checked by the agency)",
       "pickupPlace": "Pick-up place",
       "returnPlace": "Return place",
       "clause": "Agreed clause",
@@ -1743,7 +1982,8 @@
       "user": {
         "role": "Role changed",
         "create": "Customer account created by the agency",
-        "permissions": "Rights changed"
+        "permissions": "Rights changed",
+        "view": "Customer page viewed"
       },
       "driver": {
         "lookup": "Driver lookup (ANTAI)",
@@ -1848,7 +2088,7 @@
       "companyName": "Company name",
       "legalForm": "Legal form",
       "address": "Address",
-      "registration": "Registration",
+      "registration": "Registration (RCS, SIRET, APE)",
       "vatNumber": "VAT number",
       "email": "Email",
       "phone": "Phone",
@@ -1927,7 +2167,7 @@
   },
   "Planning": {
     "title": "Planning",
-    "intro": "Fleet availability day by day, in agency time. A coloured cell may be booked for part of the day only: hover a booking to see the exact times.",
+    "intro": "Fleet availability day by day, agency time. A coloured cell may be busy for part of the day only: hover or tap a booking to open it and see its exact times.",
     "range": "{from} to {to}",
     "previous": "Previous period",
     "next": "Next period",
@@ -1966,7 +2206,29 @@
       "COMPLETED": "Completed rentals",
       "APPOINTMENT": "Appointments (inspection, garage…)"
     },
-    "busyOnly": "Only cars busy in the period"
+    "busyOnly": "Only cars busy in the period",
+    "allCategories": "All categories",
+    "viewsLabel": "Quick views",
+    "daysShort": "{count} d",
+    "views": {
+      "all": "All",
+      "busy": "Busy",
+      "free": "Free",
+      "pending": "Waiting for deposit",
+      "garage": "At the garage"
+    },
+    "showDiscounts": "Show discounts",
+    "hideDiscounts": "Hide discounts",
+    "discountsTitle": "{count, plural, =0 {No discount in the period} one {# discount running in the period} other {# discounts running in the period}}",
+    "discountsNone": "No active discount falls in these dates.",
+    "discountsFleet": "whole fleet",
+    "discountsDates": "from {from} to {to}",
+    "discountsAlways": "no date limit",
+    "discountUpTo": "{count, plural, one {Discount −{percent} %} other {Up to −{percent} % (# discounts)}}",
+    "overdue": "Late return: vehicle still out",
+    "overdueShort": "Late",
+    "notInService": "To put back in service",
+    "inspectionOverdue": "Technical inspection overdue"
   },
   "Appointments": {
     "title": "Availability",
@@ -1976,7 +2238,7 @@
     "today": "Today",
     "free": "Free",
     "legend": {
-      "booking": "Booked",
+      "booking": "Confirmed",
       "pending": "Pending",
       "completed": "Completed",
       "appointment": "Appointment"
@@ -2008,7 +2270,8 @@
       "invalidForm": "Check the form fields.",
       "invalidDates": "Invalid dates: the end must be after the start.",
       "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
-    }
+    },
+    "monthNav": "Change month"
   },
   "Quote": {
     "title": "Your rental estimate",
@@ -2023,7 +2286,7 @@
     "total": "Total incl. taxes",
     "vat": "including {rate} VAT: {amount}",
     "deposit": "Deposit",
-    "depositNote": "Not charged: card hold before pick-up, or at the counter if the agency agrees.",
+    "depositNote": "Not charged: a hold on your card, online a few days before pick-up, or at the counter when the car is handed over.",
     "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter, when you collect the vehicle.",
     "checking": "Checking availability…",
     "available": "Available on these dates.",
@@ -2047,11 +2310,14 @@
       "exact": " for {min, plural, one {# day} other {# days}}",
       "between": " for {min} to {max} days"
     },
-    "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit."
+    "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit.",
+    "unavailableShort": "already booked",
+    "myDates": "My dates",
+    "otherDates": "Other dates"
   },
   "Discounts": {
     "title": "Discounts",
-    "intro": "A discount applies automatically to new orders: simulation, summary, contract and invoice. It can target a vehicle, a length, a customer, or all three at once. If several qualify, only the best one for the customer counts: they do not add up. Existing bookings do not change.",
+    "intro": "Discounts apply to new orders, the best one for the customer, never cumulated. A booking already made keeps its price.",
     "new": "New discount",
     "nameHint": "For the team only, customers do not see it.",
     "percentHint": "Whole number, from 1 to {max}%.",
@@ -2064,7 +2330,7 @@
     "save": "Create discount",
     "saving": "Saving…",
     "saved": "Discount created.",
-    "empty": "No discount yet.",
+    "empty": "No running discount.",
     "activate": "Activate",
     "deactivate": "Deactivate",
     "percentValue": "{percent}%",
@@ -2082,7 +2348,8 @@
       "duration": "Length",
       "client": "Customer",
       "announce": "Announcement",
-      "actions": "Actions"
+      "actions": "Actions",
+      "code": "Code"
     },
     "status": {
       "active": "Active",
@@ -2094,7 +2361,9 @@
       "invalidPercent": "The discount must be a whole number between 1 and {max}%.",
       "invalidDates": "The dates are not valid: the end must be after the start.",
       "invalidDuration": "The maximum length must be a whole number, at least equal to the minimum length.",
-      "clientNotFound": "No customer account with this email. Check the address (the customer must have an account)."
+      "clientNotFound": "No customer account with this email. Check the address (the customer must have an account).",
+      "invalidCode": "The code must be 3 to 30 characters: letters, digits or dashes, no space or accent.",
+      "codeTaken": "This code is already used by another discount (even deactivated). Choose another one."
     },
     "minDays": "Minimum length (days)",
     "maxDays": "Maximum length (days)",
@@ -2127,7 +2396,7 @@
     "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter.",
     "deactivateConfirm": "Turn off this discount? Prices shown change at once; bookings already made keep theirs.",
     "guided": {
-      "intro": "Start from a typical offer or answer the questions: the summary below shows the discount as it will apply.",
+      "intro": "Start from a typical offer or answer the questions: the summary shows the discount as it will apply.",
       "presetsTitle": "Start from a typical offer",
       "presets": {
         "long": {
@@ -2186,9 +2455,34 @@
         "always": "on every pick-up",
         "datesBetween": "for pick-ups from {from} to {until}",
         "datesFrom": "for pick-ups from {from}",
-        "datesUntil": "for pick-ups until {until}"
-      }
-    }
+        "datesUntil": "for pick-ups until {until}",
+        "withCode": "with the code {code}",
+        "automatic": "applied automatically"
+      },
+      "codeQ": "How does the customer get the discount?",
+      "trigger": {
+        "auto": "Automatically",
+        "code": "With a promo code"
+      },
+      "codeHint": "The customer types it on the booking page. Letters, digits and dashes, e.g. SUMMER2027.",
+      "generateCode": "Generate a code"
+    },
+    "tabs": {
+      "active": "Running discounts",
+      "create": "Create a discount",
+      "past": "Ended and deactivated"
+    },
+    "emptyPast": "No ended or deactivated discount.",
+    "noCode": "Automatic",
+    "bookingsCount": "{count, plural, =0 {No booking} one {# booking} other {# bookings}} with this discount",
+    "cardCode": "Code",
+    "cardPersonal": "Only for {name}",
+    "cardOn": "on {scope}",
+    "vehicleTitle": "Discounts on this vehicle",
+    "vehicleNone": "No running discount applies to this vehicle.",
+    "vehicleOnly": "This vehicle only",
+    "allDiscounts": "All discounts",
+    "createForVehicle": "Create a discount for this vehicle"
   },
   "Errors": {
     "title": "Something went wrong",
@@ -2299,7 +2593,54 @@
     "legendAppointment": "Vehicle appointment",
     "depositMissing": "No deposit yet",
     "cancelRequestTitle": "Cancellation request",
-    "cancelRequest": "{name} · {reference} · pick-up on {start}"
+    "cancelRequest": "{name} · {reference} · pick-up on {start}",
+    "maintenanceNone": "No vehicle to service, inspect or insure within 30 days.",
+    "priority": {
+      "lateReturn": "Vehicle not returned",
+      "lateDeparture": "Customer did not pick up the vehicle",
+      "lateReturnWhen": "due back {date}, {since}",
+      "lateDepartureWhen": "pick-up planned {date}, {since}",
+      "cancelWhen": "pick-up on {start} · asked {since}",
+      "extensionWhen": "return moved from {from} to {to} (+{days, plural, one {# day} other {# days}})",
+      "openBooking": "Open the booking",
+      "decide": "Accept or refuse",
+      "recordCancel": "Record the cancellation",
+      "discountTitle": "Discount request",
+      "discountWhen": "−{percent} %: {total} instead of {previous}"
+    },
+    "seePriorities": "See what to handle",
+    "nothingUrgent": "Nothing late, no request waiting.",
+    "seeAll": "See all ({count})",
+    "seeDay": "See the whole day",
+    "seeFleet": "See the {count} vehicles",
+    "doneOf": "{done}/{total} done",
+    "todo": "To do",
+    "noneInColumn": "Nothing planned.",
+    "columns": {
+      "departures": "Pick-ups",
+      "returns": "Returns",
+      "appointments": "Garage and appointments"
+    },
+    "fleetWatch": {
+      "categories": {
+        "release": "To put back in service",
+        "damage": "Kept in",
+        "inspection": "Technical inspection",
+        "service": "Servicing",
+        "insurance": "Insurance"
+      },
+      "hints": {
+        "release": "Back and not checked yet: not offered to customers until the agency puts them back in service.",
+        "damage": "A major damage is not repaired: the vehicle cannot go out.",
+        "inspection": "Technical inspection overdue or due within 30 days.",
+        "service": "Servicing overdue or within 1,000 km.",
+        "insurance": "Insurance not filled in, expired or ending within 30 days."
+      },
+      "none": "Nothing to report.",
+      "damageText": "Major damage not repaired",
+      "damageAction": "See the damages"
+    },
+    "planned": "{count, plural, =0 {None} one {# planned} other {# planned}}"
   },
   "Agency": {
     "label": "The agency",
@@ -2346,15 +2687,15 @@
           },
           {
             "q": "How do payment and the deposit work?",
-            "a": "The rental is paid at the counter when you collect the car. The deposit is not charged: it is held on your card a few days before pick-up, online, or at the counter if the agency accepts it."
+            "a": "The rental is paid at the counter when you collect the car. The deposit is not charged: it is a hold on your bank card, made online from your booking a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. It is released after the return."
           },
           {
             "q": "What age and licence do I need?",
-            "a": "22 years old and 3 years of licence. Below that you are a young driver: some cars accept it with a higher deposit, the others refuse it."
+            "a": "22 years old and 3 years of licence. Below that you are a young driver: some cars accept it with a higher deposit, the others refuse it. No car is rented under 21 or with less than 1 year of licence."
           },
           {
             "q": "Can I cancel?",
-            "a": "Cancellation follows the general rental terms. Renting a car for set dates does not give a 14-day withdrawal right."
+            "a": "Yes, up to 24 hours before pick-up, from your booking in your account: the cancellation is then your right, with a fee of 30% of the total (article 11 of the rental terms). After that, call the agency. Renting a car for set dates does not give a 14-day withdrawal right."
           }
         ]
       },
@@ -2460,7 +2801,7 @@
             },
             {
               "q": "Cancelling",
-              "a": "From the booking page, with a reason. The customer is told by email; a credit note is issued if there was an invoice."
+              "a": "From the booking page, with a reason. The customer is told by email; a credit note is issued if there was an invoice. A customer's cancellation request always comes at least 24 hours before pick-up: it is a right (article 11 of the rental terms), record it with “Record the cancellation”; it cannot be refused."
             }
           ]
         },
@@ -2617,7 +2958,6 @@
     "contact": "A question about a booking? Call the agency on"
   },
   "MaintenanceAdmin": {
-    "nav": "Maintenance",
     "title": "Maintenance mode",
     "intro": "During maintenance, visitors and customers see the “Site under maintenance” page and cannot book. Staff keep access to the back office and to sign-in.",
     "stateTitle": "Site status",
@@ -2631,7 +2971,226 @@
     "turnOn": "Put the site under maintenance",
     "turnOff": "Open the site again",
     "preview": "See the page shown to customers",
-    "banner": "The site is under maintenance: customers cannot reach it.",
-    "bannerLink": "Manage maintenance"
+    "banner": "The site is under maintenance: customers cannot reach it."
+  },
+  "Support": {
+    "title": "Report a problem",
+    "intro": "A button that does not work, wrong information, a page that is hard to follow: describe it here. The developer is told and you follow the answer below.",
+    "formIntro": "Say what you were doing and what happened. The page and the kind of device are added automatically. Do not write customer data (name, phone, licence): the developer has no access to it.",
+    "page": "Page concerned",
+    "lastPage": "Last page opened ({page})",
+    "otherPage": "Another page (type its address)",
+    "pageAddress": "Page address",
+    "description": "What is wrong",
+    "descriptionPlaceholder": "E.g. clicking “Hand over the keys” leaves the page blank.",
+    "submit": "Send the report",
+    "sending": "Sending…",
+    "sent": "Report sent, thank you. You follow it below.",
+    "errors": {
+      "descriptionTooShort": "Describe the problem in a few words (at least {min} characters)."
+    },
+    "mine": "My reports",
+    "mineEmpty": "You have not reported anything yet.",
+    "answer": "Answer:",
+    "developer": "Developer space",
+    "developerIntro": "{open, plural, =0 {No open report} one {# open report} other {# open reports}} out of {total}. Set a report to “Fixed”: its author is told by email.",
+    "allEmpty": "No report yet.",
+    "reportedOn": "Reported on",
+    "context": "Device",
+    "fixedOn": "Fixed on",
+    "statusLabel": "Status",
+    "answerLabel": "Answer to the author (optional)",
+    "save": "Save",
+    "status": {
+      "NEW": "New",
+      "IN_PROGRESS": "In progress",
+      "FIXED": "Fixed"
+    },
+    "developerScope": "The team's problem reports. This account has no access to the site's data: no customers, vehicles or bookings."
+  },
+  "Live": {
+    "changed": "Some information on this page has changed.",
+    "newVersion": "A new version of the site is available.",
+    "refresh": "Update",
+    "reload": "Reload",
+    "later": "Later"
+  },
+  "CustomerAdmin": {
+    "title": "Customer",
+    "back": "All customers",
+    "deleted": "Account deleted on {date}: kept for contracts and invoices.",
+    "summary": "{bookings, plural, =0 {No booking} one {# booking} other {# bookings}}, {open} ongoing or upcoming. Completed rentals: {spent}.",
+    "contact": "Contact details",
+    "email": "Email",
+    "emailUnverified": "not confirmed",
+    "phone": "Phone",
+    "address": "Address",
+    "since": "Customer since",
+    "newsletter": "Offers by email",
+    "newsletterYes": "Subscribed",
+    "newsletterNo": "Not subscribed",
+    "role": "Role",
+    "driver": "Driver",
+    "birthDate": "Date of birth",
+    "licenseStatus": "Licence",
+    "licenseExpiry": "Licence valid until",
+    "license": {
+      "verified": "Checked on {date} by {by}",
+      "pending": "To check",
+      "missing": "Not given"
+    },
+    "verifyLink": "Check the licence",
+    "bookings": "Bookings",
+    "noBookings": "No booking."
+  },
+  "Dashboard": {
+    "title": "Dashboard",
+    "newBooking": "New booking",
+    "openPlanning": "Planning",
+    "fleetNow": "Fleet right now · {total, plural, =0 {no vehicle offered} one {# vehicle offered} other {# vehicles offered}}",
+    "available": "Available",
+    "availableHint": "Ready to go",
+    "rented": "Rented out",
+    "rentedHint": "With a customer",
+    "overdue": "{count, plural, one {# late return} other {# late returns}}",
+    "atGarage": "At the garage",
+    "atGarageHint": "Appointment in progress",
+    "stopped": "Out of service",
+    "stoppedHint": "To put back in service, major damage or inspection overdue",
+    "occupancyNow": "Cars out",
+    "occupancyNowHint": "{rented} of {total} vehicles out",
+    "activity": "Activity",
+    "occupancyMonth": "Occupancy this month",
+    "occupancyMonthHint": "Days rented / days available",
+    "occupancyWeek": "Next 7 days",
+    "occupancyWeekHint": "Occupancy already booked",
+    "revenueMonth": "Invoiced this month",
+    "revenueMonthHint": "{count, plural, =0 {No invoice} one {# invoice} other {# invoices}}, credit notes deducted",
+    "pendingDeposit": "No deposit",
+    "pendingDepositHint": "Pick-ups within 7 days, deposit not taken",
+    "toDecide": "To decide",
+    "toDecideHint": "{licences} licences · {requests} customer requests",
+    "tabs": {
+      "today": "Today",
+      "priority": "To handle",
+      "general": "Overview",
+      "fleet": "Fleet"
+    },
+    "licences": "Licences to check",
+    "licencesHint": "Before the customers leave",
+    "requests": "Customer requests",
+    "requestsHint": "Cancellations and discounts asked"
+  },
+  "AccountSettings": {
+    "title": "My details",
+    "profile": "My profile",
+    "documents": "My documents",
+    "security": "Security",
+    "readyTitle": "Ready to rent?",
+    "readyMissing": "{count, plural, one {# item missing} other {# items missing}}",
+    "readyOk": "Ready to rent",
+    "readyPending": "Licence being checked",
+    "licenseChecked": "Licence checked by the agency",
+    "licenseCheckedOn": "Checked on {date}",
+    "licenseCheckPending": "The agency checks it before your pick-up.",
+    "bringTitle": "Bring on pick-up day",
+    "bringList": "Your original driving licence, your ID and a bank card in your name for the deposit.",
+    "detailsTitle": "Driver and licence",
+    "identityTitle": "Identity and email",
+    "emailOk": "Address confirmed",
+    "emailNo": "Address to confirm",
+    "offersOn": "Subscribed",
+    "offersOff": "Not subscribed",
+    "dataTitle": "My data",
+    "deleteTitle": "Delete my account",
+    "deleteText": "Final. Not possible while a rental is not finished; contracts and invoices are kept as the law requires.",
+    "summaryTitle": "Account protection",
+    "passwordOn": "Password set",
+    "passwordOff": "No password",
+    "passkeysCount": "{count, plural, =0 {No key} one {# key} other {# keys}}",
+    "twoFactorOn": "On",
+    "twoFactorOff": "Off",
+    "twoFactorTip": "Recommended: two-step verification protects your account even if your password is found out.",
+    "levelGood": "Well protected",
+    "levelBasic": "Basic protection"
+  },
+  "HelpSearch": {
+    "search": "Search the help",
+    "searchPlaceholder": "A question? E.g. deposit, condition report, extension…",
+    "topics": "Topics",
+    "questions": "{count, plural, one {# question} other {# questions}}",
+    "results": "{count, plural, one {# answer found} other {# answers found}}",
+    "noResult": "No answer for this search. Try another word."
+  },
+  "BookingPhase": {
+    "pending": "Waiting for deposit",
+    "upcoming": "Upcoming",
+    "pickupToday": "Pick-up today",
+    "ongoing": "Ongoing",
+    "returnToday": "Return today",
+    "overdue": "Late return",
+    "noShow": "No-show",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  },
+  "BookingSummary": {
+    "title": "Summary",
+    "total": "Rental total",
+    "discount": "{percent} % discount included ({amount})",
+    "paidAt": "Paid at the agency on pick-up.",
+    "deposit": "Deposit",
+    "depositNote": "Held, not charged; released on return.",
+    "agency": "Call the agency",
+    "agencyNote": "Give your reference {reference}.",
+    "bringTitle": "Bring on pick-up:",
+    "bringList": "your original driving licence, your ID and a card in your name for the deposit."
+  },
+  "Hints": {
+    "phase": {
+      "pending": "Booked, but the deposit is not taken yet: without it, the booking lapses 1 h after the pick-up time.",
+      "upcoming": "Deposit taken, the pick-up is another day.",
+      "pickupToday": "The customer collects the vehicle today.",
+      "ongoing": "Keys handed over, the vehicle is with the customer.",
+      "returnToday": "The vehicle is due back today.",
+      "overdue": "The return date has passed and the return report is not done: call the customer.",
+      "noShow": "The pick-up was planned and the keys were not handed over: the customer did not come.",
+      "completed": "Vehicle returned, return report done.",
+      "cancelled": "Cancelled: the slot is free."
+    },
+    "vehicleState": {
+      "rented": "Keys handed to a customer, return report not done yet.",
+      "atGarage": "An appointment (garage, inspection…) is running: the vehicle is unavailable.",
+      "outOfService": "Must not go out: to put back in service after a return, major damage or inspection overdue. Not offered to customers.",
+      "hidden": "Hidden from the site: customers neither see nor book it.",
+      "available": "Ready to go and offered to customers."
+    },
+    "summaryBlocking": "Vehicles with at least one problem that stops renting them or needs action now (late return, major damage, inspection or service overdue, missing insurance).",
+    "summaryToPlan": "Vehicles with something to plan, not urgent: inspection or service soon, minor damage to repair, insurance ending.",
+    "alertDanger": "Urgent: to sort out before renting this vehicle.",
+    "alertSoon": "To plan: not blocking for now.",
+    "alertOk": "Nothing to report on this vehicle.",
+    "filter": {
+      "all": "Every vehicle of the search.",
+      "available": "Ready to go and offered to customers.",
+      "rented": "With a customer right now.",
+      "atGarage": "At an appointment (garage, inspection) right now.",
+      "outOfService": "Must not go out (return to check, major damage, inspection overdue).",
+      "hidden": "Hidden from the site.",
+      "watch": "With at least one alert (urgent or to plan)."
+    },
+    "planningView": {
+      "all": "Every vehicle.",
+      "busy": "At least one booking or appointment in the period shown.",
+      "free": "No booking or appointment in the period: to offer.",
+      "pending": "A booking waits for its deposit in the period: to chase.",
+      "garage": "An appointment (garage, inspection) in the period."
+    },
+    "discount": {
+      "auto": "Applied to every booking that meets the conditions.",
+      "code": "Applied only when the customer types this code on the booking page.",
+      "active": "Running for new bookings.",
+      "ended": "End date passed: no longer applied.",
+      "inactive": "Deactivated by the agency: no longer applied."
+    }
   }
 }

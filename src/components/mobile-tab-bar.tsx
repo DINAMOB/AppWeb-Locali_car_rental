@@ -13,9 +13,9 @@ const TABS = [
     icon: "M4 16.5V13l2-5h12l2 5v3.5M4 16.5h16M7.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   },
   {
-    href: "/account/bookings",
-    key: "myBooking",
-    icon: "M4 6h16v5a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4z",
+    href: "/account",
+    key: "account",
+    icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0",
   },
 ] as const;
 
@@ -47,6 +47,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={t("label")}
+      data-public-tabs
       // inert: links slid off screen must not be reachable with the keyboard either.
       inert={hidden}
       className={`bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid grid-cols-3 border-t pb-[env(safe-area-inset-bottom)] motion-safe:transition-transform motion-safe:duration-200 md:hidden print:hidden ${hidden ? "translate-y-full" : "translate-y-0"}`}

@@ -53,8 +53,14 @@ export function TestAccounts({
               className="border-field bg-field-background rounded-control flex min-h-12 w-full flex-col items-start border px-3 py-2 text-left"
             >
               <span>
-                {t(account.role === "CLIENT" ? "testAccountClient" : "testAccountAdmin")} —{" "}
-                {account.name}
+                {t(
+                  account.role === "CLIENT"
+                    ? "testAccountClient"
+                    : account.role === "DEVELOPER"
+                      ? "testAccountDeveloper"
+                      : "testAccountAdmin",
+                )}{" "}
+                — {account.name}
               </span>
               <span className="text-muted text-sm">{account.email}</span>
             </button>

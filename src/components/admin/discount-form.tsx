@@ -19,12 +19,16 @@ import { MAX_DISCOUNT_PERCENT } from "@/lib/discount";
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 /** A choice drawn as a button: the radio stays in the page for keyboards and screen readers. */
 const CHOICE =
-  "rounded-control border-field bg-field-background has-[:checked]:border-accent has-[:checked]:bg-selected has-[:checked]:text-selected-foreground has-[:focus-visible]:outline-2 inline-flex min-h-11 cursor-pointer items-center gap-2 border px-4 py-2 text-sm font-medium";
+  "rounded-control border-field bg-field-background hover:border-foreground has-[:checked]:border-transparent has-[:checked]:bg-selected has-[:checked]:text-selected-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 inline-flex min-h-11 cursor-pointer items-center gap-2 border px-4 py-2 text-sm font-medium";
+/** Same look for the toggle buttons (percent, typical offers): selected = filled, with a check. */
+const PRESSED =
+  "aria-pressed:border-transparent aria-pressed:bg-selected aria-pressed:text-selected-foreground";
 
 type Option = { value: string; label: string };
 type Who = "all" | "one";
 type Duration = "any" | "from" | "between" | "exact";
 type Period = "always" | "dates";
+type Trigger = "auto" | "code";
 
 type Draft = {
   percent: string;
@@ -37,6 +41,8 @@ type Draft = {
   period: Period;
   from: string;
   to: string;
+  trigger: Trigger;
+  code: string;
 };
 
 const EMPTY: Draft = {
@@ -50,6 +56,8 @@ const EMPTY: Draft = {
   period: "always",
   from: "",
   to: "",
+  trigger: "auto",
+  code: "",
 };
 
 const PRESETS = ["long", "month", "lastMinute", "client"] as const;
@@ -75,10 +83,18 @@ function presetDraft(preset: (typeof PRESETS)[number]): Draft {
   }
 }
 
-function Question({ title, children }: { title: string; children: ReactNode }) {
+function Question({ step, title, children }: { step: number; title: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-3 border-t pt-5">
-      <legend className={`${SUBSECTION_TITLE} float-left mb-3 w-full`}>{title}</legend>
+      <legend className={`${SUBSECTION_TITLE} float-left mb-3 flex w-full items-center gap-3`}>
+        <span
+          aria-hidden="true"
+          className="bg-selected text-selected-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm"
+        >
+          {step}
+        </span>
+        {title}
+      </legend>
       <div className="clear-both space-y-3">{children}</div>
     </fieldset>
   );
@@ -98,6 +114,7 @@ function Choice({
   return (
     <label className={CHOICE}>
       <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
+      {checked && <span aria-hidden="true">✓</span>}
       {children}
     </label>
   );
@@ -126,7 +143,12 @@ function NumberInput(props: {
   );
 }
 
-type Props = { categories: Option[]; vehicles: Option[] };
+type Props = {
+  categories: Option[];
+  vehicles: Option[];
+  /** From a vehicle page: the discount is for this car only, the "which vehicles" question is fixed. */
+  lockedScope?: Option;
+};
 
 export function DiscountForm(props: Props) {
   const [state, action, pending] = useActionState<DiscountState, FormData>(
@@ -149,6 +171,7 @@ export function DiscountForm(props: Props) {
 function GuidedForm({
   categories,
   vehicles,
+  lockedScope,
   state,
   action,
   pending,
@@ -156,10 +179,16 @@ function GuidedForm({
   const t = useTranslations("Discounts");
   const g = useTranslations("Discounts.guided");
   const format = useFormatter();
-  const [draft, setDraft] = useState<Draft>(EMPTY);
+  // A typical offer keeps the vehicle when the form belongs to one.
+  const startDraft = (d: Draft): Draft => (lockedScope ? { ...d, scope: lockedScope.value } : d);
+  const [draft, setDraft] = useState<Draft>(startDraft(EMPTY));
   // Null: the name follows the summary; a string: staff typed their own.
   const [ownName, setOwnName] = useState<string | null>(null);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  // The typical offer the answers still match exactly; none once staff changes something.
+  const activePreset = PRESETS.find(
+    (p) => JSON.stringify(startDraft(presetDraft(p))) === JSON.stringify(draft),
+  );
 
   const scopeLabel =
     draft.scope === "all"
@@ -187,9 +216,21 @@ function GuidedForm({
         : draft.from
           ? g("summary.datesFrom", { from: day(draft.from) })
           : g("summary.datesUntil", { until: day(draft.to) }),
+    draft.trigger === "code"
+      ? g("summary.withCode", { code: draft.code.trim().toUpperCase() || "…" })
+      : g("summary.automatic"),
   ];
-  const summary = parts.join(", ");
-  const name = ownName ?? summary.slice(0, 100);
+  // Short default name for the list: percent, what, who, length, and the code if any.
+  const shortName = [
+    `−${draft.percent || "…"} %`,
+    scopeLabel,
+    draft.who === "one" && draft.email,
+    draft.duration !== "any" && parts[2],
+    draft.trigger === "code" && draft.code.trim().toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const name = ownName ?? shortName.slice(0, 100);
 
   // The fields parseDiscountForm expects.
   const fields = {
@@ -202,6 +243,7 @@ function GuidedForm({
       draft.duration === "exact" ? String(min) : draft.duration === "between" ? draft.max : "",
     from: draft.period === "dates" ? draft.from : "",
     to: draft.period === "dates" ? draft.to : "",
+    code: draft.trigger === "code" ? draft.code : "",
   };
 
   return (
@@ -212,183 +254,252 @@ function GuidedForm({
         for (const [k, v] of Object.entries(fields)) formData.set(k, v);
         startTransition(() => action(formData));
       }}
-      className="bg-surface rounded-card space-y-6 p-4 sm:p-6"
+      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8"
     >
-      <header className="space-y-2">
-        <h2 className={SECTION_TITLE}>{t("new")}</h2>
-        <p className={DESCRIPTION}>{g("intro")}</p>
-      </header>
-
-      <div className="space-y-2">
-        <p className={INFO_TERM}>{g("presetsTitle")}</p>
-        <div className="flex flex-wrap gap-2">
-          {PRESETS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => {
-                setDraft(presetDraft(p));
-                setOwnName(null);
-              }}
-              className="rounded-control border-field bg-background hover:border-foreground min-h-11 border px-4 py-2 text-left text-sm"
-            >
-              <span className="block font-medium">{g(`presets.${p}.label`)}</span>
-              <span className="text-muted block text-xs">{g(`presets.${p}.hint`)}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <Question title={g("percentQ")}>
-        <div className="flex flex-wrap items-end gap-3">
-          <NumberInput
-            label={t("columns.percent")}
-            value={draft.percent}
-            max={MAX_DISCOUNT_PERCENT}
-            onChange={(percent) => set({ percent })}
-          />
-          <div className="flex flex-wrap gap-2" role="group" aria-label={g("quickPercent")}>
-            {[5, 10, 15, 20, 25].map((n) => (
+      {/* Left: the questions, numbered, one block each. */}
+      <div className="bg-surface rounded-card min-w-0 space-y-6 p-4 sm:p-6">
+        <header className="space-y-2">
+          <h2 className={SECTION_TITLE}>{t("new")}</h2>
+          <p className={DESCRIPTION}>{g("intro")}</p>
+        </header>
+        <div className="space-y-2">
+          <p className={INFO_TERM}>{g("presetsTitle")}</p>
+          <div className="flex flex-wrap gap-2">
+            {PRESETS.map((p) => (
               <button
-                key={n}
+                key={p}
                 type="button"
-                aria-pressed={draft.percent === String(n)}
-                onClick={() => set({ percent: String(n) })}
-                className="rounded-control border-field bg-field-background aria-pressed:border-accent aria-pressed:bg-selected aria-pressed:text-selected-foreground min-h-11 border px-3 text-sm font-medium tabular-nums"
+                aria-pressed={p === activePreset}
+                onClick={() => {
+                  setDraft(startDraft(presetDraft(p)));
+                  setOwnName(null);
+                }}
+                className={`group rounded-control border-field bg-background hover:border-foreground min-h-11 border px-4 py-2 text-left text-sm ${PRESSED}`}
               >
-                {t("percentValue", { percent: n })}
+                <span className="block font-medium">
+                  {p === activePreset && <span aria-hidden="true">✓ </span>}
+                  {g(`presets.${p}.label`)}
+                </span>
+                <span className="text-muted group-aria-pressed:text-selected-foreground block text-xs">
+                  {g(`presets.${p}.hint`)}
+                </span>
               </button>
             ))}
           </div>
         </div>
-      </Question>
 
-      <Question title={g("scopeQ")}>
-        <select
-          value={draft.scope}
-          onChange={(e) => set({ scope: e.target.value })}
-          aria-label={g("scopeQ")}
-          className={`${INPUT} max-w-md`}
-        >
-          <option value="all">{t("scopeAll")}</option>
-          <optgroup label={t("scopeCategories")}>
-            {categories.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </optgroup>
-          <optgroup label={t("scopeVehicles")}>
-            {vehicles.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-      </Question>
-
-      <Question title={g("whoQ")}>
-        <div className="flex flex-wrap gap-2">
-          {(["all", "one"] as const).map((w) => (
-            <Choice key={w} name="who" checked={draft.who === w} onChange={() => set({ who: w })}>
-              {g(`who.${w}`)}
-            </Choice>
-          ))}
-        </div>
-        {draft.who === "one" && (
-          <label className="block max-w-md space-y-1">
-            <span className={INFO_TERM}>{g("clientEmail")}</span>
-            <input
-              type="email"
-              autoComplete="off"
-              value={draft.email}
-              onChange={(e) => set({ email: e.target.value })}
-              className={INPUT}
-            />
-            <span className="text-muted block text-sm">{g("clientEmailHint")}</span>
-          </label>
-        )}
-      </Question>
-
-      <Question title={g("durationQ")}>
-        <div className="flex flex-wrap gap-2">
-          {(["any", "from", "between", "exact"] as const).map((d) => (
-            <Choice
-              key={d}
-              name="duration"
-              checked={draft.duration === d}
-              onChange={() => set({ duration: d })}
-            >
-              {g(`duration.${d}`)}
-            </Choice>
-          ))}
-        </div>
-        {draft.duration !== "any" && (
-          <div className="flex flex-wrap gap-3">
+        <Question step={1} title={g("percentQ")}>
+          <div className="flex flex-wrap items-end gap-3">
             <NumberInput
-              label={g(draft.duration === "between" ? "daysMin" : "days")}
-              value={draft.min}
-              onChange={(v) => set({ min: v })}
+              label={t("columns.percent")}
+              value={draft.percent}
+              max={MAX_DISCOUNT_PERCENT}
+              onChange={(percent) => set({ percent })}
             />
-            {draft.duration === "between" && (
-              <NumberInput
-                label={g("daysMax")}
-                value={draft.max}
-                onChange={(v) => set({ max: v })}
-              />
-            )}
+            <div className="flex flex-wrap gap-2" role="group" aria-label={g("quickPercent")}>
+              {[5, 10, 15, 20, 25].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={draft.percent === String(n)}
+                  onClick={() => set({ percent: String(n) })}
+                  className={`rounded-control border-field bg-field-background hover:border-foreground min-h-11 border px-3 text-sm font-medium tabular-nums ${PRESSED}`}
+                >
+                  {t("percentValue", { percent: n })}
+                </button>
+              ))}
+            </div>
           </div>
-        )}
-      </Question>
+        </Question>
 
-      <Question title={g("periodQ")}>
-        <div className="flex flex-wrap gap-2">
-          {(["always", "dates"] as const).map((p) => (
-            <Choice
-              key={p}
-              name="period"
-              checked={draft.period === p}
-              onChange={() => set({ period: p })}
+        <Question step={2} title={g("scopeQ")}>
+          {lockedScope ? (
+            <p className="font-medium">{lockedScope.label}</p>
+          ) : (
+            <select
+              value={draft.scope}
+              onChange={(e) => set({ scope: e.target.value })}
+              aria-label={g("scopeQ")}
+              className={`${INPUT} max-w-md`}
             >
-              {g(`period.${p}`)}
-            </Choice>
-          ))}
-        </div>
-        {draft.period === "dates" && (
-          <div className="grid max-w-md gap-3 sm:grid-cols-2">
-            <label className="block space-y-1">
-              <span className={INFO_TERM}>{t("from")}</span>
-              <input
-                type="date"
-                value={draft.from}
-                onChange={(e) => set({ from: e.target.value })}
-                className={INPUT}
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className={INFO_TERM}>{t("to")}</span>
-              <input
-                type="date"
-                value={draft.to}
-                onChange={(e) => set({ to: e.target.value })}
-                className={INPUT}
-              />
-            </label>
-          </div>
-        )}
-      </Question>
+              <option value="all">{t("scopeAll")}</option>
+              <optgroup label={t("scopeCategories")}>
+                {categories.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label={t("scopeVehicles")}>
+                {vehicles.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          )}
+        </Question>
 
-      <section
+        <Question step={3} title={g("whoQ")}>
+          <div className="flex flex-wrap gap-2">
+            {(["all", "one"] as const).map((w) => (
+              <Choice key={w} name="who" checked={draft.who === w} onChange={() => set({ who: w })}>
+                {g(`who.${w}`)}
+              </Choice>
+            ))}
+          </div>
+          {draft.who === "one" && (
+            <label className="block max-w-md space-y-1">
+              <span className={INFO_TERM}>{g("clientEmail")}</span>
+              <input
+                type="email"
+                autoComplete="off"
+                value={draft.email}
+                onChange={(e) => set({ email: e.target.value })}
+                className={INPUT}
+              />
+              <span className="text-muted block text-sm">{g("clientEmailHint")}</span>
+            </label>
+          )}
+        </Question>
+
+        <Question step={4} title={g("durationQ")}>
+          <div className="flex flex-wrap gap-2">
+            {(["any", "from", "between", "exact"] as const).map((d) => (
+              <Choice
+                key={d}
+                name="duration"
+                checked={draft.duration === d}
+                onChange={() => set({ duration: d })}
+              >
+                {g(`duration.${d}`)}
+              </Choice>
+            ))}
+          </div>
+          {draft.duration !== "any" && (
+            <div className="flex flex-wrap gap-3">
+              <NumberInput
+                label={g(draft.duration === "between" ? "daysMin" : "days")}
+                value={draft.min}
+                onChange={(v) => set({ min: v })}
+              />
+              {draft.duration === "between" && (
+                <NumberInput
+                  label={g("daysMax")}
+                  value={draft.max}
+                  onChange={(v) => set({ max: v })}
+                />
+              )}
+            </div>
+          )}
+        </Question>
+
+        <Question step={5} title={g("periodQ")}>
+          <div className="flex flex-wrap gap-2">
+            {(["always", "dates"] as const).map((p) => (
+              <Choice
+                key={p}
+                name="period"
+                checked={draft.period === p}
+                onChange={() => set({ period: p })}
+              >
+                {g(`period.${p}`)}
+              </Choice>
+            ))}
+          </div>
+          {draft.period === "dates" && (
+            <div className="grid max-w-md gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className={INFO_TERM}>{t("from")}</span>
+                <input
+                  type="date"
+                  value={draft.from}
+                  onChange={(e) => set({ from: e.target.value })}
+                  className={INPUT}
+                />
+              </label>
+              <label className="block space-y-1">
+                <span className={INFO_TERM}>{t("to")}</span>
+                <input
+                  type="date"
+                  value={draft.to}
+                  onChange={(e) => set({ to: e.target.value })}
+                  className={INPUT}
+                />
+              </label>
+            </div>
+          )}
+        </Question>
+
+        <Question step={6} title={g("codeQ")}>
+          <div className="flex flex-wrap gap-2">
+            {(["auto", "code"] as const).map((k) => (
+              <Choice
+                key={k}
+                name="trigger"
+                checked={draft.trigger === k}
+                onChange={() => set({ trigger: k })}
+              >
+                {g(`trigger.${k}`)}
+              </Choice>
+            ))}
+          </div>
+          {draft.trigger === "code" && (
+            <label className="block max-w-xs space-y-1">
+              <span className={INFO_TERM}>{t("columns.code")}</span>
+              <input
+                required
+                minLength={3}
+                maxLength={30}
+                autoComplete="off"
+                spellCheck={false}
+                value={draft.code}
+                onChange={(e) => set({ code: e.target.value.toUpperCase() })}
+                className={`${INPUT} font-mono uppercase`}
+              />
+              <span className="text-muted block text-sm">{g("codeHint")}</span>
+            </label>
+          )}
+          {draft.trigger === "code" && (
+            <button
+              type="button"
+              onClick={() =>
+                set({
+                  code: `LOCALI-${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
+                })
+              }
+              className="text-link text-sm font-medium underline underline-offset-2"
+            >
+              {g("generateCode")}
+            </button>
+          )}
+        </Question>
+      </div>
+
+      {/* Right, in view while answering: what will apply, its name, and the button. */}
+      <aside
         aria-labelledby="discount-summary"
-        className="bg-background rounded-card border-accent space-y-3 border-l-4 p-4"
+        className="bg-background rounded-card border-accent space-y-4 border p-4 sm:p-5 lg:sticky lg:top-20"
       >
         <h3 id="discount-summary" className={SUBSECTION_TITLE}>
           {g("summaryTitle")}
         </h3>
-        <p className="text-lg font-medium first-letter:uppercase">{summary}.</p>
-        <p className="text-muted text-sm">{g("summaryNote")}</p>
-        <label className="block max-w-xl space-y-1">
+        <p className="text-4xl font-semibold tracking-tight tabular-nums">
+          −{draft.percent || "…"} %
+        </p>
+        <ul className="space-y-1.5 text-sm">
+          {[scopeLabel, ...parts.slice(1)].map((part) => (
+            <li key={part} className="flex gap-2">
+              <span aria-hidden="true" className="text-link">
+                ✓
+              </span>
+              <span className="first-letter:uppercase">{part}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-muted text-xs">{g("summaryNote")}</p>
+        <label className="block space-y-1 border-t pt-4">
           <span className={INFO_TERM}>{t("columns.name")}</span>
           <input
             required
@@ -397,15 +508,12 @@ function GuidedForm({
             onChange={(e) => setOwnName(e.target.value)}
             className={INPUT}
           />
-          <span className="text-muted block text-sm">{t("nameHint")}</span>
+          <span className="text-muted block text-xs">{t("nameHint")}</span>
         </label>
-      </section>
-
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
+        <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full`}>
           {pending ? t("saving") : t("save")}
         </button>
-        <p aria-live="polite" className="text-sm">
+        <p aria-live="polite" className="text-sm empty:hidden">
           {state.error ? (
             <span className="text-danger">
               {t(`errors.${state.error}`, { max: MAX_DISCOUNT_PERCENT })}
@@ -414,7 +522,7 @@ function GuidedForm({
             t("saved")
           ) : null}
         </p>
-      </div>
+      </aside>
     </form>
   );
 }

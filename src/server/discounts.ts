@@ -5,6 +5,7 @@ import {
   type DiscountInput,
   type DiscountRule,
 } from "@/lib/discount";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type { VehicleCategory } from "@/lib/rental-search";
 
@@ -12,14 +13,21 @@ import type { VehicleCategory } from "@/lib/rental-search";
  * Discounts a rental can still get. `userId` comes from the session, null for a visitor: this
  * query is what keeps a discount reserved for one customer away from everyone else, including
  * their browser. Pricing fields only: the staff name stays in the back office.
+ * `code`: the promo code the customer typed (normalizeDiscountCode); a discount with a code is
+ * only listed with that exact code, so codes never reach a browser that did not type them.
  */
-export function listActiveDiscounts(userId: string | null, now: Date): Promise<DiscountRule[]> {
+export function listActiveDiscounts(
+  userId: string | null,
+  now: Date,
+  code: string | null = null,
+): Promise<DiscountRule[]> {
   return prisma.discount.findMany({
     where: {
       active: true,
       AND: [
         { OR: [{ endsAt: null }, { endsAt: { gt: now } }] },
         { OR: [{ userId: null }, ...(userId ? [{ userId }] : [])] },
+        { OR: [{ code: null }, ...(code ? [{ code }] : [])] },
       ],
     },
     select: {
@@ -32,6 +40,7 @@ export function listActiveDiscounts(userId: string | null, now: Date): Promise<D
       category: true,
       startsAt: true,
       endsAt: true,
+      code: true,
     },
     orderBy: { percent: "desc" },
   });
@@ -41,8 +50,9 @@ export async function listVehicleDiscounts(
   vehicle: { id: string; category: VehicleCategory },
   userId: string | null,
   now: Date,
+  code: string | null = null,
 ) {
-  return discountsForVehicle(await listActiveDiscounts(userId, now), vehicle);
+  return discountsForVehicle(await listActiveDiscounts(userId, now, code), vehicle);
 }
 
 /** Back office list (caller has run requireAdmin()), with how many bookings each one got. */
@@ -78,11 +88,26 @@ export async function createDiscount(
     if (!client) return { ok: false, error: "clientNotFound" };
     userId = client.id;
   }
-  const { id } = await prisma.discount.create({
-    data: { ...input, userId, createdById: adminId },
-    select: { id: true },
-  });
-  return { ok: true, id };
+  if (input.code) {
+    const taken = await prisma.discount.findUnique({
+      where: { code: input.code },
+      select: { id: true },
+    });
+    if (taken) return { ok: false, error: "codeTaken" };
+  }
+  try {
+    const { id } = await prisma.discount.create({
+      data: { ...input, userId, createdById: adminId },
+      select: { id: true },
+    });
+    return { ok: true, id };
+  } catch (e) {
+    // Two staff members picking the same code at the same moment: the unique index decides.
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return { ok: false, error: "codeTaken" };
+    }
+    throw e;
+  }
 }
 
 /** Past bookings keep their amounts: they are copied on the booking. False if it no longer exists. */

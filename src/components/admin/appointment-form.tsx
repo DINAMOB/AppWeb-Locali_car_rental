@@ -54,7 +54,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
           ))}
         </select>
       </Field>
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
         <legend className={`${LABEL} mb-2`}>{t("start")}</legend>
         <Field label={t("date")}>
           <input type="date" name="startDate" required min={today} className={INPUT} />
@@ -63,7 +63,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
           <input type="time" name="startTime" required defaultValue="08:00" className={INPUT} />
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
         <legend className={`${LABEL} mb-2`}>{t("end")}</legend>
         <Field label={t("date")}>
           <input type="date" name="endDate" required min={today} className={INPUT} />

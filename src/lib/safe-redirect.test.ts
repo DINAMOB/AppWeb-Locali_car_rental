@@ -19,4 +19,10 @@ describe("safeRedirectPath", () => {
       expect(safeRedirectPath(bad, "/fr")).toBe("/fr");
     }
   });
+  it("refuses control characters and backslashes that browsers strip or turn into slashes", () => {
+    expect(safeRedirectPath("/\t/evil.example", "/fr")).toBe("/fr");
+    expect(safeRedirectPath("/\n/evil.example", "/fr")).toBe("/fr");
+    expect(safeRedirectPath("/\\evil.example", "/fr")).toBe("/fr");
+    expect(safeRedirectPath("/fr/cars?x=1#top", "/fr")).toBe("/fr/cars?x=1#top");
+  });
 });

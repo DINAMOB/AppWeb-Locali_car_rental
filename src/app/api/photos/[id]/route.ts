@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { findViewablePhoto } from "@/server/fleet-care";
-import { isAdmin } from "@/server/roles";
+import { staffRouteAllowed } from "@/server/auth";
 import { getObject, StorageUnavailableError } from "@/server/storage";
 
 /**
@@ -16,10 +16,9 @@ export async function GET(request: NextRequest, ctx: RouteContext<"/api/photos/[
   // A malformed id would make Postgres throw.
   if (!session || !z.uuid().safeParse(id).success) return notFound();
 
-  const photo = await findViewablePhoto(
-    { id: session.user.id, isAdmin: isAdmin(session.user) },
-    id,
-  );
+  // Every photo: staff of the bookings or the fleet, two-factor done. Anyone else: their own.
+  const staff = await staffRouteAllowed(session, ["BOOKINGS", "FLEET"]);
+  const photo = await findViewablePhoto({ id: session.user.id, isAdmin: staff }, id);
   if (!photo) return notFound();
 
   try {

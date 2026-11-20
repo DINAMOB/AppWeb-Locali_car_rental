@@ -7,7 +7,7 @@ import { closedForMaintenance, MAINTENANCE_CHECK_MS } from "@/lib/site-maintenan
 import { getMaintenance } from "@/server/site-settings";
 
 const intl = createIntlMiddleware(routing);
-const PROTECTED_SECTIONS = new Set(["account", "admin"]);
+const PROTECTED_SECTIONS = new Set(["account", "admin", "developer"]);
 
 let maintenanceMemo = { on: false, checkedAt: 0 };
 

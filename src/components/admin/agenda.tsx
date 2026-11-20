@@ -2,14 +2,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { RULER_HOURS, rulerPosition, type AgendaTask } from "@/lib/agenda";
+import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
-import { agencyToday } from "@/lib/fleet-care";
-import { agencyDateTime } from "@/lib/rental-search";
 import { getAgenda, listMaintenance } from "@/server/agenda";
 import { listPendingCancellationRequests } from "@/server/cancellation-requests";
 import { listPendingExtensions } from "@/server/extensions";
+import { listPendingDiscountRequests } from "@/server/discount-requests";
+import { formatCents } from "@/lib/money";
 
 /** Row action: outlined so it reads as a button, quieter than the page's main action. */
 const ROW_ACTION =
@@ -25,17 +25,34 @@ const ROW_LINK = "text-link underline underline-offset-2 hover:no-underline";
  * coming days. Every row ends with a real button to the page where the task is done.
  * The page has run requireAdmin("BOOKINGS").
  */
-export async function AdminAgenda({ now }: { now: Date }) {
-  const [t, tKind, format, agenda, fleet, extensionRequests, cancelRequests] = await Promise.all([
-    getTranslations("Agenda"),
-    getTranslations("Appointments.kind"),
-    getFormatter(),
+/** How many rows a block of the overview tab shows before "see all". */
+const SUMMARY_ITEMS = 3;
+
+/** Which part of the dashboard a tab shows (admin/page.tsx). */
+export type AgendaPart = "today" | "priority" | "summary";
+
+/** How many cases wait in the "To handle" tab: its badge. */
+export async function countPriorities(now: Date) {
+  const [agenda, extensions, cancellations, discounts] = await Promise.all([
     getAgenda(now),
-    listMaintenance(now),
     listPendingExtensions(),
     listPendingCancellationRequests(),
+    listPendingDiscountRequests(),
   ]);
-  const today = agencyToday(now);
+  return agenda.late.length + extensions.length + cancellations.length + discounts.length;
+}
+
+export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }) {
+  const [t, tKind, format, agenda, extensionRequests, cancelRequests, discountRequests] =
+    await Promise.all([
+      getTranslations("Agenda"),
+      getTranslations("Appointments.kind"),
+      getFormatter(),
+      getAgenda(now),
+      listPendingExtensions(),
+      listPendingCancellationRequests(),
+      listPendingDiscountRequests(),
+    ]);
   const time = (d: Date) => format.dateTime(d, { timeStyle: "short", hourCycle: "h23" });
   const longDay = (d: Date | string) =>
     format.dateTime(new Date(d), { dateStyle: "full", timeZone: "UTC" });
@@ -111,17 +128,184 @@ export async function AdminAgenda({ now }: { now: Date }) {
     );
   };
 
-  const alerts = fleet.flatMap((m) => m.alerts.map((alert) => ({ ...m, alert })));
-  const toRelease = fleet.filter((m) => !m.inService);
   const open = agenda.today.filter((i) => !i.done).length;
-  const urgent = agenda.late.length + extensionRequests.length + cancelRequests.length;
+  const urgent =
+    agenda.late.length + extensionRequests.length + cancelRequests.length + discountRequests.length;
+  const dateTime = (d: Date) =>
+    format.dateTime(d, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+  /** "il y a 2 jours", "il y a 3 heures": how late, the first thing staff needs. */
+  const since = (d: Date) => format.relativeTime(d, now);
+
+  // Worst first: a car not back (the customer may be gone with it), a customer who did not
+  // come, then the customers waiting for an answer, oldest request first.
+  const lateReturns = agenda.late.filter((i) => i.kind === "lateReturn");
+  const lateDepartures = agenda.late.filter((i) => i.kind === "lateDeparture");
+  const lateRow = (i: AgendaTask): Priority | null =>
+    i.kind === "appointment"
+      ? null
+      : {
+          key: i.key,
+          label: t(i.kind === "lateReturn" ? "priority.lateReturn" : "priority.lateDeparture"),
+          when: t(
+            i.kind === "lateReturn" ? "priority.lateReturnWhen" : "priority.lateDepartureWhen",
+            {
+              date: dateTime(i.at),
+              since: since(i.at),
+            },
+          ),
+          vehicle: i.booking.vehicle,
+          reference: i.booking.reference,
+          customer: i.booking.customer,
+          note: i.kind === "lateDeparture" && i.booking.depositMissing ? t("depositMissing") : null,
+          href: `/admin/bookings/${i.booking.id}`,
+          action: t(i.kind === "lateReturn" ? "action.return" : "priority.openBooking"),
+        };
+  const priorities: Priority[] = [
+    ...[...lateReturns, ...lateDepartures].map(lateRow).filter((p) => p !== null),
+    ...cancelRequests.map((c) => ({
+      key: `cancel-${c.id}`,
+      label: t("cancelRequestTitle"),
+      when: t("priority.cancelWhen", {
+        start: shortDate(c.booking.startAt),
+        since: since(c.createdAt),
+      }),
+      vehicle: c.booking.vehicle,
+      reference: c.booking.reference,
+      customer: c.booking.user,
+      note: null,
+      href: `/admin/bookings/${c.booking.id}`,
+      // Asked in time (CGL art. 11): a right, to record, not to decide.
+      action: t("priority.recordCancel"),
+    })),
+    ...extensionRequests.map((e) => ({
+      key: `extension-${e.id}`,
+      label: t("extensionRequestTitle"),
+      when: t("priority.extensionWhen", {
+        from: dateTime(e.previousEndAt),
+        to: dateTime(e.newEndAt),
+        days: e.extraDays,
+      }),
+      vehicle: e.booking.vehicle,
+      reference: e.booking.reference,
+      customer: e.booking.user,
+      note: null,
+      href: `/admin/bookings/${e.booking.id}`,
+      action: t("priority.decide"),
+    })),
+    // A customer asks for an offer that came out after their order: answered on Discounts.
+    ...discountRequests.map((r) => ({
+      key: `discount-${r.id}`,
+      label: t("priority.discountTitle"),
+      when: t("priority.discountWhen", {
+        percent: r.percent,
+        total: formatCents(format, r.totalCents),
+        previous: formatCents(format, r.previousTotalCents),
+      }),
+      vehicle: r.booking.vehicle,
+      reference: r.booking.reference,
+      customer: r.booking.user,
+      note: null,
+      href: "/admin/discounts",
+      action: t("priority.decide"),
+    })),
+  ];
+
+  // The "Today" tab: one column per kind of work.
+  const columns = [
+    {
+      key: "departure",
+      title: t("columns.departures"),
+      icon: <KeyIcon />,
+      tasks: agenda.today.filter((i) => i.kind === "departure"),
+    },
+    {
+      key: "return",
+      title: t("columns.returns"),
+      icon: <ReturnIcon />,
+      tasks: agenda.today.filter((i) => i.kind === "return"),
+    },
+    {
+      key: "appointment",
+      title: t("columns.appointments"),
+      icon: <WrenchIcon />,
+      tasks: agenda.today.filter((i) => i.kind === "appointment"),
+    },
+  ];
+
   const feed = env.CALENDAR_FEED_SECRET
     ? `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/api/calendar/${calendarFeedToken(env.CALENDAR_FEED_SECRET)}.ics`
     : null;
 
   return (
     <div className="space-y-12">
-      {urgent > 0 && (
+      {/* Today: a reminder line towards the "To handle" tab, never the full list twice. */}
+      {part === "today" && urgent > 0 && (
+        <p className="border-danger bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 border-l-4 p-3">
+          <span className="text-danger flex items-center gap-2 font-semibold">
+            <AlertIcon />
+            {t("toHandle", { count: urgent })}
+          </span>
+          <Link href="/admin?tab=priority" className={ROW_ACTION_URGENT}>
+            {t("seePriorities")}
+          </Link>
+        </p>
+      )}
+      {part === "summary" && (
+        <div className="grid items-start gap-8 2xl:grid-cols-2">
+          <section
+            aria-labelledby="summary-priority"
+            className={`rounded-card space-y-3 border p-4 sm:p-5 ${urgent > 0 ? "border-danger" : ""}`}
+          >
+            <h2
+              id="summary-priority"
+              className={`flex items-center gap-2 text-lg font-semibold ${urgent > 0 ? "text-danger" : ""}`}
+            >
+              {urgent > 0 ? <AlertIcon /> : <CheckIcon />}
+              {urgent > 0 ? t("toHandle", { count: urgent }) : t("nothingUrgent")}
+            </h2>
+            {urgent > 0 && (
+              <ul className="border-t">
+                {priorities.slice(0, SUMMARY_ITEMS).map((p) => (
+                  <PriorityRow {...p} key={p.key} />
+                ))}
+              </ul>
+            )}
+            {urgent > SUMMARY_ITEMS && (
+              <Link href="/admin?tab=priority" className={ACTION_LINK}>
+                {t("seeAll", { count: urgent })}
+              </Link>
+            )}
+          </section>
+          <section
+            aria-labelledby="summary-today"
+            className="rounded-card space-y-3 border p-4 sm:p-5"
+          >
+            <h2 id="summary-today" className="text-lg font-semibold">
+              {t("today", { count: open })}
+            </h2>
+            {agenda.today.length === 0 ? (
+              <p className="text-muted">{t("nothingToday")}</p>
+            ) : (
+              <ul className="border-t">
+                {agenda.today
+                  .filter((i) => !i.done)
+                  .slice(0, SUMMARY_ITEMS)
+                  .map((i) => row(i))}
+              </ul>
+            )}
+            <Link href="/admin?tab=today" className={ACTION_LINK}>
+              {t("seeDay")}
+            </Link>
+          </section>
+        </div>
+      )}
+      {part === "priority" && urgent === 0 && (
+        <p className="text-muted inline-flex items-center gap-2">
+          <CheckIcon />
+          {t("nothingUrgent")}
+        </p>
+      )}
+      {part === "priority" && urgent > 0 && (
         <section
           aria-labelledby="to-handle"
           className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5"
@@ -130,160 +314,86 @@ export async function AdminAgenda({ now }: { now: Date }) {
             <AlertIcon />
             {t("toHandle", { count: urgent })}
           </h2>
-          {agenda.late.length > 0 && (
-            <ul className="border-t">{agenda.late.map((i) => row(i, true))}</ul>
-          )}
-          {cancelRequests.length > 0 && (
-            <ul className="border-t">
-              {cancelRequests.map((c) => (
-                <li
-                  key={c.id}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3"
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="text-danger font-medium">{t("cancelRequestTitle")}</span>
-                    <span>
-                      {c.booking.vehicle.brand} {c.booking.vehicle.model}
-                    </span>
-                    <Plate>{c.booking.vehicle.plate}</Plate>
-                    <span className="text-muted text-sm">
-                      {t("cancelRequest", {
-                        name: c.booking.user.name,
-                        reference: c.booking.reference,
-                        start: shortDate(c.booking.startAt),
-                      })}
-                    </span>
-                  </div>
-                  <Link href={`/admin/bookings/${c.booking.id}`} className={ROW_ACTION_URGENT}>
-                    {t("action.cancelRequest")}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {extensionRequests.length > 0 && (
-            <ul className="border-t">
-              {extensionRequests.map((e) => (
-                <li
-                  key={e.id}
-                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3"
-                >
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-medium">{t("extensionRequestTitle")}</span>
-                    <span>
-                      {e.booking.vehicle.brand} {e.booking.vehicle.model}
-                    </span>
-                    <Plate>{e.booking.vehicle.plate}</Plate>
-                    <span className="text-muted text-sm">
-                      {t("extensionRequest", {
-                        name: e.booking.user.name,
-                        to: format.dateTime(e.newEndAt, {
-                          dateStyle: "medium",
-                          timeStyle: "short",
-                          hourCycle: "h23",
-                        }),
-                      })}
-                    </span>
-                  </div>
-                  <Link href={`/admin/bookings/${e.booking.id}`} className={ROW_ACTION_URGENT}>
-                    {t("action.extension")}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      <section aria-labelledby="today" className="space-y-4">
-        <h2 id="today" className={SECTION_TITLE}>
-          {t("today", { count: open })}
-        </h2>
-        {agenda.today.length > 0 && (
-          <DayRuler
-            day={today}
-            now={now}
-            tasks={agenda.today}
-            hourLabel={(h) => time(agencyDateTime(today, `${String(h).padStart(2, "0")}:00`)!)}
-            nowLabel={t("now")}
-            legend={{
-              departure: t("task.departure"),
-              return: t("task.return"),
-              appointment: t("legendAppointment"),
-            }}
-          />
-        )}
-        {agenda.today.length === 0 ? (
-          <p className="text-muted">{t("nothingToday")}</p>
-        ) : (
-          <ul className="border-t">{agenda.today.map((i) => row(i))}</ul>
-        )}
-      </section>
-
-      {(toRelease.length > 0 || alerts.length > 0) && (
-        <section aria-labelledby="fleet" className="space-y-4">
-          <h2 id="fleet" className={SECTION_TITLE}>
-            {t("maintenance")}
-          </h2>
           <ul className="border-t">
-            {toRelease.map(({ vehicle, outOfServiceSince }) => (
-              <FleetRow
-                key={`release-${vehicle.id}`}
-                vehicle={vehicle}
-                tone="neutral"
-                text={t("toRelease")}
-                detail={
-                  outOfServiceSince
-                    ? t("toReleaseSince", { date: shortDate(outOfServiceSince) })
-                    : null
-                }
-                action={
-                  <Link href={`/admin/vehicles/${vehicle.id}`} className={ROW_ACTION}>
-                    {t("action.release")}
-                  </Link>
-                }
-              />
-            ))}
-            {alerts.map(({ vehicle, alert }) => (
-              <FleetRow
-                key={`${vehicle.id}-${alert.kind}`}
-                vehicle={vehicle}
-                tone={alert.overdue || alert.kind === "insurance" ? "danger" : "neutral"}
-                text={
-                  alert.kind === "inspection"
-                    ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
-                        date: format.dateTime(new Date(alert.dueOn), {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        }),
-                      })
-                    : alert.kind === "insurance"
-                      ? alert.expiresOn === null
-                        ? t("insuranceMissing")
-                        : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
-                            date: format.dateTime(new Date(alert.expiresOn), {
-                              dateStyle: "medium",
-                              timeZone: "UTC",
-                            }),
-                          })
-                      : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
-                          due: format.number(alert.dueKm),
-                          km: format.number(alert.currentKm),
-                        })
-                }
-                detail={null}
-                action={
-                  <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={ROW_ACTION}>
-                    {t("action.update")}
-                  </Link>
-                }
-              />
+            {priorities.map((p) => (
+              <PriorityRow {...p} key={p.key} />
             ))}
           </ul>
         </section>
       )}
 
-      {agenda.upcoming.length > 0 && (
+      {part === "today" && (
+        <section aria-labelledby="today" className="space-y-6">
+          <h2 id="today" className={SECTION_TITLE}>
+            {t("today", { count: open })}
+          </h2>
+          {agenda.today.length === 0 ? (
+            <p className="text-muted">{t("nothingToday")}</p>
+          ) : (
+            // One column per kind of work, each task a card: time, state, car, customer, action.
+            // Still to do first, done ones greyed at the bottom of their column.
+            <div className="grid items-start gap-6 lg:grid-cols-3">
+              {columns.map((col) => {
+                const doneCount = col.tasks.filter((i) => i.done).length;
+                return (
+                  <section
+                    key={col.key}
+                    aria-labelledby={`col-${col.key}`}
+                    className="bg-surface rounded-card space-y-3 p-3 sm:p-4"
+                  >
+                    <h3
+                      id={`col-${col.key}`}
+                      className="flex items-baseline justify-between gap-3 font-semibold"
+                    >
+                      <span className="flex items-center gap-2">
+                        {col.icon}
+                        {col.title}
+                      </span>
+                      <span className="text-muted text-sm font-normal tabular-nums">
+                        {col.key === "appointment"
+                          ? t("planned", { count: col.tasks.length })
+                          : t("doneOf", { done: doneCount, total: col.tasks.length })}
+                      </span>
+                    </h3>
+                    {col.tasks.length === 0 ? (
+                      <p className="text-muted text-sm">{t("noneInColumn")}</p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {[...col.tasks]
+                          .sort((a, b) => Number(a.done) - Number(b.done))
+                          .map((item) => (
+                            <TodayCard
+                              key={item.key}
+                              item={item}
+                              time={time(item.at)}
+                              labels={{
+                                done: t("done"),
+                                todo: t("todo"),
+                                depositMissing: t("depositMissing"),
+                                action:
+                                  item.kind === "appointment"
+                                    ? t("action.appointment")
+                                    : item.kind === "departure"
+                                      ? t("action.departure")
+                                      : t("action.return"),
+                                kind:
+                                  item.kind === "appointment"
+                                    ? tKind(item.appointment.kind as never)
+                                    : null,
+                              }}
+                            />
+                          ))}
+                      </ul>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {part === "today" && agenda.upcoming.length > 0 && (
         <section aria-labelledby="upcoming" className="space-y-6">
           <h2 id="upcoming" className={SECTION_TITLE}>
             {t("upcoming")}
@@ -302,121 +412,361 @@ export async function AdminAgenda({ now }: { now: Date }) {
         </section>
       )}
 
-      <details className="group border-t pt-4">
-        <summary className="hover:text-link cursor-pointer font-medium">
-          {t("calendarTitle")}
-        </summary>
-        <div className="mt-3 space-y-2">
-          {feed ? (
-            <>
-              <p className="text-sm">{t("calendarHelp")}</p>
-              <p className="bg-surface rounded-card overflow-x-auto p-3 font-mono text-xs whitespace-nowrap">
-                {feed}
-              </p>
-              <p className="text-muted text-sm">{t("calendarSecret")}</p>
-            </>
-          ) : (
-            <p className="text-muted text-sm">{t("calendarOff")}</p>
+      {part === "today" && (
+        <details className="group border-t pt-4">
+          <summary className="hover:text-link cursor-pointer py-2.5 font-medium">
+            {t("calendarTitle")}
+          </summary>
+          <div className="mt-3 space-y-2">
+            {feed ? (
+              <>
+                <p className="text-sm">{t("calendarHelp")}</p>
+                <p className="bg-surface rounded-card overflow-x-auto p-3 font-mono text-xs whitespace-nowrap">
+                  {feed}
+                </p>
+                <p className="text-muted text-sm">{t("calendarSecret")}</p>
+              </>
+            ) : (
+              <p className="text-muted text-sm">{t("calendarOff")}</p>
+            )}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+type Priority = {
+  key: string;
+  /** What happened, in rental words ("Car not returned"). */
+  label: string;
+  /** When, and how late or since when. */
+  when: string;
+  vehicle: { brand: string; model: string; plate: string };
+  reference: string;
+  customer: { name: string; phone: string | null };
+  /** Extra warning (no deposit). */
+  note: string | null;
+  href: string;
+  action: string;
+};
+
+/**
+ * One urgent case, same layout whatever the case: what and when on the first line, the car and
+ * the customer (phone to call at once) on the second, the action on the right.
+ */
+function PriorityRow({ label, when, vehicle, reference, customer, note, href, action }: Priority) {
+  return (
+    <li className="grid gap-x-4 gap-y-2 border-b py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="min-w-0 space-y-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-danger font-semibold">{label}</span>
+          <span className="text-muted text-sm">{when}</span>
+        </p>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="font-medium">
+            {vehicle.brand} {vehicle.model}
+          </span>
+          <Plate>{vehicle.plate}</Plate>
+          <span className="text-muted font-mono text-xs">{reference}</span>
+          <span>{customer.name}</span>
+          {customer.phone && (
+            <a
+              href={`tel:${customer.phone}`}
+              className={`${ROW_LINK} inline-flex items-center gap-1`}
+            >
+              <PhoneIcon />
+              {customer.phone}
+            </a>
           )}
-        </div>
-      </details>
+        </p>
+        {note && <p className="text-danger text-sm font-medium">{note}</p>}
+      </div>
+      <Link href={href} className={`${ROW_ACTION_URGENT} justify-self-start`}>
+        {action}
+      </Link>
+    </li>
+  );
+}
+
+/** How many cars the "Fleet" tab lists: its badge. */
+export async function countFleetWatch(now: Date) {
+  const fleet = await listMaintenance(now);
+  // Cars concerned (one car may have several alerts), as on the vehicles list.
+  return fleet.filter((m) => m.alerts.length > 0 || !m.inService || m.majorDamage).length;
+}
+
+type FleetCategory = "release" | "damage" | "inspection" | "service" | "insurance";
+const FLEET_CATEGORIES: FleetCategory[] = [
+  "release",
+  "damage",
+  "inspection",
+  "service",
+  "insurance",
+];
+
+/**
+ * The "Fleet" tab of the dashboard: every car that needs the agency, sorted into its own
+ * category (to put back in service, kept in by a damage, inspection, servicing, insurance),
+ * with a count per category at the top. The page has run requireAdmin and checked FLEET.
+ */
+export async function FleetWatch({ now }: { now: Date }) {
+  const [t, format, fleet] = await Promise.all([
+    getTranslations("Agenda"),
+    getFormatter(),
+    listMaintenance(now),
+  ]);
+  const day = (iso: string) =>
+    format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" });
+  type Row = {
+    key: string;
+    vehicle: (typeof fleet)[number]["vehicle"];
+    urgent: boolean;
+    text: string;
+    detail: string | null;
+    href: string;
+    action: string;
+  };
+  const rows: Record<FleetCategory, Row[]> = {
+    release: [],
+    damage: [],
+    inspection: [],
+    service: [],
+    insurance: [],
+  };
+  for (const m of fleet) {
+    if (!m.inService) {
+      rows.release.push({
+        key: `release-${m.vehicle.id}`,
+        vehicle: m.vehicle,
+        urgent: false,
+        text: t("toRelease"),
+        detail: m.outOfServiceSince
+          ? t("toReleaseSince", {
+              date: format.dateTime(m.outOfServiceSince, { dateStyle: "medium" }),
+            })
+          : null,
+        href: `/admin/vehicles/${m.vehicle.id}`,
+        action: t("action.release"),
+      });
+    }
+    if (m.majorDamage) {
+      rows.damage.push({
+        key: `damage-${m.vehicle.id}`,
+        vehicle: m.vehicle,
+        urgent: true,
+        text: t("fleetWatch.damageText"),
+        detail: null,
+        href: `/admin/vehicles/${m.vehicle.id}`,
+        action: t("fleetWatch.damageAction"),
+      });
+    }
+    for (const a of m.alerts) {
+      const base = {
+        key: `${a.kind}-${m.vehicle.id}`,
+        vehicle: m.vehicle,
+        detail: null,
+        href: `/admin/vehicles/${m.vehicle.id}/edit`,
+        action: t("action.update"),
+      };
+      if (a.kind === "inspection") {
+        rows.inspection.push({
+          ...base,
+          urgent: a.overdue,
+          text: t(a.overdue ? "inspectionOverdue" : "inspectionDue", { date: day(a.dueOn) }),
+        });
+      } else if (a.kind === "service") {
+        rows.service.push({
+          ...base,
+          urgent: a.overdue,
+          text: t(a.overdue ? "serviceOverdue" : "serviceDue", {
+            due: format.number(a.dueKm),
+            km: format.number(a.currentKm),
+          }),
+        });
+      } else {
+        rows.insurance.push({
+          ...base,
+          urgent: true,
+          text:
+            a.expiresOn === null
+              ? t("insuranceMissing")
+              : t(a.overdue ? "insuranceExpired" : "insuranceDue", { date: day(a.expiresOn) }),
+        });
+      }
+    }
+  }
+  for (const c of FLEET_CATEGORIES) rows[c].sort((a, b) => Number(b.urgent) - Number(a.urgent));
+
+  return (
+    <div className="space-y-6">
+      {/* One count per category, red when one of its cars is overdue; a click scrolls to it. */}
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {FLEET_CATEGORIES.map((c) => {
+          const urgent = rows[c].some((r) => r.urgent);
+          return (
+            <li key={c}>
+              <a
+                href={`#fleet-${c}`}
+                className={`bg-surface rounded-card block h-full border-l-4 p-3 ${
+                  urgent ? "border-l-danger" : rows[c].length ? "border-l-accent" : "border-l-line"
+                }`}
+              >
+                <span
+                  className={`block text-2xl font-semibold tabular-nums ${urgent ? "text-danger" : ""}`}
+                >
+                  {rows[c].length}
+                </span>
+                <span className="text-sm">{t(`fleetWatch.categories.${c}`)}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+
+      {FLEET_CATEGORIES.map((c) => (
+        <section
+          key={c}
+          id={`fleet-${c}`}
+          aria-labelledby={`fleet-${c}-title`}
+          className="rounded-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
+        >
+          <h2 id={`fleet-${c}-title`} className="flex items-baseline gap-2 text-lg font-semibold">
+            {t(`fleetWatch.categories.${c}`)}
+            <span className="text-muted text-base font-normal tabular-nums">
+              ({rows[c].length})
+            </span>
+          </h2>
+          <p className="text-muted text-sm">{t(`fleetWatch.hints.${c}`)}</p>
+          {rows[c].length === 0 ? (
+            <p className="text-muted inline-flex items-center gap-2 text-sm">
+              <CheckIcon />
+              {t("fleetWatch.none")}
+            </p>
+          ) : (
+            <ul className="border-t">
+              {rows[c].map((r) => (
+                <FleetRow
+                  key={r.key}
+                  vehicle={r.vehicle}
+                  tone={r.urgent ? "danger" : "neutral"}
+                  text={r.text}
+                  detail={r.detail}
+                  action={
+                    <Link href={r.href} className={r.urgent ? ROW_ACTION_URGENT : ROW_ACTION}>
+                      {r.action}
+                    </Link>
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
     </div>
   );
 }
 
 /**
- * Today from 7:00 to 20:00: departures above the line (filled), returns below (outlined),
- * appointments as squares, and a "now" mark. A picture of the day's load; the list below it
- * holds the same tasks for screen readers.
+ * Cars to service, inspect, insure or put back in service, worst first. Shown at the top of the
+ * dashboard to staff with the FLEET right (the page checks it).
  */
-function DayRuler({
-  day,
-  now,
-  tasks,
-  hourLabel,
-  nowLabel,
-  legend,
-}: {
-  day: string;
-  now: Date;
-  tasks: AgendaTask[];
-  hourLabel: (hour: number) => string;
-  nowLabel: string;
-  legend: { departure: string; return: string; appointment: string };
-}) {
-  const hours = Array.from(
-    { length: (RULER_HOURS.to - RULER_HOURS.from) / 2 + 1 },
-    (_, i) => RULER_HOURS.from + i * 2,
-  );
-  const span = RULER_HOURS.to - RULER_HOURS.from;
-  const nowAt = rulerPosition(now, day);
-  const nowVisible = nowAt > 0 && nowAt < 1;
-  const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
+export async function FleetMaintenance({ now, limit }: { now: Date; limit?: number }) {
+  const [t, format, fleet] = await Promise.all([
+    getTranslations("Agenda"),
+    getFormatter(),
+    listMaintenance(now),
+  ]);
+  const shortDate = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
+  const alerts = fleet
+    .flatMap((m) => m.alerts.map((alert) => ({ ...m, alert })))
+    .sort((a, b) => Number(b.alert.overdue) - Number(a.alert.overdue));
+  const toRelease = fleet.filter((m) => !m.inService);
+  const total = toRelease.length + alerts.length;
+  // Cars concerned, the figure of the "Fleet" tab (a car may have several alerts).
+  const cars = fleet.filter((m) => m.alerts.length > 0 || !m.inService || m.majorDamage).length;
+  // Overview tab: the first few only (cars to put back in service first), then "see all".
+  const releaseShown = limit === undefined ? toRelease : toRelease.slice(0, limit);
+  const alertsShown =
+    limit === undefined ? alerts : alerts.slice(0, Math.max(0, limit - releaseShown.length));
+  if (toRelease.length === 0 && alerts.length === 0) {
+    return (
+      <section aria-labelledby="fleet" className="space-y-2">
+        <h2 id="fleet" className={SECTION_TITLE}>
+          {t("maintenance")}
+        </h2>
+        <p className="text-muted inline-flex items-center gap-2">
+          <CheckIcon />
+          {t("maintenanceNone")}
+        </p>
+      </section>
+    );
+  }
   return (
-    <div aria-hidden="true" className="bg-surface rounded-card px-4 pt-3 pb-2 sm:px-6">
-      <div className="relative h-20">
-        {/* The line of the day */}
-        <div className="bg-line absolute inset-x-0 top-1/2 h-px" />
-        {hours.map((h) => (
-          <div
-            key={h}
-            className="absolute top-1/2 h-2 w-px -translate-y-1/2 bg-current"
-            style={{ left: pct((h - RULER_HOURS.from) / span) }}
+    <section aria-labelledby="fleet" className="space-y-4">
+      <h2 id="fleet" className={SECTION_TITLE}>
+        {t("maintenance")}{" "}
+        <span className="text-muted text-base font-normal tabular-nums">({cars})</span>
+      </h2>
+      <ul className="border-t">
+        {releaseShown.map(({ vehicle, outOfServiceSince }) => (
+          <FleetRow
+            key={`release-${vehicle.id}`}
+            vehicle={vehicle}
+            tone="neutral"
+            text={t("toRelease")}
+            detail={
+              outOfServiceSince ? t("toReleaseSince", { date: shortDate(outOfServiceSince) }) : null
+            }
+            action={
+              <Link href={`/admin/vehicles/${vehicle.id}`} className={ROW_ACTION}>
+                {t("action.release")}
+              </Link>
+            }
           />
         ))}
-        {nowVisible && (
-          <div className="absolute inset-y-0" style={{ left: pct(nowAt) }}>
-            <div className="bg-accent absolute inset-y-1 w-0.5 -translate-x-1/2" />
-            <span className="text-link absolute -top-0.5 left-1.5 text-xs font-medium whitespace-nowrap">
-              {nowLabel}
-            </span>
-          </div>
-        )}
-        {tasks.map((task) => {
-          const left = pct(rulerPosition(task.at, day));
-          const isReturn = task.kind === "return" || task.kind === "lateReturn";
-          const shape =
-            task.kind === "appointment"
-              ? "rounded-[2px] border-2 border-foreground bg-background top-1/2 -translate-y-1/2"
-              : isReturn
-                ? "rounded-full border-2 border-accent bg-background top-[calc(50%+0.5rem)]"
-                : "rounded-full bg-accent top-[calc(50%-1.5rem)]";
-          return (
-            <span
-              key={task.key}
-              className={`absolute size-4 -translate-x-1/2 ${shape} ${task.done ? "grayscale" : ""}`}
-              style={{ left }}
-            />
-          );
-        })}
-      </div>
-      <div className="text-muted relative h-5 text-xs tabular-nums">
-        {hours.map((h, i) => (
-          <span
-            key={h}
-            // One label in two on a phone: they would run into each other.
-            className={`absolute ${i % 2 === 1 ? "max-sm:hidden" : ""} ${i === 0 ? "" : i === hours.length - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
-            style={{ left: pct((h - RULER_HOURS.from) / span) }}
-          >
-            {hourLabel(h)}
-          </span>
+        {alertsShown.map(({ vehicle, alert }) => (
+          <FleetRow
+            key={`${vehicle.id}-${alert.kind}`}
+            vehicle={vehicle}
+            tone={alert.overdue || alert.kind === "insurance" ? "danger" : "neutral"}
+            text={
+              alert.kind === "inspection"
+                ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
+                    date: format.dateTime(new Date(alert.dueOn), {
+                      dateStyle: "medium",
+                      timeZone: "UTC",
+                    }),
+                  })
+                : alert.kind === "insurance"
+                  ? alert.expiresOn === null
+                    ? t("insuranceMissing")
+                    : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
+                        date: format.dateTime(new Date(alert.expiresOn), {
+                          dateStyle: "medium",
+                          timeZone: "UTC",
+                        }),
+                      })
+                  : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
+                      due: format.number(alert.dueKm),
+                      km: format.number(alert.currentKm),
+                    })
+            }
+            detail={null}
+            action={
+              <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={ROW_ACTION}>
+                {t("action.update")}
+              </Link>
+            }
+          />
         ))}
-      </div>
-      <div className="text-muted mt-1 flex flex-wrap justify-end gap-x-4 gap-y-1 text-xs">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="bg-accent size-2.5 rounded-full" />
-          {legend.departure}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="border-accent size-2.5 rounded-full border-2" />
-          {legend.return}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="border-foreground size-2.5 rounded-[2px] border-2" />
-          {legend.appointment}
-        </span>
-      </div>
-    </div>
+      </ul>
+      {limit !== undefined && total > limit && (
+        <Link href="/admin?tab=fleet" className={ACTION_LINK}>
+          {t("seeFleet", { count: cars })}
+        </Link>
+      )}
+    </section>
   );
 }
 
@@ -550,5 +900,84 @@ function AlertIcon() {
       <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
       <path d="M12 9v4M12 17h.01" />
     </svg>
+  );
+}
+
+/** One task of the day in the "Today" tab: big time and state, then the car, the customer, the action. */
+function TodayCard({
+  item,
+  time,
+  labels,
+}: {
+  item: AgendaTask;
+  time: string;
+  labels: {
+    done: string;
+    todo: string;
+    depositMissing: string;
+    action: string;
+    /** Appointment kind (garage, inspection…), null for a booking. */
+    kind: string | null;
+  };
+}) {
+  const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
+  const href =
+    item.kind === "appointment"
+      ? `/admin/vehicles/${vehicle.id}#calendar`
+      : `/admin/bookings/${item.booking.id}`;
+  const noDeposit = item.kind === "departure" && !item.done && item.booking.depositMissing;
+  return (
+    <li
+      className={`bg-background rounded-card space-y-2 border p-3 ${item.done ? "text-muted" : ""} ${noDeposit ? "border-danger" : ""}`}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-2xl font-semibold tabular-nums ${item.done ? "line-through" : ""}`}>
+          {time}
+        </span>
+        {item.done ? (
+          <span className="inline-flex items-center gap-1 text-sm font-medium">
+            <CheckIcon />
+            {labels.done}
+          </span>
+        ) : noDeposit ? (
+          <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-medium">
+            {labels.depositMissing}
+          </span>
+        ) : (
+          <span className="border-accent rounded-full border px-2 py-0.5 text-xs font-medium">
+            {labels.todo}
+          </span>
+        )}
+      </div>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">
+          {vehicle.brand} {vehicle.model}
+        </span>
+        <Plate>{vehicle.plate}</Plate>
+        {item.kind !== "appointment" && (
+          <span className="text-muted font-mono text-xs">{item.booking.reference}</span>
+        )}
+      </p>
+      {labels.kind && <p className="text-sm">{labels.kind}</p>}
+      {item.kind !== "appointment" && (
+        <p className="flex flex-wrap items-center gap-x-3 text-sm">
+          <span>{item.booking.customer.name}</span>
+          {item.booking.customer.phone && (
+            <a
+              href={`tel:${item.booking.customer.phone}`}
+              className={`${ROW_LINK} inline-flex items-center gap-1`}
+            >
+              <PhoneIcon />
+              {item.booking.customer.phone}
+            </a>
+          )}
+        </p>
+      )}
+      {!item.done && (
+        <Link href={href} className={`${ROW_ACTION} w-full justify-center`}>
+          {labels.action}
+        </Link>
+      )}
+    </li>
   );
 }

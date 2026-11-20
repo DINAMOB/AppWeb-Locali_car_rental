@@ -29,8 +29,12 @@
       "securityHint": "Mot de passe, clés d'accès, double authentification",
       "documents": "Mes documents",
       "documentsHint": "Permis de conduire",
-      "help": "Aide"
-    }
+      "help": "Aide",
+      "accountHint": "Ma location, mes réservations, mes informations"
+    },
+    "dev": "Espace développeur",
+    "mainNav": "Navigation principale",
+    "devShort": "Dév"
   },
   "Home": {
     "title": "Louez une voiture <em>en quelques clics</em>",
@@ -72,7 +76,7 @@
       },
       "book": {
         "title": "Réservez en ligne",
-        "text": "Choisissez votre voiture et confirmez. La caution (empreinte bancaire ou chèque) se fait au comptoir, sans débit."
+        "text": "Choisissez votre voiture et confirmez. La caution est une empreinte sur votre carte, non débitée : en ligne quelques jours avant le départ, ou au comptoir."
       },
       "pay": {
         "title": "Réglez à l'agence",
@@ -116,7 +120,11 @@
       "transmission": "Boîte",
       "fuel": "Énergie",
       "deposit": "Caution"
-    }
+    },
+    "deposit": "Caution {amount}",
+    "unlimitedKm": "Km illimités",
+    "pickDates": "Indiquez vos dates de départ et de retour : vous verrez seulement les voitures libres, avec le prix total de la location.",
+    "listHeading": "Véhicules proposés"
   },
   "Auth": {
     "signInTitle": "Connexion",
@@ -184,7 +192,8 @@
     "useEmailCode": "Recevoir un code par e-mail",
     "codeNotSent": "Le code n'a pas pu être envoyé. Réessayez dans quelques minutes.",
     "signInWithPasskey": "Se connecter avec une clé d'accès",
-    "passkeyFailed": "La connexion par clé d'accès n'a pas abouti. Réessayez, ou utilisez votre mot de passe."
+    "passkeyFailed": "La connexion par clé d'accès n'a pas abouti. Réessayez, ou utilisez votre mot de passe.",
+    "testAccountDeveloper": "Développeur"
   },
   "Account": {
     "title": "Mon compte",
@@ -215,7 +224,7 @@
       "deleting": "Suppression…",
       "cancel": "Annuler",
       "errors": {
-        "activeBooking": "Vous avez une réservation en cours ou à venir. Annulez-la ou attendez sa fin avant de supprimer votre compte.",
+        "activeBooking": "Vous avez une réservation en cours, à venir ou pas encore clôturée par l'agence. Attendez sa clôture (ou annulez-la) avant de supprimer votre compte.",
         "admin": "Un compte administrateur ne peut pas être supprimé depuis cette page."
       },
       "doneTitle": "Compte supprimé",
@@ -279,7 +288,12 @@
     "past": "Passées",
     "nextBooking": "Votre prochaine location",
     "browseCars": "Voir les véhicules disponibles",
-    "signContract": "Signer mon contrat"
+    "signContract": "Signer mon contrat",
+    "currentBooking": "Votre location en cours",
+    "returnDue": "Retour prévu le {date}, à l'agence.",
+    "returnOverdue": "Le retour était prévu le {date}. Rapportez le véhicule ou appelez l'agence au plus vite.",
+    "bookingPageTitle": "Ma réservation",
+    "todayBooking": "Votre départ d'aujourd'hui"
   },
   "Admin": {
     "title": "Administration",
@@ -289,15 +303,11 @@
     "users": "Utilisateurs",
     "verifications": "Vérifications",
     "payments": "Factures",
-    "stats": {
-      "vehicles": "Véhicules actifs",
-      "bookings": "Réservations à venir",
-      "users": "Clients"
-    },
     "role": {
       "CLIENT": "Client",
       "ADMIN": "Administrateur",
-      "OWNER": "Propriétaire"
+      "OWNER": "Propriétaire",
+      "DEVELOPER": "Développeur"
     },
     "columns": {
       "vehicle": "Véhicule",
@@ -345,7 +355,8 @@
       "owner": "Le rôle de propriétaire ne se modifie pas ici : il se transmet depuis la console du serveur.",
       "nameTaken": "Un rôle porte déjà ce nom.",
       "roleInUse": "Ce rôle est encore attribué : donnez d'abord un autre rôle aux membres concernés.",
-      "unknownRole": "Ce rôle n'existe plus. Rechargez la page."
+      "unknownRole": "Ce rôle n'existe plus. Rechargez la page.",
+      "developer": "Ce compte est celui du développeur : il se gère depuis le serveur, pas depuis cette page."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -358,12 +369,23 @@
       "createdByStaff": "Réservation prise par l'agence : {name}."
     },
     "licenseCheck": {
-      "intro": "Vérifiez l'original du permis (validité, catégorie B, date d'expiration) avant de le valider. Votre nom et la date sont enregistrés comme preuve de la vérification. Un permis refusé est effacé et le client reçoit le motif par e-mail.",
+      "intro": "Comparez avec le permis original (même nom, catégorie B, photo ressemblante) avant de valider. Les contrôles d'âge et d'ancienneté sont calculés à partir de ce que le client a saisi. Votre nom et la date sont gardés comme preuve ; un permis refusé est effacé et le client reçoit le motif par e-mail.",
       "verify": "Valider",
       "verifyConfirm": "Confirmer que vous avez vérifié le permis de {name} ?",
       "reject": "Refuser",
       "recent": "Dernières vérifications",
-      "rejectSubmit": "Refuser et prévenir le client"
+      "rejectSubmit": "Refuser et prévenir le client",
+      "tabPending": "À vérifier",
+      "recentEmpty": "Aucune vérification récente.",
+      "autoChecks": "Contrôles automatiques",
+      "age": "{age} ans (minimum {min})",
+      "ageUnknown": "Date de naissance manquante",
+      "seniority": "Permis depuis {years} ans (minimum {min})",
+      "seniorityUnknown": "Date d'obtention manquante",
+      "validUntil": "Valide jusqu'au {date}",
+      "expired": "Expiré depuis le {date}",
+      "nextPickup": "Départ le {date}",
+      "noBooking": "Aucune réservation à venir"
     },
     "roleChange": {
       "you": "Vous"
@@ -462,7 +484,8 @@
         "users": "Nom ou e-mail",
         "verifications": "Nom ou e-mail du client",
         "invoices": "Numéro, référence de réservation, client"
-      }
+      },
+      "searchSubmit": "Rechercher"
     },
     "newBooking": "Nouvelle réservation",
     "payment": {
@@ -541,11 +564,14 @@
       "none": "Aucun droit",
       "save": "Enregistrer les droits",
       "remove": "Retirer de l'équipe",
-      "removeConfirm": "Retirer {name} de l'équipe ? Son compte redevient un compte client et perd tous ses droits."
+      "removeConfirm": "Retirer {name} de l'équipe ? Son compte redevient un compte client et perd tous ses droits.",
+      "customize": "Personnaliser les droits",
+      "introShort": "Le rôle de chaque membre fixe ce qu'il peut ouvrir. Le propriétaire a tous les droits.",
+      "customRole": "Droits personnalisés",
+      "howToAdd": "Pour ajouter quelqu'un, son compte doit exister : ouvrez l'onglet"
     },
     "customers": {
       "title": "Clients",
-      "hidden": "La liste des clients demande le droit « Clients et permis ».",
       "addToTeam": "Ajouter à l'équipe",
       "addToTeamConfirm": "Ajouter {name} à l'équipe ? Il n'aura accès qu'au tableau de bord tant que vous ne lui donnez pas de droits."
     },
@@ -556,7 +582,7 @@
       "driverName": "Nom et prénom",
       "driverLicenseNumber": "N° de permis",
       "driverIdNumber": "N° de pièce d'identité",
-      "driverHint": "Les trois champs, après vérification des originaux au comptoir. Joignez les copies au dossier.",
+      "driverHint": "Les trois champs, après contrôle des originaux au comptoir. Aucune copie n'est conservée.",
       "places": "Lieux",
       "pickupPlace": "Nouveau lieu de départ",
       "returnPlace": "Nouveau lieu de retour",
@@ -580,23 +606,113 @@
       "created": "Rôle créé.",
       "save": "Enregistrer le rôle",
       "saved": "Rôle enregistré.",
-      "new": "Nouveau rôle",
+      "new": "Créer un rôle",
       "delete": "Supprimer le rôle",
       "deleteConfirm": "Supprimer le rôle « {name} » ?",
       "members": "{count, plural, =0 {Personne n'a ce rôle} one {# membre} other {# membres}}",
       "roleOf": "Rôle de {name}",
       "custom": "Personnalisé (cases ci-dessous)",
-      "customRights": "Droits personnalisés"
+      "customRights": "Droits personnalisés",
+      "empty": "Aucun rôle pour l'instant.",
+      "edit": "Modifier le rôle"
     },
     "cancelRequest": {
       "title": "Demande d'annulation du client",
       "asked": "{name} demande l'annulation de cette réservation (le {date}).",
-      "refundNote": "Accepter annule la réservation (motif « Annulation demandée par le client », e-mail au client, avoir si elle était facturée, caution libérée). Les frais et le remboursement du solde se font de votre côté.",
-      "accept": "Accepter et annuler",
-      "acceptConfirm": "Annuler cette réservation à la demande du client ? Le client est prévenu par e-mail.",
-      "reject": "Refuser",
-      "rejectConfirm": "Refuser la demande ? La réservation reste valable et le client est prévenu par e-mail.",
+      "refundNote": "Demandée dans le délai des conditions générales (article 11), l'annulation est de droit : elle ne peut pas être refusée. L'enregistrer annule la réservation (motif « Annulation demandée par le client », e-mail au client, avoir si elle était facturée, caution libérée). Les frais et le remboursement du solde se font de votre côté.",
+      "accept": "Enregistrer l'annulation",
+      "acceptConfirm": "Enregistrer l'annulation demandée par le client ? La réservation est annulée et le client prévenu par e-mail.",
       "fee": "Frais prévus par les conditions générales (article 11) : {percent} % du total, soit {fee}."
+    },
+    "supportNav": "Signaler un problème",
+    "usersTabs": {
+      "team": "Équipe",
+      "customers": "Clients"
+    },
+    "vehicleState": {
+      "column": "État",
+      "rented": "En location",
+      "outOfService": "Hors service",
+      "hidden": "Masqué du site",
+      "available": "Disponible",
+      "returnOn": "Retour prévu {date}",
+      "atGarage": "Au garage",
+      "backOn": "{kind} · jusqu'au {date}"
+    },
+    "navGroups": {
+      "daily": "Exploitation",
+      "customers": "Clients et ventes",
+      "management": "Gestion",
+      "support": "Assistance"
+    },
+    "menu": "Menu",
+    "menuClose": "Fermer",
+    "breadcrumb": "Fil d'Ariane",
+    "homeShort": "Accueil",
+    "vehicleAlerts": {
+      "column": "À surveiller",
+      "ok": "RAS",
+      "lateReturn": "Retour en retard",
+      "majorDamage": "Dégât majeur : immobilisé",
+      "damages": "{count, plural, one {# dégât à réparer} other {# dégâts à réparer}}",
+      "inspectionOverdue": "Contrôle technique dépassé",
+      "inspectionDue": "CT avant le {date}",
+      "serviceOverdue": "Révision dépassée",
+      "serviceDue": "Révision à {km} km",
+      "insuranceMissing": "Assurance non renseignée",
+      "insuranceExpired": "Assurance expirée",
+      "insuranceDue": "Assurance jusqu'au {date}",
+      "summaryBlocking": "{count, plural, one {# véhicule bloqué ou en retard} other {# véhicules bloqués ou en retard}}",
+      "summaryToPlan": "{count, plural, one {# à planifier} other {# à planifier}}"
+    },
+    "vehicleSearch": {
+      "quick": "Filtrer par état",
+      "states": {
+        "all": "Tous",
+        "available": "Disponibles",
+        "rented": "En location",
+        "atGarage": "Au garage",
+        "outOfService": "Hors service",
+        "hidden": "Masqués",
+        "watch": "Avec alerte"
+      },
+      "anyCategory": "Toutes catégories",
+      "anyFuel": "Toutes énergies",
+      "anyTransmission": "Toutes boîtes",
+      "sort": "Trier par",
+      "sorts": {
+        "watch": "À surveiller d'abord",
+        "brand": "Marque et modèle",
+        "priceAsc": "Prix croissant",
+        "priceDesc": "Prix décroissant"
+      },
+      "submit": "Rechercher"
+    },
+    "bookingPageTitle": "Détail de la réservation",
+    "bookingFile": {
+      "title": "Réservation {reference}",
+      "customer": "Client",
+      "dates": "Départ et retour",
+      "vehicle": "Véhicule",
+      "amounts": "Montant",
+      "rateAndDeposit": "{rate} / jour · caution {deposit}",
+      "stepsPickup": "Avant de remettre les clés",
+      "stepsReturn": "Pendant la location",
+      "doIt": "Y aller",
+      "stepDone": "fait",
+      "stepNext": "prochaine étape",
+      "stepLicense": "Permis vérifié",
+      "stepDeposit": "Caution déposée",
+      "stepPayment": "Location encaissée",
+      "stepVehicle": "Véhicule en service et assuré",
+      "stepPickup": "État des lieux de départ (remise des clés)",
+      "stepOut": "Clés remises",
+      "stepExtensions": "Prolongations réglées",
+      "stepReturn": "Retour et état des lieux ({date})",
+      "depositTitle": "Caution",
+      "paymentTitle": "Encaissement",
+      "cancelTitle": "Annuler la réservation",
+      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée."
     }
   },
   "NotFound": {
@@ -644,7 +760,8 @@
     "home": "Accueil",
     "cars": "Véhicules",
     "myBooking": "Ma réservation",
-    "label": "Navigation principale"
+    "label": "Navigation principale",
+    "account": "Mon compte"
   },
   "Footer": {
     "tagline": "La location de voiture, sans le comptoir.",
@@ -670,7 +787,7 @@
       "companyName": "Dénomination",
       "legalForm": "Forme juridique et capital",
       "address": "Siège social",
-      "registration": "Immatriculation",
+      "registration": "RCS, SIRET, APE",
       "vatNumber": "TVA intracommunautaire",
       "email": "E-mail",
       "phone": "Téléphone",
@@ -718,12 +835,17 @@
       "booking": {
         "title": "Réservation et prix",
         "p1": "La réservation est faite sur ce site ou auprès de l'agence, pour un véhicule et des dates précises. Une référence de réservation (LOC-XXXXXX) et un numéro de contrat sont alors communiqués. Avant de réserver, le Locataire accepte les présentes conditions ; la version acceptée est conservée avec sa réservation.",
-        "p2": "Les prix sont indiqués en euros TTC, par jour de location. Toute tranche de 24 heures entamée est facturée comme un jour complet ; les heures indiquées sont celles de l'agence (heure de La Réunion). Le kilométrage est illimité. Le prix de la location se règle à l'agence, à la remise du véhicule.",
-        "p3": "Le véhicule est mis à disposition et restitué au 5 allée des Serpentines, Saint-Denis, ou à l'adresse de livraison ou de récupération convenue (option payante, si souscrite). Toute prolongation de la durée de location doit être convenue entre les parties et fait l'objet d'un avenant écrit."
+        "p2": "Réservation sans compte : le Locataire qui réserve sans être connecté indique ses coordonnées et ses informations de conducteur ; un compte client est alors créé automatiquement à son nom. Un e-mail lui est envoyé : la réservation n'est maintenue que s'il clique sur le lien de cet e-mail dans l'heure, lien qui lui permet aussi de choisir son mot de passe. À défaut, la réservation est annulée et le véhicule libéré.",
+        "p3": "Une réservation reste en attente tant que le dépôt de garantie n'est pas constitué (article 11) ; elle bloque le véhicule pendant ce temps. Un même client ne peut pas avoir plus de 3 réservations en attente à la fois ; les réservations prises par l'agence ne sont pas comptées.",
+        "p4": "Les prix sont indiqués en euros TTC, par jour de location. Toute tranche de 24 heures entamée est facturée comme un jour complet ; les heures indiquées sont celles de l'agence (heure de La Réunion). Le kilométrage est illimité, sans frais de réservation. Le prix de la location se règle au comptoir de l'agence, à la remise du véhicule : aucun paiement n'est demandé en ligne à la commande. Une facture est émise lors du règlement (article 14).",
+        "p5": "Remises : une remise peut s'appliquer automatiquement (selon le véhicule, sa catégorie, la durée ou les dates de location), être réservée à un client, ou dépendre d'un code promo saisi sur la page de réservation. Les remises ne se cumulent pas : la plus avantageuse pour le Locataire est retenue. Elles s'apprécient à la date de départ de la location, et non à la date de la commande. La remise retenue figure sur le récapitulatif, le contrat et la facture ; une modification ultérieure des offres ne change pas une réservation déjà faite.",
+        "p6": "Offre parue après la commande : tant que sa réservation est en attente du dépôt de garantie, et au plus tard 14 jours avant le départ, le Locataire peut demander depuis son espace client à bénéficier d'une offre publiée après sa commande. Le Loueur est libre de l'accorder ou non : il s'agit d'un geste commercial, qui n'ouvre aucun droit de rétractation (article 11). Quelle que soit la réponse, la réservation reste valable.",
+        "p7": "Le véhicule est mis à disposition et restitué au 5 allée des Serpentines, Saint-Denis, sauf autre lieu convenu entre les parties et indiqué au contrat ou dans un avenant (article 13). La prolongation de la location est régie par l'article 12."
       },
       "drivers": {
         "title": "Article 1 – Conducteurs autorisés",
-        "p1": "Seules les personnes expressément désignées au contrat, dont les pièces d'identité et permis de conduire ont été vérifiés et annexés, sont autorisées à conduire le véhicule. Le conducteur doit être âgé d'au moins 22 ans et être titulaire de son permis depuis au moins 3 ans. Une majoration du dépôt de garantie s'applique pour les conducteurs de moins de 22 ans ou ayant moins de 3 ans de permis (article 11)."
+        "p1": "Seules les personnes expressément désignées au contrat (le Locataire et, le cas échéant, les conducteurs additionnels ajoutés par avenant) sont autorisées à conduire le véhicule. Le Loueur contrôle l'original de leur permis de conduire et de leur pièce d'identité à la remise des clés ; seuls leurs numéros sont reportés au contrat, aucune copie n'en est conservée.",
+        "p2": "Le conducteur doit être âgé d'au moins 22 ans et titulaire du permis de conduire B depuis au moins 3 ans, valide pendant toute la durée de la location. En dessous de l'un de ces deux seuils, il est considéré comme jeune conducteur : la location lui est refusée, sauf pour les véhicules signalés comme accessibles aux jeunes conducteurs, avec un dépôt de garantie plus élevé (article 11). Aucun véhicule n'est loué à un conducteur de moins de 21 ans ou titulaire du permis depuis moins de 1 an."
       },
       "use": {
         "title": "Article 2 – Utilisation du véhicule et transfert de garde",
@@ -743,14 +865,14 @@
       "return": {
         "title": "Article 4 – Restitution du véhicule (retards et effets personnels)",
         "p1": "Le Locataire s'engage à restituer le véhicule à la date, à l'heure et au lieu convenus, en remettant les clés en main propre au Loueur.",
-        "p2": "Retard et prolongation : une tolérance de 30 minutes est accordée. Au-delà, une journée supplémentaire est facturée au tarif public. En l'absence d'accord écrit préalable pour prolonger la location, le Locataire s'expose à des poursuites, est déchu des assurances et doit régler une pénalité de 30 € TTC par jour de retard, en plus du jour supplémentaire dû.",
+        "p2": "Retard et prolongation : une tolérance de 30 minutes est accordée. Au-delà, une journée supplémentaire est facturée au tarif public. Sans prolongation convenue au préalable (article 12), le Locataire s'expose à des poursuites, est déchu des assurances et doit régler une pénalité de 30 € TTC par jour de retard, en plus du jour supplémentaire dû.",
         "p3": "Lieu non autorisé (abandon) : si le véhicule est restitué ailleurs que prévu sans accord, une pénalité forfaitaire de 100 € TTC est appliquée, en sus des frais réels de rapatriement (dépanneuse).",
         "p4": "Effets personnels : le Locataire doit vérifier qu'il ne laisse aucun objet à bord. Le Loueur décline toute responsabilité en cas de perte ou de vol des biens laissés dans le véhicule. Si des objets oubliés doivent être réexpédiés, des frais de gestion de 30 € TTC s'appliquent, en plus des frais postaux, débités sur la carte de garantie."
       },
       "cleaning": {
         "title": "Article 5 – État de propreté et carburant",
         "p1": "Conformément à l'article 1730 du Code civil, le Locataire doit restituer le véhicule dans un état de propreté et avec un niveau de consommables équivalents à ceux constatés lors de l'état des lieux de départ.",
-        "p2": "Carburant : le carburant est à la charge exclusive du Locataire. Si le véhicule est restitué avec un niveau de carburant inférieur à celui de la livraison, des frais de remise à niveau de 10 € TTC sont facturés, en plus du coût réel du carburant manquant. Le niveau de carburant au départ est noté sur l'état des lieux.",
+        "p2": "Carburant : le carburant est à la charge exclusive du Locataire. Si le véhicule est restitué avec un niveau de carburant inférieur à celui du départ, des frais de remise à niveau de 10 € TTC sont facturés, en plus du coût réel du carburant manquant. Le niveau de carburant au départ est noté sur l'état des lieux.",
         "p3": "Nettoyage : en cas de restitution nécessitant un nettoyage courant, une pénalité forfaitaire de 30 € TTC est appliquée. En cas de saleté excessive (poils d'animaux, sable, boue, etc.) nécessitant une intervention approfondie, le Locataire rembourse en outre : si l'intervention est faite par un prestataire externe, les frais réels sur présentation de sa facture ; si elle est faite par le Loueur, le coût réel des produits utilisés (sur justificatifs d'achat) et une indemnité forfaitaire de main-d'œuvre de 10 € TTC par intervention."
       },
       "maintenance": {
@@ -770,7 +892,7 @@
       },
       "insurance": {
         "title": "Article 8 – Sinistres, assurances et franchises",
-        "p1": "Le véhicule est couvert par une assurance responsabilité civile obligatoire. En cas de sinistre (accident, vol, dommage), une franchise reste à la charge du Locataire, sauf si un tiers responsable est formellement identifié et reconnu comme tel par l'assurance. Franchises : bris de glace, 120 € TTC ; incendie, vol et dommages tous accidents, 900 € TTC pour les véhicules mis en circulation avant 2024 et 1 200 € TTC pour ceux mis en circulation à compter de 2024.",
+        "p1": "Le véhicule est couvert par une assurance responsabilité civile obligatoire. En cas de sinistre (accident, vol, incendie, bris de glace, dommage), une franchise reste à la charge du Locataire, sauf si un tiers responsable est formellement identifié et reconnu comme tel par l'assurance. Le montant de la franchise est propre à chaque véhicule : il est indiqué au contrat de location et, lorsqu'il est connu, sur le récapitulatif avant la commande.",
         "p2": "En cas d'accident, le Locataire remplit un constat amiable (même sans tiers) et le transmet au Loueur sous 24 heures. Il recueille les informations de la partie adverse (nom, prénom, téléphone, numéro de permis ou de carte d'identité, immatriculation, coordonnées d'assurance) et prend des photos de la scène (véhicules, plaques, dommages, environnement).",
         "p3": "En cas de vol ou de vandalisme, une déclaration aux autorités doit être faite sous 48 heures, avec remise du procès-verbal et des clés originales au Loueur. Le non-respect de ces délais entraîne l'application intégrale de la franchise.",
         "p4": "Aucune couverture n'est applicable, et le Locataire est responsable de l'intégralité des dommages (valeur vénale du véhicule et dommages aux tiers), en cas de : conduite sous l'emprise d'alcool, de stupéfiants ou de médicaments non compatibles ; vol des clés ou impossibilité de les restituer ; détériorations volontaires, surcharge ou utilisation hors route ; dommages aux parties hautes (au-dessus du pare-brise) et basses (sous le châssis ou les pare-chocs).",
@@ -796,24 +918,43 @@
         "p7": "Les dommages affectant la valeur vénale incluent le coût de l'expert, le remorquage et 50 € TTC de frais de dossier."
       },
       "deposit": {
-        "title": "Article 11 – Dépôt de garantie, annulation, modification et retards",
-        "p1": "Montant : 900 € pour les véhicules mis en circulation avant 2024 et 1 200 € pour ceux mis en circulation à compter de 2024. Pour un conducteur de moins de 22 ans ou titulaire du permis depuis moins de 3 ans, le dépôt est majoré de 1 000 €, soit 1 900 € ou 2 200 €. Il n'est pas encaissé : il est constitué par une empreinte bancaire (ou un chèque) avant la remise du véhicule.",
-        "p2": "Utilisation : le dépôt couvre les dommages, frais de nettoyage, carburant manquant, amendes ou impayés liés à la location. Toute retenue est justifiée par des pièces probantes (factures, devis, photos ou constat contradictoire) communiquées au Locataire par écrit (e-mail).",
-        "p3": "Responsabilité persistante : la restitution du dépôt ne vaut pas décharge. Le Locataire reste tenu de régler, sur justificatifs, toute somme due née pendant la location, même découverte après la restitution du véhicule (dommage caché, amende…). Si les sommes dues dépassent le dépôt, le Loueur adresse une mise en demeure ; à défaut de règlement sous 8 jours, des procédures de recouvrement sont engagées. Le montant du dépôt ne constitue en aucun cas un plafond de responsabilité.",
-        "p4": "Annulation : toute annulation par le Locataire, notifiée au plus tard 24 heures avant le début de la location, entraîne des frais de 30 % du montant total de la réservation. Si la réservation a été payée en totalité, le solde est remboursé par virement sous 15 jours sur demande écrite (RIB requis).",
-        "p5": "Absence de droit de rétractation : conformément à l'article L221-28, 12° du code de la consommation, la location d'un véhicule à une date déterminée n'ouvre pas de droit de rétractation. Seules les conditions d'annulation ci-dessus s'appliquent.",
-        "p6": "Changement de catégorie : en cas de surclassement, la différence est facturée et réglée avant la remise des clés ; en cas de déclassement, aucun remboursement ni avoir n'est accordé.",
-        "p7": "Non-présentation : la réservation est garantie 1 heure après l'heure prévue. Passé ce délai, sans nouvelles du Locataire, elle est considérée comme annulée et des frais de 30 % du montant total sont dus (retenus sur le dépôt ou sur la somme déjà versée).",
+        "title": "Article 11 – Dépôt de garantie, annulation et non-présentation",
+        "p1": "Montant : le dépôt de garantie est propre à chaque véhicule. Son montant est indiqué sur la fiche du véhicule, sur le récapitulatif avant la commande et au contrat. Pour un jeune conducteur (article 1), le véhicule qui l'accepte a un dépôt de garantie plus élevé, également indiqué avant la commande.",
+        "p2": "Constitution : le dépôt de garantie n'est pas encaissé. Il est constitué par une empreinte sur la carte bancaire du Locataire : en ligne, depuis son espace client, quelques jours avant le départ lorsque le Loueur propose ce service ; sinon au comptoir, à la remise du véhicule. La réservation est confirmée lorsque le dépôt est constitué en ligne, ou lorsque le Loueur accepte qu'il le soit au comptoir. L'empreinte est libérée après la restitution du véhicule, déduction faite des éventuelles retenues.",
+        "p3": "Utilisation : le dépôt couvre les dommages, frais de nettoyage, carburant manquant, amendes ou impayés liés à la location. Toute retenue est justifiée par des pièces probantes (factures, devis, photos ou constat contradictoire) communiquées au Locataire par écrit (e-mail).",
+        "p4": "Responsabilité persistante : la restitution du dépôt ne vaut pas décharge. Le Locataire reste tenu de régler, sur justificatifs, toute somme due née pendant la location, même découverte après la restitution du véhicule (dommage caché, amende…). Si les sommes dues dépassent le dépôt, le Loueur adresse une mise en demeure ; à défaut de règlement sous 8 jours, des procédures de recouvrement sont engagées. Le montant du dépôt ne constitue en aucun cas un plafond de responsabilité.",
+        "p5": "Annulation : le Locataire peut annuler sa réservation au plus tard 24 heures avant l'heure de départ prévue, depuis son espace client ou auprès de l'agence. Faite dans ce délai, l'annulation est de droit : le Loueur l'enregistre et ne peut pas la refuser. Elle entraîne des frais de 30 % du montant total de la réservation. Le dépôt de garantie éventuellement constitué est libéré ; si des sommes ont déjà été versées, le solde est remboursé sous 15 jours. Moins de 24 heures avant le départ, l'annulation n'est plus possible en ligne : le Locataire contacte l'agence, et les règles de non-présentation ci-dessous s'appliquent.",
+        "p6": "Absence de droit de rétractation : conformément à l'article L221-28, 12° du code de la consommation, la location d'un véhicule à une date déterminée n'ouvre pas de droit de rétractation. Seules les conditions d'annulation ci-dessus s'appliquent.",
+        "p7": "Non-présentation : la réservation est garantie jusqu'à 1 heure après l'heure de départ prévue. Passé ce délai sans nouvelles du Locataire, elle est considérée comme annulée et des frais de 30 % du montant total de la réservation sont dus. Une réservation dont le dépôt de garantie n'est pas constitué à ce moment-là devient caduque automatiquement : elle est annulée, le véhicule est libéré et le Locataire en est informé par e-mail.",
         "p8": "Restitution anticipée : aucun remboursement ni avoir n'est accordé pour les jours non utilisés."
       },
+      "extension": {
+        "title": "Article 12 – Prolongation",
+        "p1": "Le Locataire peut demander à prolonger sa location depuis son espace client, avant l'heure de retour prévue, ou auprès de l'agence. Si le véhicule est libre sur la période ajoutée, la prolongation demandée en ligne est acceptée immédiatement et confirmée par e-mail ; sinon, elle ne peut pas être accordée. Une prolongation ne peut pas dépasser 90 jours : au-delà, une nouvelle réservation est nécessaire.",
+        "p2": "Les jours ajoutés sont facturés au tarif journalier et avec la remise de la réservation ; toute tranche de 24 heures entamée sur l'ensemble de la location compte pour un jour.",
+        "p3": "Avant la remise du véhicule, le supplément s'ajoute au prix réglé au comptoir. Après la remise, il est réglé à part, en ligne depuis l'espace client ou à l'agence, et donne lieu à sa propre facture ; l'état des lieux de retour n'est établi qu'une fois ce supplément réglé.",
+        "p4": "La prolongation est portée au contrat par un avenant (article 13). Un retour tardif sans prolongation convenue relève de l'article 4."
+      },
+      "contract": {
+        "title": "Article 13 – Contrat, signature électronique et avenants",
+        "p1": "À la commande, un contrat de location numéroté est établi. Il reprend la réservation, le conducteur, les prix et le texte complet des présentes conditions dans la version acceptée ; il n'est plus modifié ensuite. Le Locataire peut le consulter et l'imprimer à tout moment depuis son espace client.",
+        "p2": "Le contrat est signé par le Locataire et par le Loueur au moyen d'une signature électronique simple : le signataire saisit son nom et coche une case d'accord. Le nom, la date et l'heure, l'adresse IP et une empreinte numérique du document signé sont conservés comme preuve (articles 1366 et 1367 du Code civil).",
+        "p3": "Toute modification convenue après la commande (conducteur additionnel, lieu de départ ou de retour, prolongation, autre clause) fait l'objet d'un avenant daté et numéroté, ajouté à la suite du contrat sans en modifier le texte. Chaque avenant demande une nouvelle signature des deux parties. Un changement de véhicule nécessite une nouvelle réservation."
+      },
+      "inspections": {
+        "title": "Article 14 – États des lieux, remise des clés et facture",
+        "p1": "Un état des lieux est établi au départ et au retour du véhicule : kilométrage, niveau de carburant, dommages constatés et photographies du véhicule. Les photographies montrent le véhicule, pas les personnes. L'état des lieux fait foi de l'état du véhicule et sert de preuve pour toute retenue (articles 5, 10 et 11). Le Locataire peut le consulter dans son espace client.",
+        "p2": "Les clés ne sont remises qu'une fois le permis de conduire original contrôlé, le dépôt de garantie constitué et le prix de la location réglé.",
+        "p3": "Une facture est émise au règlement de la location, et pour chaque supplément de prolongation réglé ensuite. Elle est disponible dans l'espace client. L'annulation d'une réservation déjà facturée donne lieu à un avoir."
+      },
       "privacy": {
-        "title": "Article 12 – Données personnelles (RGPD)",
+        "title": "Article 15 – Données personnelles (RGPD)",
         "p1": "Le Loueur traite les données personnelles collectées (nom, coordonnées, documents d'identité, données du véhicule) aux seules fins de l'exécution du contrat, de la gestion de la location et de la facturation. Elles sont conservées pour la durée strictement nécessaire à la gestion contractuelle et aux obligations légales du Loueur.",
         "p2": "Le Locataire dispose d'un droit d'accès, de rectification, d'effacement et de portabilité de ses données, à exercer par e-mail à contact@locali.re. Le détail figure dans la <privacy>politique de confidentialité</privacy>."
       },
       "disputes": {
-        "title": "Article 13 – Litiges et juridiction compétente",
-        "p1": "En cas de litige, un contact amiable doit d'abord être engagé par e-mail à romain.locali@gmail.com.",
+        "title": "Article 16 – Litiges et juridiction compétente",
+        "p1": "En cas de litige, un contact amiable doit d'abord être engagé par e-mail à contact@locali.re.",
         "p2": "Si le Locataire est un consommateur et qu'aucune solution amiable n'est trouvée, il peut recourir gratuitement au médiateur de la consommation indiqué dans les <legal>mentions légales</legal>.",
         "p3": "Si le Locataire est un professionnel, le litige relève de la compétence exclusive des tribunaux du ressort du siège social du Loueur. S'il est un consommateur, il peut saisir, à son choix, la juridiction du lieu où il demeure ou celle du siège du Loueur, conformément au code de la consommation. Les présentes conditions sont soumises au droit français."
       }
@@ -838,6 +979,12 @@
         "basis": "Contrat",
         "duration": "Tant que le compte est actif. Supprimé après 3 ans sans connexion ni réservation (voir « Suppression du compte »)"
       },
+      "guestBooking": {
+        "data": "Réservation sans compte : nom, e-mail et informations de conducteur saisis sur la page de réservation",
+        "purpose": "Créer votre compte et vous envoyer le lien qui confirme la réservation et permet de choisir un mot de passe",
+        "basis": "Mesures précontractuelles ; contrat",
+        "duration": "Comme le compte. Sans clic sur le lien dans l'heure, la réservation est annulée ; le compte reste, vous pouvez le supprimer"
+      },
       "password": {
         "data": "Mot de passe (chiffré, illisible pour nous)",
         "purpose": "Vous connecter",
@@ -850,11 +997,29 @@
         "basis": "Contrat",
         "duration": "Jusqu'à la suppression du compte"
       },
+      "passkeys": {
+        "data": "Clés d'accès (passkeys) : clé publique, nom et type de l'appareil, date de création. Votre empreinte ou votre visage ne quittent jamais votre appareil",
+        "purpose": "Vous connecter sans mot de passe",
+        "basis": "Contrat",
+        "duration": "Jusqu'à leur suppression par vous ou celle du compte"
+      },
+      "twoFactor": {
+        "data": "Double authentification : secret de l'application d'authentification, codes de secours, compteur d'essais",
+        "purpose": "Protéger votre compte (obligatoire pour le personnel)",
+        "basis": "Contrat ; sécurité des données",
+        "duration": "Jusqu'à sa désactivation ou la suppression du compte"
+      },
       "sessions": {
         "data": "Sessions de connexion : adresse IP, navigateur",
         "purpose": "Sécuriser votre compte",
         "basis": "Intérêt légitime",
         "duration": "Supprimées automatiquement à leur expiration ; seule la date de dernière activité reste sur le compte"
+      },
+      "attempts": {
+        "data": "Adresse IP lors d'une connexion, d'une réservation sans compte ou d'un code promo",
+        "purpose": "Limiter le nombre de tentatives et bloquer les abus",
+        "basis": "Intérêt légitime ; sécurité",
+        "duration": "En mémoire du serveur seulement, de 1 minute à 1 heure ; jamais enregistrée en base"
       },
       "license": {
         "data": "Permis : numéro, dates de délivrance et d'expiration, date et auteur de la vérification",
@@ -862,17 +1027,29 @@
         "basis": "Contrat ; obligation légale",
         "duration": "1 an après la fin de votre dernière location, si aucune réservation n'est en cours ou à venir (voir « Permis de conduire »)"
       },
+      "idDocument": {
+        "data": "Pièce d'identité : numéro de carte d'identité ou de passeport (pas son image)",
+        "purpose": "Identifier le conducteur, comme le prévoient les conditions générales (article 1)",
+        "basis": "Contrat",
+        "duration": "Comme le permis : 1 an après la fin de votre dernière location, si aucune réservation n'est en cours ou à venir"
+      },
       "bookings": {
-        "data": "Réservations : dates, véhicule, montant, conditions acceptées, conducteur (nom, adresse, date de naissance, numéro de permis)",
+        "data": "Réservations : dates, véhicule, montant, conditions acceptées, conducteur (nom, adresse, date de naissance, numéros de permis et de pièce d'identité)",
         "purpose": "Exécuter la location ; désigner le conducteur en cas d'amende",
         "basis": "Contrat ; obligation légale",
-        "duration": "Numéro de permis et date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
+        "duration": "Numéros de permis et de pièce d'identité, date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
       },
       "contract": {
-        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont son numéro de permis), des prix et des conditions acceptées",
+        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants",
         "purpose": "Prouver ce qui a été convenu ; vous pouvez le consulter dans votre compte",
         "basis": "Obligation légale (Code de la consommation, L213-1)",
         "duration": "10 ans après la fin de la location"
+      },
+      "additionalDrivers": {
+        "data": "Conducteurs additionnels ajoutés par avenant : nom, numéros de permis et de pièce d'identité",
+        "purpose": "Désigner au contrat les personnes autorisées à conduire ; désigner le conducteur en cas d'amende",
+        "basis": "Contrat ; obligation légale",
+        "duration": "Comme le contrat : 10 ans après la fin de la location"
       },
       "invoices": {
         "data": "Factures et avoirs : nom, e-mail, adresse, véhicule, dates, montants",
@@ -886,9 +1063,15 @@
         "basis": "Contrat ; intérêt légitime",
         "duration": "5 ans après la fin de la location"
       },
+      "requests": {
+        "data": "Vos demandes sur une réservation : annulation (avec votre message facultatif), remise, prolongation ; la réponse et sa date",
+        "purpose": "Traiter votre demande et garder trace de la réponse",
+        "basis": "Contrat",
+        "duration": "Avec la réservation"
+      },
       "payment": {
-        "data": "Identifiant de paiement Stripe",
-        "purpose": "Retrouver votre paiement",
+        "data": "Caution et paiements en ligne : identifiants Stripe, montant, état (jamais le numéro de carte)",
+        "purpose": "Bloquer et libérer la caution, encaisser un supplément de prolongation, retrouver un paiement",
         "basis": "Contrat",
         "duration": "Avec la réservation"
       },
@@ -934,8 +1117,8 @@
         "p2": "Ces durées sont appliquées par une tâche automatique, exécutée régulièrement, qui supprime ou anonymise les données arrivées à échéance."
       },
       "card": {
-        "title": "Paiement",
-        "p1": "Le paiement est traité par Stripe. Locali ne voit et ne conserve jamais votre numéro de carte ni votre cryptogramme."
+        "title": "Paiement et caution",
+        "p1": "La location se règle au comptoir de l'agence. En ligne, la caution (une empreinte bancaire, non débitée) et le supplément d'une prolongation sont traités par Stripe (Stripe Payments Europe, Ltd., Irlande). Locali ne voit et ne conserve jamais votre numéro de carte ni votre cryptogramme : seulement les identifiants Stripe du paiement, son montant et son état."
       },
       "license": {
         "title": "Permis de conduire",
@@ -949,17 +1132,25 @@
         "p1": "À la remise des clés et au retour, notre personnel photographie le véhicule (carrosserie, compteur, dommages). Ces photos servent à constater son état et à régler un éventuel désaccord sur un dommage. Elles montrent le véhicule, pas les personnes.",
         "p2": "Vous pouvez voir les états des lieux et les photos de vos locations dans votre compte. Ils sont conservés 5 ans après la fin de la location, dans un espace de stockage privé, puis supprimés. Un dommage qui n'est pas encore réparé à cette date reste dans l'historique du véhicule, sans lien avec votre location."
       },
+      "thirdParties": {
+        "title": "Conducteurs additionnels",
+        "p1": "Si un conducteur additionnel est ajouté à votre contrat par avenant, nous enregistrons son nom et les numéros de son permis et de sa pièce d'identité, après contrôle des originaux à l'agence. Ces données ne sont pas collectées auprès de lui : vous vous engagez à l'informer de ce traitement et de la présente politique (article 14 du RGPD). Elles sont conservées avec le contrat."
+      },
       "recipients": {
         "title": "Destinataires",
         "p1": "Au sein de Locali, seul le personnel qui en a besoin accède à vos données. Ses consultations et modifications de données personnelles sont enregistrées dans un journal conservé 1 an.",
-        "p2": "Nos prestataires traitent vos données pour notre compte et selon nos instructions : l'hébergeur du site et de la base de données, le service d'envoi d'e-mails (SMTP), le service de stockage des photos (stockage privé compatible S3) et Stripe pour le paiement.",
-        "p3": "Si vous vous connectez avec Google, Google agit comme responsable de traitement indépendant pour ses propres traitements. Vos données peuvent alors être transférées aux États-Unis, dans le cadre du Data Privacy Framework UE–États-Unis.",
-        "p4": "<todo>À compléter : nom et pays d'hébergement de chaque prestataire une fois choisis.</todo>"
+        "p2": "Nos prestataires traitent vos données pour notre compte et selon nos instructions : OVHcloud (OVH SAS, France) héberge le site, la base de données, les photos des états des lieux et les sauvegardes, dans des centres de données en France ; Google (Google Workspace) envoie les e-mails du site ; Stripe (Stripe Payments Europe, Ltd., Irlande) traite la caution et les paiements en ligne.",
+        "p3": "Google peut transférer des données aux États-Unis (le contenu des e-mails envoyés et, si vous vous connectez avec Google, vos données de connexion), dans le cadre du Data Privacy Framework UE–États-Unis. Pour la connexion avec Google, Google agit en outre comme responsable de traitement indépendant pour ses propres traitements."
       },
       "staff": {
         "title": "Données concernant notre personnel",
         "p1": "Le nom du membre du personnel qui a réalisé un état des lieux, signalé un dommage, enregistré une réparation, ajouté une photo ou vérifié un permis est conservé avec cet enregistrement, pour la même durée. Il sert à prouver qui a fait la vérification.",
-        "p2": "Le journal de ses actions sur les données personnelles est conservé 1 an. Les comptes du personnel ne sont pas concernés par la suppression automatique pour inactivité."
+        "p2": "Le journal de ses actions sur les données personnelles est conservé 1 an. Les comptes du personnel ne sont pas concernés par la suppression automatique pour inactivité.",
+        "p3": "Quand un membre du personnel signale un problème du site, le signalement (page concernée, description, nom de l'auteur) est envoyé aux comptes développeur chargés de la maintenance. Aucune donnée client n'y est demandée. <todo>Durée de conservation des signalements à décider.</todo>"
+      },
+      "backups": {
+        "title": "Sauvegardes",
+        "p1": "La base de données est sauvegardée chaque nuit. Les sauvegardes sont conservées 14 jours sur le serveur, et une copie est gardée hors du serveur, dans le stockage OVHcloud en France, <todo>pendant une durée à compléter</todo>. Une donnée effacée du site disparaît donc des sauvegardes à la fin de ces durées."
       },
       "cookies": {
         "title": "Cookies",
@@ -975,7 +1166,8 @@
       "deletion": {
         "title": "Suppression du compte",
         "p1": "Vous pouvez supprimer votre compte vous-même depuis <profile>Mon profil</profile>. Un compte sans connexion ni réservation pendant 3 ans est supprimé automatiquement, de la même façon.",
-        "p2": "Si vous n'avez jamais réservé, le compte est entièrement effacé. Sinon, vos moyens de connexion, votre e-mail et votre téléphone sont effacés tout de suite ; votre nom, vos réservations, contrats, factures et états des lieux sont conservés pour les durées indiquées ci-dessus. Quand plus aucun contrat ni facture n'est conservé, et au plus tôt 10 ans après votre dernière location, votre nom, votre adresse et votre date de naissance sont effacés à leur tour."
+        "p2": "Si vous n'avez jamais réservé, le compte est entièrement effacé. Sinon, vos moyens de connexion, votre e-mail et votre téléphone sont effacés tout de suite ; votre nom, vos réservations, contrats, factures et états des lieux sont conservés pour les durées indiquées ci-dessus. Quand plus aucun contrat ni facture n'est conservé, et au plus tôt 10 ans après votre dernière location, votre nom, votre adresse et votre date de naissance sont effacés à leur tour.",
+        "p3": "La suppression est refusée tant qu'une de vos réservations est en cours, à venir ou pas encore clôturée par l'agence : annulez-la ou attendez sa clôture."
       }
     }
   },
@@ -1033,13 +1225,17 @@
       "vehicle": "Véhicule : {vehicle}.",
       "dates": "Du {start} au {end} (heure de La Réunion), {days, plural, one {# jour facturé} other {# jours facturés}}.",
       "total": "Total TTC : {total}, à régler au comptoir de l'agence à la récupération du véhicule. Kilométrage illimité, sans frais de réservation.",
-      "deposit": "Caution : {deposit}, non débitée, à bloquer sur votre carte depuis votre espace client quelques jours avant le départ, ou au comptoir si l'agence l'accepte.",
+      "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, en ligne depuis votre espace client quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Elle est libérée après le retour.",
       "status": "Statut : en attente de la caution. Vous serez prévenu par e-mail en cas d'annulation.",
-      "terms": "Vous avez accepté les conditions générales de location, version {version} : {url}",
+      "terms": "Vous avez accepté les conditions générales de location, version {version}. Votre contrat de location, qui en reprend le texte complet, est dans votre espace client : {url}",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
       "note": "Pour toute question, indiquez la référence {reference}.",
-      "discount": "Remise de {percent} % incluse : {amount} déduits du prix."
+      "discount": "Remise de {percent} % incluse : {amount} déduits du prix.",
+      "cancellation": "Annulation : de droit jusqu'à {hours} h avant le départ, avec des frais de {percent} % du total. Sans nouvelles {grace} h après l'heure de départ prévue, la réservation est annulée avec les mêmes frais.",
+      "seller": "Loueur : {seller}.",
+      "contact": "Contact de l'agence : {contact}.",
+      "mediator": "Médiateur de la consommation, en cas de litige non résolu avec l'agence : {mediator}."
     },
     "bookingConfirmed": {
       "subject": "Votre réservation {reference} est confirmée",
@@ -1072,7 +1268,8 @@
       "personal": "Cette offre est réservée à votre compte.",
       "alreadyBooked": "Elle s'applique toute seule à vos nouvelles commandes. Si vous avez déjà une réservation en attente, vous pouvez la demander depuis celle-ci.",
       "unsubscribe": "Vous recevez cet e-mail car vous vous êtes abonné aux offres. Pour vous désabonner : {url}",
-      "button": "Voir les voitures"
+      "button": "Voir les voitures",
+      "code": "Votre code promo : {code} (à saisir sur la page de réservation)."
     },
     "extensionApproved": {
       "subject": "Votre location {reference} est prolongée",
@@ -1144,12 +1341,21 @@
       "note": "Apportez votre permis de conduire original et une carte bancaire au nom du conducteur. Un empêchement ? Appelez l'agence en indiquant votre référence.",
       "button": "Voir ma réservation"
     },
-    "cancellationRequestRejected": {
-      "subject": "Votre demande d'annulation pour la réservation {reference}",
-      "title": "Votre réservation est maintenue",
-      "body": "Bonjour {name}, l'agence n'a pas accepté votre demande d'annulation de la réservation {reference}. Votre réservation reste valable aux conditions prévues.",
-      "note": "Pour en parler, appelez l'agence en indiquant votre référence.",
-      "button": "Voir ma réservation"
+    "problemReported": {
+      "subject": "Problème signalé par {name}",
+      "title": "Nouveau signalement",
+      "body": "{name} a signalé un problème sur le site Locali.",
+      "button": "Ouvrir l'espace développeur",
+      "page": "Page : {page}",
+      "context": "Appareil : {context}"
+    },
+    "problemFixed": {
+      "subject": "Votre signalement est corrigé",
+      "title": "Problème corrigé",
+      "body": "Bonjour {name}, le problème que vous avez signalé est corrigé.",
+      "button": "Voir mes signalements",
+      "reported": "Vous aviez signalé : {description}",
+      "note": "Réponse du développeur : {note}"
     }
   },
   "FleetCare": {
@@ -1229,7 +1435,26 @@
     "licenseCheckedYes": "Contrôlé à la remise des clés",
     "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
     "returnConfirm": "Enregistrer le retour ? La location sera close et le véhicule mis hors service jusqu'à sa remise en service.",
-    "photosReady": "{count, plural, one {# photo prête} other {# photos prêtes}}"
+    "photosReady": "{count, plural, one {# photo prête} other {# photos prêtes}}",
+    "tiles": {
+      "price": "Location",
+      "service": "Service",
+      "inService": "En service",
+      "outOfService": "Hors service",
+      "since": "depuis le {date}",
+      "maintenance": "Entretien",
+      "inspection": "Contrôle technique",
+      "odometer": "Compteur",
+      "nextService": "Prochaine révision",
+      "insurance": "Assurance",
+      "insurer": "Assureur",
+      "policy": "N° de contrat",
+      "excess": "Franchise",
+      "until": "Jusqu'au",
+      "rented": "En location",
+      "rentedBy": "Chez {name}, retour prévu le {date}"
+    },
+    "pageTitle": "Fiche véhicule"
   },
   "Reasons": {
     "cancel": {
@@ -1323,12 +1548,17 @@
     "total": "Total TTC",
     "totalNote": "Toutes taxes comprises. Kilométrage illimité, sans frais de réservation ni frais cachés.",
     "deposit": "Caution",
-    "depositNote": "Non encaissée : empreinte bancaire (ou chèque) constituée au comptoir avant la remise du véhicule (article 11 des conditions générales).",
+    "depositNote": "Non débitée : empreinte sur votre carte bancaire, en ligne depuis votre espace client quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Libérée après le retour (article 11 des conditions générales).",
     "payment": "Paiement",
     "paymentNote": "Le total TTC se règle au comptoir de l'agence, à la récupération du véhicule.",
     "cancellation": "Annulation",
-    "cancellationNote": "Jusqu'à 24 h avant le départ, frais de 30 % du total, le solde étant remboursé par virement sous 15 jours. Sans nouvelles 1 h après l'heure prévue, la réservation est annulée avec les mêmes frais (article 11 des <terms>conditions générales de location</terms>).",
+    "cancellationNote": "Jusqu'à {hours} h avant le départ, l'annulation est de droit, avec des frais de {percent} % du total. Sans nouvelles {grace} h après l'heure prévue, la réservation est annulée avec les mêmes frais (article 11 des <terms>conditions générales de location</terms>).",
     "noWithdrawal": "Pas de droit de rétractation : la location de voiture à des dates déterminées est exclue du délai de rétractation de 14 jours (article L221-28, 12° du code de la consommation). Les conditions d'annulation ci-dessus s'appliquent.",
+    "excess": "Franchise d'assurance",
+    "excessNote": "Reste à votre charge en cas de sinistre, sauf tiers responsable identifié (article 8 des conditions générales).",
+    "seller": "Loueur :",
+    "mediator": "Médiateur de la consommation : {mediator}.",
+    "legalNotice": "Mentions légales du loueur",
     "driver": "Conducteur",
     "driverOk": "Vos informations de conducteur sont complètes. Présentez votre permis original à la remise des clés.",
     "driverFix": "Compléter mes informations de conducteur",
@@ -1360,7 +1590,8 @@
       "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
       "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
       "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
-      "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres."
+      "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
+      "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1384,7 +1615,7 @@
       "explain": "Le montant est bloqué sur votre carte, pas débité. Il est libéré après le retour du véhicule.",
       "submit": "Bloquer ma caution",
       "later": "Vous pourrez bloquer votre caution en ligne à partir du {date} : une empreinte ne dure que quelques jours.",
-      "counterOnly": "L'agence vous indiquera comment déposer votre caution.",
+      "counterOnly": "Votre caution se dépose au comptoir, à la remise du véhicule : une empreinte sur votre carte, non débitée, libérée après le retour.",
       "processing": "Merci, votre caution est en cours d'enregistrement. Rechargez la page dans un instant.",
       "failed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou contactez l'agence.",
       "held": "Votre caution est bloquée sur votre carte, non débitée. Votre réservation est confirmée.",
@@ -1432,7 +1663,7 @@
       "email": "Adresse e-mail",
       "emailHint": "Le lien de confirmation y est envoyé : vérifiez-la bien.",
       "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
-      "youngDriverNote": "Jeune conducteur (moins de 22 ans ou moins de 3 ans de permis) : la caution peut être majorée selon le véhicule.",
+      "youngDriverNote": "Jeune conducteur (moins de {age} ans ou moins de {years} ans de permis) : seuls certains véhicules l'acceptent, avec une caution plus élevée.",
       "help": "Comment ça marche ?"
     },
     "received": {
@@ -1446,13 +1677,21 @@
     },
     "cancelRequest": {
       "title": "Annuler ma réservation",
-      "intro": "Votre demande est envoyée à l'agence, qui vous répond par e-mail et rembourse le solde éventuel. Tant que l'agence n'a pas répondu, votre réservation reste valable.",
+      "intro": "Faite dans ce délai, l'annulation est de droit : l'agence l'enregistre, vous la confirme par e-mail et rembourse le solde éventuel.",
       "message": "Message pour l'agence (facultatif)",
       "submit": "Demander l'annulation",
-      "pending": "Demande d'annulation envoyée le {date} : l'agence vous répond par e-mail. Votre réservation reste valable en attendant.",
-      "rejected": "L'agence n'a pas accepté votre demande d'annulation du {date} : votre réservation reste valable. Pour en parler, appelez l'agence.",
+      "pending": "Demande d'annulation envoyée le {date} : l'agence l'enregistre et vous confirme l'annulation par e-mail.",
+      "rejected": "Votre demande d'annulation du {date} n'a pas été enregistrée : votre réservation reste valable. Pour en parler, appelez l'agence.",
       "fee": "Selon l'article 11 des conditions générales, l'annulation est possible jusqu'au {deadline} (24 h avant le départ), avec des frais de {percent} % du total, soit {fee}.",
       "tooLate": "Le départ est dans moins de 24 h : l'annulation n'est plus possible en ligne. Appelez l'agence. Sans nouvelles 1 h après l'heure prévue, la réservation est annulée et les frais prévus par les conditions générales sont dus."
+    },
+    "promo": {
+      "label": "Code promo",
+      "apply": "Appliquer",
+      "applied": "Code appliqué : la remise est comptée dans le total.",
+      "notBest": "Code valable, mais une autre offre plus avantageuse s'applique déjà (les remises ne se cumulent pas).",
+      "invalid": "Ce code n'existe pas, a expiré ou ne s'applique pas à cette location (véhicule, durée ou dates).",
+      "tooManyTries": "Trop de codes essayés. Réessayez dans une heure."
     }
   },
   "Antai": {
@@ -1486,7 +1725,7 @@
     "buyer": "Client",
     "sellerFields": {
       "legalForm": "Forme juridique",
-      "registration": "Immatriculation",
+      "registration": "RCS, SIRET, APE",
       "vatNumber": "N° de TVA intracommunautaire",
       "email": "E-mail",
       "phone": "Téléphone"
@@ -1583,7 +1822,7 @@
       "companyName": "Raison sociale",
       "legalForm": "Forme juridique et capital",
       "address": "Siège social",
-      "registration": "Immatriculation",
+      "registration": "RCS, SIRET, APE",
       "vatNumber": "N° de TVA intracommunautaire",
       "email": "E-mail",
       "phone": "Téléphone",
@@ -1690,7 +1929,7 @@
       "title": "Avenant n° {number}",
       "heading": "Avenant n° {number} du {date}, établi par l'agence ({name}). Le reste du contrat est inchangé.",
       "additionalDriver": "Conducteur ajouté",
-      "driverLine": "{name} : permis n° {license}, pièce d'identité n° {id} (copies annexées)",
+      "driverLine": "{name} : permis n° {license}, pièce d'identité n° {id} (originaux contrôlés par l'agence)",
       "pickupPlace": "Lieu de départ",
       "returnPlace": "Lieu de retour",
       "clause": "Clause convenue",
@@ -1743,7 +1982,8 @@
       "user": {
         "role": "Rôle modifié",
         "create": "Compte client créé par l'agence",
-        "permissions": "Droits modifiés"
+        "permissions": "Droits modifiés",
+        "view": "Fiche client consultée"
       },
       "driver": {
         "lookup": "Recherche de conducteur (ANTAI)",
@@ -1848,7 +2088,7 @@
       "companyName": "Dénomination",
       "legalForm": "Forme juridique",
       "address": "Adresse",
-      "registration": "Immatriculation",
+      "registration": "RCS, SIRET, APE",
       "vatNumber": "TVA intracommunautaire",
       "email": "E-mail",
       "phone": "Téléphone",
@@ -1927,7 +2167,7 @@
   },
   "Planning": {
     "title": "Planning",
-    "intro": "Disponibilités de la flotte jour par jour, en heure de l'agence. Une case colorée peut n'être occupée qu'une partie de la journée : survolez une réservation pour voir les heures exactes.",
+    "intro": "Disponibilités de la flotte jour par jour, en heure de l'agence. Une case colorée peut n'être occupée qu'une partie de la journée : survolez ou touchez une réservation pour l'ouvrir et voir ses heures exactes.",
     "range": "Du {from} au {to}",
     "previous": "Période précédente",
     "next": "Période suivante",
@@ -1966,7 +2206,29 @@
       "COMPLETED": "Locations terminées",
       "APPOINTMENT": "Rendez-vous (contrôle technique, garage…)"
     },
-    "busyOnly": "Seulement les véhicules occupés sur la période"
+    "busyOnly": "Seulement les véhicules occupés sur la période",
+    "allCategories": "Toutes catégories",
+    "viewsLabel": "Vues rapides",
+    "daysShort": "{count} j",
+    "views": {
+      "all": "Tous",
+      "busy": "Occupés",
+      "free": "Libres",
+      "pending": "En attente de caution",
+      "garage": "Au garage"
+    },
+    "showDiscounts": "Afficher les remises",
+    "hideDiscounts": "Masquer les remises",
+    "discountsTitle": "{count, plural, =0 {Aucune remise sur la période} one {# remise en vigueur sur la période} other {# remises en vigueur sur la période}}",
+    "discountsNone": "Aucune remise active ne tombe dans ces dates.",
+    "discountsFleet": "toute la flotte",
+    "discountsDates": "du {from} au {to}",
+    "discountsAlways": "sans limite de dates",
+    "discountUpTo": "{count, plural, one {Remise −{percent} %} other {Jusqu’à −{percent} % (# remises)}}",
+    "overdue": "Retour en retard : véhicule toujours dehors",
+    "overdueShort": "En retard",
+    "notInService": "À remettre en service",
+    "inspectionOverdue": "Contrôle technique dépassé"
   },
   "Appointments": {
     "title": "Disponibilités",
@@ -1976,7 +2238,7 @@
     "today": "Aujourd'hui",
     "free": "Libre",
     "legend": {
-      "booking": "Réservé",
+      "booking": "Confirmée",
       "pending": "En attente",
       "completed": "Terminé",
       "appointment": "Rendez-vous"
@@ -2008,7 +2270,8 @@
       "invalidForm": "Vérifiez les champs du formulaire.",
       "invalidDates": "Dates invalides : la fin doit être après le début.",
       "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
-    }
+    },
+    "monthNav": "Changer de mois"
   },
   "Quote": {
     "title": "Simulation de votre location",
@@ -2023,7 +2286,7 @@
     "total": "Total TTC",
     "vat": "dont TVA {rate} : {amount}",
     "deposit": "Caution",
-    "depositNote": "Non débitée : empreinte bancaire avant le départ, ou au comptoir si l'agence l'accepte.",
+    "depositNote": "Non débitée : empreinte sur votre carte, en ligne quelques jours avant le départ, ou au comptoir à la remise du véhicule.",
     "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence, à la récupération du véhicule.",
     "checking": "Vérification de la disponibilité…",
     "available": "Disponible sur ces dates.",
@@ -2047,11 +2310,14 @@
       "exact": " pour {min, plural, one {# jour} other {# jours}}",
       "between": " de {min} à {max} jours"
     },
-    "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}."
+    "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}.",
+    "unavailableShort": "déjà réservée",
+    "myDates": "Mes dates",
+    "otherDates": "Autres dates"
   },
   "Discounts": {
     "title": "Remises",
-    "intro": "Une remise s'applique automatiquement aux nouvelles commandes : simulation, récapitulatif, contrat et facture. Elle peut viser un véhicule, une durée, un client, ou les trois à la fois. Si plusieurs conviennent, seule la plus avantageuse compte pour le client : elles ne se cumulent pas. Les réservations déjà passées ne changent pas.",
+    "intro": "Les remises s'appliquent aux nouvelles commandes, la meilleure pour le client, jamais cumulées. Une réservation déjà passée garde son prix.",
     "new": "Nouvelle remise",
     "nameHint": "Pour l'équipe uniquement, le client ne le voit pas.",
     "percentHint": "Nombre entier, de 1 à {max} %.",
@@ -2064,7 +2330,7 @@
     "save": "Créer la remise",
     "saving": "Enregistrement…",
     "saved": "Remise créée.",
-    "empty": "Aucune remise pour l'instant.",
+    "empty": "Aucune remise en cours.",
     "activate": "Activer",
     "deactivate": "Désactiver",
     "percentValue": "{percent} %",
@@ -2082,7 +2348,8 @@
       "duration": "Durée",
       "client": "Client",
       "announce": "Annonce",
-      "actions": "Actions"
+      "actions": "Actions",
+      "code": "Code"
     },
     "status": {
       "active": "Active",
@@ -2094,7 +2361,9 @@
       "invalidPercent": "La remise doit être un nombre entier entre 1 et {max} %.",
       "invalidDates": "Les dates ne sont pas valides : la fin doit être après le début.",
       "invalidDuration": "La durée maximale doit être un nombre entier, au moins égal à la durée minimale.",
-      "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte)."
+      "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte).",
+      "invalidCode": "Le code doit faire 3 à 30 caractères : lettres, chiffres ou tirets, sans espace ni accent.",
+      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre."
     },
     "minDays": "Durée minimale (jours)",
     "maxDays": "Durée maximale (jours)",
@@ -2127,7 +2396,7 @@
     "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres.",
     "deactivateConfirm": "Désactiver cette remise ? Les prix affichés changent tout de suite ; les réservations déjà prises gardent la leur.",
     "guided": {
-      "intro": "Partez d'une offre type ou répondez aux questions : le résumé en bas montre la remise telle qu'elle s'appliquera.",
+      "intro": "Partez d'une offre type ou répondez aux questions : le résumé montre la remise telle qu'elle s'appliquera.",
       "presetsTitle": "Partir d'une offre type",
       "presets": {
         "long": {
@@ -2186,9 +2455,34 @@
         "always": "sur tous les départs",
         "datesBetween": "pour les départs du {from} au {until}",
         "datesFrom": "pour les départs à partir du {from}",
-        "datesUntil": "pour les départs jusqu'au {until}"
-      }
-    }
+        "datesUntil": "pour les départs jusqu'au {until}",
+        "withCode": "avec le code {code}",
+        "automatic": "appliquée automatiquement"
+      },
+      "codeQ": "Comment le client obtient-il la remise ?",
+      "trigger": {
+        "auto": "Automatiquement",
+        "code": "Avec un code promo"
+      },
+      "codeHint": "Le client le saisit sur la page de réservation. Lettres, chiffres et tirets, ex. : ETE2027.",
+      "generateCode": "Générer un code"
+    },
+    "tabs": {
+      "active": "Remises en cours",
+      "create": "Créer une remise",
+      "past": "Terminées et désactivées"
+    },
+    "emptyPast": "Aucune remise terminée ou désactivée.",
+    "noCode": "Automatique",
+    "bookingsCount": "{count, plural, =0 {Aucune réservation} one {# réservation} other {# réservations}} avec cette remise",
+    "cardCode": "Code",
+    "cardPersonal": "Réservée à {name}",
+    "cardOn": "sur {scope}",
+    "vehicleTitle": "Remises sur ce véhicule",
+    "vehicleNone": "Aucune remise en cours ne s'applique à ce véhicule.",
+    "vehicleOnly": "Ce véhicule seulement",
+    "allDiscounts": "Toutes les remises",
+    "createForVehicle": "Créer une remise pour ce véhicule"
   },
   "Errors": {
     "title": "Une erreur est survenue",
@@ -2299,7 +2593,54 @@
     "legendAppointment": "Rendez-vous véhicule",
     "depositMissing": "Caution non déposée",
     "cancelRequestTitle": "Demande d'annulation",
-    "cancelRequest": "{name} · {reference} · départ le {start}"
+    "cancelRequest": "{name} · {reference} · départ le {start}",
+    "maintenanceNone": "Aucun véhicule à réviser, contrôler ou assurer dans les 30 jours.",
+    "priority": {
+      "lateReturn": "Véhicule non rendu",
+      "lateDeparture": "Client pas venu chercher le véhicule",
+      "lateReturnWhen": "retour prévu le {date}, {since}",
+      "lateDepartureWhen": "départ prévu le {date}, {since}",
+      "cancelWhen": "départ le {start} · demandée {since}",
+      "extensionWhen": "retour repoussé du {from} au {to} (+{days, plural, one {# jour} other {# jours}})",
+      "openBooking": "Ouvrir la réservation",
+      "decide": "Accepter ou refuser",
+      "recordCancel": "Enregistrer l'annulation",
+      "discountTitle": "Demande de remise",
+      "discountWhen": "−{percent} % : {total} au lieu de {previous}"
+    },
+    "seePriorities": "Voir ce qui est à traiter",
+    "nothingUrgent": "Rien en retard, aucune demande en attente.",
+    "seeAll": "Tout voir ({count})",
+    "seeDay": "Voir toute la journée",
+    "seeFleet": "Voir les {count} véhicules",
+    "doneOf": "{done}/{total} faits",
+    "todo": "À faire",
+    "noneInColumn": "Rien de prévu.",
+    "columns": {
+      "departures": "Départs",
+      "returns": "Retours",
+      "appointments": "Garage et rendez-vous"
+    },
+    "fleetWatch": {
+      "categories": {
+        "release": "À remettre en service",
+        "damage": "Immobilisés",
+        "inspection": "Contrôle technique",
+        "service": "Révision",
+        "insurance": "Assurance"
+      },
+      "hints": {
+        "release": "Rendus et pas encore contrôlés : ils ne sont pas proposés aux clients tant que l'agence ne les remet pas en service.",
+        "damage": "Un dégât majeur n'est pas réparé : le véhicule ne peut pas sortir.",
+        "inspection": "Contrôle technique dépassé ou à faire dans les 30 jours.",
+        "service": "Révision dépassée ou à moins de 1 000 km.",
+        "insurance": "Assurance non renseignée, expirée ou qui finit dans les 30 jours."
+      },
+      "none": "Rien à signaler.",
+      "damageText": "Dégât majeur non réparé",
+      "damageAction": "Voir les dégâts"
+    },
+    "planned": "{count, plural, =0 {Aucun} one {# prévu} other {# prévus}}"
   },
   "Agency": {
     "label": "L'agence",
@@ -2346,15 +2687,15 @@
           },
           {
             "q": "Comment se passent le paiement et la caution ?",
-            "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : elle est bloquée sur votre carte bancaire quelques jours avant le départ, en ligne, ou au comptoir si l'agence l'accepte."
+            "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : c'est une empreinte sur votre carte bancaire, faite en ligne depuis votre réservation quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Elle est libérée après le retour."
           },
           {
             "q": "Quel âge et quel permis faut-il ?",
-            "a": "22 ans et 3 ans de permis. En dessous, on parle de jeune conducteur : certains véhicules l'acceptent avec une caution majorée, les autres le refusent."
+            "a": "22 ans et 3 ans de permis. En dessous, on parle de jeune conducteur : certains véhicules l'acceptent avec une caution plus élevée, les autres le refusent. Aucun véhicule n'est loué avant 21 ans ou avec moins d'1 an de permis."
           },
           {
             "q": "Puis-je annuler ?",
-            "a": "Les conditions d'annulation sont celles des conditions générales de location. La location de voiture à des dates précises n'ouvre pas droit au délai de rétractation de 14 jours."
+            "a": "Oui, jusqu'à 24 h avant le départ, depuis votre réservation dans votre espace client : l'annulation est alors de droit, avec des frais de 30 % du total (article 11 des conditions générales). Après, appelez l'agence. La location de voiture à des dates précises n'ouvre pas droit au délai de rétractation de 14 jours."
           }
         ]
       },
@@ -2460,7 +2801,7 @@
             },
             {
               "q": "Annuler",
-              "a": "Depuis la fiche, avec un motif. Le client est prévenu par e-mail ; un avoir est émis si une facture existait."
+              "a": "Depuis la fiche, avec un motif. Le client est prévenu par e-mail ; un avoir est émis si une facture existait. Une demande d'annulation du client arrive toujours au moins 24 h avant le départ : elle est de droit (article 11 des conditions générales), enregistrez-la avec « Enregistrer l'annulation », elle ne se refuse pas."
             }
           ]
         },
@@ -2617,7 +2958,6 @@
     "contact": "Une question sur une réservation ? Appelez l'agence au"
   },
   "MaintenanceAdmin": {
-    "nav": "Maintenance",
     "title": "Mode maintenance",
     "intro": "Pendant une maintenance, les visiteurs et les clients voient la page « Site en maintenance » et ne peuvent plus réserver. L'équipe garde l'accès à l'administration et à la connexion.",
     "stateTitle": "État du site",
@@ -2631,7 +2971,226 @@
     "turnOn": "Mettre le site en maintenance",
     "turnOff": "Rouvrir le site",
     "preview": "Voir la page affichée aux clients",
-    "banner": "Le site est en maintenance : les clients ne peuvent pas y accéder.",
-    "bannerLink": "Gérer la maintenance"
+    "banner": "Le site est en maintenance : les clients ne peuvent pas y accéder."
+  },
+  "Support": {
+    "title": "Signaler un problème",
+    "intro": "Un bouton qui ne marche pas, une information fausse, une page difficile à comprendre : décrivez-le ici. Le développeur est prévenu et vous suivez la réponse ci-dessous.",
+    "formIntro": "Dites ce que vous faisiez et ce qui s'est passé. La page et le type d'appareil sont ajoutés automatiquement. N'écrivez pas de données de clients (nom, téléphone, permis) : le développeur n'y a pas accès.",
+    "page": "Page concernée",
+    "lastPage": "Dernière page ouverte ({page})",
+    "otherPage": "Autre page (saisir l'adresse)",
+    "pageAddress": "Adresse de la page",
+    "description": "Ce qui ne va pas",
+    "descriptionPlaceholder": "Ex. : en cliquant sur « Remettre les clés », la page reste blanche.",
+    "submit": "Envoyer le signalement",
+    "sending": "Envoi…",
+    "sent": "Signalement envoyé, merci. Vous suivez son état ci-dessous.",
+    "errors": {
+      "descriptionTooShort": "Décrivez le problème en quelques mots (au moins {min} caractères)."
+    },
+    "mine": "Mes signalements",
+    "mineEmpty": "Vous n'avez encore rien signalé.",
+    "answer": "Réponse :",
+    "developer": "Espace développeur",
+    "developerIntro": "{open, plural, =0 {Aucun signalement ouvert} one {# signalement ouvert} other {# signalements ouverts}} sur {total}. Passez un signalement à « Corrigé » : son auteur est prévenu par e-mail.",
+    "allEmpty": "Aucun signalement pour l'instant.",
+    "reportedOn": "Signalé le",
+    "context": "Appareil",
+    "fixedOn": "Corrigé le",
+    "statusLabel": "État",
+    "answerLabel": "Réponse à l'auteur (facultatif)",
+    "save": "Enregistrer",
+    "status": {
+      "NEW": "Nouveau",
+      "IN_PROGRESS": "En cours",
+      "FIXED": "Corrigé"
+    },
+    "developerScope": "Les signalements de l'équipe. Ce compte n'a accès à aucune donnée du site : ni clients, ni véhicules, ni réservations."
+  },
+  "Live": {
+    "changed": "Des informations de cette page ont changé.",
+    "newVersion": "Une nouvelle version du site est disponible.",
+    "refresh": "Mettre à jour",
+    "reload": "Recharger",
+    "later": "Plus tard"
+  },
+  "CustomerAdmin": {
+    "title": "Fiche client",
+    "back": "Tous les clients",
+    "deleted": "Compte supprimé le {date} : fiche gardée pour les contrats et factures.",
+    "summary": "{bookings, plural, =0 {Aucune réservation} one {# réservation} other {# réservations}}, dont {open} en cours ou à venir. Locations terminées : {spent}.",
+    "contact": "Coordonnées",
+    "email": "E-mail",
+    "emailUnverified": "non confirmé",
+    "phone": "Téléphone",
+    "address": "Adresse",
+    "since": "Client depuis",
+    "newsletter": "Offres par e-mail",
+    "newsletterYes": "Abonné",
+    "newsletterNo": "Non abonné",
+    "role": "Rôle",
+    "driver": "Conducteur",
+    "birthDate": "Date de naissance",
+    "licenseStatus": "Permis",
+    "licenseExpiry": "Fin de validité du permis",
+    "license": {
+      "verified": "Vérifié le {date} par {by}",
+      "pending": "À vérifier",
+      "missing": "Non renseigné"
+    },
+    "verifyLink": "Vérifier le permis",
+    "bookings": "Réservations",
+    "noBookings": "Aucune réservation."
+  },
+  "Dashboard": {
+    "title": "Tableau de bord",
+    "newBooking": "Nouvelle réservation",
+    "openPlanning": "Planning",
+    "fleetNow": "Flotte en ce moment · {total, plural, =0 {aucun véhicule proposé} one {# véhicule proposé} other {# véhicules proposés}}",
+    "available": "Disponibles",
+    "availableHint": "Prêts à partir",
+    "rented": "En location",
+    "rentedHint": "Chez un client",
+    "overdue": "{count, plural, one {# retour en retard} other {# retours en retard}}",
+    "atGarage": "Au garage",
+    "atGarageHint": "Rendez-vous en cours",
+    "stopped": "Hors service",
+    "stoppedHint": "À remettre en service, dégât majeur ou contrôle technique dépassé",
+    "occupancyNow": "Taux de sortie",
+    "occupancyNowHint": "{rented} sur {total} véhicules dehors",
+    "activity": "Activité",
+    "occupancyMonth": "Occupation du mois",
+    "occupancyMonthHint": "Jours loués / jours disponibles",
+    "occupancyWeek": "7 prochains jours",
+    "occupancyWeekHint": "Occupation déjà réservée",
+    "revenueMonth": "Facturé ce mois",
+    "revenueMonthHint": "{count, plural, =0 {Aucune facture} one {# facture} other {# factures}}, avoirs déduits",
+    "pendingDeposit": "Sans caution",
+    "pendingDepositHint": "Départs sous 7 jours, caution non déposée",
+    "toDecide": "À décider",
+    "toDecideHint": "{licences} permis · {requests} demandes clients",
+    "tabs": {
+      "today": "Aujourd'hui",
+      "priority": "À traiter",
+      "general": "Général",
+      "fleet": "Flotte"
+    },
+    "licences": "Permis à vérifier",
+    "licencesHint": "Avant le départ des clients",
+    "requests": "Demandes clients",
+    "requestsHint": "Annulations et remises demandées"
+  },
+  "AccountSettings": {
+    "title": "Mes informations",
+    "profile": "Mon profil",
+    "documents": "Mes documents",
+    "security": "Sécurité",
+    "readyTitle": "Prêt à louer ?",
+    "readyMissing": "{count, plural, one {# information manque} other {# informations manquent}}",
+    "readyOk": "Prêt à louer",
+    "readyPending": "Permis en cours de vérification",
+    "licenseChecked": "Permis vérifié par l'agence",
+    "licenseCheckedOn": "Vérifié le {date}",
+    "licenseCheckPending": "L'agence le vérifie avant votre départ.",
+    "bringTitle": "À apporter le jour du départ",
+    "bringList": "Votre permis de conduire original, votre pièce d'identité et une carte bancaire à votre nom pour la caution.",
+    "detailsTitle": "Conducteur et permis",
+    "identityTitle": "Identité et e-mail",
+    "emailOk": "Adresse confirmée",
+    "emailNo": "Adresse à confirmer",
+    "offersOn": "Abonné",
+    "offersOff": "Non abonné",
+    "dataTitle": "Mes données",
+    "deleteTitle": "Supprimer mon compte",
+    "deleteText": "Définitif. Impossible tant qu'une location n'est pas terminée ; les contrats et factures restent conservés comme la loi l'exige.",
+    "summaryTitle": "Protection du compte",
+    "passwordOn": "Mot de passe défini",
+    "passwordOff": "Pas de mot de passe",
+    "passkeysCount": "{count, plural, =0 {Aucune clé} one {# clé} other {# clés}}",
+    "twoFactorOn": "Activée",
+    "twoFactorOff": "Désactivée",
+    "twoFactorTip": "Conseillé : la vérification en deux étapes protège votre compte même si votre mot de passe est découvert.",
+    "levelGood": "Bien protégé",
+    "levelBasic": "Protection simple"
+  },
+  "HelpSearch": {
+    "search": "Rechercher dans l'aide",
+    "searchPlaceholder": "Une question ? Ex. : caution, état des lieux, prolongation…",
+    "topics": "Thèmes",
+    "questions": "{count, plural, one {# question} other {# questions}}",
+    "results": "{count, plural, one {# réponse trouvée} other {# réponses trouvées}}",
+    "noResult": "Aucune réponse pour cette recherche. Essayez un autre mot."
+  },
+  "BookingPhase": {
+    "pending": "En attente de caution",
+    "upcoming": "À venir",
+    "pickupToday": "Départ aujourd'hui",
+    "ongoing": "En cours",
+    "returnToday": "Retour aujourd'hui",
+    "overdue": "Retour en retard",
+    "noShow": "Non présenté",
+    "completed": "Terminée",
+    "cancelled": "Annulée"
+  },
+  "BookingSummary": {
+    "title": "Récapitulatif",
+    "total": "Total de la location",
+    "discount": "Remise de {percent} % incluse ({amount})",
+    "paidAt": "Réglé à l'agence au départ.",
+    "deposit": "Caution",
+    "depositNote": "Bloquée, pas débitée ; rendue au retour.",
+    "agency": "Joindre l'agence",
+    "agencyNote": "Donnez votre référence {reference}.",
+    "bringTitle": "À apporter au départ :",
+    "bringList": "votre permis de conduire original, votre pièce d'identité et une carte bancaire à votre nom pour la caution."
+  },
+  "Hints": {
+    "phase": {
+      "pending": "Réservée, mais la caution n'est pas encore déposée : sans caution, la réservation tombe 1 h après l'heure de départ.",
+      "upcoming": "Caution déposée, le départ est un autre jour.",
+      "pickupToday": "Le client vient chercher le véhicule aujourd'hui.",
+      "ongoing": "Clés remises, le véhicule est chez le client.",
+      "returnToday": "Le véhicule doit revenir aujourd'hui.",
+      "overdue": "La date de retour est passée et l'état des lieux de retour n'est pas fait : appelez le client.",
+      "noShow": "Le départ était prévu et les clés n'ont pas été remises : le client n'est pas venu.",
+      "completed": "Véhicule rendu, état des lieux de retour fait.",
+      "cancelled": "Annulée : le créneau est libre."
+    },
+    "vehicleState": {
+      "rented": "Clés remises à un client, état des lieux de retour pas encore fait.",
+      "atGarage": "Un rendez-vous (garage, contrôle technique…) est en cours : le véhicule est indisponible.",
+      "outOfService": "Ne doit pas sortir : à remettre en service après un retour, dégât majeur ou contrôle technique dépassé. Il n'est pas proposé aux clients.",
+      "hidden": "Masqué du site : les clients ne le voient pas et ne peuvent pas le réserver.",
+      "available": "Prêt à partir et proposé aux clients."
+    },
+    "summaryBlocking": "Véhicules avec au moins un problème qui empêche de les louer ou qui demande d'agir tout de suite (retard, dégât majeur, contrôle technique ou révision dépassés, assurance manquante).",
+    "summaryToPlan": "Véhicules avec une échéance à prévoir, sans urgence : contrôle technique ou révision bientôt, dégât mineur à réparer, assurance qui arrive à terme.",
+    "alertDanger": "Urgent : à régler avant de louer ce véhicule.",
+    "alertSoon": "À prévoir : pas bloquant pour le moment.",
+    "alertOk": "Rien à signaler sur ce véhicule.",
+    "filter": {
+      "all": "Tous les véhicules de la recherche.",
+      "available": "Prêts à partir et proposés aux clients.",
+      "rented": "Chez un client en ce moment.",
+      "atGarage": "En rendez-vous (garage, contrôle) en ce moment.",
+      "outOfService": "Ne doivent pas sortir (retour à contrôler, dégât majeur, contrôle technique dépassé).",
+      "hidden": "Masqués du site.",
+      "watch": "Avec au moins une alerte (urgente ou à prévoir)."
+    },
+    "planningView": {
+      "all": "Tous les véhicules.",
+      "busy": "Au moins une réservation ou un rendez-vous sur la période affichée.",
+      "free": "Aucune réservation ni rendez-vous sur la période : à proposer.",
+      "pending": "Une réservation attend sa caution sur la période : à relancer.",
+      "garage": "Un rendez-vous (garage, contrôle) sur la période."
+    },
+    "discount": {
+      "auto": "Appliquée d'office à toute réservation qui remplit les conditions.",
+      "code": "Appliquée seulement si le client saisit ce code sur la page de réservation.",
+      "active": "En vigueur pour les nouvelles réservations.",
+      "ended": "Date de fin dépassée : plus appliquée.",
+      "inactive": "Désactivée par l'agence : plus appliquée."
+    }
   }
 }

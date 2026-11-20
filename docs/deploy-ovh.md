@@ -118,6 +118,10 @@ Les admins se nomment ensuite depuis `/admin/users` (« Ajouter à l'équipe »)
 leurs droits par domaine. `npm run make-admin -- <e-mail>` nomme un admin avec tous les droits depuis la
 console. Chaque changement est inscrit au journal d'audit.
 
+**Développeur** : son propre compte, distinct de l'équipe. Il s'inscrit sur le site, puis
+`dc run --rm tools npm run make-developer -- <e-mail>`. Il ne voit que `/developer` (signalements de l'équipe),
+jamais l'administration ni les données. Plus tard : `/developer` derrière le VPN, bloc prêt dans `deploy/Caddyfile`.
+
 ## 7. Tâches planifiées (cron)
 
 `crontab -e` sur le serveur (heures en UTC ; 23 h UTC = 3 h à La Réunion) :
@@ -165,7 +169,7 @@ des données.
 **Maintenance.** Pendant `dc up -d`, Caddy affiche la page « Site en maintenance »
 (`deploy/maintenance/index.html`) au lieu d'une erreur. Pour une intervention plus longue :
 
-- **Sans arrêter le site** : `/admin/maintenance` (propriétaire). Les clients voient la page de
+- **Sans arrêter le site** : `/developer` (compte développeur). Les clients voient la page de
   maintenance et ne peuvent plus réserver ; l'équipe garde l'administration.
 - **Application arrêtée** (restauration de la base…) : `touch /srv/locali/deploy/maintenance/on`
   montre la page à tout le monde, `rm /srv/locali/deploy/maintenance/on` rouvre. Après une

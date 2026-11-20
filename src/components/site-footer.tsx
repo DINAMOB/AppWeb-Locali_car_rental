@@ -15,7 +15,10 @@ export function SiteFooter() {
 
   return (
     // Bottom padding on phones: room for the fixed tab bar, in the footer's own colour.
-    <footer className="bg-inverse text-inverse-muted max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden">
+    <footer
+      data-site-footer
+      className="bg-inverse text-inverse-muted max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden"
+    >
       <div className="wrap grid gap-10 pt-16 pb-12 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,0.8fr))] md:gap-6 md:pt-24">
         <div className="space-y-4">
           {/* Transparent logo: the regular one has an opaque white background. */}

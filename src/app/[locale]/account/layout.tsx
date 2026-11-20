@@ -7,14 +7,17 @@ export default function AccountLayout({ children }: LayoutProps<"/[locale]/accou
   const { Nav, Auth, Common, Errors, Tabs, Account } = useMessages();
   return (
     <div className="flex flex-col gap-8 md:flex-row">
-      <SectionNav
-        title={t("title")}
-        items={[
-          { href: "/account", label: t("dashboard") },
-          { href: "/account/bookings", label: t("bookings") },
-          // Profile, security and documents are about the person: in the header's profile menu.
-        ]}
-      />
+      {/* data-account-nav: hidden on the "My details" pages, which have their own tabs. */}
+      <div data-account-nav className="md:shrink-0">
+        <SectionNav
+          title={t("title")}
+          items={[
+            { href: "/account", label: t("dashboard") },
+            { href: "/account/bookings", label: t("bookings") },
+            // Profile, security and documents are about the person: in the header's profile menu.
+          ]}
+        />
+      </div>
       {/* Account forms need "Account"; kept out of the root layout so public pages do not ship
           it. A nested provider replaces the parent messages, hence the root namespaces again. */}
       <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs, Account }}>

@@ -142,7 +142,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
 
       <Step title={t("clientStep")}>
         <form action={action} method="get" className="flex flex-wrap items-end gap-3">
-          <label className="min-w-64 flex-1">
+          <label className="min-w-64 flex-1 sm:max-w-md">
             <span className={`${LABEL} text-muted mb-1 block`}>{t("email")}</span>
             <input
               type="email"
@@ -189,7 +189,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             </p>
             {/* Open when something is missing: no booking is possible until it is filled in. */}
             <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
-              <summary className="cursor-pointer font-medium">
+              <summary className="cursor-pointer py-2.5 font-medium">
                 {t(isProfileComplete(client) ? "driverComplete" : "driverIncomplete")}
               </summary>
               <div className="pt-4">

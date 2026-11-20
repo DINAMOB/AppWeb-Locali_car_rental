@@ -72,7 +72,7 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
       </p>
 
       {/* A real page rather than a dialog: a customer opens two and compares. */}
-      <div className="border-foreground grid items-start gap-8 border-t pt-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+      <div className="grid items-start gap-8 pt-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
         {/* Laptop: the photo stays in view while the booking column scrolls. */}
         <div className="lg:sticky lg:top-20 lg:z-30">
           <VehicleImage
@@ -89,8 +89,8 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
             {vehicle.brand} <em className="text-link">{vehicle.model}</em>
           </h1>
           <div className="mt-4 space-y-1">
-            <RatingSummaryView summary={rating} showEmpty />
-            <p className="text-muted text-xs">{t("rating.verified")}</p>
+            <RatingSummaryView summary={rating} />
+            {rating && <p className="text-muted text-xs">{t("rating.verified")}</p>}
           </div>
 
           {/* Small tiles rather than five rows: the booking block comes up sooner. */}

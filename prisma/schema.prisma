@@ -13,6 +13,9 @@ enum Role {
   CLIENT
   ADMIN
   OWNER
+  /// The site's developer: a separate account, no access to the back office or its data; answers
+  /// the team's problem reports in /dev only. Named with scripts/make-developer.ts.
+  DEVELOPER
 }
 
 /// Back-office areas an ADMIN may be granted (src/server/roles.ts). OWNER has them all.
@@ -168,6 +171,7 @@ model User {
   discountsCreated    Discount[]           @relation("DiscountCreator")
   /// Discounts reserved for this customer.
   personalDiscounts   Discount[]           @relation("DiscountCustomer")
+  problemReports      ProblemReport[]
 }
 
 model Session {
@@ -601,6 +605,34 @@ model StaffRole {
   users       User[]
 }
 
+enum ProblemReportStatus {
+  NEW
+  IN_PROGRESS
+  FIXED
+}
+
+/// A problem a staff member saw on the site, sent to the developer accounts (Role DEVELOPER, /dev). The page and the
+/// reporter's name are copied: the report stays readable if the account or the page goes.
+model ProblemReport {
+  id           String              @id @default(uuid()) @db.Uuid
+  reporterId   String?             @db.Uuid
+  reporterName String
+  /// Path of the page where the problem was seen, e.g. /fr/admin/bookings/….
+  page         String
+  description  String
+  /// Screen size and browser, filled in by the page: helps reproduce.
+  context      String?
+  status       ProblemReportStatus @default(NEW)
+  /// The developer's answer, shown to the reporter.
+  devNote      String?
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+  resolvedAt   DateTime?           @db.Timestamptz(3)
+  reporter     User?               @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
+
 /// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
 /// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
 model SiteSettings {
@@ -678,6 +710,9 @@ model Discount {
   id          String           @id @default(uuid()) @db.Uuid
   /// Staff wording, never shown to customers (not translated).
   name        String
+  /// Promo code (upper case, normalizeDiscountCode): set, the discount only applies to a booking
+  /// made with this code typed on the booking page. Null: applies on its own, as before.
+  code        String?          @unique
   percent     Int
   minDays     Int              @default(1)
   /// Null: no maximum. Same as minDays: that exact length.

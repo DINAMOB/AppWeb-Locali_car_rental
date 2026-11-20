@@ -73,8 +73,9 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
 
 ## Authentification et rôles (Better Auth)
 
-- Rôles en base : `CLIENT` (défaut), `ADMIN` et `OWNER` (propriétaire, un seul : tous les droits,
-  seul à gérer l'équipe). Un visiteur non connecté n'a pas de rôle.
+- Rôles en base : `CLIENT` (défaut), `ADMIN`, `OWNER` (propriétaire, un seul : tous les droits,
+  seul à gérer l'équipe) et `DEVELOPER` (compte à part : `/developer` seulement, aucun accès à l'admin ni aux
+  données ; nommé par `npm run make-developer`, jamais depuis le site). Un visiteur non connecté n'a pas de rôle.
 - Un `ADMIN` n'ouvre que les domaines de `User.adminPermissions` (`BOOKINGS`, `FLEET`, `PAYMENTS`,
   `CUSTOMERS`, `MARKETING`, `LEGAL`, `AUDIT`, `src/server/roles.ts`), cochés par le propriétaire dans
   `/admin/users`, ou ceux de son rôle d'équipe (`StaffRole`, créé par le propriétaire) : toujours lire les droits
@@ -164,15 +165,18 @@ Conséquences :
   le navigateur, le récapitulatif, la liste et `createBooking`. Ne jamais recalculer `jours × tarif`.
 - Remises (`/admin/discounts`, `src/lib/discount.ts`) : en pourcentage entier, jamais cumulées, la
   meilleure pour le client est retenue. C'est la date de départ qui compte, pas celle de la commande.
-- Une remise peut être réservée à un client. Toujours passer par `listActiveDiscounts(userId, now)`,
+- Une remise peut être réservée à un client. Toujours passer par `listActiveDiscounts(userId, now, code)`,
   avec l'id de la session : c'est cette requête qui l'empêche d'atteindre le navigateur d'un autre.
+- Code promo (`Discount.code`, `normalizeDiscountCode`) : une remise avec code ne s'applique que si le client
+  l'a saisi sur `/book` (`?code=`) ; le code suit jusqu'à `createBooking` (`terms.promoCode`).
 - `totalCents` est **après remise**. La remise est copiée sur la réservation, le contrat et la facture :
   modifier une règle ne change jamais un document émis.
 - Offre parue après la commande : le client la demande (`src/lib/discount-request.ts`), un admin
   décide. Réservations `PENDING` seulement. Ne jamais parler de « rétractation » à l'écran : la
   location de voiture n'y ouvre pas droit (L221-28 12°), c'est un geste commercial.
-- Annulation demandée par le client (`src/server/cancellation-requests.ts`) : l'admin décide ; accepter passe par
-  `cancelBooking`, qui clôt la demande. Jamais de remboursement automatique ni de « rétractation ».
+- Annulation demandée par le client (`src/server/cancellation-requests.ts`) : possible seulement dans le délai des CGL
+  (art. 11), donc de droit : l'admin l'enregistre (`cancelBooking`, qui clôt la demande), jamais de bouton « refuser ».
+  Jamais de remboursement automatique ni de « rétractation ».
 - `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
 
 ## Réservation prise par l'agence
@@ -218,12 +222,11 @@ Conséquences :
 
 ## Maintenance et application mobile
 
-- Mise à jour en direct : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 5 s
-  (onglet visible) et rafraîchit la page quand la séquence `live_version` avance (déclencheurs de la migration
-  `20261119200000_live_version`). Nouvelle table affichée aux utilisateurs = ajouter son déclencheur dans une
-  nouvelle migration. Ne jamais écrire en base pendant le rendu d'une page (boucle de rafraîchissement).
-
-- Mode maintenance : `SiteSettings.maintenance`, basculé par le propriétaire (`/admin/maintenance`).
+- Données à jour : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
+  visible) et, quand la séquence `live_version` avance ou qu'une nouvelle version est déployée, affiche un bandeau
+  « Mettre à jour » / « Recharger ». **Jamais de rafraîchissement automatique** : il couperait une saisie ou
+  déplacerait un bouton. Nouvelle table affichée = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
+- Mode maintenance : `SiteSettings.maintenance`, basculé par un compte développeur seulement (`/developer`).
   `src/proxy.ts` remplace alors les pages par `/maintenance` (503), sauf `admin` et la connexion
   (`src/lib/site-maintenance.ts`). Une nouvelle page de connexion s'ajoute à `OPEN_DURING_MAINTENANCE`.
   Application arrêtée : page statique de Caddy (`deploy/maintenance/index.html`).
@@ -247,6 +250,9 @@ Conséquences :
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
 - Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
-  `client@example.com` (CLIENT, 1 réservation), mot de passe `password123`.
+  `client@example.com` (CLIENT, 1 réservation), `dev@example.com` (DEVELOPER, `/developer`), mot de passe
+  `password123`. Locations dans
+  toutes les situations, datées autour du jour du seed : `prisma/seed-scenarios.ts` (`npm run db:reset` pour
+  les recaler sur aujourd'hui).
 - Environnement Windows : utiliser des scripts Node (`scripts/*.mjs`) plutôt que bash
   pour tout ce qui doit tourner chez tous les développeurs.

@@ -40,11 +40,12 @@ export async function FilterForm({
 }) {
   const t = await getTranslations("Admin.filters");
   return (
-    <form className="bg-surface rounded-card space-y-4 p-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
-      <div className="flex flex-wrap items-center gap-4">
+    // One grid: the button takes the cell after the last field, not a row of its own.
+    <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      {children}
+      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-1 lg:justify-end">
         {extra}
-        <button type="submit" className={`${BUTTON_PRIMARY} ml-auto`}>
+        <button type="submit" className={BUTTON_PRIMARY}>
           {t("apply")}
         </button>
         {filtered && (
@@ -123,5 +124,60 @@ export async function ResultCount({ count, capped }: { count: number; capped?: n
       {t("count", { count })}
       {capped !== undefined && count >= capped && ` · ${t("capped", { max: capped })}`}
     </p>
+  );
+}
+
+/**
+ * One-line search (magnifier, field, button), always shown above a list: name, email… GET
+ * form, the text lives in `?q=`. `hidden`: other query values to keep (the current tab).
+ */
+export async function QuickSearch({
+  value,
+  placeholder,
+  resetHref,
+  hidden = {},
+}: {
+  value?: string;
+  placeholder: string;
+  resetHref: string;
+  hidden?: Record<string, string>;
+}) {
+  const t = await getTranslations("Admin.filters");
+  return (
+    <form role="search" className="bg-surface rounded-card flex flex-wrap items-center gap-3 p-3">
+      {Object.entries(hidden).map(([name, v]) => (
+        <input key={name} type="hidden" name={name} value={v} />
+      ))}
+      <label className="relative min-w-0 flex-1 basis-60">
+        <span className="sr-only">{t("search")}</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <input
+          type="search"
+          name="q"
+          defaultValue={value}
+          placeholder={placeholder}
+          className={`${INPUT} pl-10`}
+        />
+      </label>
+      <button type="submit" className={BUTTON_PRIMARY}>
+        {t("searchSubmit")}
+      </button>
+      {value && (
+        <Link href={resetHref} className="text-link text-sm underline">
+          {t("reset")}
+        </Link>
+      )}
+    </form>
   );
 }

@@ -12,7 +12,10 @@ export function SiteHeader() {
   return (
     // Sticky with an opaque background: content scrolling under it must not show through.
     <header className="bg-background sticky top-0 z-40 border-b print:hidden">
-      <nav className="wrap flex min-h-15 items-center gap-6 py-2">
+      <nav
+        aria-label={t("mainNav")}
+        className="wrap flex min-h-15 items-center gap-3 py-2 sm:gap-6"
+      >
         {/* Both logos are rendered; globals.css shows the one that suits the theme. */}
         <Link href="/" className="shrink-0 transition-opacity hover:opacity-75">
           <Image

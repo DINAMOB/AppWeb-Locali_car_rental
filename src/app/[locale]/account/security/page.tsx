@@ -1,5 +1,5 @@
 import { NextIntlClientProvider } from "next-intl";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { Checklist, SettingsCard, SettingsHeader, StatePill } from "@/components/account-settings";
 import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
@@ -19,10 +19,9 @@ export async function generateMetadata() {
 export default async function AccountSecurityPage({
   searchParams,
 }: PageProps<"/[locale]/account/security">) {
-  const t = await getTranslations("Security");
   return (
-    <section className="space-y-4">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+    <section className="mx-auto w-full max-w-4xl space-y-6">
+      <SettingsHeader current="security" />
       <Suspense fallback={<Loading />}>
         <Security searchParams={searchParams} />
       </Suspense>
@@ -36,8 +35,9 @@ async function Security({
   searchParams: PageProps<"/[locale]/account/security">["searchParams"];
 }) {
   const { user } = await requireUser();
-  const [t, tp, format, { Security, Auth }, query, passwordSet, passkeys] = await Promise.all([
+  const [t, ts, tp, format, { Security, Auth }, query, passwordSet, passkeys] = await Promise.all([
     getTranslations("Security"),
+    getTranslations("AccountSettings"),
     getTranslations("Account.changePassword"),
     getFormatter(),
     getMessages(),
@@ -47,26 +47,68 @@ async function Security({
   ]);
   // requireAdmin() sends an admin here with ?required=1 while 2FA is off (production only).
   const required = query.required === "1" && isAdmin(user) && !user.twoFactorEnabled;
+  const twoFactor = user.twoFactorEnabled === true;
+  // Well protected: a second factor (app or email code) or a passkey on top of the password.
+  const strong = twoFactor || passkeys.length > 0;
   return (
-    <div className="max-w-xl space-y-8">
+    <div className="space-y-6">
       {required && (
         <p role="alert" className="border-accent bg-surface rounded-card border p-3">
           {t("requiredNotice")}
         </p>
       )}
-      <section aria-labelledby="password" className="space-y-4">
-        <h2 id="password" className={SECTION_TITLE}>
-          {tp("title")}
-        </h2>
-        <ChangePasswordForm email={user.email} hasPassword={passwordSet} />
-      </section>
+
+      <SettingsCard
+        id="summary"
+        title={ts("summaryTitle")}
+        state={
+          <StatePill tone={strong ? "good" : "warn"}>
+            {ts(strong ? "levelGood" : "levelBasic")}
+          </StatePill>
+        }
+      >
+        <Checklist
+          items={[
+            { label: ts(passwordSet ? "passwordOn" : "passwordOff"), done: passwordSet },
+            {
+              label: `${t("passkeys.title")} : ${ts("passkeysCount", { count: passkeys.length })}`,
+              done: passkeys.length > 0,
+            },
+            {
+              label: `${t("status")} : ${ts(twoFactor ? "twoFactorOn" : "twoFactorOff")}`,
+              done: twoFactor,
+              note: twoFactor ? undefined : ts("twoFactorTip"),
+            },
+          ]}
+        />
+      </SettingsCard>
+
+      <SettingsCard
+        id="password"
+        title={tp("title")}
+        state={
+          <StatePill tone={passwordSet ? "good" : "neutral"}>
+            {ts(passwordSet ? "passwordOn" : "passwordOff")}
+          </StatePill>
+        }
+      >
+        <div className="max-w-md">
+          <ChangePasswordForm email={user.email} hasPassword={passwordSet} />
+        </div>
+      </SettingsCard>
+
       {/* The root layout sends the browser only a few namespaces: these forms need "Security". */}
       <NextIntlClientProvider messages={{ Security, Auth }}>
-        <section aria-labelledby="passkeys" className="space-y-4 border-t pt-6">
-          <h2 id="passkeys" className={SECTION_TITLE}>
-            {t("passkeys.title")}
-          </h2>
-          <p>{t("passkeys.intro")}</p>
+        <SettingsCard
+          id="passkeys"
+          title={t("passkeys.title")}
+          state={
+            <StatePill tone={passkeys.length > 0 ? "good" : "neutral"}>
+              {ts("passkeysCount", { count: passkeys.length })}
+            </StatePill>
+          }
+          description={t("passkeys.intro")}
+        >
           <PasskeySettings
             passkeys={passkeys.map((p) => ({
               id: p.id,
@@ -74,18 +116,23 @@ async function Security({
               createdOn: p.createdAt && format.dateTime(p.createdAt, { dateStyle: "long" }),
             }))}
           />
-        </section>
-        <section aria-labelledby="two-factor" className="space-y-4 border-t pt-6">
-          <h2 id="two-factor" className={SECTION_TITLE}>
-            {t("status")}
-          </h2>
-          <p>{t("intro")}</p>
+        </SettingsCard>
+        <SettingsCard
+          id="two-factor"
+          title={t("status")}
+          state={
+            <StatePill tone={twoFactor ? "good" : "warn"}>
+              {ts(twoFactor ? "twoFactorOn" : "twoFactorOff")}
+            </StatePill>
+          }
+          description={t("intro")}
+        >
           <SecuritySettings
-            enabled={user.twoFactorEnabled === true}
+            enabled={twoFactor}
             admin={isAdmin(user)}
             emailCodeEnabled={isEmailCodeEnabled}
           />
-        </section>
+        </SettingsCard>
       </NextIntlClientProvider>
     </div>
   );

@@ -9,7 +9,14 @@ describe("closedForMaintenance", () => {
   });
 
   it("keeps the back office and staff sign-in open", () => {
-    for (const s of ["admin", "sign-in", "two-factor", "reset-password", "maintenance"]) {
+    for (const s of [
+      "admin",
+      "developer",
+      "sign-in",
+      "two-factor",
+      "reset-password",
+      "maintenance",
+    ]) {
       expect(closedForMaintenance(s)).toBe(false);
     }
   });

@@ -9,7 +9,7 @@ import type { Messages } from "next-intl";
  * sections of messages/<locale>.json (Terms.sections) with this version.
  * `draft` shows the "provisional text" banner.
  */
-export const TERMS = { version: "0.2", date: "2026-11-17", draft: true } as const;
+export const TERMS = { version: "0.3", date: "2026-11-20", draft: true } as const;
 
 /** Name of the checkbox; its value is the version displayed when the customer ticked it. */
 export const TERMS_FIELD = "acceptTerms";

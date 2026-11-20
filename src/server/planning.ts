@@ -39,11 +39,24 @@ export async function getPlanning(filter: {
       model: true,
       plate: true,
       active: true,
+      category: true,
+      inService: true,
+      technicalInspectionDueOn: true,
       bookings: {
         where: {
-          status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
-          startAt: { lt: to },
-          endAt: { gt: from },
+          OR: [
+            {
+              status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+              startAt: { lt: to },
+              endAt: { gt: from },
+            },
+            // Out and not back: on the planning until its return is recorded.
+            {
+              status: "CONFIRMED",
+              startAt: { lt: to },
+              inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+            },
+          ],
         },
         orderBy: { startAt: "asc" },
         select: {
@@ -53,6 +66,7 @@ export async function getPlanning(filter: {
           startAt: true,
           endAt: true,
           user: { select: { name: true } },
+          inspections: { select: { kind: true } },
         },
       },
       // Staff appointments (technical inspection, garage…) block the car like a booking.

@@ -11,6 +11,7 @@ import {
   effectivePermissions,
   hasPermission,
   isAdmin,
+  isDeveloper,
   isOwner,
   mustSetUpTwoFactor,
   type AdminPermission,
@@ -59,6 +60,20 @@ export async function requireAdmin(permission?: AdminPermission) {
   return session;
 }
 
+/**
+ * The developer space (/developer): developer accounts only, two-factor in production like staff.
+ * Staff get a 404 here, and a developer gets a 404 in the back office (requireAdmin).
+ */
+export async function requireDeveloper() {
+  const session = await requireUser();
+  if (!isDeveloper(session.user)) notFound();
+  const passkey = session.session.passkeySignIn === true;
+  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) {
+    return redirect({ href: "/account/security?required=1", locale: await getLocale() });
+  }
+  return session;
+}
+
 /** The owner only: naming staff and granting their rights. */
 export async function requireOwner() {
   const session = await requireAdmin();
@@ -70,6 +85,24 @@ export async function requireOwner() {
 export async function staffHasPermission(userId: string, permission: AdminPermission) {
   const access = await getStaffAccess(userId);
   return !!access && hasPermission(access, permission);
+}
+
+/**
+ * Route Handlers serving staff files (photos, invoice export): the same rule as requireAdmin,
+ * two-factor included in production, and at least one of `permissions`.
+ */
+export async function staffRouteAllowed(
+  session: {
+    user: { id: string; role?: string | null; twoFactorEnabled?: boolean | null };
+    session: { passkeySignIn?: unknown };
+  } | null,
+  permissions: AdminPermission[],
+): Promise<boolean> {
+  if (!session || !isAdmin(session.user)) return false;
+  const passkey = session.session.passkeySignIn === true;
+  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) return false;
+  const access = await getStaffAccess(session.user.id);
+  return !!access && permissions.some((p) => hasPermission(access, p));
 }
 
 /** What the signed-in staff member may open, for the back-office navigation. */

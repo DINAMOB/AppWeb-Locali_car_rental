@@ -10,7 +10,17 @@ import { saveDriverDetails } from "./users";
 
 export type GuestBookingError = "invalidContact" | "emailTaken";
 
-const contact = z.object({ name: z.string().trim().min(2).max(100), email: z.email() });
+/**
+ * The name goes into emails sent to the address typed: a person's name only, never a link, an
+ * address or a phone number someone could slip into a "Locali" email to a stranger.
+ */
+const personName = z
+  .string()
+  .trim()
+  .min(2)
+  .max(80)
+  .refine((n) => !/https?:|www\.|@|\.[a-z]{2,}\b|\d{4,}/i.test(n));
+const contact = z.object({ name: personName, email: z.email() });
 
 /**
  * A visitor books without an account: the account is created for them (no password), with the
@@ -31,7 +41,7 @@ export async function createGuestBooking(
     vehicleId: string;
     period: { start: Date; end: Date };
     expectedTotalCents: number;
-    terms: { termsVersion: string; termsAcceptedAt: Date };
+    terms: { termsVersion: string; termsAcceptedAt: Date; promoCode?: string | null };
   },
   locale: Locale,
   now: Date,

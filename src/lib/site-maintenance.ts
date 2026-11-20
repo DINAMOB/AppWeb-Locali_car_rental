@@ -1,4 +1,4 @@
-// Maintenance mode (switched by the owner in /admin/maintenance). Pure: the proxy and tests.
+// Maintenance mode (switched by a developer account in /developer). Pure: the proxy and tests.
 // During maintenance visitors and customers see /maintenance, and their forms (bookings…) are
 // refused, since Server Actions post to the page URL. Staff keep the back office and the pages
 // to sign in. API routes are not concerned: the proxy does not run on them (auth, Stripe
@@ -7,6 +7,7 @@
 /** First path segment after the locale that stays open during maintenance. */
 export const OPEN_DURING_MAINTENANCE: ReadonlySet<string> = new Set([
   "admin",
+  "developer",
   "maintenance",
   "sign-in",
   "two-factor",

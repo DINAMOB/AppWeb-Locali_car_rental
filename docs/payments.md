@@ -38,7 +38,8 @@ La tâche planifiée `/api/cron/bookings` écrit au client d'une réservation en
 ## Annulation demandée par le client
 
 Jusqu'à 24 h avant le départ (article 11 des CGL), le client demande l'annulation depuis sa réservation ; la page
-affiche les frais de 30 %. L'agence accepte ou refuse, et gère frais et remboursement de son côté. Après ce délai,
+affiche les frais de 30 %. Faite dans ce délai, l'annulation est de droit : l'agence l'enregistre (pas de refus
+possible) et gère frais et remboursement de son côté. Après ce délai,
 la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancellation-request.ts`.
 
 ## Prolongation

@@ -1,4 +1,6 @@
-import { StatusBadge } from "@/components/status-badge";
+import { connection } from "next/server";
+import { PhaseBadge } from "@/components/status-badge";
+import { phaseOf } from "@/lib/booking-status";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import {
@@ -55,6 +57,8 @@ async function BookingTable({
 }) {
   await requireAdmin("BOOKINGS");
   const query: Query = await searchParams;
+  await connection(); // "now": what is going on with each booking (to come, out, late…)
+  const now = new Date();
   const filter = parseBookingFilter(query);
   const [t, ta, tf, format, bookings] = await Promise.all([
     getTranslations("Admin"),
@@ -63,6 +67,7 @@ async function BookingTable({
     getFormatter(),
     listAllBookings(filter),
   ]);
+  const tp = await getTranslations("BookingPhase");
   // Start and end on their own lines: a range wraps unevenly in a narrow column.
   const range = (start: Date, end: Date) => (
     <>
@@ -88,33 +93,66 @@ async function BookingTable({
       {bookings.length === 0 ? (
         <p>{t("filters.empty")}</p>
       ) : (
-        <DataTable
-          label={t("bookings")}
-          headers={[
-            t("columns.reference"),
-            { label: t("columns.vehicle"), hideBelow: "md" },
-            t("columns.customer"),
-            t("columns.period"),
-            t("columns.status"),
-            { label: t("columns.total"), numeric: true },
-            { label: t("columns.inspections"), hideBelow: "md" },
-          ]}
-          rows={bookings.map((b) => [
-            <Link
-              key="ref"
-              href={`/admin/bookings/${b.id}`}
-              className="text-link font-mono whitespace-nowrap underline"
-            >
-              {b.reference}
-            </Link>,
-            `${b.vehicle.brand} ${b.vehicle.model} · ${b.vehicle.plate}`,
-            b.user.name,
-            range(b.startAt, b.endAt),
-            <StatusBadge key="status" status={b.status} label={ta(`status.${b.status}`)} />,
-            formatCents(format, b.totalCents),
-            b.inspections.map((i) => tf(`kind.${i.kind}`)).join(" · ") || "—",
-          ])}
-        />
+        <>
+          {/* Phones: one card per booking, everything readable without scrolling sideways. */}
+          <ul className="rounded-card divide-y border md:hidden">
+            {bookings.map((b) => {
+              const phase = phaseOf(b, now);
+              return (
+                <li key={b.id}>
+                  <Link href={`/admin/bookings/${b.id}`} className="block space-y-1 p-3">
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="text-link font-mono text-sm underline">{b.reference}</span>
+                      <PhaseBadge phase={phase} label={tp(phase)} />
+                    </span>
+                    <span className="block font-medium">{b.user.name}</span>
+                    <span className="text-muted block text-sm">
+                      {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plate}
+                    </span>
+                    <span className="flex items-baseline justify-between gap-2 text-sm">
+                      <span>{format.dateTimeRange(b.startAt, b.endAt, DATE_TIME_FORMAT)}</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatCents(format, b.totalCents)}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="max-md:hidden">
+            <DataTable
+              label={t("bookings")}
+              headers={[
+                t("columns.reference"),
+                { label: t("columns.vehicle"), hideBelow: "md" },
+                t("columns.customer"),
+                t("columns.period"),
+                t("columns.status"),
+                { label: t("columns.total"), numeric: true },
+                { label: t("columns.inspections"), hideBelow: "md" },
+              ]}
+              rows={bookings.map((b) => [
+                <Link
+                  key="ref"
+                  href={`/admin/bookings/${b.id}`}
+                  className="text-link font-mono whitespace-nowrap underline"
+                >
+                  {b.reference}
+                </Link>,
+                `${b.vehicle.brand} ${b.vehicle.model} · ${b.vehicle.plate}`,
+                b.user.name,
+                range(b.startAt, b.endAt),
+                (() => {
+                  const phase = phaseOf(b, now);
+                  return <PhaseBadge key="status" phase={phase} label={tp(phase)} />;
+                })(),
+                formatCents(format, b.totalCents),
+                b.inspections.map((i) => tf(`kind.${i.kind}`)).join(" · ") || "—",
+              ])}
+            />
+          </div>
+        </>
       )}
     </div>
   );

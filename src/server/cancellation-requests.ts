@@ -3,8 +3,10 @@ import { Prisma } from "@/generated/prisma/client";
 import { cancellationAvailability, cancellationFeeCents } from "@/lib/cancellation-request";
 import { prisma } from "@/lib/prisma";
 
-// Customer requests to cancel (src/lib/cancellation-request.ts). Accepting goes through
-// cancelBooking (it closes the request); refusing is here. Refunds are handled by the agency.
+// Customer requests to cancel (src/lib/cancellation-request.ts). A request can only be made in
+// time (CGL art. 11), so it is a right: staff records it through cancelBooking (which closes the
+// request), there is no refusal. Old REJECTED rows (before this rule) are still displayed.
+// Refunds are handled by the agency.
 
 const latestRequest = {
   select: { id: true, status: true, createdAt: true, decidedAt: true },
@@ -82,27 +84,11 @@ export function listPendingCancellationRequests() {
           id: true,
           reference: true,
           startAt: true,
-          user: { select: { name: true } },
+          user: { select: { name: true, phone: true } },
           vehicle: { select: { brand: true, model: true, plate: true } },
         },
       },
     },
     orderBy: { createdAt: "asc" },
-  });
-}
-
-/** Staff refuses: the booking stays as it is. Null when nothing was waiting. */
-export async function rejectCancellationRequest(bookingId: string, staffName: string, now: Date) {
-  const { count } = await prisma.cancellationRequest.updateMany({
-    where: { bookingId, status: "PENDING" },
-    data: { status: "REJECTED", decidedAt: now, decidedByName: staffName },
-  });
-  if (count !== 1) return null;
-  return prisma.booking.findUniqueOrThrow({
-    where: { id: bookingId },
-    select: {
-      reference: true,
-      user: { select: { email: true, name: true, locale: true, deletedAt: true } },
-    },
   });
 }

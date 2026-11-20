@@ -155,7 +155,7 @@ const RENTED = ["CONFIRMED", "COMPLETED"] as const;
  * licence number may stay in the contract that long, or must be blanked after 1 year like
  * everywhere else, is an open question for the lawyer (docs/legal.md section 4).
  */
-async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean) {
+async function purgeLicenseData(c: RetentionCutoffs, dryRun: boolean) {
   const userWhere: Prisma.UserWhereInput = {
     OR: [
       { licenseNumber: { not: null } },
@@ -168,11 +168,13 @@ async function purgeLicenseData(c: RetentionCutoffs, now: Date, dryRun: boolean)
     AND: [
       { bookings: { some: { status: { in: [...RENTED] } } } },
       { bookings: { none: { status: { in: [...RENTED] }, endAt: { gte: c.license } } } },
-      { bookings: { none: { status: { in: ["PENDING", "CONFIRMED"] }, endAt: { gt: now } } } },
+      // Nothing open, whatever its dates (a car not returned on time is still a running rental).
+      { bookings: { none: { status: { in: ["PENDING", "CONFIRMED"] } } } },
     ],
   };
   const bookingWhere: Prisma.BookingWhereInput = {
     endAt: { lt: c.license },
+    status: { in: ["CANCELLED", "COMPLETED"] }, // never the driver of a rental still open
     OR: [
       { driverLicenseNumber: { not: null } },
       { driverIdNumber: { not: null } },
@@ -417,7 +419,7 @@ export async function runRetention(
   const verifications = await purgeExpiredVerifications(c, dryRun);
   const auditLogs = await purgeAuditLogs(c, dryRun);
   const inactiveAccounts = await purgeInactiveAccounts(c, now, dryRun);
-  const license = await purgeLicenseData(c, now, dryRun);
+  const license = await purgeLicenseData(c, dryRun);
   const conditionReports = await purgeConditionReports(c, dryRun);
   const contracts = await purgeContracts(c, dryRun);
   const invoices = await purgeInvoices(c, dryRun);

@@ -257,9 +257,11 @@ export function DateTimeField({
     );
   }
 
+  // The year only when it is not this one: the field keeps room for the time, the key value.
+  const otherYear = !!date && date.slice(0, 4) !== String(new Date().getFullYear());
   const shownDate = date
     ? fmt(
-        look === "tile"
+        look === "tile" || !otherYear
           ? { weekday: "short", day: "numeric", month: "short" }
           : { weekday: "short", day: "numeric", month: "short", year: "numeric" },
       ).format(toDate(date))

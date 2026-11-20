@@ -56,6 +56,17 @@ export function VehicleQuote({
   // A native listener, not React's onChange: the date picker writes hidden inputs and
   // announces it with a native "change" event, which React's onChange does not relay.
   const box = useRef<HTMLDivElement>(null);
+  // Phones: the fixed price bar steps aside while the price panel itself is on screen.
+  const [panelInView, setPanelInView] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setPanelInView(entry.isIntersecting), {
+      threshold: 0.25,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const handler = useRef<(e: Event) => void>(undefined);
   useEffect(() => {
     const el = box.current;
@@ -188,12 +199,14 @@ export function VehicleQuote({
                     <dd>{t("unlimited")}</dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-5 border-b py-2">
-                  <dt>{t("bookingFee")}</dt>
-                  <dd className="tabular-nums">
-                    {formatCents(format, RENTAL_POLICY.bookingFeeCents)}
-                  </dd>
-                </div>
+                {RENTAL_POLICY.bookingFeeCents > 0 && (
+                  <div className="flex justify-between gap-5 border-b py-2">
+                    <dt>{t("bookingFee")}</dt>
+                    <dd className="tabular-nums">
+                      {formatCents(format, RENTAL_POLICY.bookingFeeCents)}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex items-baseline justify-between gap-5 border-b py-3">
                   <dt className="font-semibold">{t("total")}</dt>
                   <dd className="text-right">
@@ -254,6 +267,38 @@ export function VehicleQuote({
               </Link>
             )}
           </>
+        )}
+      </div>
+
+      {/* Phones: the price and the next step stay in view while the visitor reads the car's
+          details, above the tab bar. Dates missing: the button leads to the date fields. */}
+      <div className="h-20 md:hidden" aria-hidden="true" />
+      <div
+        inert={panelInView}
+        aria-hidden={panelInView}
+        className={`bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-3 motion-safe:transition-transform md:hidden print:hidden ${panelInView ? "translate-y-[150%]" : ""}`}
+      >
+        <div className="min-w-0">
+          <p className="text-xl leading-none font-semibold tabular-nums">
+            {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
+          </p>
+          <p className="text-muted mt-1 truncate text-xs">
+            {quote ? t("forDays", { days: quote.days }) : t("dayUnit")}
+            {availability === "taken" && ` · ${t("unavailableShort")}`}
+          </p>
+        </div>
+        {quote && (availability === "free" || availability === "unknown") ? (
+          <Link href={{ pathname: `/book/${vehicle.id}`, query }} className={BUTTON_PRIMARY}>
+            {t("book")}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            className={BUTTON_PRIMARY}
+          >
+            {t(availability === "taken" && quote ? "otherDates" : "myDates")}
+          </button>
         )}
       </div>
     </div>

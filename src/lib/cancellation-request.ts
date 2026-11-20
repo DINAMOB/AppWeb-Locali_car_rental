@@ -1,6 +1,7 @@
 // Customer's request to cancel a booking (account booking page). Pure. The rules are those of the
-// rental terms (CGL art. 11): at the latest 24 hours before the pick-up, with a 30 % fee. Staff
-// decides and handles the refund on their side. There is no right of withdrawal for car rental
+// rental terms (CGL art. 11): at the latest 24 hours before the pick-up, with a 30 % fee. A request
+// made in time is a right: staff records the cancellation (never refuses it) and handles any
+// refund on their side. There is no right of withdrawal for car rental
 // (C. conso L221-28 12°), so the screen never speaks of one.
 
 import { RENTAL_POLICY } from "./rental-policy";

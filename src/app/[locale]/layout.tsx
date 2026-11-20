@@ -66,7 +66,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // Only namespaces used by Client Components are sent to the browser.
   // Add one here when a new "use client" component calls useTranslations, or, for a namespace
   // used in one section only, in that section (admin/layout.tsx, account/layout.tsx).
-  const [{ Nav, Auth, Common, Errors, Tabs }, tNav] = await Promise.all([
+  const [{ Nav, Auth, Common, Errors, Tabs, Live }, tNav] = await Promise.all([
     getMessages(),
     getTranslations({ locale, namespace: "Nav" }),
   ]);
@@ -85,7 +85,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           scrollbar, which would otherwise add a horizontal scroll. The room for the phone tab
           bar is in the footer (site-footer.tsx), so no strip of page colour shows below it. */}
       <body className="flex min-h-full flex-col overflow-x-clip">
-        <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs }}>
+        <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs, Live }}>
           {/* First stop of the keyboard: skips the header on every page. */}
           <a
             href="#main"
@@ -106,7 +106,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <Suspense fallback={null}>
             <MobileTabBar />
           </Suspense>
-          {/* Refreshes the page when the server data it shows changes. */}
+          {/* Says when the page is out of date; never refreshes on its own. */}
           <LiveUpdates />
         </NextIntlClientProvider>
       </body>

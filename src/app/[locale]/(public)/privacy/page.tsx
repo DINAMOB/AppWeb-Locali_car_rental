@@ -9,7 +9,7 @@ export async function generateMetadata() {
 }
 
 /** Date of this text; change it with the text. */
-const PRIVACY_DATE = "2026-11-19";
+const PRIVACY_DATE = "2026-11-20";
 /** Provisional until validated by a lawyer (docs/legal.md, section 3). */
 const PRIVACY_DRAFT = true;
 
@@ -17,14 +17,21 @@ const PRIVACY_DRAFT = true;
 // Durations must match what the purge does (src/lib/retention.ts, src/server/retention.ts).
 const ROWS = [
   "identity",
+  "guestBooking",
   "password",
   "google",
+  "passkeys",
+  "twoFactor",
   "sessions",
+  "attempts",
   "license",
+  "idDocument",
   "bookings",
   "contract",
+  "additionalDrivers",
   "invoices",
   "inspections",
+  "requests",
   "payment",
   "ratings",
   "discounts",
@@ -92,16 +99,18 @@ export default function PrivacyPage() {
         {p("photos.p1")}
         {p("photos.p2")}
       </LegalSection>
+      <LegalSection title={t("sections.thirdParties.title")}>{p("thirdParties.p1")}</LegalSection>
       <LegalSection title={t("sections.recipients.title")}>
         {p("recipients.p1")}
         {p("recipients.p2")}
         {p("recipients.p3")}
-        {p("recipients.p4")}
       </LegalSection>
       <LegalSection title={t("sections.staff.title")}>
         {p("staff.p1")}
         {p("staff.p2")}
+        {p("staff.p3")}
       </LegalSection>
+      <LegalSection title={t("sections.backups.title")}>{p("backups.p1")}</LegalSection>
       <LegalSection title={t("sections.cookies.title")}>
         {p("cookies.p1")}
         {p("cookies.p2")}
@@ -114,6 +123,7 @@ export default function PrivacyPage() {
       <LegalSection title={t("sections.deletion.title")}>
         {p("deletion.p1")}
         {p("deletion.p2")}
+        {p("deletion.p3")}
       </LegalSection>
     </article>
   );

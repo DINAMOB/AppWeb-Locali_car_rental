@@ -1,7 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { coversDay, monthGrid, shiftMonth, type AppointmentKind } from "@/lib/appointments";
+import { monthGrid, shiftMonth, type AppointmentKind } from "@/lib/appointments";
+import { weekBars } from "@/lib/calendar-lanes";
 
 // Month calendar of one vehicle: who has it (bookings) and when staff takes it away
 // (appointments). Server Component, plain links for navigation, no client JavaScript.
@@ -56,15 +57,36 @@ export async function VehicleCalendar({
     format.dateTime(new Date(`${day}T12:00:00Z`), { weekday: "short", timeZone: "UTC" });
   const fullDay = (day: string) =>
     format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" });
-  const days = weeks.flat();
   const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
+  const time = (d: Date) => format.dateTime(d, { timeStyle: "short", hourCycle: "h23" });
+  // Bookings (cancelled ones left out) and appointments, laid out together week by week.
+  const events = [
+    ...bookings
+      .filter((b) => b.status !== "CANCELLED")
+      .map((b) => ({
+        kind: "booking" as const,
+        id: b.id,
+        startAt: b.startAt,
+        endAt: b.endAt,
+        status: b.status,
+        reference: b.reference,
+        name: b.user.name,
+      })),
+    ...appointments.map((a) => ({
+      kind: "appointment" as const,
+      id: a.id,
+      startAt: a.startAt,
+      endAt: a.endAt,
+      appointmentKind: a.kind,
+    })),
+  ];
   const href = (target: string) => `/admin/vehicles/${vehicleId}?month=${target}#calendar`;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
         <h3 className="text-xl capitalize">{title}</h3>
-        <nav className="flex flex-wrap gap-4 text-sm">
+        <nav aria-label={t("monthNav")} className="flex flex-wrap gap-4 text-sm">
           <Link href={href(shiftMonth(month, -1))} className={ACTION_LINK}>
             <span aria-hidden="true">←</span> {t("previous")}
           </Link>
@@ -77,73 +99,89 @@ export async function VehicleCalendar({
         </nav>
       </div>
 
-      {/* Seven columns down to phone width: day cells shrink, entries keep a short label.
-          Screen readers get each day as a full date with its entries spelled out; a booking
-          is a link once per week (where it starts or where the week starts), not every day. */}
-      <div className="grid grid-cols-7 border-t border-l text-xs">
-        {weeks[0].map((d) => (
-          <div
-            key={d.day}
-            aria-hidden="true"
-            className={`${LABEL} text-muted border-r border-b px-1 py-2`}
-          >
-            {weekday(d.day)}
-          </div>
-        ))}
-        {days.map((d, i) => {
-          const dayBookings = bookings.filter((b) => b.status !== "CANCELLED" && coversDay(b, d));
-          const dayAppointments = appointments.filter((a) => coversDay(a, d));
-          const isToday = d.day === today;
-          const prev = i % 7 === 0 ? null : days[i - 1];
+      {/* One row per week: the day numbers, then each booking or appointment as one bar across
+          the days it covers (its own lane when several overlap). A bar shows the start time
+          where it begins and the return time where it ends; screen readers get it spelled out. */}
+      <div className="border-t border-l text-xs">
+        <div className="grid grid-cols-7" aria-hidden="true">
+          {weeks[0].map((d) => (
+            <div key={d.day} className={`${LABEL} text-muted border-r border-b px-1 py-2`}>
+              {weekday(d.day)}
+            </div>
+          ))}
+        </div>
+        {weeks.map((week) => {
+          const { bars, lanes } = weekBars(week, events);
           return (
             <div
-              key={d.day}
-              className={`min-h-20 space-y-1 border-r border-b p-1 ${d.inMonth ? "" : "bg-surface text-muted"}`}
+              key={week[0].day}
+              className="grid grid-cols-7 border-b"
+              style={{
+                gridTemplateRows: `1.75rem repeat(${lanes}, 1.75rem) minmax(1rem, 1fr)`,
+                minHeight: "5.5rem",
+              }}
             >
-              <p
-                className={`tabular-nums ${isToday ? "bg-selected text-selected-foreground inline-block rounded px-1 font-semibold" : ""}`}
-                aria-current={isToday ? "date" : undefined}
-              >
-                <span aria-hidden="true">{Number(d.day.slice(8))}</span>
-                <span className="sr-only">{fullDay(d.day)}</span>
-              </p>
-              {dayAppointments.map((a) => (
-                <p
-                  key={a.id}
-                  className={`truncate rounded px-1 py-0.5 ${APPOINTMENT_STYLE}`}
-                  title={`${t(`kind.${a.kind}`)} · ${t("period", { start: when(a.startAt), end: when(a.endAt) })}`}
-                >
-                  {t(`kind.${a.kind}`)}
-                  <span className="sr-only">
-                    {", "}
-                    {t("period", { start: when(a.startAt), end: when(a.endAt) })}
-                  </span>
-                </p>
-              ))}
-              {dayBookings.map((b) => {
-                const label = `${b.reference} · ${b.user.name} · ${tacc(`status.${b.status}`)} · ${t("period", { start: when(b.startAt), end: when(b.endAt) })}`;
-                const style = `block truncate rounded px-1 py-0.5 font-mono ${BOOKING_STYLE[b.status]}`;
-                // Continues from the day before in the same week: drawn, but not repeated as
-                // a link (one tab stop and one reading per booking and week).
-                return prev && coversDay(b, prev) ? (
-                  <span key={b.id} aria-hidden="true" className={style} title={label}>
-                    {b.reference}
-                  </span>
-                ) : (
+              {week.map((d, i) => {
+                const isToday = d.day === today;
+                return (
+                  <div
+                    key={d.day}
+                    className={`border-r p-1 ${d.inMonth ? "" : "bg-surface text-muted"} ${isToday ? "bg-selected/10" : ""}`}
+                    style={{ gridColumn: i + 1, gridRow: `1 / span ${lanes + 2}` }}
+                  >
+                    <p
+                      className={`tabular-nums ${isToday ? "bg-selected text-selected-foreground inline-block rounded px-1 font-semibold" : ""}`}
+                      aria-current={isToday ? "date" : undefined}
+                    >
+                      <span aria-hidden="true">{Number(d.day.slice(8))}</span>
+                      <span className="sr-only">{fullDay(d.day)}</span>
+                    </p>
+                  </div>
+                );
+              })}
+              {bars.map(({ event: e, from, to, starts, ends, lane }) => {
+                const shape = `${starts ? "rounded-l ml-1" : "-ml-px"} ${ends ? "rounded-r mr-1" : "-mr-px"}`;
+                const place = { gridColumn: `${from + 1} / ${to + 2}`, gridRow: lane + 2 };
+                const style = `relative z-10 my-0.5 flex min-w-0 items-center gap-1 overflow-hidden px-1.5 whitespace-nowrap ${shape} ${
+                  e.kind === "booking" ? BOOKING_STYLE[e.status] : APPOINTMENT_STYLE
+                }`;
+                const begin = starts ? time(e.startAt) : "←";
+                const finish = ends ? time(e.endAt) : "→";
+                const period = t("period", { start: when(e.startAt), end: when(e.endAt) });
+                return e.kind === "booking" ? (
                   <Link
-                    key={b.id}
-                    href={`/admin/bookings/${b.id}`}
+                    key={`${e.id}-${week[0].day}`}
+                    href={`/admin/bookings/${e.id}`}
                     translate="no"
                     className={style}
-                    title={label}
+                    style={place}
+                    title={`${e.reference} · ${e.name} · ${tacc(`status.${e.status}`)} · ${period}`}
                   >
-                    {b.reference}
+                    <span className="tabular-nums">{begin}</span>
+                    <span className="truncate font-medium">
+                      {e.name} · <span className="font-mono">{e.reference}</span>
+                    </span>
+                    <span className="ml-auto pl-1 tabular-nums">{finish}</span>
                     <span className="sr-only">
                       {", "}
-                      {b.user.name}, {tacc(`status.${b.status}`)},{" "}
-                      {t("period", { start: when(b.startAt), end: when(b.endAt) })}
+                      {tacc(`status.${e.status}`)}, {period}
                     </span>
                   </Link>
+                ) : (
+                  <p
+                    key={`${e.id}-${week[0].day}`}
+                    className={style}
+                    style={place}
+                    title={`${t(`kind.${e.appointmentKind}`)} · ${period}`}
+                  >
+                    <span className="tabular-nums">{begin}</span>
+                    <span className="truncate font-medium">{t(`kind.${e.appointmentKind}`)}</span>
+                    <span className="ml-auto pl-1 tabular-nums">{finish}</span>
+                    <span className="sr-only">
+                      {", "}
+                      {period}
+                    </span>
+                  </p>
                 );
               })}
             </div>

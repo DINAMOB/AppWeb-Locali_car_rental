@@ -190,4 +190,9 @@ describe("CSV export", () => {
       ]),
     ).toBe('﻿a;"b;c"\r\n"say ""hi""";é\r\n');
   });
+  it("keeps a customer name that looks like a formula as text, numbers as numbers", () => {
+    expect(toCsv([['=HYPERLINK("http://x")', "@SUM(A1)", "-12,50"]])).toBe(
+      '\ufeff"\'=HYPERLINK(""http://x"")";\'@SUM(A1);-12,50\r\n',
+    );
+  });
 });

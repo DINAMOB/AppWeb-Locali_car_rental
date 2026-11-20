@@ -2,9 +2,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
-import { SectionNav } from "@/components/section-nav";
-import { Link } from "@/i18n/navigation";
-import { getAdminAccess } from "@/server/auth";
+import { PageTracker } from "@/components/admin/page-tracker";
+import { ConsoleBreadcrumb, ConsoleNav } from "@/components/admin/console-nav";
+import { listAdminSectionGroups } from "@/server/admin-nav";
 import { getMaintenance } from "@/server/site-settings";
 
 // The guard here only hides the admin navigation from non-admins. It does NOT protect
@@ -18,65 +18,39 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 }
 
 async function AdminShell({ children }: { children: ReactNode }) {
-  const { can, owner } = await getAdminAccess();
-  const [t, tantai, taudit, tplanning, tdiscounts, messages, thelp, tm, maintenance] =
-    await Promise.all([
-      getTranslations("Admin"),
-      getTranslations("Antai"),
-      getTranslations("Audit"),
-      getTranslations("Planning"),
-      getTranslations("Discounts"),
-      getMessages(),
-      getTranslations("Help"),
-      getTranslations("MaintenanceAdmin"),
-      getMaintenance(),
-    ]);
-  const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin } = messages;
+  const [t, messages, tm, maintenance, groups] = await Promise.all([
+    getTranslations("Admin"),
+    getMessages(),
+    getTranslations("MaintenanceAdmin"),
+    getMaintenance(),
+    listAdminSectionGroups(),
+  ]);
+  const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support } = messages;
   return (
-    <div className="flex flex-col gap-8 md:flex-row">
-      <SectionNav
-        title={t("title")}
-        // Only the areas this staff member was granted (the pages check it again).
-        items={[
-          { href: "/admin", label: t("dashboard") },
-          can("FLEET") && { href: "/admin/vehicles", label: t("vehicles") },
-          can("BOOKINGS") && { href: "/admin/bookings", label: t("bookings") },
-          can("BOOKINGS") && { href: "/admin/planning", label: tplanning("title") },
-          can("MARKETING") && { href: "/admin/discounts", label: tdiscounts("title") },
-          { href: "/admin/users", label: t("users") },
-          can("CUSTOMERS") && { href: "/admin/verifications", label: t("verifications") },
-          can("CUSTOMERS") && { href: "/admin/drivers", label: tantai("title") },
-          can("PAYMENTS") && { href: "/admin/payments", label: t("payments") },
-          can("LEGAL") && { href: "/admin/legal", label: LegalAdmin.nav },
-          can("AUDIT") && { href: "/admin/audit", label: taudit("title") },
-          owner && { href: "/admin/maintenance", label: tm("nav") },
-          { href: "/admin/help", label: thelp("navLabel") },
-        ].filter((item) => item !== false)}
-      />
-      {/* Back office Client Components (forms, action buttons) need these namespaces; kept out
-          of the root layout so public pages do not ship admin texts. A nested provider replaces
-          the parent messages, hence FleetCare and Common again. */}
-      <NextIntlClientProvider
-        messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin }}
-      >
-        <div className="min-w-0 flex-1 space-y-6">
+    // Back office Client Components (menu, forms, action buttons) need these namespaces; kept
+    // out of the root layout so public pages do not ship admin texts. A nested provider replaces
+    // the parent messages, hence FleetCare and Common again.
+    <NextIntlClientProvider
+      messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support }}
+    >
+      {/* data-console: globals.css hides the public footer and tab bar and widens the page. */}
+      <div data-console className="flex flex-col gap-6 md:flex-row md:gap-8">
+        <ConsoleNav title={t("title")} groups={groups} />
+        <PageTracker />
+        <div className="min-w-0 flex-1 space-y-6 max-md:pb-16">
+          <ConsoleBreadcrumb title={t("title")} groups={groups} />
           {/* Staff must not forget that customers cannot reach the site. */}
           {maintenance.on && (
             <p
               role="status"
               className="border-danger bg-surface rounded-card border-l-4 p-3 font-medium"
             >
-              {tm("banner")}{" "}
-              {owner && (
-                <Link href="/admin/maintenance" className="text-link underline">
-                  {tm("bannerLink")}
-                </Link>
-              )}
+              {tm("banner")}
             </p>
           )}
           <div>{children}</div>
         </div>
-      </NextIntlClientProvider>
-    </div>
+      </div>
+    </NextIntlClientProvider>
   );
 }

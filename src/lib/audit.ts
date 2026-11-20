@@ -38,6 +38,7 @@ export const AUDIT_ACTIONS = [
   "user.role",
   "user.permissions",
   "license.view",
+  "user.view",
   "driver.lookup",
   "contract.view",
   "invoice.view",
@@ -87,7 +88,7 @@ export function auditTargetHref(targetType: string, targetId: string | null): st
     case "discount":
       return "/admin/discounts"; // no page per discount: the list
     case "user":
-      return "/admin/users"; // no page per user: the list
+      return `/admin/users/${targetId}`; // a customer's page (staff: shown in the team tab)
     default:
       return null;
   }

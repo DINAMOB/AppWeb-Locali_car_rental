@@ -1,4 +1,6 @@
-import { StatusBadge } from "@/components/status-badge";
+import { getLegalInfo } from "@/server/legal-documents";
+import { PhaseBadge } from "@/components/status-badge";
+import { phaseOf } from "@/lib/booking-status";
 import { AgencyLocation } from "@/components/agency-location";
 import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
@@ -36,7 +38,7 @@ import {
 
 export async function generateMetadata() {
   const t = await getTranslations("Account");
-  return { title: t("bookings") };
+  return { title: t("bookingPageTitle") };
 }
 
 export default function AccountBookingPage({
@@ -73,7 +75,11 @@ async function BookingReports({
   if (!booking) notFound();
   const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
   const now = new Date();
+  const tp = await getTranslations("BookingPhase");
   const depositAmount = formatCents(format, booking.depositCents);
+  const [tsum, legal] = await Promise.all([getTranslations("BookingSummary"), getLegalInfo()]);
+  const phase = phaseOf(booking, now);
+  const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const canAskExtension =
@@ -126,10 +132,62 @@ async function BookingReports({
         </h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span>{format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}</span>
-          <StatusBadge status={booking.status} label={ta(`status.${booking.status}`)} />
+          <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
       </header>
+
+      {/* What it costs, whom to call, what to bring: the questions of the day of departure. */}
+      <section
+        aria-labelledby="summary"
+        className="rounded-card grid gap-5 border p-4 sm:grid-cols-3 sm:p-5"
+      >
+        <h2 id="summary" className="sr-only">
+          {tsum("title")}
+        </h2>
+        <div>
+          <p className="text-muted text-sm">{tsum("total")}</p>
+          <p className="text-2xl font-semibold tabular-nums">
+            {formatCents(format, booking.totalCents)}
+          </p>
+          {booking.discountCents > 0 && (
+            <p className="text-sm">
+              {tsum("discount", {
+                percent: booking.discountPercent ?? 0,
+                amount: formatCents(format, booking.discountCents),
+              })}
+            </p>
+          )}
+          <p className="text-muted text-sm">{tsum("paidAt")}</p>
+        </div>
+        <div>
+          <p className="text-muted text-sm">{tsum("deposit")}</p>
+          <p className="text-2xl font-semibold tabular-nums">{depositAmount}</p>
+          <p className="text-muted text-sm">{tsum("depositNote")}</p>
+        </div>
+        <div>
+          <p className="text-muted text-sm">{tsum("agency")}</p>
+          {legal.phone ? (
+            <a
+              href={`tel:${legal.phone.replace(/\s+/g, "")}`}
+              className="text-link text-2xl font-semibold whitespace-nowrap underline-offset-2 hover:underline"
+            >
+              {legal.phone}
+            </a>
+          ) : (
+            <p className="text-muted">—</p>
+          )}
+          <p className="text-muted text-sm">
+            {tsum("agencyNote", { reference: booking.reference })}
+          </p>
+        </div>
+        {before && (
+          <p className="border-accent border-l-4 pl-3 text-sm sm:col-span-3">
+            <span className="font-medium">{tsum("bringTitle")} </span>
+            {tsum("bringList")}
+          </p>
+        )}
+      </section>
 
       {/* Right under the title: signing is the customer's main task before the pick-up. */}
       <ContractCard
@@ -300,7 +358,9 @@ async function BookingReports({
       )}
       {cancellation?.canRequest && (
         <details className="rounded-card border p-4">
-          <summary className="cursor-pointer font-medium">{tb("cancelRequest.title")}</summary>
+          <summary className="cursor-pointer py-2.5 font-medium">
+            {tb("cancelRequest.title")}
+          </summary>
           <form
             action={requestCancellationAction.bind(null, booking.id)}
             className="mt-4 max-w-prose space-y-3"

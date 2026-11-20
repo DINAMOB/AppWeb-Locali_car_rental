@@ -33,7 +33,7 @@ export const LEGAL_INFO: LegalInfo = {
   registration: "RCS Saint-Denis 930 838 719 · SIRET 930 838 719 00019 · APE 7711A",
   // Intra-EU VAT number derived from the SIREN (key 47): to check on the EU VIES service.
   vatNumber: "FR47930838719",
-  email: "romain.locali@gmail.com",
+  email: "contact@locali.re",
   phone: "0692 20 01 44",
   publicationDirector: "Romain Trulès de Villecourt, président",
   mediatorName: null,

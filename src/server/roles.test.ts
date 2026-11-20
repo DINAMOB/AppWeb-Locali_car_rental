@@ -4,6 +4,7 @@ import {
   effectivePermissions,
   hasPermission,
   isAdmin,
+  isDeveloper,
   isOwner,
   mustSetUpTwoFactor,
   parsePermissions,
@@ -101,5 +102,20 @@ describe("staff roles", () => {
     expect(parseStaffRoleName("  Agent   comptoir ")).toBe("Agent comptoir");
     expect(parseStaffRoleName("   ")).toBeNull();
     expect(parseStaffRoleName("x".repeat(41))).toBeNull();
+  });
+});
+
+describe("developer accounts", () => {
+  it("are not staff and cannot be changed from the site", () => {
+    const dev = { id: "d", role: "DEVELOPER", deletedAt: null };
+    expect(isAdmin(dev)).toBe(false);
+    expect(isDeveloper(dev)).toBe(true);
+    expect(hasPermission({ ...dev, adminPermissions: ["BOOKINGS"] }, "BOOKINGS")).toBe(false);
+    expect(checkRoleChange("owner-id", dev)).toBe("developer");
+  });
+
+  it("need two-factor sign-in in production, like staff", () => {
+    expect(mustSetUpTwoFactor({ role: "DEVELOPER", twoFactorEnabled: false }, true)).toBe(true);
+    expect(mustSetUpTwoFactor({ role: "DEVELOPER", twoFactorEnabled: true }, true)).toBe(false);
   });
 });

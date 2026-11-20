@@ -5,11 +5,14 @@
 
 /** Header link: small capitals, an orange rule draws under it on hover. */
 export const NAV_LINK =
-  "relative py-2 text-xs font-medium whitespace-nowrap tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
+  "relative py-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] text-xs font-medium whitespace-nowrap tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
 
-/** Main call to action: brand gradient, ink text, lifts slightly on hover. */
+/**
+ * Main call to action: brand gradient, ink text, lifts slightly on hover. Sentence case like
+ * every other button, so a pair of actions (Accept / Refuse) reads as one family.
+ */
 export const BUTTON_PRIMARY =
-  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-xs font-medium tracking-[0.12em] uppercase transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:bg-none disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
+  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-sm font-semibold transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:bg-none disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
 
 /**
  * Secondary action: outlined, quieter than the primary one. Disabled = muted text, never
@@ -27,7 +30,7 @@ export const BUTTON_DANGER_SOLID =
 
 /** Small version, for the header. */
 export const BUTTON_PRIMARY_SMALL =
-  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card inline-flex min-h-10 items-center px-4 text-xs font-medium tracking-[0.08em] uppercase";
+  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card inline-flex min-h-10 items-center px-4 text-sm font-semibold";
 
 /** Field title, category, small heading: capitals with wide letter spacing. */
 export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
@@ -59,3 +62,25 @@ export const INFO_TERM = "text-muted text-sm";
 
 /** Value of an information (dd). */
 export const INFO_VALUE = "font-medium";
+
+/**
+ * Row layouts for form fields, sized by what the field holds (ui-fields-data-review): a short
+ * value in a short box, so the box says how much to type. One column on phones.
+ * short: postal code, year, seats, percent, km. medium: date, time, phone, plate.
+ * wide: email, name, city. Free text and street addresses take the full width.
+ */
+export const FIELD_ROW = {
+  /** Two medium fields side by side (phone + birth date, issue + expiry date). */
+  twoMedium: "grid gap-4 sm:grid-cols-[repeat(2,minmax(0,15rem))]",
+  /** Postal code, city, country. */
+  postalCityCountry: "grid gap-4 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,14rem)]",
+  /** Up to four short numbers in a row (year, seats, km…). */
+  short: "grid gap-4 grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(9rem,11rem))]",
+} as const;
+
+/** Width of a single field on its own row, by content (full width on phones). */
+export const FIELD_WIDTH = {
+  short: "sm:max-w-[9rem]",
+  medium: "sm:max-w-[15rem]",
+  wide: "sm:max-w-[28rem]",
+} as const;
