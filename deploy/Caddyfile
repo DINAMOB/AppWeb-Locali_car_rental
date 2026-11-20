@@ -24,15 +24,15 @@
 		}
 	}
 
-	# Later: the developer space (/fr/developer, /en/developer) reachable through the VPN only. Uncomment and
-	# set the VPN's address range (WireGuard, e.g. 10.8.0.0/24); others get a plain 404.
-	# @devOutsideVpn {
-	# 	path_regexp ^/[a-z]{2}/developer(/|$)
-	# 	not remote_ip 10.8.0.0/24
-	# }
-	# handle @devOutsideVpn {
-	# 	respond 404
-	# }
+	# The developer space (/fr/developer, /en/developer) is reachable through the VPN only
+	# (WireGuard on this server, 10.8.0.0/24, docs/deploy-ovh.md section 11); others get a plain 404.
+	@devOutsideVpn {
+		path_regexp ^/[a-z]{2}/developer(/|$)
+		not remote_ip 10.8.0.0/24
+	}
+	handle @devOutsideVpn {
+		respond 404
+	}
 
 	handle {
 		reverse_proxy app:3000 {
