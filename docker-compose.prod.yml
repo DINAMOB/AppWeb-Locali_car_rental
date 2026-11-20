@@ -57,6 +57,8 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
+      # Added to requests from the developer VPN only (deploy/Caddyfile, src/server/vpn.ts).
+      VPN_PROXY_SECRET: ${VPN_PROXY_SECRET:-}
     ports:
       - "80:80"
       - "443:443"

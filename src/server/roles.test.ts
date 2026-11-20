@@ -6,6 +6,8 @@ import {
   isAdmin,
   isDeveloper,
   isOwner,
+  hasAllRights,
+  developerAccessAllowed,
   mustSetUpTwoFactor,
   parsePermissions,
   parseStaffRoleName,
@@ -106,16 +108,24 @@ describe("staff roles", () => {
 });
 
 describe("developer accounts", () => {
-  it("are not staff and cannot be changed from the site", () => {
+  it("have every right and cannot be changed from the site", () => {
     const dev = { id: "d", role: "DEVELOPER", deletedAt: null };
-    expect(isAdmin(dev)).toBe(false);
+    expect(isAdmin(dev)).toBe(true);
     expect(isDeveloper(dev)).toBe(true);
-    expect(hasPermission({ ...dev, adminPermissions: ["BOOKINGS"] }, "BOOKINGS")).toBe(false);
+    expect(isOwner(dev)).toBe(false);
+    expect(hasAllRights(dev)).toBe(true);
+    expect(hasPermission(dev, "PAYMENTS")).toBe(true);
     expect(checkRoleChange("owner-id", dev)).toBe("developer");
   });
 
-  it("need two-factor sign-in in production, like staff", () => {
-    expect(mustSetUpTwoFactor({ role: "DEVELOPER", twoFactorEnabled: false }, true)).toBe(true);
-    expect(mustSetUpTwoFactor({ role: "DEVELOPER", twoFactorEnabled: true }, true)).toBe(false);
+  it("are protected by the VPN instead of two-factor", () => {
+    expect(mustSetUpTwoFactor({ role: "DEVELOPER", twoFactorEnabled: false }, true)).toBe(false);
+    const base = { vpnConfigured: true, vpnRequest: true, vpnSession: true, isProduction: true };
+    expect(developerAccessAllowed(base)).toBe(true);
+    expect(developerAccessAllowed({ ...base, vpnRequest: false })).toBe(false);
+    expect(developerAccessAllowed({ ...base, vpnSession: false })).toBe(false);
+    const noVpn = { ...base, vpnConfigured: false };
+    expect(developerAccessAllowed(noVpn)).toBe(false);
+    expect(developerAccessAllowed({ ...noVpn, isProduction: false })).toBe(true);
   });
 });

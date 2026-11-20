@@ -118,9 +118,10 @@ Les admins se nomment ensuite depuis `/admin/users` (« Ajouter à l'équipe »)
 leurs droits par domaine. `npm run make-admin -- <e-mail>` nomme un admin avec tous les droits depuis la
 console. Chaque changement est inscrit au journal d'audit.
 
-**Développeur** : son propre compte, distinct de l'équipe. Il s'inscrit sur le site, puis
-`dc run --rm tools npm run make-developer -- <e-mail>`. Il ne voit que `/developer` (signalements de l'équipe),
-jamais l'administration ni les données. Plus tard : `/developer` derrière le VPN, bloc prêt dans `deploy/Caddyfile`.
+**Développeur** : un seul compte, qui a tous les droits du propriétaire plus `/developer` (signalements,
+mode maintenance), mais ne fonctionne qu'à travers le VPN (section 11), où il s'ouvre sans mot de passe.
+Créé depuis la console : `dc run --rm tools npm run create-account -- dev@locali.invalid "Développeur"`,
+puis `dc run --rm tools npm run make-developer -- dev@locali.invalid`.
 
 ## 7. Tâches planifiées (cron)
 
@@ -183,6 +184,32 @@ des données.
 | Google  | Ajouter `https://locali.re/api/auth/callback/google` aux URI autorisées (`docs/google-sign-in.md`)                                  |
 | Agenda  | Le flux Google Agenda s'affiche dans `/admin` une fois `CALENDAR_FEED_SECRET` rempli                                                |
 
+## 9 bis. Modifier `.env.production`
+
+Les réglages du site (mots de passe des services, clés Stripe et Google, informations légales) sont
+dans `/srv/locali/.env.production`, jamais dans le dépôt.
+
+```bash
+ssh ubuntu@51.255.35.111
+cd /srv/locali
+cp .env.production ~/env.production.$(date +%Y%m%d-%H%M)   # copie de secours
+nano .env.production
+```
+
+Dans `nano` : flèches pour se déplacer, modifier la valeur entre guillemets
+(`LEGAL_HOST_PHONE="+33 9 72 10 10 07"`), puis **Ctrl+O**, **Entrée** (enregistrer) et **Ctrl+X**
+(quitter). Une ligne qui commence par `#` est ignorée.
+
+Appliquer :
+
+```bash
+dc up -d              # recrée les conteneurs dont les réglages ont changé (quelques secondes)
+dc logs --tail 30 app # en cas d'erreur, la variable fautive est nommée ici
+```
+
+Si le site ne repart pas, remettre la copie : `cp ~/env.production.<date> .env.production` puis
+`dc up -d`. Ne jamais coller le contenu du fichier dans un ticket, un e-mail ou un chat.
+
 ## 10. Vérifications après la mise en ligne
 
 - [ ] https://locali.re s'ouvre avec le cadenas, http:// et www redirigent vers https://locali.re
@@ -195,11 +222,19 @@ des données.
       `/srv/locali-backups` et dans le bucket `locali-backups`
 - [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles
 
-## 11. VPN de l'espace développeur
+## 11. VPN du développeur
 
-`/developer` (signalements, mode maintenance) ne s'ouvre que depuis le VPN : Caddy répond 404 à
-toute autre adresse (`deploy/Caddyfile`, plage `10.8.0.0/24`). L'administration et le site ne
-sont pas concernés.
+Le compte développeur ne marche qu'à travers le VPN, et sans mot de passe : la clé WireGuard du poste
+sert de preuve.
+
+- `/developer` répond 404 hors du VPN (Caddy, plage `10.8.0.0/24`).
+- Caddy ajoute aux requêtes venues du VPN l'en-tête `X-Locali-Vpn` avec `VPN_PROXY_SECRET`
+  (`.env.production`, au moins 32 caractères) et le retire de toutes les autres. L'application le
+  vérifie (`src/server/vpn.ts`).
+- Tunnel actif, ouvrir https://locali.re/fr/developer ou `/fr/admin` : la session du développeur
+  s'ouvre seule (`/api/auth/vpn-sign-in`). Elle ne vaut rien hors du VPN, même copiée.
+- Par le VPN, le mode maintenance ne s'applique pas : le développeur voit le vrai site.
+- `VPN_PROXY_SECRET` vide : le compte développeur est inutilisable en production.
 
 - Serveur : WireGuard, interface `wg0` (`/etc/wireguard/wg0.conf`, 10.8.0.1, port UDP 51820 ouvert
   dans ufw), démarré au boot (`systemctl status wg-quick@wg0`). Pas de routage ni de NAT : le VPN

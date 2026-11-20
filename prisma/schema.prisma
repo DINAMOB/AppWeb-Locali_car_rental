@@ -185,6 +185,8 @@ model Session {
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
   /// Opened with a passkey (src/lib/auth.ts): device + fingerprint/PIN, enough for the back office.
   passkeySignIn Boolean  @default(false)
+  /// Opened through the developer VPN (src/lib/vpn-sign-in.ts): only such a session works for a developer.
+  vpnSignIn     Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

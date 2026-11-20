@@ -16,7 +16,7 @@ import { Link } from "@/i18n/navigation";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { parseUserFilter } from "@/lib/admin-filters";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
-import { ADMIN_PERMISSIONS, effectivePermissions, isOwner } from "@/server/roles";
+import { ADMIN_PERMISSIONS, effectivePermissions, hasAllRights } from "@/server/roles";
 import { listStaffRoles } from "@/server/staff-roles";
 import { listCustomers, listStaff, USER_LIST_LIMIT } from "@/server/users";
 import {
@@ -106,7 +106,7 @@ function Initials({ name }: { name: string }) {
 
 async function Team() {
   const { user: me } = await requireAdmin();
-  const owner = isOwner(me);
+  const owner = hasAllRights(me);
   const [t, staff, roles] = await Promise.all([
     getTranslations("Admin"),
     listStaff(),
@@ -246,7 +246,7 @@ async function Team() {
 /** The roles the owner creates (counter, accountant…), inside the team tab. Owner only. */
 async function StaffRoles() {
   const { user: me } = await requireAdmin();
-  if (!isOwner(me)) return null;
+  if (!hasAllRights(me)) return null;
   const [t, roles] = await Promise.all([getTranslations("Admin"), listStaffRoles()]);
   return (
     <section aria-labelledby="staff-roles" className="rounded-card space-y-4 border p-4 sm:p-6">

@@ -8,14 +8,32 @@ import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import {
+  developerAccessAllowed,
   effectivePermissions,
+  hasAllRights,
   hasPermission,
   isAdmin,
   isDeveloper,
-  isOwner,
   mustSetUpTwoFactor,
   type AdminPermission,
 } from "./roles";
+import { isVpnRequest, vpnConfigured } from "./vpn";
+
+type SessionLike = {
+  user: { role?: string | null };
+  session: { vpnSignIn?: unknown };
+};
+
+/** A developer session outside the VPN (or not opened by it) is worth nothing. Others: true. */
+async function developerSessionOk(session: SessionLike): Promise<boolean> {
+  if (!isDeveloper(session.user)) return true;
+  return developerAccessAllowed({
+    vpnConfigured: vpnConfigured(),
+    vpnRequest: isVpnRequest(await headers()),
+    vpnSession: session.session.vpnSignIn === true,
+    isProduction: env.NODE_ENV === "production",
+  });
+}
 
 // One session lookup per request, however many components ask for it.
 export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
@@ -48,7 +66,7 @@ const getStaffAccess = cache(async (userId: string) => {
  */
 export async function requireAdmin(permission?: AdminPermission) {
   const session = await requireUser();
-  if (!isAdmin(session.user)) notFound();
+  if (!isAdmin(session.user) || !(await developerSessionOk(session))) notFound();
   const passkey = session.session.passkeySignIn === true;
   if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) {
     return redirect({ href: "/account/security?required=1", locale: await getLocale() });
@@ -61,23 +79,19 @@ export async function requireAdmin(permission?: AdminPermission) {
 }
 
 /**
- * The developer space (/developer): developer accounts only, two-factor in production like staff.
- * Staff get a 404 here, and a developer gets a 404 in the back office (requireAdmin).
+ * The developer space (/developer): the developer account only, through the VPN (Caddy also
+ * answers 404 outside it). Staff get a 404 here.
  */
 export async function requireDeveloper() {
   const session = await requireUser();
-  if (!isDeveloper(session.user)) notFound();
-  const passkey = session.session.passkeySignIn === true;
-  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) {
-    return redirect({ href: "/account/security?required=1", locale: await getLocale() });
-  }
+  if (!isDeveloper(session.user) || !(await developerSessionOk(session))) notFound();
   return session;
 }
 
-/** The owner only: naming staff and granting their rights. */
+/** The owner (and the developer, who has every right): naming staff and granting their rights. */
 export async function requireOwner() {
   const session = await requireAdmin();
-  if (!isOwner(session.user)) notFound();
+  if (!hasAllRights(session.user)) notFound();
   return session;
 }
 
@@ -94,11 +108,11 @@ export async function staffHasPermission(userId: string, permission: AdminPermis
 export async function staffRouteAllowed(
   session: {
     user: { id: string; role?: string | null; twoFactorEnabled?: boolean | null };
-    session: { passkeySignIn?: unknown };
+    session: { passkeySignIn?: unknown; vpnSignIn?: unknown };
   } | null,
   permissions: AdminPermission[],
 ): Promise<boolean> {
-  if (!session || !isAdmin(session.user)) return false;
+  if (!session || !isAdmin(session.user) || !(await developerSessionOk(session))) return false;
   const passkey = session.session.passkeySignIn === true;
   if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) return false;
   const access = await getStaffAccess(session.user.id);
@@ -110,7 +124,7 @@ export async function getAdminAccess() {
   const session = await requireAdmin();
   const access = await getStaffAccess(session.user.id);
   return {
-    owner: isOwner(session.user),
+    owner: hasAllRights(session.user),
     can: (permission: AdminPermission) => !!access && hasPermission(access, permission),
   };
 }
