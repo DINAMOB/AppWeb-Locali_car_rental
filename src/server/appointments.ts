@@ -24,6 +24,7 @@ export async function lockVehicle(tx: Tx, vehicleId: string) {
  */
 export const operationalVehicle = (exceptBookingId?: string) => ({
   AND: [
+    { retiredAt: null }, // out of the fleet for good (src/server/vehicle-removal.ts)
     // Out by the booking being extended: in service again only after its return.
     ...(exceptBookingId ? [] : [{ inService: true }]),
     {

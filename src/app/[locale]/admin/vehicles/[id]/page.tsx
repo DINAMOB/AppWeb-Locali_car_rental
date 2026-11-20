@@ -1,7 +1,7 @@
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -30,7 +30,14 @@ import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
-import { deleteAppointmentAction, setVehicleInServiceAction } from "./actions";
+import { vehicleRemovalKind } from "@/server/vehicle-removal";
+import {
+  deleteAppointmentAction,
+  deleteVehicleAction,
+  restoreVehicleAction,
+  retireVehicleAction,
+  setVehicleInServiceAction,
+} from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("FleetCare");
@@ -75,6 +82,11 @@ async function VehicleFile({
     listMaintenance(now, id),
   ]);
   if (!vehicle) notFound();
+  const [removal, tr, locale] = await Promise.all([
+    vehicleRemovalKind(id),
+    getTranslations("Admin.vehicleRemoval"),
+    getLocale(),
+  ]);
   const today = agencyToday(now);
   // Who has the car right now (a confirmed booking under way), for the "Service" tile.
   const current = calendar.bookings.find(
@@ -131,6 +143,22 @@ async function VehicleFile({
             )}
           </div>
         </div>
+        {vehicle.retiredAt && (
+          <div
+            role="status"
+            className="border-danger bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 border-l-4 p-4"
+          >
+            <p className="font-medium">
+              {tr("retiredOn", { date: format.dateTime(vehicle.retiredAt, DAY) })}
+            </p>
+            <ActionButton
+              variant="primary"
+              label={tr("restore")}
+              confirm={tr("restoreConfirm")}
+              action={restoreVehicleAction.bind(null, vehicle.id)}
+            />
+          </div>
+        )}
         {!isStorageConfigured() && (
           <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4 text-sm">
             {t("errors.storageUnavailable")}
@@ -394,6 +422,36 @@ async function VehicleFile({
           </ul>
         )}
       </section>
+
+      {/* Last on the page, out of the daily work: taking the car out of the fleet for good. */}
+      {(removal === "delete" || removal === "retire") && (
+        <section
+          aria-labelledby="removal"
+          className="rounded-card border-danger space-y-3 border p-4 sm:p-6"
+        >
+          <h2 id="removal" className={SECTION_TITLE}>
+            {tr(removal === "delete" ? "deleteTitle" : "retireTitle")}
+          </h2>
+          <p className="text-muted max-w-prose text-sm">
+            {tr(removal === "delete" ? "deleteText" : "retireText")}
+          </p>
+          {removal === "delete" ? (
+            <ActionButton
+              variant="danger"
+              label={tr("delete")}
+              confirm={tr("deleteConfirm", { plate: vehicle.plate })}
+              action={deleteVehicleAction.bind(null, vehicle.id, locale)}
+            />
+          ) : (
+            <ActionButton
+              variant="danger"
+              label={tr("retire")}
+              confirm={tr("retireConfirm", { plate: vehicle.plate })}
+              action={retireVehicleAction.bind(null, vehicle.id)}
+            />
+          )}
+        </section>
+      )}
     </article>
   );
 }

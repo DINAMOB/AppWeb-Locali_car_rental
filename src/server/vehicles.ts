@@ -138,6 +138,7 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
   const plate = q ? platePattern(q) : null;
   return prisma.vehicle.findMany({
     where: {
+      retiredAt: null, // retired cars: listRetiredVehicles, below the list
       category,
       fuel,
       transmission,
@@ -202,8 +203,16 @@ const isPlateTaken = (e: unknown) =>
  */
 export async function saveVehicle(input: VehicleInput, id?: string): Promise<SaveVehicleResult> {
   try {
+    // A retired car stays hidden whatever its form says (restoreVehicle first).
+    const retired = id
+      ? (await prisma.vehicle.findUnique({ where: { id }, select: { retiredAt: true } }))?.retiredAt
+      : null;
     const vehicle = id
-      ? await prisma.vehicle.update({ where: { id }, data: input, select: { id: true } })
+      ? await prisma.vehicle.update({
+          where: { id },
+          data: retired ? { ...input, active: false } : input,
+          select: { id: true },
+        })
       : await prisma.vehicle.create({ data: input, select: { id: true } });
     return { ok: true, id: vehicle.id };
   } catch (e) {

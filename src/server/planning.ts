@@ -23,6 +23,7 @@ export async function getPlanning(filter: {
   await expireStaleBookings(new Date());
   return prisma.vehicle.findMany({
     where: {
+      retiredAt: null,
       category,
       fuel,
       ...(!showInactive && { active: true }),
