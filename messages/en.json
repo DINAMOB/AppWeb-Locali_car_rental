@@ -361,7 +361,13 @@
       "activeBooking": "This customer has a current or upcoming rental: the account cannot be deleted for now.",
       "admin": "This is a team account: remove it from the team first.",
       "verified": "This address is verified: schedule the deletion (48 h) instead.",
-      "notVerified": "This address was never verified: delete the account directly."
+      "notVerified": "This address was never verified: delete the account directly.",
+      "unknownVehicle": "This vehicle no longer exists or is already retired. Reload the page.",
+      "hasBookings": "This vehicle has been rented before: retire it from the fleet instead of deleting it.",
+      "hasHistory": "This vehicle has damage or repairs on file: retire it from the fleet instead of deleting it.",
+      "hasDiscounts": "A discount targets this vehicle: delete or change it first (Discounts).",
+      "openBookings": "This vehicle has a pending, upcoming or current booking: cancel it or wait for its return.",
+      "upcomingAppointments": "This vehicle has an upcoming appointment (garage, inspection): delete it first."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -746,6 +752,20 @@
       "revokeSessions": "Sign out all their devices",
       "revokeSessionsConfirm": "Sign {name} out on every device?",
       "revokeSessionsDone": "Signed out everywhere."
+    },
+    "vehicleRemoval": {
+      "deleteTitle": "Delete this vehicle",
+      "deleteText": "It has never been rented: it can be deleted for good (added by mistake, duplicate…). Its appointments are deleted with it.",
+      "delete": "Delete the vehicle",
+      "deleteConfirm": "Delete vehicle {plate} for good? This cannot be undone.",
+      "retireTitle": "Retire this vehicle from the fleet",
+      "retireText": "It has been rented before: its contracts and invoices must be kept, so it cannot be erased. Once retired, it disappears from the site, the planning, the alerts and the vehicle list, but stays on its past documents. You can put it back in the fleet.",
+      "retire": "Retire from the fleet",
+      "retireConfirm": "Retire vehicle {plate} from the fleet? It will no longer be offered or shown, except on its past documents.",
+      "retiredOn": "Retired from the fleet on {date}",
+      "restore": "Put back in the fleet",
+      "restoreConfirm": "Put this vehicle back in the fleet? It stays hidden from the site until you tick “Visible to customers” in its form.",
+      "retiredList": "{count, plural, one {# vehicle retired from the fleet} other {# vehicles retired from the fleet}}"
     }
   },
   "NotFound": {
@@ -2008,7 +2028,10 @@
         "create": "Vehicle added",
         "update": "Vehicle edited",
         "release": "Vehicle put back in service",
-        "hold": "Vehicle taken out of service"
+        "hold": "Vehicle taken out of service",
+        "delete": "Vehicle deleted",
+        "retire": "Vehicle retired from the fleet",
+        "restore": "Vehicle back in the fleet"
       },
       "booking": {
         "confirm": "Booking confirmed",

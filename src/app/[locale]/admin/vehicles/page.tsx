@@ -21,6 +21,7 @@ import { formatCents } from "@/lib/money";
 import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "@/lib/rental-search";
 import { requireAdmin } from "@/server/auth";
 import { listAllVehicles } from "@/server/vehicles";
+import { listRetiredVehicles } from "@/server/vehicle-removal";
 import { listMaintenance } from "@/server/agenda";
 import { AlertPill, type PillTone } from "@/components/admin/alert-pill";
 import { Tip } from "@/components/tip";
@@ -48,7 +49,43 @@ export default async function AdminVehiclesPage({
       <Suspense fallback={<Loading />}>
         <VehicleTable searchParams={searchParams} />
       </Suspense>
+      <Suspense>
+        <RetiredVehicles />
+      </Suspense>
     </section>
+  );
+}
+
+/** Cars out of the fleet for good: folded away below the list, each one opens its file. */
+async function RetiredVehicles() {
+  await requireAdmin("FLEET");
+  const [t, format, retired] = await Promise.all([
+    getTranslations("Admin.vehicleRemoval"),
+    getFormatter(),
+    listRetiredVehicles(),
+  ]);
+  if (retired.length === 0) return null;
+  return (
+    <details className="rounded-card border p-4">
+      <summary className="cursor-pointer font-medium">
+        {t("retiredList", { count: retired.length })}
+      </summary>
+      <ul className="mt-3 divide-y border-t">
+        {retired.map((v) => (
+          <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-sm">
+            <Link href={`/admin/vehicles/${v.id}`} className="text-link font-medium underline">
+              {v.brand} {v.model} ({v.year})
+            </Link>
+            <span className="font-mono">{v.plate}</span>
+            {v.retiredAt && (
+              <span className="text-muted">
+                {t("retiredOn", { date: format.dateTime(v.retiredAt, { dateStyle: "medium" }) })}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

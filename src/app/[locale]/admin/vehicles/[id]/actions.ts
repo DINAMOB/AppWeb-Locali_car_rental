@@ -16,6 +16,9 @@ import type { AdminActionState } from "@/lib/admin-action";
 import { requireAdmin } from "@/server/auth";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
 import { setVehicleInService } from "@/server/vehicles";
+import { deleteVehicle, restoreVehicle, retireVehicle } from "@/server/vehicle-removal";
+import { redirect } from "@/i18n/navigation";
+import { toLocale } from "@/i18n/routing";
 
 // Vehicle file actions (condition reports, damage, repairs). Admin only: each one checks the
 // role itself, the forms being shown only to admins is not a protection.
@@ -142,6 +145,46 @@ export async function setVehicleInServiceAction(
     targetType: "vehicle",
     targetId: vehicleId,
   });
+  refresh();
+  return {};
+}
+
+/** A car never rented: deleted, then back to the fleet list. */
+export async function deleteVehicleAction(
+  vehicleId: string,
+  pageLocale: string,
+): Promise<AdminActionState> {
+  const { user } = await requireAdmin("FLEET");
+  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
+  const result = await deleteVehicle(vehicleId);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "vehicle.delete",
+    targetType: "vehicle",
+    targetId: vehicleId,
+    details: { plate: result.plate },
+  });
+  return redirect({ href: "/admin/vehicles", locale: toLocale(pageLocale) });
+}
+
+/** A car with rentals behind it: out of the fleet, kept for its documents. */
+export async function retireVehicleAction(vehicleId: string): Promise<AdminActionState> {
+  const { user } = await requireAdmin("FLEET");
+  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
+  const result = await retireVehicle(vehicleId, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, { action: "vehicle.retire", targetType: "vehicle", targetId: vehicleId });
+  refresh();
+  return {};
+}
+
+/** Back in the fleet (still hidden from the site until its form shows it). */
+export async function restoreVehicleAction(vehicleId: string): Promise<AdminActionState> {
+  const { user } = await requireAdmin("FLEET");
+  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
+  const result = await restoreVehicle(vehicleId);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, { action: "vehicle.restore", targetType: "vehicle", targetId: vehicleId });
   refresh();
   return {};
 }

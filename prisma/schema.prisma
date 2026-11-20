@@ -264,6 +264,9 @@ model Vehicle {
   /// or whenever staff takes it out. Never offered to customers while false.
   inService                Boolean         @default(true)
   outOfServiceSince        DateTime?       @db.Timestamptz(3)
+  /// Out of the fleet for good (src/server/vehicle-removal.ts): hidden everywhere, kept for the
+  /// documents of its past rentals. Null: in the fleet.
+  retiredAt                DateTime?       @db.Timestamptz(3)
   createdAt                DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 

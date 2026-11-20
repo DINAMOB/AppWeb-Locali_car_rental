@@ -361,7 +361,13 @@
       "activeBooking": "Ce client a une location en cours ou à venir : son compte ne peut pas être supprimé pour l'instant.",
       "admin": "C'est un compte de l'équipe : retirez-le d'abord de l'équipe.",
       "verified": "Cette adresse est vérifiée : programmez la suppression (48 h) à la place.",
-      "notVerified": "Cette adresse n'a jamais été vérifiée : supprimez le compte directement."
+      "notVerified": "Cette adresse n'a jamais été vérifiée : supprimez le compte directement.",
+      "unknownVehicle": "Ce véhicule n'existe plus ou a déjà été retiré. Rechargez la page.",
+      "hasBookings": "Ce véhicule a déjà été loué : retirez-le de la flotte au lieu de le supprimer.",
+      "hasHistory": "Ce véhicule a des dégâts ou des réparations enregistrés : retirez-le de la flotte au lieu de le supprimer.",
+      "hasDiscounts": "Une remise vise ce véhicule : supprimez-la ou changez-la d'abord (onglet Remises).",
+      "openBookings": "Ce véhicule a une réservation en attente, à venir ou en cours : annulez-la ou attendez son retour.",
+      "upcomingAppointments": "Ce véhicule a un rendez-vous à venir (garage, contrôle) : supprimez-le d'abord."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -746,6 +752,20 @@
       "revokeSessions": "Déconnecter tous ses appareils",
       "revokeSessionsConfirm": "Déconnecter {name} sur tous ses appareils ?",
       "revokeSessionsDone": "Déconnecté partout."
+    },
+    "vehicleRemoval": {
+      "deleteTitle": "Supprimer ce véhicule",
+      "deleteText": "Il n'a jamais été loué : il peut être supprimé définitivement (ajouté par erreur, en double…). Ses rendez-vous sont supprimés avec lui.",
+      "delete": "Supprimer le véhicule",
+      "deleteConfirm": "Supprimer définitivement le véhicule {plate} ? Cette action est irréversible.",
+      "retireTitle": "Retirer ce véhicule de la flotte",
+      "retireText": "Il a déjà été loué : ses contrats et factures doivent être gardés, il ne peut donc pas être effacé. Retiré, il disparaît du site, du planning, des alertes et de la liste des véhicules, mais reste sur ses anciens documents. Vous pourrez le remettre dans la flotte.",
+      "retire": "Retirer de la flotte",
+      "retireConfirm": "Retirer le véhicule {plate} de la flotte ? Il ne sera plus proposé ni affiché, sauf sur ses anciens documents.",
+      "retiredOn": "Retiré de la flotte le {date}",
+      "restore": "Remettre dans la flotte",
+      "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site tant que vous ne cochez pas « Visible par les clients » dans sa fiche.",
+      "retiredList": "{count, plural, one {# véhicule retiré de la flotte} other {# véhicules retirés de la flotte}}"
     }
   },
   "NotFound": {
@@ -2008,7 +2028,10 @@
         "create": "Véhicule ajouté",
         "update": "Véhicule modifié",
         "release": "Véhicule remis en service",
-        "hold": "Véhicule mis hors service"
+        "hold": "Véhicule mis hors service",
+        "delete": "Véhicule supprimé",
+        "retire": "Véhicule retiré de la flotte",
+        "restore": "Véhicule remis dans la flotte"
       },
       "booking": {
         "confirm": "Réservation confirmée",
