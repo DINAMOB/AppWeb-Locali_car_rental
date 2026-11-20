@@ -58,6 +58,13 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Shared with Caddy, which adds it (header x-locali-vpn) to requests coming through the
+    // developer VPN only (deploy/Caddyfile). Not set: no VPN sign-in, developer accounts locked
+    // in production (src/server/vpn.ts).
+    VPN_PROXY_SECRET: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(32).optional(),
+    ),
     // Online deposits (src/server/stripe.ts). Not set: only the counter, if staff allows it.
     STRIPE_SECRET_KEY: optional,
     STRIPE_WEBHOOK_SECRET: optional,

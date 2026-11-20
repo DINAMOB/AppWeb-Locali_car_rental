@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import { closedForMaintenance, MAINTENANCE_CHECK_MS } from "@/lib/site-maintenance";
 import { getMaintenance } from "@/server/site-settings";
+import { isVpnRequest } from "@/server/vpn";
 
 const intl = createIntlMiddleware(routing);
 const PROTECTED_SECTIONS = new Set(["account", "admin", "developer"]);
@@ -25,12 +26,16 @@ async function maintenanceOn(): Promise<boolean> {
 
 export default async function proxy(request: NextRequest) {
   const [, maybeLocale, section] = request.nextUrl.pathname.split("/");
+  // Through the developer VPN (src/server/vpn.ts): the developer sees the real site during
+  // maintenance, and is signed in without a password.
+  const vpn = isVpnRequest(request.headers);
 
   // Maintenance (src/lib/site-maintenance.ts): the page is replaced, its URL kept, with a 503 so
   // search engines come back later. Forms posted meanwhile (Server Actions) are refused too.
   if (
     hasLocale(routing.locales, maybeLocale) &&
     closedForMaintenance(section) &&
+    !vpn &&
     (await maintenanceOn())
   ) {
     return NextResponse.rewrite(new URL(`/${maybeLocale}/maintenance`, request.url), {
@@ -42,6 +47,11 @@ export default async function proxy(request: NextRequest) {
   // Optimistic check only: the cookie may be expired or forged. Real checks are
   // requireUser()/requireAdmin() in src/server/auth.ts, called by every page and action.
   if (PROTECTED_SECTIONS.has(section) && !getSessionCookie(request)) {
+    if (vpn && (section === "developer" || section === "admin")) {
+      const url = new URL("/api/auth/vpn-sign-in", request.url);
+      url.searchParams.set("next", request.nextUrl.pathname);
+      return NextResponse.redirect(url);
+    }
     const locale = hasLocale(routing.locales, maybeLocale) ? maybeLocale : routing.defaultLocale;
     const url = new URL(`/${locale}/sign-in`, request.url);
     url.searchParams.set("next", request.nextUrl.pathname);

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
 import { BUTTON_DANGER, BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
-import type { AdminActionState } from "@/lib/admin-action";
+import type { AdminFormState } from "@/lib/admin-action";
 
 /**
  * One-click back office action (a Server Action already bound to its target in the page),
@@ -15,15 +15,18 @@ export function ActionButton({
   label,
   confirm,
   variant = "secondary",
+  doneLabel,
 }: {
-  action: () => Promise<AdminActionState>;
+  action: () => Promise<AdminFormState>;
   label: string;
   /** Question asked before an action that cannot be undone. Always set one with "danger". */
   confirm?: string;
   variant?: "primary" | "secondary" | "danger";
+  /** Shown once the action succeeded, when it has no other visible effect (email sent…). */
+  doneLabel?: string;
 }) {
   const t = useTranslations("Admin");
-  const [state, run, pending] = useActionState<AdminActionState>(() => action(), {});
+  const [state, run, pending] = useActionState<AdminFormState>(() => action(), {});
   return (
     <form
       action={run}
@@ -49,6 +52,11 @@ export function ActionButton({
       {state.error && (
         <span role="alert" className="text-danger text-sm">
           {t(`errors.${state.error}`)}
+        </span>
+      )}
+      {state.done && doneLabel && !pending && (
+        <span role="status" className="text-sm font-medium">
+          {doneLabel}
         </span>
       )}
     </form>

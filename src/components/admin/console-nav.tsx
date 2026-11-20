@@ -56,6 +56,7 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
   useEffect(() => dialog.current?.close(), [pathname]);
 
   const all = groups.flatMap((g) => g.items);
+  const current = all.find((i) => isCurrent(i.href, pathname));
   const quick: AdminSection[] = all.slice(0, 3);
   const inMenu = !quick.some((q) => isCurrent(q.href, pathname));
 
@@ -67,6 +68,19 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
       >
         <GroupList groups={groups} pathname={pathname} />
       </nav>
+
+      {/* Small screens: the side menu gives way to this button, where the menu was, and to the
+          bottom bar. Both open the same panel with every area. */}
+      <button
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+        aria-haspopup="dialog"
+        className="rounded-control hover:bg-surface flex min-h-11 items-center gap-2 self-start border px-3 text-sm font-medium md:hidden print:hidden"
+      >
+        <MenuIcon className="size-5" />
+        {t("menu")}
+        {current && <span className="text-muted font-normal">· {current.label}</span>}
+      </button>
 
       <nav
         aria-label={title}
@@ -91,17 +105,7 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
           aria-haspopup="dialog"
           className={`flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 text-[0.7rem] font-medium ${inMenu ? "border-accent text-link font-semibold" : "text-muted border-transparent"}`}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M4 7h16M4 12h16M4 17h16" />
-          </svg>
+          <MenuIcon className="size-6" />
           {t("menu")}
         </button>
       </nav>
@@ -172,5 +176,21 @@ export function ConsoleBreadcrumb({
         )}
       </ol>
     </nav>
+  );
+}
+
+function MenuIcon({ className }: { className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M4 7h16M4 12h16M4 17h16" />
+    </svg>
   );
 }

@@ -34,6 +34,14 @@
 		respond 404
 	}
 
+	# Tells the app a request came through the VPN (src/server/vpn.ts): the developer is then signed
+	# in without a password and sees the site during maintenance. The header is removed from every
+	# other request, so nobody can forge it; both matchers are exclusive, so order does not matter.
+	@fromVpn remote_ip 10.8.0.0/24
+	@notFromVpn not remote_ip 10.8.0.0/24
+	request_header @notFromVpn -X-Locali-Vpn
+	request_header @fromVpn X-Locali-Vpn "{$VPN_PROXY_SECRET}"
+
 	handle {
 		reverse_proxy app:3000 {
 			# Pages stream in chunks (Suspense): no buffering, as the Next.js self-hosting guide asks.

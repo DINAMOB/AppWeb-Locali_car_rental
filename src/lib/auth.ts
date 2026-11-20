@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { vpnSignIn } from "@/lib/vpn-sign-in";
 import { sendEmailAfterResponse } from "@/server/email";
 import {
   changeEmailConfirmationEmail,
@@ -185,6 +186,8 @@ export const auth = betterAuth({
     additionalFields: {
       // Set by the session hook above only; never from the browser.
       passkeySignIn: { type: "boolean", required: false, defaultValue: false, input: false },
+      // Set by the VPN sign-in only (src/lib/vpn-sign-in.ts).
+      vpnSignIn: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   advanced: {
@@ -214,6 +217,8 @@ export const auth = betterAuth({
       rpName: "Locali",
       origin: env.BETTER_AUTH_URL,
     }),
+    // The developer account, signed in by the VPN (no password, no second factor).
+    vpnSignIn(),
     nextCookies(), // must stay last
   ],
 });

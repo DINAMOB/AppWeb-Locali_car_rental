@@ -356,7 +356,8 @@
       "nameTaken": "A role already has this name.",
       "roleInUse": "This role is still given: give the members another role first.",
       "unknownRole": "This role no longer exists. Reload the page.",
-      "developer": "This is the developer's account: it is managed from the server, not from this page."
+      "developer": "This is the developer's account: it is managed from the server, not from this page.",
+      "emailTaken": "This address is already used by another account."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -713,6 +714,27 @@
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
       "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced."
+    },
+    "account": {
+      "manage": "Manage the account",
+      "intro": "Developer only. Every action is written to the audit log.",
+      "name": "Name",
+      "email": "Email address",
+      "save": "Save",
+      "saved": "Account saved.",
+      "grade": "Grade",
+      "makeOwner": "Make owner",
+      "makeOwnerConfirm": "Make {name} the owner? The current owner becomes an admin with every right.",
+      "makeAdmin": "Back to admin",
+      "makeAdminConfirm": "Make {name} an admin again? They keep every right but no longer manage the team.",
+      "resetPassword": "Send a link to change the password",
+      "resetPasswordDone": "Link sent (valid 1 h).",
+      "resetTwoFactor": "Turn off two-factor authentication",
+      "resetTwoFactorConfirm": "Turn off two-factor authentication for {name}? They are signed out everywhere and must set it up again at the next sign-in.",
+      "resetTwoFactorDone": "Turned off, account signed out.",
+      "revokeSessions": "Sign out all their devices",
+      "revokeSessionsConfirm": "Sign {name} out on every device?",
+      "revokeSessionsDone": "Signed out everywhere."
     }
   },
   "NotFound": {
@@ -1983,7 +2005,11 @@
         "role": "Role changed",
         "create": "Customer account created by the agency",
         "permissions": "Rights changed",
-        "view": "Customer page viewed"
+        "view": "Customer page viewed",
+        "identity": "Name or email changed",
+        "passwordReset": "Password link sent",
+        "twoFactorReset": "Two-factor turned off",
+        "sessionsRevoked": "Signed out of every device"
       },
       "driver": {
         "lookup": "Driver lookup (ANTAI)",
@@ -2640,7 +2666,10 @@
       "damageText": "Major damage not repaired",
       "damageAction": "See the damages"
     },
-    "planned": "{count, plural, =0 {None} one {# planned} other {# planned}}"
+    "planned": "{count, plural, =0 {None} one {# planned} other {# planned}}",
+    "tasksCount": "{count, plural, one {# task} other {# tasks}}",
+    "groupRelease": "To put back in service ({count})",
+    "groupDue": "Due dates: inspection, service, insurance ({count})"
   },
   "Agency": {
     "label": "The agency",

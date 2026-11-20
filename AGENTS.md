@@ -74,8 +74,9 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
 ## Authentification et rôles (Better Auth)
 
 - Rôles en base : `CLIENT` (défaut), `ADMIN`, `OWNER` (propriétaire, un seul : tous les droits,
-  seul à gérer l'équipe) et `DEVELOPER` (compte à part : `/developer` seulement, aucun accès à l'admin ni aux
-  données ; nommé par `npm run make-developer`, jamais depuis le site). Un visiteur non connecté n'a pas de rôle.
+  seul à gérer l'équipe) et `DEVELOPER` (la personne qui gère le serveur : tous les droits du propriétaire plus `/developer` ;
+  ne fonctionne qu'à travers le VPN, où il s'ouvre sans mot de passe : `src/lib/vpn-sign-in.ts`,
+  `developerAccessAllowed`, `src/server/vpn.ts` ; nommé par `npm run make-developer`, jamais depuis le site). Un visiteur non connecté n'a pas de rôle.
 - Un `ADMIN` n'ouvre que les domaines de `User.adminPermissions` (`BOOKINGS`, `FLEET`, `PAYMENTS`,
   `CUSTOMERS`, `MARKETING`, `LEGAL`, `AUDIT`, `src/server/roles.ts`), cochés par le propriétaire dans
   `/admin/users`, ou ceux de son rôle d'équipe (`StaffRole`, créé par le propriétaire) : toujours lire les droits
