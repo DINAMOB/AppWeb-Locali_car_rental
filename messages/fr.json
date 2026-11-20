@@ -1324,7 +1324,7 @@
     "documents": "Facturation",
     "list": {
       "empty": "Aucune facture pour l'instant.",
-      "intro": "Une facture est émise quand la réservation est confirmée (paiement reçu) ; l'annulation d'une réservation facturée émet un avoir.",
+      "intro": "Une facture est émise à l'encaissement (récupération du véhicule) et pour chaque supplément de prolongation payé ensuite ; l'annulation d'une réservation facturée émet un avoir.",
       "columns": {
         "number": "Numéro",
         "kind": "Type",
@@ -2091,7 +2091,7 @@
             },
             {
               "q": "Nommer un autre administrateur",
-              "a": "Utilisateurs → le compte → changer le rôle. Le changement est inscrit au journal d'audit."
+              "a": "Utilisateurs → sur la ligne du compte, « Rendre administrateur ». Il devra ensuite sécuriser son compte. Le changement est inscrit au journal d'audit."
             }
           ]
         },
@@ -2108,7 +2108,7 @@
             },
             {
               "q": "Confirmer",
-              "a": "« Confirmée » veut dire caution déposée : en ligne par le client, ou au comptoir depuis la fiche de réservation."
+              "a": "Il n'y a pas de bouton « Confirmer » : la réservation passe à « Confirmée » quand la caution est déposée, en ligne par le client, ou au comptoir avec « Autoriser la caution sur place » sur la fiche."
             },
             {
               "q": "Annuler",
@@ -2138,7 +2138,7 @@
           "items": [
             {
               "q": "Ce qui est vérifié",
-              "a": "Le site refuse l'état des lieux de départ tant que tout n'est pas en ordre : réservation confirmée, permis vérifié, caution déposée, location payée, véhicule en service et assuré jusqu'au retour prévu."
+              "a": "Le site refuse l'état des lieux de départ tant que tout n'est pas en ordre : réservation confirmée, permis vérifié, caution déposée, location payée, véhicule en service et assuré jusqu'au retour prévu. La signature du contrat n'est pas vérifiée : contrôlez-la sur la carte « Contrat de location »."
             },
             {
               "q": "Encaisser",
@@ -2146,7 +2146,7 @@
             },
             {
               "q": "État des lieux de départ",
-              "a": "Photos, kilométrage, niveau de carburant, dégâts déjà présents. Le client le retrouve dans son compte."
+              "a": "Kilométrage, carburant, remarques et photos, puis la case « J'ai vérifié l'original du permis ». Un dégât déjà présent se note en remarque et en photo. Le client retrouve l'état des lieux dans son compte."
             }
           ]
         },
@@ -2172,7 +2172,7 @@
             },
             {
               "q": "Prolongations et demandes de remise",
-              "a": "Une prolongation est acceptée seule si le véhicule est libre. Une demande de remise (offre parue après la commande) attend votre décision sur la fiche de réservation."
+              "a": "Une prolongation est acceptée seule si le véhicule est libre. Une demande de remise (offre parue après la commande) se traite dans Remises → Demandes des clients ; la fiche de réservation affiche un bandeau, et l'encaissement attend votre réponse."
             },
             {
               "q": "Remises",

@@ -1324,7 +1324,7 @@
     "documents": "Billing",
     "list": {
       "empty": "No invoices yet.",
-      "intro": "An invoice is issued when the booking is confirmed (payment received); cancelling an invoiced booking issues a credit note.",
+      "intro": "An invoice is issued when the payment is recorded (car collected) and for each extension supplement paid afterwards; cancelling an invoiced booking issues a credit note.",
       "columns": {
         "number": "Number",
         "kind": "Type",
@@ -2091,7 +2091,7 @@
             },
             {
               "q": "Making someone an admin",
-              "a": "Users → the account → change the role. The change is written to the audit log."
+              "a": "Users → on the account's row, “Make administrator”. They must then protect their account. The change is written to the audit log."
             }
           ]
         },
@@ -2108,7 +2108,7 @@
             },
             {
               "q": "Confirming",
-              "a": "“Confirmed” means the deposit is held: online by the customer, or at the counter from the booking page."
+              "a": "There is no “Confirm” button: the booking becomes “Confirmed” when the deposit is held, online by the customer, or at the counter with “Allow the deposit on site” on the booking page."
             },
             {
               "q": "Cancelling",
@@ -2138,7 +2138,7 @@
           "items": [
             {
               "q": "What is checked",
-              "a": "The site refuses the pick-up report until everything is in order: booking confirmed, licence checked, deposit held, rental paid, car in service and insured until the planned return."
+              "a": "The site refuses the pick-up report until everything is in order: booking confirmed, licence checked, deposit held, rental paid, car in service and insured until the planned return. The contract signature is not checked: look at the “Rental contract” card."
             },
             {
               "q": "Taking the payment",
@@ -2146,7 +2146,7 @@
             },
             {
               "q": "Pick-up report",
-              "a": "Photos, mileage, fuel level, damage already there. The customer finds it in their account."
+              "a": "Mileage, fuel, remarks and photos, then the “I checked the original licence” box. Damage already there goes in the remarks and photos. The customer finds the report in their account."
             }
           ]
         },
@@ -2172,7 +2172,7 @@
             },
             {
               "q": "Extensions and discount requests",
-              "a": "An extension is accepted by itself if the car is free. A discount request (offer published after the order) waits for your decision on the booking page."
+              "a": "An extension is accepted by itself if the car is free. A discount request (offer published after the order) is handled in Discounts → Customer requests; the booking page shows a band, and taking the payment waits for your answer."
             },
             {
               "q": "Discounts",
