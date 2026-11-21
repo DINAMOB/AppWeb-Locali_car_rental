@@ -105,7 +105,7 @@ export function SecuritySettings({
 
   async function verifyEmailCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/s/g, "");
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, "");
     if (!code) return setError("invalidCode");
     if (!(await run(authClient.twoFactor.verifyOtp({ code })))) return;
     setIsEnabled(true);
