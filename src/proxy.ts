@@ -18,14 +18,19 @@ async function maintenanceOn(): Promise<boolean> {
   if (now - maintenanceMemo.checkedAt < MAINTENANCE_CHECK_MS) return maintenanceMemo.on;
   try {
     maintenanceMemo = { on: (await getMaintenance()).on, checkedAt: now };
-  } catch {
+  } catch (e) {
+    // Fails open (the site stays up), but loudly: a switch that silently does nothing is worse.
+    console.error(
+      "[maintenance] state not read, site left open:",
+      e instanceof Error ? e.message : e,
+    );
     maintenanceMemo = { on: false, checkedAt: now };
   }
   return maintenanceMemo.on;
 }
 
 export default async function proxy(request: NextRequest) {
-  const [, maybeLocale, section] = request.nextUrl.pathname.split("/");
+  const [, maybeLocale, section, page] = request.nextUrl.pathname.split("/");
   // Through the developer VPN (src/server/vpn.ts): the developer sees the real site during
   // maintenance, and is signed in without a password.
   const vpn = isVpnRequest(request.headers);
@@ -34,7 +39,7 @@ export default async function proxy(request: NextRequest) {
   // search engines come back later. Forms posted meanwhile (Server Actions) are refused too.
   if (
     hasLocale(routing.locales, maybeLocale) &&
-    closedForMaintenance(section) &&
+    closedForMaintenance(section, page) &&
     !vpn &&
     (await maintenanceOn())
   ) {

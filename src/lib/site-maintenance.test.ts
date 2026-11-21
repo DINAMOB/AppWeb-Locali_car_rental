@@ -8,6 +8,12 @@ describe("closedForMaintenance", () => {
     }
   });
 
+  it("keeps the account security page open, not the rest of the account", () => {
+    expect(closedForMaintenance("account", "security")).toBe(false);
+    expect(closedForMaintenance("account", "bookings")).toBe(true);
+    expect(closedForMaintenance("account")).toBe(true);
+  });
+
   it("keeps the back office and staff sign-in open", () => {
     for (const s of [
       "admin",
