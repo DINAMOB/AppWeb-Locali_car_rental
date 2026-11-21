@@ -38,8 +38,9 @@ const groupBy4 = (secret: string) => secret.match(/.{1,4}/g)?.join(" ") ?? secre
 
 const secretOf = (totpURI: string) => new URL(totpURI).searchParams.get("secret") ?? "";
 
+/** The typed password, or undefined for an account without one (allowPasswordless). */
 const passwordOf = (e: React.FormEvent<HTMLFormElement>) =>
-  String(new FormData(e.currentTarget).get("password") ?? "");
+  String(new FormData(e.currentTarget).get("password") ?? "") || undefined;
 
 /**
  * Two-factor authentication of the signed-in user: authenticator app (TOTP + backup codes) or a
@@ -49,10 +50,16 @@ export function SecuritySettings({
   enabled,
   admin,
   emailCodeEnabled,
+  hasPassword,
 }: {
   enabled: boolean;
   admin: boolean;
   emailCodeEnabled: boolean;
+  /**
+   * False for an account made with Google or by the agency: no password to confirm with, the
+   * session alone is enough (twoFactor allowPasswordless, src/lib/auth.ts).
+   */
+  hasPassword: boolean;
 }) {
   const t = useTranslations("Security");
   const ta = useTranslations("Auth");
@@ -105,7 +112,7 @@ export function SecuritySettings({
 
   async function verifyEmailCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/s/g, "");
+    const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, "");
     if (!code) return setError("invalidCode");
     if (!(await run(authClient.twoFactor.verifyOtp({ code })))) return;
     setIsEnabled(true);
@@ -144,7 +151,9 @@ export function SecuritySettings({
   ) => (
     <form onSubmit={onSubmit} className="max-w-sm space-y-4" noValidate>
       <p>{hint}</p>
-      <PasswordField name="password" label={ta("password")} autoComplete="current-password" />
+      {hasPassword && (
+        <PasswordField name="password" label={ta("password")} autoComplete="current-password" />
+      )}
       {errorLine}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={sending} className={BUTTON_PRIMARY}>

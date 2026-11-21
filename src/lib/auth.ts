@@ -6,6 +6,7 @@ import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { socialTwoFactor } from "@/lib/social-two-factor";
 import { vpnSignIn } from "@/lib/vpn-sign-in";
 import { sendEmailAfterResponse } from "@/server/email";
 import {
@@ -162,22 +163,16 @@ export const auth = betterAuth({
         },
       },
     },
-    // The twoFactor plugin only asks for the code on email/password sign-in: a Google sign-in
-    // would open a full session without it. Accounts with 2FA on must use their password.
-    // A passkey sign-in is strong by itself (device + fingerprint or PIN): its session is
-    // marked, which lets an admin into the back office without a second code (requireAdmin).
+    // A Google sign-in with 2FA on goes through the same code step as the email sign-in
+    // (socialTwoFactor below). A passkey sign-in is strong by itself (device + fingerprint or
+    // PIN): its session is marked, which lets an admin into the back office without a second
+    // code (requireAdmin).
     session: {
       create: {
         before: async (session, context) => {
           if (context?.path === PASSKEY_SIGN_IN_PATH) {
             return { data: { ...session, passkeySignIn: true } };
           }
-          if (!context?.path.startsWith("/callback/")) return;
-          const user = await prisma.user.findUnique({
-            where: { id: session.userId },
-            select: { twoFactorEnabled: true },
-          });
-          if (user?.twoFactorEnabled) return false;
         },
       },
     },
@@ -203,6 +198,9 @@ export const auth = betterAuth({
     // that receives nothing can never lock the account.
     twoFactor({
       issuer: "Locali",
+      // An account made with Google has no password to confirm with: it turns 2FA on or off
+      // with its session alone. Accounts with a password still type it.
+      allowPasswordless: true,
       otpOptions: {
         period: 5,
         storeOTP: "hashed",
@@ -219,6 +217,8 @@ export const auth = betterAuth({
     }),
     // The developer account, signed in by the VPN (no password, no second factor).
     vpnSignIn(),
+    // Google sign-in with 2FA on: the code step, as after an email sign-in.
+    socialTwoFactor((path) => path.startsWith("/callback/")),
     nextCookies(), // must stay last
   ],
 });

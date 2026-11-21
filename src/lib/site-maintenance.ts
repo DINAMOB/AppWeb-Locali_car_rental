@@ -15,9 +15,18 @@ export const OPEN_DURING_MAINTENANCE: ReadonlySet<string> = new Set([
   "reset-password",
 ]);
 
-/** True when this page is replaced by the maintenance page. `section`: segment after the locale. */
-export const closedForMaintenance = (section: string | undefined) =>
-  !OPEN_DURING_MAINTENANCE.has(section ?? "");
+/**
+ * Pages open inside a closed section: the account security page, where an admin must set up
+ * two-step verification before reaching the back office (requireAdmin), and changes a password.
+ */
+const OPEN_SUBPAGES: ReadonlySet<string> = new Set(["account/security"]);
+
+/**
+ * True when this page is replaced by the maintenance page. `section`: segment after the locale,
+ * `page`: the one after it.
+ */
+export const closedForMaintenance = (section: string | undefined, page?: string) =>
+  !OPEN_DURING_MAINTENANCE.has(section ?? "") && !OPEN_SUBPAGES.has(`${section}/${page}`);
 
 /** The proxy reads the switch at most this often (one database query per period, not per page). */
 export const MAINTENANCE_CHECK_MS = 10_000;

@@ -131,6 +131,7 @@ async function Security({
             enabled={twoFactor}
             admin={isAdmin(user)}
             emailCodeEnabled={isEmailCodeEnabled}
+            hasPassword={passwordSet}
           />
         </SettingsCard>
       </NextIntlClientProvider>
