@@ -9,7 +9,7 @@ import { authClient } from "@/lib/auth-client";
 /** A passkey as the security page lists it (date already formatted on the server). */
 export type PasskeyRow = { id: string; name: string | null; createdOn: string | null };
 
-const INPUT = "border-field bg-field-background rounded-control w-full border px-3 py-2";
+const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
 
 /**
  * Passkeys of the signed-in user: sign in with the device's fingerprint, face or PIN instead of

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -13,12 +13,15 @@ import { authClient } from "@/lib/auth-client";
 export function ForgotPasswordForm() {
   const t = useTranslations("Auth");
   const locale = useLocale();
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+  const errorId = useId();
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "invalid" | "failed">("idle");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setState("sending");
     const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
+    // Checked here, like the sign-in form: the browser's own bubble is in its own language.
+    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) return setState("invalid");
+    setState("sending");
     // The link in the email goes through /api/auth/reset-password/<token>, then here.
     const { error } = await authClient.requestPasswordReset({
       email,
@@ -42,7 +45,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="max-w-sm space-y-4">
+    <form onSubmit={onSubmit} className="max-w-sm space-y-4" noValidate>
       <p>{t("forgotIntro")}</p>
       <label className="block space-y-1">
         <span>{t("email")}</span>
@@ -51,16 +54,29 @@ export function ForgotPasswordForm() {
           type="email"
           required
           autoComplete="email"
-          className="border-field bg-field-background rounded-control w-full border px-3 py-2"
+          spellCheck={false}
+          aria-invalid={state === "invalid" ? true : undefined}
+          aria-describedby={state === "invalid" ? errorId : undefined}
+          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
         />
+        {state === "invalid" && (
+          <p id={errorId} className="text-danger text-sm">
+            {t("invalidEmail")}
+          </p>
+        )}
       </label>
       {state === "failed" && (
         <p role="alert" className="text-danger text-sm">
           {t("requestFailed")}
         </p>
       )}
-      <button type="submit" disabled={state === "sending"} className={`${BUTTON_PRIMARY} w-full`}>
-        {t("forgotSubmit")}
+      <button
+        type="submit"
+        disabled={state === "sending"}
+        aria-busy={state === "sending"}
+        className={`${BUTTON_PRIMARY} w-full`}
+      >
+        {state === "sending" ? t("submitting") : t("forgotSubmit")}
       </button>
       <Link href="/sign-in" className="text-link block text-sm underline">
         {t("backToSignIn")}

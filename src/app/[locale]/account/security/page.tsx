@@ -71,13 +71,13 @@ async function Security({
           items={[
             { label: ts(passwordSet ? "passwordOn" : "passwordOff"), done: passwordSet },
             {
-              label: `${t("passkeys.title")} : ${ts("passkeysCount", { count: passkeys.length })}`,
-              done: passkeys.length > 0,
-            },
-            {
               label: `${t("status")} : ${ts(twoFactor ? "twoFactorOn" : "twoFactorOff")}`,
               done: twoFactor,
               note: twoFactor ? undefined : ts("twoFactorTip"),
+            },
+            {
+              label: `${t("passkeys.title")} : ${ts("passkeysCount", { count: passkeys.length })}`,
+              done: passkeys.length > 0,
             },
           ]}
         />
@@ -99,6 +99,25 @@ async function Security({
 
       {/* The root layout sends the browser only a few namespaces: these forms need "Security". */}
       <NextIntlClientProvider messages={{ Security, Auth }}>
+        {/* Two-step verification before passkeys: the step the summary recommends, and the one
+            every customer can use; a passkey needs a compatible device. */}
+        <SettingsCard
+          id="two-factor"
+          title={t("status")}
+          state={
+            <StatePill tone={twoFactor ? "good" : "warn"}>
+              {ts(twoFactor ? "twoFactorOn" : "twoFactorOff")}
+            </StatePill>
+          }
+          description={t("intro")}
+        >
+          <SecuritySettings
+            enabled={twoFactor}
+            admin={isAdmin(user)}
+            emailCodeEnabled={isEmailCodeEnabled}
+            hasPassword={passwordSet}
+          />
+        </SettingsCard>
         <SettingsCard
           id="passkeys"
           title={t("passkeys.title")}
@@ -115,23 +134,6 @@ async function Security({
               name: p.name,
               createdOn: p.createdAt && format.dateTime(p.createdAt, { dateStyle: "long" }),
             }))}
-          />
-        </SettingsCard>
-        <SettingsCard
-          id="two-factor"
-          title={t("status")}
-          state={
-            <StatePill tone={twoFactor ? "good" : "warn"}>
-              {ts(twoFactor ? "twoFactorOn" : "twoFactorOff")}
-            </StatePill>
-          }
-          description={t("intro")}
-        >
-          <SecuritySettings
-            enabled={twoFactor}
-            admin={isAdmin(user)}
-            emailCodeEnabled={isEmailCodeEnabled}
-            hasPassword={passwordSet}
           />
         </SettingsCard>
       </NextIntlClientProvider>

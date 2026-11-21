@@ -57,8 +57,19 @@ export function ResetPasswordForm() {
           {t(error)}
         </p>
       )}
-      <button type="submit" disabled={sending} className={`${BUTTON_PRIMARY} w-full`}>
-        {t("resetSubmit")}
+      {/* An expired link cannot be fixed on this page: the way to a new one. */}
+      {error === "resetInvalid" && (
+        <Link href="/forgot-password" className="text-link block text-sm underline">
+          {t("resetAgain")}
+        </Link>
+      )}
+      <button
+        type="submit"
+        disabled={sending}
+        aria-busy={sending}
+        className={`${BUTTON_PRIMARY} w-full`}
+      >
+        {sending ? t("submitting") : t("resetSubmit")}
       </button>
     </form>
   );
