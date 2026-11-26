@@ -77,6 +77,8 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
   `CUSTOMERS`, `MARKETING`, `LEGAL`, `AUDIT`, `src/server/roles.ts`), cochés par le propriétaire dans
   `/admin/users`, ou ceux de son rôle d'équipe (`StaffRole`, créé par le propriétaire) : toujours lire les droits
   par `effectivePermissions`. Nouvelle page admin = `requireAdmin("<DOMAINE>")` et entrée de menu filtrée par `can()`.
+- Visites guidées (`src/lib/admin-tours.ts`, D30) : elles visent des repères des écrans (`data-tour`, ids). En
+  retirer ou déplacer un = mettre à jour `TOURS` ; une visite ne clique et ne modifie jamais rien.
 - `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
   l'attribuer. Seul du code serveur (action du propriétaire, seed, `make-admin`, `make-owner`)
   change un rôle.
