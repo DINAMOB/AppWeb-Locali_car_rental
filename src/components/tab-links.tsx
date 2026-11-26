@@ -10,13 +10,16 @@ export function TabLinks({
   tabs,
   current,
   label,
+  tour,
 }: {
   tabs: TabLink[];
   current: string;
   label: string;
+  /** Anchor of the guided tours (src/lib/admin-tours.ts). */
+  tour?: string;
 }) {
   return (
-    <nav aria-label={label} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+    <nav aria-label={label} data-tour={tour} className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <ul className="flex min-w-max gap-1 border-b">
         {tabs.map((tab) => {
           const active = tab.key === current;

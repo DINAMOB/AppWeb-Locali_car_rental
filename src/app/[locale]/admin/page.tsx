@@ -235,6 +235,7 @@ async function Tabs({
   return (
     <div className="space-y-8">
       <TabLinks
+        tour="dashboard-tabs"
         label={t("title")}
         current={tab}
         tabs={visible.map((k) => ({

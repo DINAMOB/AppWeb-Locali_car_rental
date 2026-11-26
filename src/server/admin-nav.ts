@@ -17,6 +17,7 @@ export type ConsoleIconName =
   | "emails"
   | "audit"
   | "help"
+  | "tutorial"
   | "support";
 
 export type AdminSection = { href: string; label: string; icon: ConsoleIconName };
@@ -27,7 +28,7 @@ export type AdminSectionGroup = { label: string; items: AdminSection[] };
  * work first, management last). Empty groups are dropped. The pages check the right again.
  */
 export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
-  const [{ can }, t, tg, tantai, taudit, tplanning, tdiscounts, tlegal, thelp, temails] =
+  const [{ can }, t, tg, tantai, taudit, tplanning, tdiscounts, tlegal, thelp, ttuto, temails] =
     await Promise.all([
       getAdminAccess(),
       getTranslations("Admin"),
@@ -38,6 +39,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       getTranslations("Discounts"),
       getTranslations("LegalAdmin"),
       getTranslations("Help"),
+      getTranslations("Tutorial"),
       getTranslations("AdminEmails"),
     ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
@@ -74,6 +76,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("support"),
       items: [
         ...item(true, "/admin/help", thelp("navLabel"), "help"),
+        ...item(true, "/admin/tutorial", ttuto("nav"), "tutorial"),
         // Everyone reports problems to the developer.
         ...item(true, "/admin/support", t("supportNav"), "support"),
       ],

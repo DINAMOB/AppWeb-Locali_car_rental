@@ -263,6 +263,19 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** (non demandés) : prix libre repris du papier, e-mail facultatif pour une réservation
   à venir.
 
+
+
+### D30. Tutoriel : visites guidées sur les vrais écrans, sans rien modifier — Pris (porteur, 26/11/2026)
+
+- **Besoin** : former un administrateur aux cas réels (journée au comptoir, réservations, incidents,
+  gestion).
+- **Choix** : `/admin/tutorial` lance une visite ; une bulle désigne la partie de l'écran concernée et
+  dit quoi faire et pourquoi. Quand l'étape porte sur « une réservation » ou « un véhicule », la
+  personne ouvre celle de son choix et la visite continue. Étapes filtrées selon les droits.
+- **Garde-fou** : la visite ne clique, ne tape et n'enregistre rien ; c'est la personne qui agit.
+- **Écarté** : _simulation avec données fictives sur le site réel_ (factures numérotées, e-mails,
+  planning bloqué) ; _site de formation séparé_ (non retenu pour l'instant).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

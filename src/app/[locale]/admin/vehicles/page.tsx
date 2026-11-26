@@ -259,37 +259,39 @@ async function VehicleTable({
       {rows.length === 0 ? (
         <p>{t("vehicleFilters.empty")}</p>
       ) : (
-        <DataTable
-          headers={[
-            t("columns.vehicle"),
-            t("columns.plate"),
-            { label: t("vehicleFilters.type"), hideBelow: "md" },
-            { label: t("columns.dailyRate"), numeric: true },
-            t("vehicleState.column"),
-            t("vehicleAlerts.column"),
-          ]}
-          rows={rows.map(({ v, alerts, state, detail }) => [
-            <Link
-              key="file"
-              href={`/admin/vehicles/${v.id}`}
-              className="text-link inline-block min-w-36 underline"
-            >
-              {v.brand} {v.model} ({v.year})
-            </Link>,
-            <span key="plate" className="font-mono">
-              {v.plate}
-            </span>,
-            `${tc(`category.${v.category}`)} · ${tc(`fuel.${v.fuel}`)} · ${tc(`transmission.${v.transmission}`)}`,
-            formatCents(format, v.dailyRateCents),
-            <VehicleStateBadge
-              key="state"
-              state={state}
-              label={t(`vehicleState.${state}`)}
-              detail={detail}
-            />,
-            pills(alerts),
-          ])}
-        />
+        <div data-tour="vehicle-list">
+          <DataTable
+            headers={[
+              t("columns.vehicle"),
+              t("columns.plate"),
+              { label: t("vehicleFilters.type"), hideBelow: "md" },
+              { label: t("columns.dailyRate"), numeric: true },
+              t("vehicleState.column"),
+              t("vehicleAlerts.column"),
+            ]}
+            rows={rows.map(({ v, alerts, state, detail }) => [
+              <Link
+                key="file"
+                href={`/admin/vehicles/${v.id}`}
+                className="text-link inline-block min-w-36 underline"
+              >
+                {v.brand} {v.model} ({v.year})
+              </Link>,
+              <span key="plate" className="font-mono">
+                {v.plate}
+              </span>,
+              `${tc(`category.${v.category}`)} · ${tc(`fuel.${v.fuel}`)} · ${tc(`transmission.${v.transmission}`)}`,
+              formatCents(format, v.dailyRateCents),
+              <VehicleStateBadge
+                key="state"
+                state={state}
+                label={t(`vehicleState.${state}`)}
+                detail={detail}
+              />,
+              pills(alerts),
+            ])}
+          />
+        </div>
       )}
     </div>
   );

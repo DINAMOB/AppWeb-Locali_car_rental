@@ -316,7 +316,7 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
+      <section data-tour="damages" className="rounded-card space-y-5 border p-4 sm:p-6">
         <h2 className={SECTION_TITLE}>
           {t("openDamages")}{" "}
           <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>

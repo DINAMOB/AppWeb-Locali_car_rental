@@ -39,7 +39,7 @@ export default async function AdminBookingsPage({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
-        <Link href="/admin/bookings/new" className={BUTTON_PRIMARY}>
+        <Link href="/admin/bookings/new" className={BUTTON_PRIMARY} data-tour="new-booking">
           {t("newBooking")}
         </Link>
       </div>
@@ -93,7 +93,7 @@ async function BookingTable({
       {bookings.length === 0 ? (
         <p>{t("filters.empty")}</p>
       ) : (
-        <>
+        <div data-tour="booking-list">
           {/* Phones: one card per booking, everything readable without scrolling sideways. */}
           <ul className="rounded-card divide-y border md:hidden">
             {bookings.map((b) => {
@@ -152,7 +152,7 @@ async function BookingTable({
               ])}
             />
           </div>
-        </>
+        </div>
       )}
     </div>
   );

@@ -164,7 +164,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </header>
 
       <Step title={t("clientStep")}>
-        <form action={action} method="get" className="flex flex-wrap items-end gap-3">
+        <form
+          action={action}
+          method="get"
+          data-tour="client-search"
+          className="flex flex-wrap items-end gap-3"
+        >
           <label className="min-w-64 flex-1 sm:max-w-md">
             <span className={`${LABEL} text-muted mb-1 block`}>{t("email")}</span>
             <input

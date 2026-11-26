@@ -3483,5 +3483,173 @@
       "sendFailed": "L'e-mail de test n'est pas parti. Vérifiez l'envoi d'e-mails du serveur."
     },
     "language": "Langue de l'e-mail"
+  },
+  "Tutorial": {
+    "nav": "Tutoriel",
+    "title": "Tutoriel : visites guidées",
+    "intro": "Chaque visite vous emmène sur les vrais écrans et montre, étape par étape, quoi faire et pourquoi. La visite ne clique sur rien et ne modifie rien : c'est vous qui agissez, si vous le souhaitez.",
+    "steps": "{count, plural, =1 {# étape} other {# étapes}}",
+    "start": "Lancer la visite",
+    "noStep": "Vos droits ne donnent accès à aucun écran de cette visite.",
+    "helpLink": "Lire le guide complet",
+    "guide": "Visite guidée",
+    "counter": "Étape {n} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "quit": "Quitter la visite",
+    "notOnScreen": "Cet élément n'est pas affiché pour l'instant sur cette page (par exemple, aucune réservation n'est concernée aujourd'hui).",
+    "pickBooking": "Ouvrez une réservation de votre choix pour continuer la visite.",
+    "pickVehicle": "Ouvrez un véhicule de votre choix pour continuer la visite.",
+    "openBookings": "Aller aux réservations",
+    "openVehicles": "Aller aux véhicules",
+    "away": "Vous avez quitté la page de cette étape.",
+    "resume": "Reprendre ici",
+    "tours": {
+      "day": {
+        "title": "Une journée type au comptoir",
+        "intro": "Du tableau de bord du matin au retour du soir : permis, caution, paiement, état des lieux, remise en service.",
+        "steps": {
+          "dashboard": {
+            "title": "Le tableau de bord",
+            "body": "Commencez chaque journée ici. Les onglets séparent la vue générale, la journée en cours, ce qui est à traiter et l'état de la flotte."
+          },
+          "today": {
+            "title": "Aujourd'hui",
+            "body": "Les départs et les retours du jour, dans l'ordre des heures. Ouvrez la réservation du prochain client : la visite continue sur sa fiche."
+          },
+          "checklist": {
+            "title": "La liste du jour",
+            "body": "Sur la fiche, ces étapes se font dans l'ordre : permis validé, caution, paiement, puis état des lieux de départ. Tant qu'une étape manque, la remise des clés est bloquée et la fiche dit pourquoi."
+          },
+          "licence": {
+            "title": "Le permis",
+            "body": "Ce lien ouvre directement le permis de ce client. Comparez avec l'original, scannez-le si besoin (la copie est effacée dès votre décision), puis validez ou refusez avec un motif."
+          },
+          "deposit": {
+            "title": "La caution",
+            "body": "Le client peut la déposer en ligne (empreinte bancaire, non débitée). Sinon, enregistrez-la au comptoir. Une réservation n'est « confirmée » qu'une fois la caution prise."
+          },
+          "payment": {
+            "title": "Le paiement",
+            "body": "Encaissez au comptoir : le montant vient de la réservation, jamais d'une saisie. La facture est émise au même moment et son numéro suit l'ordre légal."
+          },
+          "pickup": {
+            "title": "L'état des lieux de départ",
+            "body": "Kilométrage, carburant, photos, et la case « permis original vu ». L'enregistrer vaut remise des clés : la voiture est alors sortie."
+          },
+          "return": {
+            "title": "Le retour",
+            "body": "Au retour : kilométrage (jamais inférieur au départ), carburant, photos et dégâts constatés. La location se termine et la voiture passe « à remettre en service »."
+          },
+          "scans": {
+            "title": "Les documents papier",
+            "body": "Un contrat signé sur papier ou une facture papier : scannez-les ici avec le téléphone. Placez les 4 coins de la feuille, la page est redressée et rangée en PDF."
+          },
+          "backInService": {
+            "title": "Remettre en service",
+            "body": "Après nettoyage et vérifications, remettez la voiture en service depuis sa fiche. Tant qu'elle ne l'est pas, elle n'est proposée à personne."
+          }
+        }
+      },
+      "bookings": {
+        "title": "Les réservations",
+        "intro": "Prendre une réservation au téléphone, reprendre une location papier, lire le planning, traiter les demandes, annuler.",
+        "steps": {
+          "newBooking": {
+            "title": "Nouvelle réservation",
+            "body": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix du site, remises, contrôle du conducteur, disponibilité."
+          },
+          "client": {
+            "title": "Trouver le client",
+            "body": "Cherchez par e-mail, nom ou téléphone. S'il n'existe pas, créez-le : l'e-mail est facultatif. Sans e-mail, il n'a pas de compte en ligne et ne reçoit rien."
+          },
+          "paper": {
+            "title": "Une location sur papier",
+            "body": "Une fois le client choisi, cochez « Location sur contrat papier » pour reprendre une location déjà commencée ou terminée : recopiez les relevés de l'état des lieux papier, puis scannez le contrat."
+          },
+          "planning": {
+            "title": "Le planning",
+            "body": "Chaque ligne est une voiture, chaque barre une location ou un rendez-vous (garage, contrôle technique). Deux réservations ne peuvent jamais se chevaucher : la base de données le refuse."
+          },
+          "requests": {
+            "title": "Les demandes des clients",
+            "body": "Les demandes d'annulation et de prolongation des clients arrivent ici (les demandes de remise, sur la page Remises). Une annulation dans le délai des CGL est de droit : vous l'enregistrez, il n'y a pas de bouton « refuser »."
+          },
+          "cancel": {
+            "title": "Annuler",
+            "body": "Choisissez un motif ; le client reçoit un e-mail. Si la réservation était payée, un avoir est émis pour chaque facture. Aucun remboursement n'est automatique."
+          }
+        }
+      },
+      "incidents": {
+        "title": "Les incidents",
+        "intro": "Client en retard ou absent, dégât au retour, voiture au garage, alertes d'entretien et d'assurance.",
+        "steps": {
+          "late": {
+            "title": "Retards",
+            "body": "Une voiture non rendue à l'heure apparaît ici. Appelez le client ; tant que le retour n'est pas fait, la voiture n'est proposée pour aucune date."
+          },
+          "noShow": {
+            "title": "Client absent",
+            "body": "Sans caution une heure après le départ prévu, une réservation en attente est annulée toute seule (non-présentation, article 11 des CGL) et le client est prévenu."
+          },
+          "damage": {
+            "title": "Dégât au retour",
+            "body": "Notez chaque dégât avec photos à l'état des lieux de retour. Un dégât majeur immobilise la voiture jusqu'à sa réparation : elle n'est plus proposée."
+          },
+          "fleetState": {
+            "title": "L'état de la flotte",
+            "body": "La liste montre chaque voiture : disponible, en location, à remettre en service, immobilisée. Ouvrez un véhicule pour continuer."
+          },
+          "garage": {
+            "title": "Garage et contrôle technique",
+            "body": "Ajoutez un rendez-vous dans le calendrier du véhicule : il bloque le créneau comme une réservation, et personne ne peut le réserver à ce moment-là."
+          },
+          "repairs": {
+            "title": "Dégâts et réparations",
+            "body": "Les dégâts ouverts et les réparations faites. Enregistrez la réparation pour lever l'immobilisation."
+          },
+          "alerts": {
+            "title": "Alertes de la flotte",
+            "body": "Contrôle technique, révision et assurance à surveiller. Une assurance qui finit avant le retour prévu bloque la remise des clés."
+          }
+        }
+      },
+      "management": {
+        "title": "La gestion",
+        "intro": "Factures et avoirs, remises, permis, textes des e-mails, documents juridiques, équipe et journal.",
+        "steps": {
+          "invoices": {
+            "title": "Factures et avoirs",
+            "body": "Toutes les factures et les avoirs, numérotés sans trou, avec export pour la comptabilité. Une facture émise ne se modifie jamais : on l'annule par un avoir."
+          },
+          "discounts": {
+            "title": "Remises",
+            "body": "Créez une remise (toute la flotte, une catégorie, un véhicule, un client, ou avec un code promo). Les remises ne se cumulent pas : la meilleure pour le client s'applique."
+          },
+          "verifications": {
+            "title": "Permis à vérifier",
+            "body": "Les permis saisis par les clients et pas encore validés, ceux qui partent bientôt en premier."
+          },
+          "emails": {
+            "title": "Textes des e-mails",
+            "body": "Modifiez le texte des e-mails automatiques et voyez à côté ce que reçoit le client. Les e-mails déjà envoyés ne changent pas."
+          },
+          "legal": {
+            "title": "Documents juridiques",
+            "body": "Mentions légales et CGL. Une nouvelle version des CGL s'applique aux réservations suivantes ; les contrats déjà signés gardent la leur."
+          },
+          "team": {
+            "title": "L'équipe",
+            "body": "Les membres et leurs droits par domaine. Seul le propriétaire nomme les admins et coche leurs droits."
+          },
+          "audit": {
+            "title": "Le journal",
+            "body": "Qui a fait quoi et quand : validation de permis, paiements, annulations, changements de droits. Il est gardé un an."
+          }
+        }
+      }
+    }
   }
 }
