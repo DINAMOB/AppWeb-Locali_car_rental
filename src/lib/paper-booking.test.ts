@@ -30,10 +30,9 @@ describe("parsePaperReadings", () => {
   const pickup = {
     [PAPER_FIELDS.pickupKm]: "45210",
     [PAPER_FIELDS.pickupFuel]: "8",
-    [PAPER_FIELDS.licenseChecked]: "on",
   };
 
-  it("needs the departure readings and the licence check", () => {
+  it("needs the departure readings", () => {
     expect(parsePaperReadings(form(pickup), "ongoing")).toEqual({
       ok: true,
       value: {
@@ -41,9 +40,6 @@ describe("parsePaperReadings", () => {
         dropoff: null,
       },
     });
-    expect(
-      parsePaperReadings(form({ ...pickup, [PAPER_FIELDS.licenseChecked]: "" }), "ongoing"),
-    ).toEqual({ ok: false, error: "paperLicenseNotChecked" });
     expect(
       parsePaperReadings(form({ ...pickup, [PAPER_FIELDS.pickupFuel]: "9" }), "ongoing"),
     ).toEqual({ ok: false, error: "paperFuel" });

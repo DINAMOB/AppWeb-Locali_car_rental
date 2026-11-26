@@ -131,9 +131,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         ? [
             {
               key: "license",
-              label: booking.user.licenseNumber
-                ? ta("bookingFile.stepLicenseNumber", { number: booking.user.licenseNumber })
-                : ta("bookingFile.stepLicense"),
+              label: licenseVerified
+                ? ta("bookingFile.licenseOk")
+                : booking.user.licenseNumber
+                  ? ta("bookingFile.stepLicenseNumber", { number: booking.user.licenseNumber })
+                  : ta("bookingFile.stepLicense"),
               done: licenseVerified,
               // Checked at the counter (D32): one button, against the original licence.
               ...(booking.user.licenseNumber
@@ -141,10 +143,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                     action: (
                       <ActionButton
                         variant="primary"
-                        label={ta("bookingFile.licenseSeen")}
-                        confirm={ta("bookingFile.licenseSeenConfirm", {
-                          number: booking.user.licenseNumber,
-                        })}
+                        label={ta("bookingFile.licenseVerify")}
                         action={verifyBookingLicenseAction.bind(null, booking.id)}
                       />
                     ),

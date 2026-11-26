@@ -306,7 +306,7 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Choix** :
   - Réservation créée **confirmée**, caution `ON_SITE` (en ligne et à l'agence). Réservation sans compte :
     en attente jusqu'à son lien, puis confirmée. Non-présentation : annulation à la main (motif `noShow`).
-  - **Permis** : bouton « Permis vu, conforme » dans la réservation (droit Réservations, journalisé
+  - **Permis** : bouton « Vérifier » dans la réservation (affiche OK, sans confirmation ; aussi pour les locations papier, plus de case) (droit Réservations, journalisé
     `license.verify`, scan effacé). La page Vérifications sort du menu (encore ouverte depuis une fiche client).
     On ne garde que le numéro.
   - **Assurance** automatique : plus d'alerte ni de blocage de la remise des clés ; champs facultatifs pour le

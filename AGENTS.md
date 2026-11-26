@@ -219,7 +219,7 @@ Conséquences :
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
   du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
 - « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans
-  permis vu (bouton « Permis vu, conforme » de la réservation, D32), caution ni paiement (`checkInspectable`).
+  permis vérifié (bouton « Vérifier » de la réservation, D32 : la seule vérification du permis), caution ni paiement (`checkInspectable`).
 - Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
   `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la

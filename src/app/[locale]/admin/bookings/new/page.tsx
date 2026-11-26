@@ -81,7 +81,6 @@ const BOOKING_FORM_ERRORS = [
   "paperMileage",
   "paperFuel",
   "paperReturnMileage",
-  "paperLicenseNotChecked",
   "invalidRate",
   "rateNoteRequired",
   "partnerMissing",
@@ -635,15 +634,6 @@ async function AgencySummary({
                   </>
                 )}
               </div>
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  name={PAPER_FIELDS.licenseChecked}
-                  required
-                  className="accent-link mt-1 size-5 shrink-0"
-                />
-                <span>{t("licenseSeen")}</span>
-              </label>
             </fieldset>
           )}
           {partner && (

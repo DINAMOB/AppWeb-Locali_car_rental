@@ -755,10 +755,10 @@
       "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée.",
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "Permis n° {number}",
-      "licenseSeen": "Permis vu, conforme",
-      "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?",
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
-      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution."
+      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution.",
+      "licenseVerify": "Vérifier",
+      "licenseOk": "Permis : OK"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1691,7 +1691,6 @@
       "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
       "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
       "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
-      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
       "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
       "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
@@ -2694,7 +2693,6 @@
     "returnKm": "Kilométrage au retour (km)",
     "returnFuel": "Carburant au retour",
     "fuelEighths": "{n}/8",
-    "licenseSeen": "Le permis original du conducteur a été vu à la remise des clés.",
     "submitPaper": "Enregistrer la location papier",
     "afterPaper": "Gardez le contrat papier signé dans le classeur de l'agence.",
     "rate": "Prix par jour pour cette réservation (€)",
@@ -3513,7 +3511,7 @@
           },
           "licence": {
             "title": "Le permis",
-            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Permis vu, conforme ». Sans ce clic, la remise des clés reste bloquée."
+            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Vérifier » : l'étape passe à OK. Sans ce clic, la remise des clés reste bloquée."
           },
           "deposit": {
             "title": "La caution",
@@ -3657,6 +3655,57 @@
       "invalidName": "Indiquez la raison sociale.",
       "invalidEmail": "L'e-mail de facturation n'est pas valide.",
       "invalidRate": "Le tarif doit être un montant en euros, par exemple 25,00."
+    }
+  },
+  "Scans": {
+    "sectionTitle": "Documents numérisés",
+    "start": "Scanner un document",
+    "addPage": "Ajouter une page",
+    "cornersHelp": "Placez les quatre ronds orange aux coins de la feuille (au doigt, à la souris, ou avec les flèches du clavier ; Maj pour aller plus vite). La page sera redressée.",
+    "corners": {
+      "topLeft": "Coin haut gauche",
+      "topRight": "Coin haut droit",
+      "bottomRight": "Coin bas droit",
+      "bottomLeft": "Coin bas gauche"
+    },
+    "enhance": "Améliorer la lisibilité (fond blanc, texte plus net)",
+    "confirmPage": "Valider la page",
+    "cancelPage": "Reprendre la photo",
+    "processing": "Traitement…",
+    "pagesLabel": "Pages du document",
+    "pageN": "Page {n}",
+    "removePage": "Retirer la page {n}",
+    "labelField": "Fournisseur et numéro de facture",
+    "labelHint": "Par exemple : Garage Payet, facture 2026-114. Facultatif.",
+    "save": "Enregistrer le document ({count, plural, =1 {# page} other {# pages}})",
+    "saving": "Enregistrement…",
+    "saved": "Document enregistré.",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "deleteConfirm": "Supprimer ce document numérisé ? Le fichier sera effacé définitivement.",
+    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
+    "kinds": {
+      "SUPPLIER_INVOICE": {
+        "title": "Factures fournisseurs",
+        "intro": "Garage, pièces, carburant, assurance… pour ce véhicule. Conservées 10 ans.",
+        "document": "Facture fournisseur"
+      },
+      "VEHICLE_DOCUMENT": {
+        "title": "Documents du véhicule",
+        "intro": "Carte grise, procès-verbal de contrôle technique, attestation d’assurance… pour ce véhicule.",
+        "document": "Document du véhicule"
+      }
+    },
+    "errors": {
+      "invalidForm": "Le formulaire est incomplet. Rechargez la page et recommencez.",
+      "invalidFile": "Le fichier n'est pas un document numérisé valide.",
+      "tooLarge": "Le document est trop lourd. Retirez une page ou décochez l'amélioration.",
+      "tooManyPages": "Trop de pages : 12 au plus par document.",
+      "unknownTarget": "Le client, la réservation ou le véhicule n'existe plus.",
+      "storageUnavailable": "Le stockage des documents ne répond pas. Réessayez dans un instant.",
+      "notFound": "Ce document n'existe plus.",
+      "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
+      "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
     }
   }
 }

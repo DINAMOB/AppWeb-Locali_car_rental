@@ -27,6 +27,7 @@ import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllDiscounts } from "@/server/discounts";
 import { DiscountForm } from "@/components/admin/discount-form";
 import { DailyRateForm } from "@/components/admin/daily-rate-form";
+import { ScanSection } from "@/components/admin/scan-section";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
@@ -421,6 +422,12 @@ async function VehicleFile({
             ))}
           </ul>
         )}
+      </section>
+
+      {/* Papers of the car (D35): registration, inspection report, insurance; supplier invoices. */}
+      <section className="rounded-card space-y-8 border p-4 sm:p-6">
+        <ScanSection kind="VEHICLE_DOCUMENT" targetId={vehicle.id} level={2} />
+        <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
       </section>
 
       {/* Last on the page, out of the daily work: taking the car out of the fleet for good. */}
