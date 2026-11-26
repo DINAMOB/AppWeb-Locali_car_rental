@@ -9,12 +9,11 @@ import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { rentalDays, type VehicleCategory } from "@/lib/rental-search";
 import type { Email } from "./email";
-import en from "../../messages/en.json";
-import fr from "../../messages/fr.json";
+import { emailMessages } from "./email-texts";
 
 // Emails are sent outside a page render (auth callbacks, actions, scripts), so they are
-// translated with the recipient's locale (User.locale) instead of the request's.
-const MESSAGES = { fr, en } satisfies Record<Locale, unknown>;
+// translated with the recipient's locale (User.locale) instead of the request's, with the
+// wording staff changed on /admin/emails (src/server/email-texts.ts).
 
 /** User.locale is free text in the database: anything unknown falls back to French. */
 export function emailLocale(value: unknown): Locale {
@@ -70,7 +69,7 @@ function build(
   } = {},
   extra: string[] = [],
 ): Email {
-  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const vars = {
     name: values.name ?? "",
     reference: values.reference ?? "",
@@ -166,7 +165,7 @@ function reasonParagraphs(
   reason: string,
   note: string | null,
 ) {
-  const t = createTranslator({ locale, messages: MESSAGES[locale] });
+  const t = createTranslator({ locale, messages: emailMessages(locale) });
   const label = t(`Reasons.${list}.${reason}` as Parameters<typeof t>[0]);
   return [
     t("Email.reasonLine", { reason: label }),
@@ -201,7 +200,7 @@ export function problemReportedEmail(
 ) {
   const t = createTranslator({
     locale,
-    messages: MESSAGES[locale],
+    messages: emailMessages(locale),
     namespace: "Email.problemReported",
   });
   const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
@@ -227,7 +226,7 @@ export function problemFixedEmail(
 ) {
   const t = createTranslator({
     locale,
-    messages: MESSAGES[locale],
+    messages: emailMessages(locale),
     namespace: "Email.problemFixed",
   });
   const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
@@ -274,7 +273,7 @@ export function discountOfferEmail(
   userId: string,
   token: string,
 ): Email {
-  const t = createTranslator({ locale, messages: MESSAGES[locale] });
+  const t = createTranslator({ locale, messages: emailMessages(locale) });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
   const base = env.BETTER_AUTH_URL.replace(/\/$/, "");
   const site = `${base}/${locale}`;
@@ -334,7 +333,7 @@ export function discountRequestEmail(
   percent: number,
   totalCents: number,
 ) {
-  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
   const values = { percent, total: formatCents(format, totalCents) };
   return build(
@@ -378,7 +377,7 @@ export function depositReminderEmail(
   stage: 1 | 2 | "counter",
   booking: { id: string; reference: string; startAt: Date; depositCents: number; lapsesAt: Date },
 ) {
-  const t = createTranslator({ locale, messages: MESSAGES[locale], namespace: "Email" });
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
   const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
   const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
@@ -418,7 +417,7 @@ export function bookingReceivedEmail(
 ) {
   const t = createTranslator({
     locale,
-    messages: MESSAGES[locale],
+    messages: emailMessages(locale),
     namespace: "Email.bookingReceived",
   });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
@@ -527,7 +526,7 @@ export function extensionDecidedEmail(
   const kind = approved ? "extensionApproved" : "extensionRejected";
   const t = createTranslator({
     locale,
-    messages: MESSAGES[locale],
+    messages: emailMessages(locale),
     namespace: "Email.extensionApproved",
   });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });

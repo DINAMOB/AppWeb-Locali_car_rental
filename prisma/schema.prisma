@@ -960,3 +960,17 @@ model ScannedDocument {
   @@index([vehicleId])
   @@index([kind, createdAt])
 }
+
+/// Wording of an email changed by staff (/admin/emails, src/server/email-texts.ts). Replaces the
+/// text of messages/<locale>.json for that key only; deleting the row brings the default back.
+model EmailText {
+  id            String   @id @default(uuid()) @db.Uuid
+  locale        String
+  /// Key under "Email" in messages/<locale>.json: "verifyEmail.subject", "footer"…
+  key           String
+  value         String
+  updatedByName String
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([locale, key])
+}
