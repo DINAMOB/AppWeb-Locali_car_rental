@@ -28,6 +28,7 @@ import {
   cancelDeletionAction,
   deleteUnverifiedAction,
   resetTwoFactorAction,
+  setTwoFactorOptionalAction,
   scheduleDeletionAction,
   revokeSessionsAction,
   sendPasswordResetAction,
@@ -162,6 +163,12 @@ async function Team() {
                   </p>
                   <p className="text-muted text-sm break-all">{u.email}</p>
                 </div>
+                {/* Visible to the whole team: who is excused from the second factor (D29). */}
+                {u.twoFactorOptional && !u.twoFactorEnabled && (
+                  <span className="border-danger text-danger rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                    {t("account.twoFactorOptionalBadge")}
+                  </span>
+                )}
                 <span
                   className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                     u.role === "OWNER"
@@ -280,6 +287,21 @@ async function Team() {
                         doneLabel={t("account.revokeSessionsDone")}
                         action={revokeSessionsAction.bind(null, u.id)}
                       />
+                      {u.twoFactorOptional ? (
+                        <ActionButton
+                          label={t("account.makeTwoFactorRequired")}
+                          doneLabel={t("account.makeTwoFactorRequiredDone")}
+                          action={setTwoFactorOptionalAction.bind(null, u.id, false)}
+                        />
+                      ) : (
+                        <ActionButton
+                          variant="danger"
+                          label={t("account.makeTwoFactorOptional")}
+                          confirm={t("account.makeTwoFactorOptionalConfirm", { name: u.name })}
+                          doneLabel={t("account.makeTwoFactorOptionalDone")}
+                          action={setTwoFactorOptionalAction.bind(null, u.id, true)}
+                        />
+                      )}
                       <ActionButton
                         variant="danger"
                         label={t("account.resetTwoFactor")}

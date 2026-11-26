@@ -143,6 +143,8 @@ export const auth = betterAuth({
       // Only server code (admin actions, seed) may grant ADMIN.
       role: { type: "string", required: false, defaultValue: "CLIENT", input: false },
       locale: { type: "string", required: false, defaultValue: "fr" },
+      // Read by requireAdmin (mustSetUpTwoFactor); only the developer's action sets it.
+      twoFactorOptional: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   // Google access, refresh and id tokens are only needed during sign-in: the app never calls
