@@ -137,9 +137,11 @@ export async function saveDriverDetails(userId: string, input: DriverInput) {
 }
 
 /** Licences submitted but not yet verified by an admin. Oldest first: first come, first served. */
-export function listPendingLicenseVerifications(q?: string) {
+/** `userId`: one customer only (opened from their booking or their file). */
+export function listPendingLicenseVerifications(q?: string, userId?: string) {
   return prisma.user.findMany({
     where: {
+      ...(userId && { id: userId }),
       licenseNumber: { not: null },
       licenseVerifiedAt: null,
       deletedAt: null,

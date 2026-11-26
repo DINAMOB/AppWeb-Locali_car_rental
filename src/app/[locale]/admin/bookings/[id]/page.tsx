@@ -43,6 +43,7 @@ import {
   recordPaymentAction,
   releaseDepositAction,
 } from "./actions";
+import { ClientEmail } from "@/components/admin/client-email";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -122,7 +123,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               key: "license",
               label: ta("bookingFile.stepLicense"),
               done: licenseVerified,
-              href: "../verifications", // relative: keeps the language
+              // Straight to this customer's licence (relative: keeps the language).
+              href: `../verifications?user=${booking.user.id}`,
             },
             {
               key: "deposit",
@@ -193,7 +195,9 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 </a>
               </dd>
             )}
-            <dd className="text-muted text-sm break-all">{booking.user.email}</dd>
+            <dd className="text-muted text-sm break-all">
+              <ClientEmail email={booking.user.email} />
+            </dd>
           </div>
           <div>
             <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>

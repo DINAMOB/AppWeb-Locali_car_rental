@@ -403,7 +403,11 @@
       "validUntil": "Valide jusqu'au {date}",
       "expired": "Expiré depuis le {date}",
       "nextPickup": "Départ le {date}",
-      "noBooking": "Aucune réservation à venir"
+      "noBooking": "Aucune réservation à venir",
+      "onlyOne": "Seul le permis de {name} est affiché.",
+      "showAll": "Voir tous les permis à vérifier",
+      "notPending": "Ce permis n'est pas à vérifier : il est déjà validé, ou le client ne l'a pas encore saisi.",
+      "openCustomer": "Ouvrir la fiche du client"
     },
     "roleChange": {
       "you": "Vous"
@@ -1670,7 +1674,13 @@
       "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
       "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
-      "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page."
+      "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page.",
+      "paperNotStarted": "Cette location n'a pas encore commencé : décochez « Location sur contrat papier » pour une réservation à venir.",
+      "paperTooOld": "Une location papier de plus d'un an ne peut pas être saisie.",
+      "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
+      "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
+      "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
+      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -2608,7 +2618,7 @@
     "clientStep": "1. Le client",
     "rentalStep": "2. La location",
     "summaryStep": "3. Récapitulatif",
-    "email": "E-mail du client",
+    "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
     "invalidClient": "Vérifiez le nom et l'adresse e-mail.",
     "noAccount": "Aucun compte pour {email}. Créez-le pour continuer.",
@@ -2628,7 +2638,29 @@
     "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
     "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
     "submit": "Créer la réservation",
-    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Autorisez la caution sur place, ou laissez-le la bloquer en ligne."
+    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Autorisez la caution sur place, ou laissez-le la bloquer en ligne.",
+    "searchHint": "Un client sans e-mail se retrouve par son nom ou son téléphone.",
+    "matches": "Clients trouvés",
+    "choose": "Choisir",
+    "noMatch": "Aucun client ne correspond à « {query} ».",
+    "newClient": "Nouveau client",
+    "emailOptional": "E-mail (facultatif)",
+    "phoneOptional": "Téléphone (facultatif)",
+    "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",
+    "noEmail": "Pas d'e-mail",
+    "paper": "Location sur contrat papier (déjà commencée ou terminée)",
+    "paperHint": "Pour reprendre une location signée sur papier : le départ peut être dans le passé, jusqu'à un an.",
+    "paperTitle": "Relevés de l'état des lieux papier",
+    "paperNoteOngoing": "La réservation sera confirmée, caution prise au comptoir, véhicule sorti. Faites le retour dans le site le moment venu. Aucun e-mail n'est envoyé.",
+    "paperNoteFinished": "La location est terminée : elle sera enregistrée comme terminée, sans changer l'état actuel du véhicule. Aucun e-mail n'est envoyé.",
+    "pickupKm": "Kilométrage au départ (km)",
+    "pickupFuel": "Carburant au départ",
+    "returnKm": "Kilométrage au retour (km)",
+    "returnFuel": "Carburant au retour",
+    "fuelEighths": "{n}/8",
+    "licenseSeen": "Le permis original du conducteur a été vu à la remise des clés.",
+    "submitPaper": "Enregistrer la location papier",
+    "afterPaper": "Ensuite, scannez le contrat papier signé sur la fiche de la réservation (« Documents numérisés »)."
   },
   "Agenda": {
     "late": "En retard",

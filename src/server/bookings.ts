@@ -20,6 +20,12 @@ import type { CounterPaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { platePattern, type BookingFilter } from "@/lib/admin-filters";
 import { lapseCutoff } from "@/lib/booking-lapse";
+import {
+  checkPaperPeriod,
+  type PaperError,
+  type PaperReadings,
+  type PaperStage,
+} from "@/lib/paper-booking";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
 import { sendEmailsAfterResponse, type Email } from "./email";
@@ -126,6 +132,7 @@ export type BookingError =
   | "unavailable"
   | "priceChanged"
   | "tooManyPending"
+  | PaperError
   | DriverError;
 
 /** What the confirmation email and the redirect need. */
@@ -171,6 +178,11 @@ export async function createBooking(
     expiresAt?: Date;
     /** Promo code typed on the booking page (normalizeDiscountCode), to price like the summary. */
     promoCode?: string | null;
+    /**
+     * Rental agreed on paper, typed in afterwards by staff (D28): it started already, the deposit
+     * was taken at the counter, the paper condition report gives the readings. Staff only.
+     */
+    paper?: { readings: PaperReadings; staffId: string };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -179,7 +191,11 @@ export async function createBooking(
 ): Promise<CreateBookingResult> {
   const { start, end } = period;
   if (!(end > start)) return { ok: false, error: "invalidDates" };
-  if (start < now) return { ok: false, error: "startInPast" };
+  // A paper rental started already (and may be over); anything else starts in the future.
+  const paperPeriod = terms.paper ? checkPaperPeriod(start, end, now) : null;
+  if (paperPeriod && !paperPeriod.ok) return { ok: false, error: paperPeriod.error };
+  if (!paperPeriod && start < now) return { ok: false, error: "startInPast" };
+  const paperStage = paperPeriod?.ok ? paperPeriod.stage : null;
   if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
 
   await expireStaleBookings(now);
@@ -207,7 +223,7 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, ...bookingTerms } = terms;
+  const { promoCode = null, paper, ...bookingTerms } = terms;
   const quote = quoteRental(
     vehicle,
     period,
@@ -222,7 +238,10 @@ export async function createBooking(
     userId,
     startAt: start,
     endAt: end,
-    status: "PENDING" as const,
+    // Paper: the keys were handed over against a deposit taken at the counter, so the booking is
+    // confirmed (a PENDING one would lapse an hour after its departure, expireStaleBookings).
+    status: paper ? ("CONFIRMED" as const) : ("PENDING" as const),
+    ...(paper && { depositStatus: "ON_SITE" as const }),
     totalCents: quote.totalCents,
     dailyRateCents: vehicle.dailyRateCents,
     depositCents: driverDepositCents(vehicle, driver, start),
@@ -250,13 +269,19 @@ export async function createBooking(
         // lock the vehicle row so a concurrent createAppointment cannot slip in between.
         await lockVehicle(tx, vehicle.id);
         if (await hasAppointmentOverlap(tx, vehicle.id, start, end)) return null;
-        // Not back from its last rental, or with major damage: no new booking.
-        if (!(await isVehicleOperational(tx, vehicle.id))) return null;
+        // Not back from its last rental, or with major damage: no new booking. A paper rental
+        // already over is history: the car's state today does not matter (the overlap still does).
+        if (paperStage !== "finished" && !(await isVehicleOperational(tx, vehicle.id))) {
+          return null;
+        }
         const created = await tx.booking.create({
           data: { ...data, reference: newReference() },
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale);
+        if (paper && paperStage) {
+          await recordPaperInspections(tx, created.id, period, paper, paperStage);
+        }
         return created;
       });
       if (!booking) return { ok: false, error: "unavailable" };
@@ -430,4 +455,41 @@ export async function recordCounterPayment(
     await issueInvoice(tx, bookingId, now, payment.method);
     return { ok: true as const, reference: booking.reference };
   });
+}
+
+/**
+ * The paper condition reports of a rental typed in afterwards (D28), dated when they happened so
+ * the vehicle's history and maintenance alerts read them in order. A finished rental is closed
+ * here, without the usual "back, not ready yet" step of a return: the car went on long ago. An
+ * ongoing one keeps its return for the site, done like any other.
+ */
+async function recordPaperInspections(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+  period: { start: Date; end: Date },
+  paper: { readings: PaperReadings; staffId: string },
+  stage: PaperStage,
+) {
+  const { pickup, dropoff } = paper.readings;
+  await tx.inspection.create({
+    data: {
+      bookingId,
+      kind: "PICKUP",
+      ...pickup,
+      createdById: paper.staffId,
+      createdAt: period.start,
+    },
+  });
+  if (stage !== "finished") return;
+  if (!dropoff) throw new Error("A finished paper rental needs its return readings");
+  await tx.inspection.create({
+    data: {
+      bookingId,
+      kind: "RETURN",
+      ...dropoff,
+      createdById: paper.staffId,
+      createdAt: period.end,
+    },
+  });
+  await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED" } });
 }
