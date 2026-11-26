@@ -10,6 +10,12 @@ import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
+import {
+  checkPaperPeriod,
+  PAPER_PARAM,
+  parsePaperReadings,
+  type PaperReadings,
+} from "@/lib/paper-booking";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
@@ -31,19 +37,23 @@ export async function createClientAction(pageLocale: string, formData: FormData)
   const locale = toLocale(pageLocale);
   const email = String(formData.get("email") ?? "");
   const created = await createClientAccount(
-    { name: String(formData.get("name") ?? ""), email },
+    {
+      name: String(formData.get("name") ?? ""),
+      email,
+      phone: String(formData.get("phone") ?? ""),
+    },
     locale,
   );
   if (created?.id) {
     await logAudit(admin, { action: "user.create", targetType: "user", targetId: created.id });
   }
-  return redirect({
-    href: {
-      pathname: "/admin/bookings/new",
-      query: { email: created?.email ?? email, ...(created ? {} : { invalid: "1" }) },
-    },
-    locale,
-  });
+  // New customer: open their file. Address already taken: the search finds that customer.
+  const query = created?.id
+    ? { client: created.id }
+    : created
+      ? { q: created.email }
+      : { q: String(formData.get("q") ?? email), invalid: "1" };
+  return redirect({ href: { pathname: "/admin/bookings/new", query }, locale });
 }
 
 /** Bound to the customer in the page. A licence change resets its verification, as usual. */
@@ -97,13 +107,23 @@ export async function createAgencyBookingAction(
     const value = formData.get(key);
     return typeof value === "string" ? value : undefined;
   };
+  // Paper rental (D28): the departure is in the past by definition; createBooking checks it.
+  const paper = field(PAPER_PARAM) === "1";
   const search = parseRentalSearch(
     Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)])),
-    now,
+    paper ? new Date(0) : now,
   );
   if (search.kind === "none") return { error: "invalidForm" };
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
+  }
+  let readings: PaperReadings | null = null;
+  if (paper) {
+    const period = checkPaperPeriod(search.start, search.end, now);
+    if (!period.ok) return { error: period.error };
+    const parsed = parsePaperReadings(formData, period.stage);
+    if (!parsed.ok) return { error: parsed.error };
+    readings = parsed.value;
   }
   const terms = readTermsAcceptance(formData, now, (await getCurrentTerms()).version);
   if (!terms) return { error: "termsRequired" };
@@ -116,7 +136,11 @@ export async function createAgencyBookingAction(
     vehicleId,
     { start: search.start, end: search.end },
     expectedTotalCents,
-    { ...terms, createdByStaffName: admin.name },
+    {
+      ...terms,
+      createdByStaffName: admin.name,
+      ...(readings && { paper: { readings, staffId: admin.id } }),
+    },
     locale,
     now,
   );
@@ -127,11 +151,14 @@ export async function createAgencyBookingAction(
     action: "booking.create",
     targetType: "booking",
     targetId: booking.id,
-    details: { reference: booking.reference },
+    details: { reference: booking.reference, ...(readings && { paper: true }) },
   });
-  const seller = await getLegalInfo();
-  sendEmailAfterResponse(
-    bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
-  );
+  // A paper rental: the customer already has the signed contract; no order confirmation.
+  if (!readings) {
+    const seller = await getLegalInfo();
+    sendEmailAfterResponse(
+      bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+    );
+  }
   return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
 }

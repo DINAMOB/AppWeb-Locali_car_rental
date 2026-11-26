@@ -183,6 +183,11 @@ Conséquences :
 - `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique
   qui l'a prise et déclaré l'acceptation des CGL. Un compte créé par l'agence n'a pas de mot de passe :
   le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
+- **Location sur contrat papier** (D28, `src/lib/paper-booking.ts`) : départ passé (un an au plus), même
+  `createBooking` (verrou, contrainte, contrat). Créée CONFIRMED, caution ON_SITE, état des lieux de départ
+  daté du départ ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail.
+- **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
+  n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
 
 ## Newsletter des offres
 

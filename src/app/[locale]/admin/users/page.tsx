@@ -35,6 +35,7 @@ import {
   updateIdentityAction,
   updateStaffRoleAction,
 } from "./actions";
+import { ClientEmail } from "@/components/admin/client-email";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -416,7 +417,9 @@ async function Customers({
                 >
                   {u.name}
                 </Link>
-                <p className="text-muted text-sm break-all">{u.email}</p>
+                <p className="text-muted text-sm break-all">
+                  <ClientEmail email={u.email} />
+                </p>
                 {(!u.emailVerified || u.deletionScheduledAt) && (
                   <p className="mt-1 flex flex-wrap gap-2 text-xs">
                     {!u.emailVerified && (

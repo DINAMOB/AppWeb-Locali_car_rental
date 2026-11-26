@@ -8,6 +8,7 @@ import { Loading } from "@/components/loading";
 import {
   ACTION_LINK,
   BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
   INFO_TERM,
   INFO_VALUE,
   LABEL,
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
+import { hasRealEmail } from "@/lib/client-email";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import {
   calendarDay,
@@ -24,6 +26,7 @@ import {
   isProfileComplete,
 } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
+import { checkPaperPeriod, PAPER_FIELDS, PAPER_PARAM, type PaperStage } from "@/lib/paper-booking";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
 import {
@@ -34,7 +37,7 @@ import {
 } from "@/lib/rental-search";
 import { TERMS_FIELD } from "@/lib/terms";
 import { getCurrentTerms } from "@/server/legal-documents";
-import { findClientByEmail } from "@/server/agency-clients";
+import { findClientByEmail, findClients, getClient } from "@/server/agency-clients";
 import { requireAdmin } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server/vehicles";
@@ -47,6 +50,7 @@ export async function generateMetadata() {
 }
 
 type Props = PageProps<"/[locale]/admin/bookings/new">;
+type Client = NonNullable<Awaited<ReturnType<typeof getClient>>>;
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
@@ -62,6 +66,12 @@ const BOOKING_FORM_ERRORS = [
   "tooYoung",
   "licenseTooRecent",
   "licenseExpired",
+  "paperNotStarted",
+  "paperTooOld",
+  "paperMileage",
+  "paperFuel",
+  "paperReturnMileage",
+  "paperLicenseNotChecked",
 ] as const satisfies readonly BookingFormError[];
 
 export default function NewAgencyBookingPage({ searchParams }: Props) {
@@ -85,15 +95,21 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
  * Three steps on one page, each brought by the URL (plain GET forms): the customer, then the
  * vehicle and dates, then the summary and the order. Nothing is written before the last button,
  * except a new customer account or their driver details, which staff asks for explicitly.
+ * The customer is found by email, or by name or phone (customers without an email, D28); a
+ * rental signed on paper (`paper=1`) may have started already, or be over.
  */
 async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   await requireAdmin("BOOKINGS");
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const query = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const email = first(query.email)?.trim() ?? "";
+  // `email` kept for links made before the search took names and phones.
+  const q = (first(query.q) ?? first(query.email))?.trim() ?? "";
+  const clientId = first(query.client) ?? "";
   const vehicleId = first(query.vehicle) ?? "";
-  const [t, tb, tc, format, locale, { Driver }, vehicles, client] = await Promise.all([
+  const paper = first(query[PAPER_PARAM]) === "1";
+  const byEmail = q.includes("@");
+  const [t, tb, tc, format, locale, { Driver }, vehicles, found, matches] = await Promise.all([
     getTranslations("AgencyBooking"),
     getTranslations("Booking"),
     getTranslations("Cars"),
@@ -101,8 +117,10 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
     getLocale(),
     getMessages(),
     listAvailableVehicles({}),
-    email ? findClientByEmail(email) : null,
+    /^[0-9a-f-]{36}$/i.test(clientId) ? getClient(clientId) : byEmail ? findClientByEmail(q) : null,
+    !clientId && q && !byEmail ? findClients(q) : [],
   ]);
+  const client: Client | null = found;
   const action = getPathname({ href: "/admin/bookings/new", locale });
   const day = (d: Date | null) => (d ? calendarDay(d) : null);
   const errorText = (key: BookingFormError) =>
@@ -111,8 +129,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       years: RENTAL_POLICY.minLicenseYears,
     });
 
-  const search = client ? parseRentalSearch(query, new Date()) : null;
+  const now = new Date();
+  // A paper rental is read without the "not in the past" rule, then checked for what it is.
+  const search = client ? parseRentalSearch(query, paper ? new Date(0) : now) : null;
+  const paperPeriod =
+    paper && search?.kind === "valid" ? checkPaperPeriod(search.start, search.end, now) : null;
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
+  const clientLink = (id: string) => `/admin/bookings/new?client=${id}`;
 
   const timeSelect = (name: string, fallback: string) => (
     <select
@@ -145,17 +168,22 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           <label className="min-w-64 flex-1 sm:max-w-md">
             <span className={`${LABEL} text-muted mb-1 block`}>{t("email")}</span>
             <input
-              type="email"
-              name="email"
+              type="search"
+              name="q"
               required
-              defaultValue={email}
+              minLength={2}
+              defaultValue={client ? "" : q}
               autoComplete="off"
+              aria-describedby="client-search-hint"
               className={INPUT}
             />
           </label>
           <button type="submit" className={BUTTON_PRIMARY}>
             {t("search")}
           </button>
+          <p id="client-search-hint" className="text-muted w-full text-xs">
+            {t("searchHint")}
+          </p>
         </form>
 
         {first(query.invalid) && (
@@ -164,18 +192,67 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           </p>
         )}
 
-        {email && !client && (
+        {matches.length > 0 && (
+          <section aria-labelledby="client-matches" className="space-y-2">
+            <h3 id="client-matches" className="font-medium">
+              {t("matches")}
+            </h3>
+            <ul className="rounded-card divide-y border">
+              {matches.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
+                  <span className="min-w-0">
+                    <span className="font-medium">{m.name}</span>
+                    <span className="text-muted block text-sm break-all">
+                      {[hasRealEmail(m.email) ? m.email : t("noEmail"), m.phone]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <Link href={clientLink(m.id)} className={BUTTON_SECONDARY}>
+                    {t("choose")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {q && !client && (
           <form
             action={createClientAction.bind(null, locale)}
             className="bg-surface rounded-card space-y-4 p-4"
           >
-            <p>{t("noAccount", { email })}</p>
-            <input type="hidden" name="email" value={email} />
+            <p>{byEmail ? t("noAccount", { email: q }) : t("noMatch", { query: q })}</p>
+            <h3 className="font-medium">{t("newClient")}</h3>
+            <input type="hidden" name="q" value={q} />
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("name")}</span>
-              <input name="name" required maxLength={100} className={INPUT} />
+              <input
+                name="name"
+                required
+                maxLength={100}
+                defaultValue={byEmail ? "" : q}
+                className={INPUT}
+              />
             </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className={`${LABEL} text-muted mb-1 block`}>{t("emailOptional")}</span>
+                <input
+                  type="email"
+                  name="email"
+                  defaultValue={byEmail ? q : ""}
+                  autoComplete="off"
+                  className={INPUT}
+                />
+              </label>
+              <label className="block">
+                <span className={`${LABEL} text-muted mb-1 block`}>{t("phoneOptional")}</span>
+                <input type="tel" name="phone" maxLength={30} className={INPUT} />
+              </label>
+            </div>
             <p className="text-muted text-sm">{t("noAccountNote")}</p>
+            <p className="text-muted text-sm">{t("noEmailNote")}</p>
             <button type="submit" className={BUTTON_PRIMARY}>
               {t("createClient")}
             </button>
@@ -185,7 +262,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         {client && (
           <div className="space-y-3">
             <p role="status" className="font-medium">
-              {client.name} · {client.email}
+              {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
             </p>
             {/* Open when something is missing: no booking is possible until it is filled in. */}
             <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
@@ -220,7 +297,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       {client && (
         <Step title={t("rentalStep")}>
           <form action={action} method="get" className="space-y-4">
-            <input type="hidden" name="email" value={client.email} />
+            <input type="hidden" name="client" value={client.id} />
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("vehicle")}</span>
               <select name="vehicle" required defaultValue={vehicleId} className={INPUT}>
@@ -259,6 +336,22 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 {timeSelect("endTime", DEFAULT_RETURN_TIME)}
               </fieldset>
             </div>
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
+                name={PAPER_PARAM}
+                value="1"
+                defaultChecked={paper}
+                aria-describedby="paper-hint"
+                className="accent-link mt-1 size-5 shrink-0"
+              />
+              <span>
+                {t("paper")}
+                <span id="paper-hint" className="text-muted block text-sm">
+                  {t("paperHint")}
+                </span>
+              </span>
+            </label>
             <button type="submit" className={BUTTON_PRIMARY}>
               {t("seePrice")}
             </button>
@@ -268,16 +361,22 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               {tb(search.error === "startInPast" ? "errors.startInPast" : "errors.invalidDates")}
             </p>
           )}
+          {paperPeriod && !paperPeriod.ok && (
+            <p role="alert" className="text-danger text-sm">
+              {errorText(paperPeriod.error)}
+            </p>
+          )}
         </Step>
       )}
 
-      {client && vehicle && search?.kind === "valid" && (
+      {client && vehicle && search?.kind === "valid" && (!paper || (paperPeriod?.ok ?? false)) && (
         <Step title={t("summaryStep")}>
           <AgencySummary
             client={client}
             vehicle={vehicle}
             search={search}
-            period={periodQuery(query)}
+            period={{ ...periodQuery(query), ...(paper && { [PAPER_PARAM]: "1" }) }}
+            paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
             locale={locale}
             errorText={errorText}
           />
@@ -292,13 +391,16 @@ async function AgencySummary({
   vehicle,
   search,
   period,
+  paperStage,
   locale,
   errorText,
 }: {
-  client: NonNullable<Awaited<ReturnType<typeof findClientByEmail>>>;
+  client: Client;
   vehicle: NonNullable<Awaited<ReturnType<typeof getActiveVehicle>>>;
   search: { start: Date; end: Date; days: number };
   period: Record<string, string>;
+  /** Paper rental: still out, or already back. Null for an ordinary agency booking. */
+  paperStage: PaperStage | null;
   locale: string;
   errorText: (key: BookingFormError) => string;
 }) {
@@ -306,7 +408,7 @@ async function AgencySummary({
     getTranslations("AgencyBooking"),
     getTranslations("Booking"),
     getFormatter(),
-    isVehicleFree(vehicle.id, search),
+    isVehicleFree(vehicle.id, search, undefined, { history: paperStage === "finished" }),
     listVehicleDiscounts(vehicle, client.id, new Date()),
     getCurrentTerms(),
   ]);
@@ -333,6 +435,32 @@ async function AgencySummary({
       value: formatCents(format, driverDepositCents(vehicle, client, search.start)),
     },
   ];
+  const number = (name: string, label: string) => (
+    <label className="block">
+      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
+      <input
+        name={name}
+        required
+        inputMode="numeric"
+        pattern="[0-9]*"
+        maxLength={7}
+        className={INPUT}
+      />
+    </label>
+  );
+  const fuel = (name: string, label: string) => (
+    <label className="block">
+      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
+      <select name={name} required defaultValue="" className={INPUT}>
+        <option value="" disabled />
+        {[8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => (
+          <option key={n} value={n}>
+            {t("fuelEighths", { n })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <div className="space-y-5">
       <dl className="border-t">
@@ -364,7 +492,10 @@ async function AgencySummary({
           action={createAgencyBookingAction.bind(null, client.id, vehicle.id, locale)}
           period={period}
           expectedTotalCents={quote.totalCents}
-          labels={{ submit: t("submit"), submitting: tb("submitting") }}
+          labels={{
+            submit: paperStage ? t("submitPaper") : t("submit"),
+            submitting: tb("submitting"),
+          }}
           errors={
             Object.fromEntries(BOOKING_FORM_ERRORS.map((k) => [k, errorText(k)])) as Record<
               BookingFormError,
@@ -372,6 +503,33 @@ async function AgencySummary({
             >
           }
         >
+          {paperStage && (
+            <fieldset className="bg-surface rounded-card space-y-4 p-4">
+              <legend className="font-semibold">{t("paperTitle")}</legend>
+              <p className="text-sm">
+                {paperStage === "finished" ? t("paperNoteFinished") : t("paperNoteOngoing")}
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {number(PAPER_FIELDS.pickupKm, t("pickupKm"))}
+                {fuel(PAPER_FIELDS.pickupFuel, t("pickupFuel"))}
+                {paperStage === "finished" && (
+                  <>
+                    {number(PAPER_FIELDS.returnKm, t("returnKm"))}
+                    {fuel(PAPER_FIELDS.returnFuel, t("returnFuel"))}
+                  </>
+                )}
+              </div>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  name={PAPER_FIELDS.licenseChecked}
+                  required
+                  className="accent-link mt-1 size-5 shrink-0"
+                />
+                <span>{t("licenseSeen")}</span>
+              </label>
+            </fieldset>
+          )}
           <label className="flex items-start gap-3">
             <input
               type="checkbox"
@@ -384,7 +542,7 @@ async function AgencySummary({
           </label>
         </BookingForm>
       )}
-      <p className="text-muted text-sm">{t("afterSubmit")}</p>
+      <p className="text-muted text-sm">{paperStage ? t("afterPaper") : t("afterSubmit")}</p>
     </div>
   );
 }

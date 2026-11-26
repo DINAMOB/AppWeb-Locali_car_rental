@@ -2,6 +2,7 @@ import "server-only";
 import { after } from "next/server";
 import nodemailer, { type Transporter } from "nodemailer";
 import { env } from "@/lib/env";
+import { hasRealEmail } from "@/lib/client-email";
 
 export type Email = {
   to: string;
@@ -32,6 +33,8 @@ function getTransporter() {
  * Never put a driving licence or other sensitive data in an email (docs/legal.md).
  */
 export async function sendEmail(email: Email): Promise<void> {
+  // A customer who gave no address, or an archived account: nobody to write to.
+  if (!hasRealEmail(email.to)) return;
   if (!env.SMTP_HOST) {
     if (env.NODE_ENV === "production") throw new Error("SMTP_HOST is not set: cannot send email.");
     console.info(`[email not sent: no SMTP_HOST] to=${email.to} subject="${email.subject}"`);

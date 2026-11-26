@@ -403,7 +403,11 @@
       "validUntil": "Valid until {date}",
       "expired": "Expired since {date}",
       "nextPickup": "Pick-up {date}",
-      "noBooking": "No upcoming booking"
+      "noBooking": "No upcoming booking",
+      "onlyOne": "Only {name}'s licence is shown.",
+      "showAll": "See every licence to check",
+      "notPending": "This licence is not waiting for a check: it is already verified, or the customer has not entered it yet.",
+      "openCustomer": "Open the customer's file"
     },
     "roleChange": {
       "you": "You"
@@ -1664,7 +1668,13 @@
       "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
       "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
-      "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page."
+      "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page.",
+      "paperNotStarted": "This rental has not started yet: untick “Rental on a paper contract” for an upcoming booking.",
+      "paperTooOld": "A paper rental more than a year old cannot be typed in.",
+      "paperMileage": "Enter the mileage (whole number) from the paper condition report.",
+      "paperFuel": "Enter the fuel level, from 0 to 8 eighths.",
+      "paperReturnMileage": "The return mileage cannot be lower than the departure mileage.",
+      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover."
     },
     "booked": {
       "title": "Booking received",
@@ -2601,7 +2611,7 @@
     "clientStep": "1. The customer",
     "rentalStep": "2. The rental",
     "summaryStep": "3. Summary",
-    "email": "Customer's email",
+    "email": "Customer's email, name or phone",
     "search": "Search",
     "invalidClient": "Check the name and the email address.",
     "noAccount": "No account for {email}. Create it to continue.",
@@ -2621,7 +2631,29 @@
     "unavailable": "This vehicle is not available on these dates.",
     "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
     "submit": "Create the booking",
-    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online."
+    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online.",
+    "searchHint": "A customer without an email is found by name or phone.",
+    "matches": "Customers found",
+    "choose": "Choose",
+    "noMatch": "No customer matches “{query}”.",
+    "newClient": "New customer",
+    "emailOptional": "Email (optional)",
+    "phoneOptional": "Phone (optional)",
+    "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
+    "noEmail": "No email",
+    "paper": "Rental on a paper contract (already started or finished)",
+    "paperHint": "To record a rental signed on paper: the departure may be in the past, up to a year.",
+    "paperTitle": "Readings from the paper condition report",
+    "paperNoteOngoing": "The booking will be confirmed, deposit taken at the counter, car out. Do the return in the site when it comes back. No email is sent.",
+    "paperNoteFinished": "The rental is over: it is recorded as finished, without changing the vehicle's current state. No email is sent.",
+    "pickupKm": "Mileage at departure (km)",
+    "pickupFuel": "Fuel at departure",
+    "returnKm": "Mileage at return (km)",
+    "returnFuel": "Fuel at return",
+    "fuelEighths": "{n}/8",
+    "licenseSeen": "The driver's original licence was seen at the handover.",
+    "submitPaper": "Record the paper rental",
+    "afterPaper": "Then scan the signed paper contract on the booking page (“Scanned documents”)."
   },
   "Agenda": {
     "late": "Overdue",
