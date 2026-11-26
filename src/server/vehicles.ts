@@ -43,10 +43,12 @@ export async function listAvailableVehicles(filter: {
  * back at the agency and fit to go out (operationalVehicle): a car not returned yet is not
  * offered, even after its planned return.
  */
-function freeDuring(period: { start: Date; end: Date }, exceptBookingId?: string) {
+function freeDuring(period: { start: Date; end: Date }, exceptBookingId?: string, history = false) {
   const overlap = { startAt: { lt: period.end }, endAt: { gt: period.start } };
   return {
-    ...operationalVehicle(exceptBookingId),
+    // A rental already over (paper rental typed in afterwards, D28): today's state of the car
+    // says nothing about that period.
+    ...(history ? {} : operationalVehicle(exceptBookingId)),
     bookings: { none: { status: { in: ["PENDING" as const, "CONFIRMED" as const] }, ...overlap } },
     // Staff appointments (technical inspection, garage…) block the car as well.
     appointments: { none: overlap },
@@ -61,10 +63,11 @@ export async function isVehicleFree(
   vehicleId: string,
   period: { start: Date; end: Date },
   exceptBookingId?: string,
+  { history = false }: { history?: boolean } = {},
 ) {
   await expireStaleBookings(new Date());
   const found = await prisma.vehicle.count({
-    where: { id: vehicleId, active: true, ...freeDuring(period, exceptBookingId) },
+    where: { id: vehicleId, active: true, ...freeDuring(period, exceptBookingId, history) },
   });
   return found === 1;
 }
