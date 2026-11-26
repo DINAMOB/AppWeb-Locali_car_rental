@@ -196,6 +196,31 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Vérifier** : `npx es-check es2021` sur `.next/static/chunks/*.js` ne doit signaler que des
   champs de classe (`x;`, `static #x=`), lus depuis Safari 15.
 
+### D23. Réserver en ligne demande une adresse e-mail confirmée — Pris (porteur, 26/11/2026)
+
+- **Constat (audit)** : l'inscription est libre et chaque compte peut garder 3 réservations en
+  attente, sans limite de date. Une dizaine d'adresses jetables suffisaient à rendre la flotte
+  indisponible.
+- **Choix** : `createBookingAction` refuse tant que `emailVerified` est faux. La page de réservation
+  affiche alors le message et le bouton « Renvoyer l'e-mail de confirmation ».
+- **Non concernés** : la réservation sans compte (elle se confirme déjà par le lien reçu, sinon elle
+  expire au bout d'1 h) et la réservation prise par l'agence (`/admin/bookings/new`, qui appelle
+  `createBooking` directement). Google donne une adresse déjà confirmée.
+
+### D24. Une voiture louée n'est proposée pour aucune date — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : `operationalVehicle` retire de la vente une voiture sortie et non rendue, ou
+  avec un dégât majeur ouvert, même pour une date lointaine.
+- **Choix** : on garde cette règle. Pas de réservation future sur une voiture tant qu'elle n'est pas
+  revenue et remise en service.
+
+### D25. Clé d'accès sans code PIN : pas de règle supplémentaire — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : une passkey compte comme double authentification pour l'admin, même si la
+  clé (USB, sans PIN) ne vérifie pas la personne.
+- **Choix** : rien à prévoir. Les passkeys de téléphone (Face ID, empreinte) vérifient toujours la
+  personne.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
