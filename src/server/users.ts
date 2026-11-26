@@ -347,6 +347,9 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
 
     await tx.session.deleteMany({ where: { userId } });
     await tx.account.deleteMany({ where: { userId } });
+    // Passkeys sign in on their own: left behind, they would reopen the archived account.
+    await tx.passkey.deleteMany({ where: { userId } });
+    await tx.twoFactor.deleteMany({ where: { userId } });
     await tx.discount.deleteMany({ where: { userId } }); // bookings keep the amounts they got
     await tx.user.update({
       where: { id: userId },
@@ -355,6 +358,7 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
         // Unique and non-routable (.invalid TLD): the address can be used for a new account.
         email: `deleted-${userId}@deleted.invalid`,
         emailVerified: false,
+        twoFactorEnabled: false,
         offersOptInAt: null,
         phone: null,
         image: null,
