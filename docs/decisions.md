@@ -236,6 +236,19 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Durées** : contrat signé avec les contrats (10 ans après la location), factures avec les
   factures (10 ans), comptées depuis le scan.
 
+### D27. Textes des e-mails modifiables par l'agence, avec aperçu — Pris (porteur, 26/11/2026)
+
+- **Besoin** : l'agence change le texte des e-mails automatiques et voit ce que reçoit le client.
+- **Choix** : `/admin/emails`, une page par e-mail et par langue. Chaque texte (objet, titre,
+  paragraphes…) peut être modifié ; une ligne `EmailText` remplace la clé de `messages/*.json`.
+  L'aperçu et l'e-mail de test passent par les vrais modèles, avec des données fictives et le texte
+  en cours de saisie (`withDraftEmailTexts`), sans rien enregistrer.
+- **Garde-fous** : seules les valeurs que l'e-mail fournit (`{name}`, `{reference}`…) ; texte vérifié
+  par le traducteur ; HTML toujours échappé (pas de mise en forme libre, pas de lien ajouté) ; droit
+  Documents juridiques, car l'e-mail de commande porte des mentions obligatoires (L221-13).
+- **Écartés** : _éditeur HTML libre_ (risque d'hameçonnage et de casse dans les messageries) ;
+  _modifier les fichiers JSON depuis le site_ (perdus au déploiement suivant).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
