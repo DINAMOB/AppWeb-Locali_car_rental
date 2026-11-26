@@ -11,6 +11,7 @@ import {
   type Role,
   type RoleChangeError,
 } from "./roles";
+import { deleteObjects } from "./storage";
 
 /** Shown at most in the back office list; the search narrows it down. */
 export const USER_LIST_LIMIT = 100;
@@ -325,7 +326,10 @@ export type DeleteAccountResult = { ok: true } | { ok: false; error: "activeBook
  *   the email is freed; the name and licence number stay for invoices and ANTAI requests.
  */
 export async function deleteUserAccount(userId: string, now: Date): Promise<DeleteAccountResult> {
-  return prisma.$transaction(async (tx) => {
+  // Licence scans: their rows go with the account (cascade or below), their files after the
+  // commit (best effort; the purge has no row left to find them by, so they are listed here).
+  const scanKeys: string[] = [];
+  const result = await prisma.$transaction(async (tx): Promise<DeleteAccountResult> => {
     const user = await tx.user.findUniqueOrThrow({
       where: { id: userId },
       select: { role: true, _count: { select: { bookings: true } } },
@@ -339,6 +343,13 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
       where: { userId, status: { in: ["PENDING", "CONFIRMED"] } },
     });
     if (active > 0) return { ok: false, error: "activeBooking" };
+
+    const scans = await tx.scannedDocument.findMany({
+      where: { userId, kind: "LICENSE" },
+      select: { storageKey: true },
+    });
+    scanKeys.push(...scans.map((s) => s.storageKey));
+    await tx.scannedDocument.deleteMany({ where: { userId, kind: "LICENSE" } });
 
     if (user._count.bookings === 0) {
       await tx.user.delete({ where: { id: userId } });
@@ -366,6 +377,8 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
     });
     return { ok: true };
   });
+  if (result.ok) await deleteObjects(scanKeys);
+  return result;
 }
 
 /**

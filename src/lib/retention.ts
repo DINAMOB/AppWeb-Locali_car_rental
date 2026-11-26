@@ -10,6 +10,11 @@ import { agencyDateTime, AGENCY_UTC_OFFSET } from "./rental-search";
 export const RETENTION = {
   /** Staff action log (AuditLog). CNIL logging recommendation: 6 months to 1 year. */
   auditLogYears: 1,
+  /**
+   * Licence scan (ScannedDocument LICENSE): deleted when the licence is verified or rejected;
+   * this catches one left behind (docs/legal.md: "quelques jours au plus").
+   */
+  licenseScanDays: 7,
   /** Licence data, after the end of the customer's last rental (proposition). */
   licenseAfterRentalYears: 1,
   /** Customer account without sign-in or booking (proposition). */
@@ -50,6 +55,8 @@ export type RetentionCutoffs = {
   expired: Date;
   /** Audit log rows created before. */
   auditLog: Date;
+  /** Licence scans made before. */
+  licenseScans: Date;
   /** Licence data of rentals that ended before. */
   license: Date;
   /** Last activity before: the account is inactive. */
@@ -68,6 +75,7 @@ export function retentionCutoffs(now: Date): RetentionCutoffs {
   return {
     expired: now,
     auditLog: yearsBefore(now, RETENTION.auditLogYears),
+    licenseScans: new Date(now.getTime() - RETENTION.licenseScanDays * 86_400_000),
     license: yearsBefore(now, RETENTION.licenseAfterRentalYears),
     inactiveAccount: yearsBefore(now, RETENTION.inactiveAccountYears),
     conditionReports: yearsBefore(now, RETENTION.conditionReportYears),
