@@ -263,7 +263,16 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** (non demandés) : prix libre repris du papier, e-mail facultatif pour une réservation
   à venir.
 
+### D29. Double authentification facultative pour un admin, sur décision du développeur — Pris (porteur, 26/11/2026)
 
+- **Besoin** : dispenser un membre de l'équipe de la double authentification imposée en production.
+- **Choix** : `User.twoFactorOptional`, posé ou retiré par le développeur seul (« Gérer le compte »
+  d'un membre, `/admin/users`). Champ de session en `input: false` : personne ne peut se l'attribuer
+  par l'API. Chaque changement va au journal d'audit (`user.twoFactorOptional`) et un badge
+  « Double authentification facultative » reste visible de toute l'équipe tant que le compte ne l'a
+  pas activée.
+- **Risque accepté** : ce compte ouvre l'administration avec son seul mot de passe. À réserver à un
+  cas précis et à retirer dès qu'il n'a plus lieu d'être.
 
 ### D30. Tutoriel : visites guidées sur les vrais écrans, sans rien modifier — Pris (porteur, 26/11/2026)
 
