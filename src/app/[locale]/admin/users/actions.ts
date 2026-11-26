@@ -14,6 +14,7 @@ import {
 import {
   resetTwoFactor,
   revokeAllSessions,
+  setTwoFactorOptional,
   sendPasswordResetLink,
   updateAccountIdentity,
 } from "@/server/staff-accounts";
@@ -110,6 +111,27 @@ export async function sendPasswordResetAction(userId: string): Promise<AdminForm
 
 export async function resetTwoFactorAction(userId: string): Promise<AdminFormState> {
   return accountAction(userId, resetTwoFactor, "user.twoFactorReset");
+}
+
+/** Developer only: the second factor optional (true) or required again (false) for an admin. */
+export async function setTwoFactorOptionalAction(
+  userId: string,
+  optional: boolean,
+): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success || typeof optional !== "boolean") {
+    return { error: "invalidForm" };
+  }
+  const result = await setTwoFactorOptional(user.id, userId, optional);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "user.twoFactorOptional",
+    targetType: "user",
+    targetId: userId,
+    details: { optional },
+  });
+  refresh();
+  return { done: true };
 }
 
 export async function revokeSessionsAction(userId: string): Promise<AdminFormState> {

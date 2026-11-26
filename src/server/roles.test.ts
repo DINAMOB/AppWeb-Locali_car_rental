@@ -88,6 +88,11 @@ describe("mustSetUpTwoFactor", () => {
   it("does not enforce outside production", () => {
     expect(mustSetUpTwoFactor(admin, false)).toBe(false);
   });
+  it("lets through an admin the developer excused, and only that one", () => {
+    expect(mustSetUpTwoFactor({ ...admin, twoFactorOptional: true }, true)).toBe(false);
+    expect(mustSetUpTwoFactor({ ...admin, twoFactorOptional: false }, true)).toBe(true);
+    expect(mustSetUpTwoFactor({ ...admin, twoFactorOptional: null }, true)).toBe(true);
+  });
   it("never forces customers", () => {
     expect(mustSetUpTwoFactor({ role: "CLIENT", twoFactorEnabled: false }, true)).toBe(false);
   });

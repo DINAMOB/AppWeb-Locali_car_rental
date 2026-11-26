@@ -74,6 +74,21 @@ export async function resetTwoFactor(actorId: string, userId: string): Promise<R
   return { ok: true };
 }
 
+/**
+ * Second factor optional (or required again) for an admin in production (D29). The developer's
+ * call: the account stays signed in; it may still turn its own second factor on.
+ */
+export async function setTwoFactorOptional(
+  actorId: string,
+  userId: string,
+  optional: boolean,
+): Promise<Result> {
+  const { user, error } = await target(actorId, userId);
+  if (error || !user) return { ok: false, error: error ?? "unknownUser" };
+  await prisma.user.update({ where: { id: userId }, data: { twoFactorOptional: optional } });
+  return { ok: true };
+}
+
 /** Signs the account out on every device (lost phone, shared computer, departure). */
 export async function revokeAllSessions(actorId: string, userId: string): Promise<Result> {
   const { user, error } = await target(actorId, userId);

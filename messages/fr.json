@@ -762,7 +762,13 @@
       "resetTwoFactorDone": "Désactivée, compte déconnecté.",
       "revokeSessions": "Déconnecter tous ses appareils",
       "revokeSessionsConfirm": "Déconnecter {name} sur tous ses appareils ?",
-      "revokeSessionsDone": "Déconnecté partout."
+      "revokeSessionsDone": "Déconnecté partout.",
+      "twoFactorOptionalBadge": "Double authentification facultative",
+      "makeTwoFactorOptional": "Rendre la double authentification facultative",
+      "makeTwoFactorOptionalConfirm": "Rendre la double authentification facultative pour {name} ? Son compte pourra ouvrir l'administration avec le seul mot de passe. C'est inscrit au journal d'audit et signalé dans la liste de l'équipe.",
+      "makeTwoFactorOptionalDone": "Double authentification facultative pour ce compte.",
+      "makeTwoFactorRequired": "Rendre la double authentification obligatoire",
+      "makeTwoFactorRequiredDone": "Obligatoire à nouveau : il devra l'activer à sa prochaine visite de l'administration."
     },
     "vehicleRemoval": {
       "deleteTitle": "Supprimer ce véhicule",
@@ -2076,7 +2082,8 @@
         "sessionsRevoked": "Déconnecté de tous ses appareils",
         "delete": "Compte supprimé",
         "deletionScheduled": "Suppression du compte programmée",
-        "deletionCancelled": "Suppression du compte annulée"
+        "deletionCancelled": "Suppression du compte annulée",
+        "twoFactorOptional": "Double authentification rendue facultative ou obligatoire"
       },
       "driver": {
         "lookup": "Recherche de conducteur (ANTAI)",

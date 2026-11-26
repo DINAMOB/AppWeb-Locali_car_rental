@@ -18,7 +18,7 @@ Un admin est aussi un utilisateur connecté : il a accès à tout l'espace clien
 
 - **Visiteur sur `/account` ou `/admin`** : redirigé vers `/sign-in?next=<page demandée>`, puis renvoyé vers cette page après connexion.
 - **Client sur `/admin`** : la page « introuvable » s'affiche. Le back-office reste invisible ; un client ne peut même pas savoir qu'il existe.
-- **Admin sans double authentification, en production** : redirigé vers `/account/security?required=1` jusqu'à ce qu'il l'active, sauf s'il s'est connecté avec une clé d'accès (assez forte à elle seule).
+- **Admin sans double authentification, en production** : redirigé vers `/account/security?required=1` jusqu'à ce qu'il l'active, sauf s'il s'est connecté avec une clé d'accès (assez forte à elle seule), ou si le développeur l'en a dispensé (« Double authentification facultative », badge dans l'équipe, D29).
 - **Adresse inconnue** (par exemple `/fr/nimporte-quoi`) : page « introuvable » traduite.
 - **Pages qui reçoivent un identifiant** (réservation, facture, contrat) : un client n'ouvre que **les siens**. Avec l'identifiant d'un autre client, il obtient la page « introuvable ».
 

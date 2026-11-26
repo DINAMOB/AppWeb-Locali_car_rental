@@ -762,7 +762,13 @@
       "resetTwoFactorDone": "Turned off, account signed out.",
       "revokeSessions": "Sign out all their devices",
       "revokeSessionsConfirm": "Sign {name} out on every device?",
-      "revokeSessionsDone": "Signed out everywhere."
+      "revokeSessionsDone": "Signed out everywhere.",
+      "twoFactorOptionalBadge": "Two-step verification optional",
+      "makeTwoFactorOptional": "Make two-step verification optional",
+      "makeTwoFactorOptionalConfirm": "Make two-step verification optional for {name}? Their account will open the back office with the password alone. This is logged in the audit log and shown in the team list.",
+      "makeTwoFactorOptionalDone": "Two-step verification optional for this account.",
+      "makeTwoFactorRequired": "Make two-step verification required",
+      "makeTwoFactorRequiredDone": "Required again: they will have to turn it on at their next visit to the back office."
     },
     "vehicleRemoval": {
       "deleteTitle": "Delete this vehicle",
@@ -2076,7 +2082,8 @@
         "sessionsRevoked": "Signed out of every device",
         "delete": "Account deleted",
         "deletionScheduled": "Account deletion scheduled",
-        "deletionCancelled": "Account deletion cancelled"
+        "deletionCancelled": "Account deletion cancelled",
+        "twoFactorOptional": "Two-step verification made optional or required"
       },
       "driver": {
         "lookup": "Driver lookup (ANTAI)",

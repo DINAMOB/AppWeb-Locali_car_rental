@@ -63,7 +63,11 @@ export function parsePermissions(values: readonly unknown[]): AdminPermission[] 
  * as strong already (device + fingerprint or PIN): no second code on top.
  */
 export function mustSetUpTwoFactor(
-  user: { role?: string | null; twoFactorEnabled?: boolean | null },
+  user: {
+    role?: string | null;
+    twoFactorEnabled?: boolean | null;
+    twoFactorOptional?: boolean | null;
+  },
   isProduction: boolean,
   passkeySignIn = false,
 ): boolean {
@@ -72,6 +76,7 @@ export function mustSetUpTwoFactor(
     isAdmin(user) &&
     !isDeveloper(user) && // the VPN key stands for the second factor (developerAccessAllowed)
     user.twoFactorEnabled !== true &&
+    user.twoFactorOptional !== true && // excused by the developer (D29)
     !passkeySignIn
   );
 }

@@ -51,6 +51,8 @@ export async function listStaff() {
       email: true,
       role: true,
       adminPermissions: true,
+      twoFactorEnabled: true,
+      twoFactorOptional: true,
       staffRole: { select: { id: true, name: true, permissions: true } },
     },
     orderBy: { name: "asc" },
