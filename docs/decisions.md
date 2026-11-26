@@ -221,6 +221,21 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Choix** : rien à prévoir. Les passkeys de téléphone (Face ID, empreinte) vérifient toujours la
   personne.
 
+### D26. Numériser les documents papier au comptoir, sans IA — Pris (porteur, 26/11/2026)
+
+- **Besoin** : garder une copie numérique du permis, des contrats signés sur papier, des factures
+  papier des clients et des factures fournisseurs (garage, pièces, carburant, assurance).
+- **Choix** : photo au téléphone, l'agent place les 4 coins de la feuille, la page est redressée et
+  nettoyée, les pages forment un PDF, tout dans le navigateur (`DocumentScanner`,
+  `src/lib/document-scan.ts`). Stockage privé `scans/`, un droit par type (`SCAN_PERMISSION`).
+- **Écartés** : _lecture par une IA_ (Claude, Mistral, Mindee) : le besoin est de garder le document,
+  pas d'en extraire les champs ; pas de sous-traitant ni d'AIPD de plus. _Recadrage automatique_
+  (OpenCV, ~8 Mo à charger) : l'agent place les coins en quelques secondes.
+- **Permis (P2 tranché)** : copie gardée jusqu'à la vérification seulement, effacée quand le permis
+  est validé ou refusé, purge de rattrapage à 7 jours (`RETENTION.licenseScanDays`).
+- **Durées** : contrat signé avec les contrats (10 ans après la location), factures avec les
+  factures (10 ans), comptées depuis le scan.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
@@ -242,7 +257,7 @@ Rien n'est codé tant qu'elles ne sont pas tranchées. Ma recommandation est ind
 | #   | Question                                                             | Recommandation                                                                                                            | Statut     |
 | --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | P1  | Annulation par le client : délais, remboursement                     | Gratuite jusqu'à 48 h avant le départ, ensuite le premier jour retenu ; à valider avec le juriste                         | En attente |
-| P2  | Garder un scan du permis ?                                           | Non : seulement les informations et le contrôle de l'original au comptoir (moins de données sensibles, pas d'AIPD lourde) | En attente |
+| P2  | Garder un scan du permis ?                                           | Scan gardé jusqu'à la vérification, puis effacé (D26)                                                                     | Tranché    |
 | P3  | Paiement de la location en ligne ?                                   | Pas au lancement : caution en ligne, paiement au comptoir (déjà codé)                                                     | En attente |
 | P4  | E-mail de contact RGPD                                               | `contact@locali.re` (politique de confidentialité, 19/11/2026)                                                            | Tranché    |
 | P5  | Informations de la société (`legal-info.ts`)                         | À remplir depuis le Kbis : **bloquant avant la première vraie commande**                                                  | En attente |
