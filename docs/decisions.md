@@ -249,6 +249,20 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** : _éditeur HTML libre_ (risque d'hameçonnage et de casse dans les messageries) ;
   _modifier les fichiers JSON depuis le site_ (perdus au déploiement suivant).
 
+### D28. Saisir les locations sur contrat papier et les clients sans e-mail — Pris (porteur, 26/11/2026)
+
+- **Besoin** : reprendre dans le site les locations signées sur papier, déjà commencées ou
+  terminées, y compris pour des clients qui n'ont pas d'adresse e-mail.
+- **Choix** : case « Location sur contrat papier » sur `/admin/bookings/new`. Départ passé accepté
+  (un an au plus) ; même `createBooking` que le reste (verrou du véhicule, contrainte de
+  chevauchement, contrat figé, prix du site). La réservation est confirmée, caution prise sur place,
+  avec l'état des lieux de départ recopié du papier et daté du départ. Location déjà rendue : retour
+  daté du retour, réservation terminée, sans remettre la voiture hors service. Aucun e-mail.
+- **Client sans e-mail** : une fiche sans compte en ligne, adresse factice en `.invalid` (comme les
+  comptes archivés) ; `sendEmail` n'y envoie jamais rien. On le retrouve par nom ou téléphone.
+- **Écartés** (non demandés) : prix libre repris du papier, e-mail facultatif pour une réservation
+  à venir.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
