@@ -15,6 +15,8 @@ import { formatCents } from "@/lib/money";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getCustomerForAdmin } from "@/server/users";
+import { ClientEmail } from "@/components/admin/client-email";
+import { hasRealEmail } from "@/lib/client-email";
 
 export async function generateMetadata() {
   const t = await getTranslations("CustomerAdmin");
@@ -98,7 +100,8 @@ async function Customer({ params }: Pick<Props, "params">) {
               [
                 t("email"),
                 <span key="email" className="break-all">
-                  {c.email} {!c.emailVerified && `(${t("emailUnverified")})`}
+                  <ClientEmail email={c.email} />{" "}
+                  {hasRealEmail(c.email) && !c.emailVerified && `(${t("emailUnverified")})`}
                 </span>,
               ],
               [t("phone"), c.phone ?? "—"],
@@ -121,7 +124,7 @@ async function Customer({ params }: Pick<Props, "params">) {
             ]}
           />
           {c.licenseNumber && !c.licenseVerifiedAt && (
-            <Link href="/admin/verifications" className={ACTION_LINK}>
+            <Link href={`/admin/verifications?user=${c.id}`} className={ACTION_LINK}>
               {t("verifyLink")}
             </Link>
           )}
