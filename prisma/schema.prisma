@@ -175,6 +175,9 @@ model User {
   /// Discounts reserved for this customer.
   personalDiscounts   Discount[]           @relation("DiscountCustomer")
   problemReports      ProblemReport[]
+  /// Licence scans of this customer, kept until the licence is verified or rejected.
+  licenseScans        ScannedDocument[]    @relation("ScanCustomer")
+  scansMade           ScannedDocument[]    @relation("ScanCreator")
 }
 
 model Session {
@@ -276,6 +279,7 @@ model Vehicle {
   repairs      Repair[]
   appointments VehicleAppointment[]
   discounts    Discount[]
+  scans        ScannedDocument[]
 
   @@index([category])
   @@index([fuel])
@@ -349,6 +353,7 @@ model Booking {
   extensions           BookingExtension[]
   discountRequests     DiscountRequest[]
   cancellationRequests CancellationRequest[]
+  scans                ScannedDocument[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -911,4 +916,47 @@ model BookingExtension {
   payments Payment[]
 
   @@index([bookingId, status])
+}
+
+/// What a scanned paper document is (src/lib/document-scan.ts, SCAN_PERMISSION).
+enum ScanKind {
+  /// Driving licence, front and back: kept only until the licence is verified or rejected.
+  LICENSE
+  /// Rental contract signed on paper at the counter.
+  SIGNED_CONTRACT
+  /// Paper invoice given to a customer (before the site, or written by hand).
+  CUSTOMER_INVOICE
+  /// Garage, parts, fuel, insurance… invoice for a vehicle.
+  SUPPLIER_INVOICE
+}
+
+/// A paper document scanned at the counter (src/server/scans.ts): one PDF in private storage.
+/// Linked to the customer (LICENSE), the booking (SIGNED_CONTRACT, CUSTOMER_INVOICE) or the
+/// vehicle (SUPPLIER_INVOICE). Never served without a staff check (/api/scans/[id]).
+model ScannedDocument {
+  id            String   @id @default(uuid()) @db.Uuid
+  kind          ScanKind
+  /// Object key in storage (prefix scans/).
+  storageKey    String   @unique
+  pageCount     Int
+  sizeBytes     Int
+  userId        String?  @db.Uuid
+  bookingId     String?  @db.Uuid
+  vehicleId     String?  @db.Uuid
+  /// Short description typed by staff (supplier, invoice number). Never a licence number.
+  label         String?
+  createdById   String?  @db.Uuid
+  /// A copy, like Booking.createdByStaffName: still readable once the account is gone.
+  createdByName String
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  user      User?    @relation("ScanCustomer", fields: [userId], references: [id], onDelete: Cascade)
+  booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  vehicle   Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy User?    @relation("ScanCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([bookingId])
+  @@index([vehicleId])
+  @@index([kind, createdAt])
 }
