@@ -7,6 +7,15 @@ on:
   push:
     branches: [main]
 
+# Read the code, nothing else.
+permissions:
+  contents: read
+
+# A new push to the same pull request cancels the run still going for the previous one.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest

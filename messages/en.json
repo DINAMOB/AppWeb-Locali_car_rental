@@ -22,7 +22,7 @@
     "skipToContent": "Skip to content",
     "bookings": "My bookings",
     "menu": {
-      "open": "{name}'s menu",
+      "open": "account menu",
       "profile": "My profile",
       "profileHint": "Details, email, newsletter, my data",
       "security": "Security",
@@ -142,6 +142,7 @@
     "invalidEmail": "Invalid email address.",
     "passwordTooShort": "Password must be at least 8 characters.",
     "nameRequired": "Name is required.",
+    "nameInvalid": "Enter only your first and last name (no link, address or number).",
     "continueWithGoogle": "Continue with Google",
     "or": "or",
     "googleFailed": "Google sign-in did not complete. Try again or use your email.",
@@ -200,6 +201,7 @@
   },
   "Account": {
     "title": "My account",
+    "shortcutsLabel": "Shortcuts",
     "welcome": "Hello {name}",
     "dashboard": "Dashboard",
     "bookings": "My bookings",
@@ -1661,7 +1663,8 @@
       "emailTaken": "This email address already has an account: sign in to book (your car and dates are kept).",
       "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
-      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again."
+      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
+      "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page."
     },
     "booked": {
       "title": "Booking received",

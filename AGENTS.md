@@ -143,6 +143,8 @@ Conséquences :
   « véhicule indisponible ». Vérifier la forme exacte de l'erreur remontée par Prisma
   avec un test avant de s'y fier.
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
+- Réserver en ligne demande une adresse confirmée (`emailVerified`, `createBookingAction`, D23) ; ni la
+  réservation sans compte (confirmée par son lien) ni celle de l'agence ne sont concernées.
 - Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
   `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
   après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).
@@ -253,7 +255,7 @@ Conséquences :
   À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
-- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
+- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (OWNER) et
   `client@example.com` (CLIENT, 1 réservation), `dev@example.com` (DEVELOPER, `/developer`), mot de passe
   `password123`. Locations dans
   toutes les situations, datées autour du jour du seed : `prisma/seed-scenarios.ts` (`npm run db:reset` pour

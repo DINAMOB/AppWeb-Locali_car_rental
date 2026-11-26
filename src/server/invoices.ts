@@ -109,25 +109,38 @@ export async function issueInvoice(
 }
 
 /**
- * Cancels the booking's invoice with a credit note (an issued invoice is never edited or
- * deleted), inside the caller's transaction. Returns null when the booking was never invoiced
- * (cancelled while PENDING); idempotent like issueInvoice.
+ * Cancels the booking's invoices with credit notes (an issued invoice is never edited or
+ * deleted), inside the caller's transaction: the rental's and each separately billed extension's
+ * (paid, extended, then cancelled before the keys were handed over). Returns the rental
+ * invoice's credit note, null when the booking was never invoiced (cancelled while PENDING);
+ * idempotent like issueInvoice.
  */
 export async function issueCreditNote(tx: Tx, bookingId: string, now: Date) {
-  const invoice = await tx.invoice.findFirst({
-    where: { bookingId, kind: "INVOICE", extensionId: null },
+  const invoices = await tx.invoice.findMany({
+    where: { bookingId, kind: "INVOICE" },
     include: { creditNote: true },
+    orderBy: { issuedAt: "asc" },
   });
-  if (!invoice) return null;
-  if (invoice.creditNote) return invoice.creditNote;
+  let main = null;
+  for (const invoice of invoices) {
+    const note = invoice.creditNote ?? (await creditInvoice(tx, invoice, now));
+    if (invoice.extensionId === null) main = note;
+  }
+  return main;
+}
 
+async function creditInvoice(
+  tx: Tx,
+  invoice: { id: string; bookingId: string; content: Prisma.JsonValue },
+  now: Date,
+) {
   const number = await nextInvoiceNumber(tx, now);
   const content = buildCreditNoteContent(parseInvoiceContent(invoice.content), number, now);
   return tx.invoice.create({
     data: {
       number,
       kind: "CREDIT_NOTE",
-      bookingId,
+      bookingId: invoice.bookingId,
       creditedInvoiceId: invoice.id,
       issuedAt: now,
       content,

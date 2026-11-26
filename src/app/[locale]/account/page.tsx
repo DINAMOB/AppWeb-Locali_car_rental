@@ -128,7 +128,7 @@ async function Dashboard() {
         )}
       </section>
 
-      <nav aria-label={t("title")}>
+      <nav aria-label={t("shortcutsLabel")}>
         <ul className="grid gap-3 sm:grid-cols-2">
           {shortcuts.map((s) => (
             <li key={s.href}>

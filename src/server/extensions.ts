@@ -383,7 +383,10 @@ export async function recordOnlineExtensionPayment(
     await issueExtensionInvoice(tx, extensionId, now, "ONLINE");
     return true;
   });
-  if (!recorded) await stripe.refunds.create({ payment_intent: intent.id });
+  if (recorded) return;
+  // The same event delivered twice at once: the other delivery recorded this very payment.
+  if (await prisma.payment.findUnique({ where: { stripePaymentIntentId: intent.id } })) return;
+  await stripe.refunds.create({ payment_intent: intent.id });
 }
 
 /** Requests waiting for staff (caller has run requireAdmin()). */

@@ -129,7 +129,7 @@ puis `dc run --rm tools npm run make-developer -- dev@locali.invalid`.
 
 ```cron
 # Sauvegarde de la base, chaque nuit
-0 23 * * * /srv/locali/deploy/backup.sh >> /var/log/locali-backup.log 2>&1
+0 23 * * * /srv/locali/deploy/backup.sh >> /srv/locali-backups/backup.log 2>&1
 # Purge RGPD des données expirées (docs/legal.md §4)
 30 23 * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/purge > /dev/null
 # Toutes les 15 min : réservations caduques (docs/payments.md), rappels de caution et comptes
@@ -220,7 +220,7 @@ Si le site ne repart pas, remettre la copie : `cp ~/env.production.<date> .env.p
 - [ ] Admin : double authentification activée, `/admin` accessible
 - [ ] Ajout d'une photo de véhicule : elle s'affiche (bucket privé, servie par le site)
 - [ ] `/fr/legal` : l'hébergeur s'affiche ; les informations de la société sont remplies
-      (`src/lib/legal-info.ts`, bloquant avant la première vraie commande)
+      (`/admin/legal`, bloquant avant la première vraie commande)
 - [ ] `crontab -l` liste les quatre tâches ; le lendemain, un fichier `.dump` existe dans
       `/srv/locali-backups` et dans le bucket `locali-backups`
 - [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles

@@ -120,6 +120,12 @@ async function applyDepositHold(intent: Stripe.PaymentIntent, stripe: Stripe, no
     },
   });
   if (count !== 1) {
+    // The same event delivered twice at once: the other delivery recorded this very hold.
+    const current = await prisma.booking.findUnique({
+      where: { id: hold.bookingId },
+      select: { depositIntentId: true },
+    });
+    if (current?.depositIntentId === hold.intentId) return;
     await stripe.paymentIntents.cancel(hold.intentId);
     return;
   }

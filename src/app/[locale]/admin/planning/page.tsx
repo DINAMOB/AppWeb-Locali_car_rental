@@ -555,7 +555,6 @@ async function Filters({
         </nav>
         <Link
           href={`/admin/planning${planningQuery(params, { discounts: !params.discounts })}`}
-          aria-pressed={params.discounts}
           className={`${chip(params.discounts)} ml-auto`}
         >
           {t(params.discounts ? "hideDiscounts" : "showDiscounts")}

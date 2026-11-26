@@ -4,22 +4,15 @@ import { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
 import type { DriverInput } from "@/lib/driver-form";
+import { isPlainPersonName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { createBooking, guestBookingExpiry, type CreateBookingResult } from "./bookings";
 import { saveDriverDetails } from "./users";
 
 export type GuestBookingError = "invalidContact" | "emailTaken";
 
-/**
- * The name goes into emails sent to the address typed: a person's name only, never a link, an
- * address or a phone number someone could slip into a "Locali" email to a stranger.
- */
-const personName = z
-  .string()
-  .trim()
-  .min(2)
-  .max(80)
-  .refine((n) => !/https?:|www\.|@|\.[a-z]{2,}\b|\d{4,}/i.test(n));
+/** The name goes into emails sent to the address typed (isPlainPersonName). */
+const personName = z.string().trim().refine(isPlainPersonName);
 const contact = z.object({ name: personName, email: z.email() });
 
 /**

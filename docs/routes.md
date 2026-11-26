@@ -53,17 +53,17 @@ Ces pages sont ouvertes à tous, connectés ou non.
 
 Ces pages demandent d'être connecté. Elles ne montrent que les données du client connecté.
 
-| Route                             | Contenu                                                                                                                                                                                                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, franchise du véhicule, paiement au comptoir, annulation, pas de rétractation, loueur et médiateur, lien vers les mentions légales), vérification du conducteur, case CGL, bouton « Commander »              |
-| `/account`                        | Accueil de l'espace client (barre latérale : locations ; profil, sécurité et documents dans le menu profil en haut à droite)                                                                                                                                  |
-| `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                                                                                                              |
-| `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                                                                                                                |
-| `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                                                                                                               |
-| `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                                                                                                                  |
-| `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                                                                                                            |
-| `/account/profile`                | Nom, e-mail, changement d'e-mail (lien à l'ancienne puis à la nouvelle adresse), confirmation de l'adresse e-mail, newsletter, téléchargement de ses données, suppression du compte                                                                           |
-| `/account/security`               | Changer le mot de passe (déconnecte les autres appareils, e-mail d'alerte) ou en choisir un ; clés d'accès (passkeys : ajouter, supprimer) ; double authentification par application ou par code e-mail : activer, désactiver, régénérer les codes de secours |
+| Route                             | Contenu                                                                                                                                                                                                                                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/book/{vehicleId}?start=…&end=…` | Récapitulatif précontractuel (total TTC, caution, franchise du véhicule, paiement au comptoir, annulation, pas de rétractation, loueur et médiateur, lien vers les mentions légales), adresse e-mail confirmée (sinon bouton « Renvoyer l'e-mail »), vérification du conducteur, case CGL, bouton « Commander » |
+| `/account`                        | Accueil de l'espace client (barre latérale : locations ; profil, sécurité et documents dans le menu profil en haut à droite)                                                                                                                                                                                    |
+| `/account/bookings`               | Mes réservations : statut, montant, note du véhicule après une location terminée                                                                                                                                                                                                                                |
+| `/account/bookings/{id}`          | Détail d'une réservation : demande d'une offre parue depuis, états des lieux, contrat, facture                                                                                                                                                                                                                  |
+| `/account/bookings/{id}/contract` | Contrat figé à la commande, CGL acceptées comprises, imprimable                                                                                                                                                                                                                                                 |
+| `/account/invoices/{id}`          | Facture ou avoir, imprimable                                                                                                                                                                                                                                                                                    |
+| `/account/documents`              | Fiche conducteur : téléphone, date de naissance, adresse, permis (numéro, dates). Statut de vérification du permis                                                                                                                                                                                              |
+| `/account/profile`                | Nom, e-mail, changement d'e-mail (lien à l'ancienne puis à la nouvelle adresse), confirmation de l'adresse e-mail, newsletter, téléchargement de ses données, suppression du compte                                                                                                                             |
+| `/account/security`               | Changer le mot de passe (déconnecte les autres appareils, e-mail d'alerte) ou en choisir un ; clés d'accès (passkeys : ajouter, supprimer) ; double authentification par application ou par code e-mail : activer, désactiver, régénérer les codes de secours                                                   |
 
 ## 3. Routes admin (personnel)
 
@@ -98,19 +98,20 @@ Ces pages demandent le rôle `ADMIN`. Chaque consultation de données sensibles 
 
 Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur ou un service externe.
 
-| Route                             | Qui                                                     | Rôle                                                                                                      |
-| --------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)          |
-| `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation              |
-| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                        |
-| `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                        |
-| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                       |
-| `/api/account/export`             | Client connecté (sinon 401)                             | Ses propres données en JSON (droits d'accès et de portabilité)                                            |
-| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                                    |
-| `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                           |
-| `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                           |
-| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`)        |
-| `/api/cron/bookings`              | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Toutes les 15 min : libère les réservations caduques et prévient les clients (`POST`, `docs/payments.md`) |
+| Route                             | Qui                                                     | Rôle                                                                                                                                           |
+| --------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)                                               |
+| `/api/live`                       | Tout le monde                                           | Numéro de version des données et du déploiement, sans aucune donnée : le bandeau « Mettre à jour » (`LiveUpdates`) l'interroge toutes les 10 s |
+| `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation                                                   |
+| `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                                                             |
+| `/api/vehicle-photos/{nom}`       | Tout le monde                                           | Photo publique d'un véhicule, lue uniquement dans le préfixe `vehicles/` du bucket                                                             |
+| `/api/photos/{id}`                | Admin, ou client propriétaire de la réservation         | Sert une photo d'état des lieux, de dégât ou de réparation depuis le stockage privé                                                            |
+| `/api/account/export`             | Client connecté (sinon 401)                             | Ses propres données en JSON (droits d'accès et de portabilité)                                                                                 |
+| `/api/admin/invoices`             | Admin (sinon 401 ou 404)                                | Export CSV des factures (`?from=&to=`)                                                                                                         |
+| `/api/calendar/{jeton}.ics`       | Google Agenda (adresse secrète, `CALENDAR_FEED_SECRET`) | Flux iCalendar de la flotte, sans nom de client                                                                                                |
+| `/api/stripe/webhook`             | Stripe (signature vérifiée)                             | Caution bloquée ou libérée (`docs/payments.md`)                                                                                                |
+| `/api/cron/purge`                 | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Purge quotidienne des données arrivées au bout de leur durée de conservation (`POST`, `?dryRun=1`)                                             |
+| `/api/cron/bookings`              | Planificateur de l'hébergeur, avec `CRON_SECRET`        | Toutes les 15 min : libère les réservations caduques et prévient les clients (`POST`, `docs/payments.md`)                                      |
 
 ## 5. Ce que chaque rôle peut faire
 
@@ -223,7 +224,7 @@ L'admin peut tout ce que peut le client, plus :
 - Consulter et imprimer les factures et avoirs, les exporter en CSV.
 - Consulter le journal d'audit.
 
-**Obligatoire en production** : la double authentification. Un admin qui l'a activée ne peut pas se connecter avec Google.
+**Obligatoire en production** : la double authentification. Avec Google, le code de la double authentification est demandé comme après une connexion par e-mail.
 
 ### Hors application
 

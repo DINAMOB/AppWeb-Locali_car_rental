@@ -10,6 +10,7 @@ import { BookingForm } from "@/components/booking-form";
 import { DriverFields } from "@/components/driver-form";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
+import { ResendVerification } from "@/components/resend-verification";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import {
   ACTION_LINK,
@@ -72,6 +73,7 @@ const BOOKING_FORM_ERRORS = [
   "unavailable",
   "priceChanged",
   "tooManyPending",
+  "emailNotVerified",
   "profileIncomplete",
   "tooYoung",
   "licenseTooRecent",
@@ -122,7 +124,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle, { Driver }, terms, seller] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver, Account }, terms, seller] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
@@ -397,6 +399,24 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   <TermsCheckbox version={terms.version} />
                   <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>
                 </BookingForm>
+              </div>
+            ) : !user.emailVerified ? (
+              <div className="space-y-3">
+                <p role="alert" className="text-danger">
+                  {errorText("emailNotVerified")}
+                </p>
+                {/* Only the button's texts go to the browser. */}
+                <NextIntlClientProvider
+                  messages={{
+                    Account: {
+                      verificationSent: Account.verificationSent,
+                      resendVerification: Account.resendVerification,
+                      verificationFailed: Account.verificationFailed,
+                    },
+                  }}
+                >
+                  <ResendVerification email={user.email} />
+                </NextIntlClientProvider>
               </div>
             ) : driverError ? (
               <div className="space-y-3">

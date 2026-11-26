@@ -182,6 +182,45 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Conséquences** : la politique de sécurité autorise les cadres d'`openstreetmap.org` seulement ;
   la politique de confidentialité dit que l'IP du visiteur part chez OpenStreetMap (sans cookie).
 
+### D22. Navigateurs : Safari 15.4 et plus (iPhone en iOS 15) — Pris (bug signalé, 26/11/2026)
+
+- **Constat** : un client sur Safari n'a pas pu utiliser le site. Par défaut, Next 16 compile pour
+  Safari 16.4 : les fichiers servis contenaient des blocs `static { … }` dans les classes (code de
+  `next-intl` et du routeur Next). Un Safari plus ancien refuse le fichier entier : la page
+  s'affiche, mais rien ne répond (boutons, connexion, réservation). Les iPhone 6s, 7 et SE
+  (1re génération) restent bloqués en iOS 15.
+- **Choix** : `browserslist` dans `package.json` cible Safari et iOS 15.4. Le JavaScript est
+  recompilé pour eux ; le CSS de Tailwind 4 prévoit déjà ses replis (`@property`, `color-mix`).
+- **Plancher** : 15.4, car Tailwind 4 range tout dans des `@layer`, ignorés avant cette version
+  (page sans mise en forme). Un iPhone en iOS 15 a reçu la 15.8.
+- **Vérifier** : `npx es-check es2021` sur `.next/static/chunks/*.js` ne doit signaler que des
+  champs de classe (`x;`, `static #x=`), lus depuis Safari 15.
+
+### D23. Réserver en ligne demande une adresse e-mail confirmée — Pris (porteur, 26/11/2026)
+
+- **Constat (audit)** : l'inscription est libre et chaque compte peut garder 3 réservations en
+  attente, sans limite de date. Une dizaine d'adresses jetables suffisaient à rendre la flotte
+  indisponible.
+- **Choix** : `createBookingAction` refuse tant que `emailVerified` est faux. La page de réservation
+  affiche alors le message et le bouton « Renvoyer l'e-mail de confirmation ».
+- **Non concernés** : la réservation sans compte (elle se confirme déjà par le lien reçu, sinon elle
+  expire au bout d'1 h) et la réservation prise par l'agence (`/admin/bookings/new`, qui appelle
+  `createBooking` directement). Google donne une adresse déjà confirmée.
+
+### D24. Une voiture louée n'est proposée pour aucune date — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : `operationalVehicle` retire de la vente une voiture sortie et non rendue, ou
+  avec un dégât majeur ouvert, même pour une date lointaine.
+- **Choix** : on garde cette règle. Pas de réservation future sur une voiture tant qu'elle n'est pas
+  revenue et remise en service.
+
+### D25. Clé d'accès sans code PIN : pas de règle supplémentaire — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : une passkey compte comme double authentification pour l'admin, même si la
+  clé (USB, sans PIN) ne vérifie pas la personne.
+- **Choix** : rien à prévoir. Les passkeys de téléphone (Face ID, empreinte) vérifient toujours la
+  personne.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

@@ -19,6 +19,12 @@ describe("agencyDateTime", () => {
     expect(agencyDateTime("2026-13-40", "09:30")).toBeNull();
     expect(agencyDateTime("2026-10-20", "9h")).toBeNull();
   });
+  it("rejects dates and times that do not exist instead of sliding them", () => {
+    expect(agencyDateTime("2026-02-31", "09:30")).toBeNull();
+    expect(agencyDateTime("2026-04-31", "09:30")).toBeNull();
+    expect(agencyDateTime("2026-10-20", "24:30")).toBeNull();
+    expect(agencyDateTime("2028-02-29", "23:45")?.toISOString()).toBe("2028-02-29T19:45:00.000Z");
+  });
 });
 
 describe("rentalDays", () => {

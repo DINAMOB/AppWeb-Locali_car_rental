@@ -5,10 +5,18 @@
 # rate limit and the contract signature read.
 name: locali
 
+# Docker keeps every log line forever by default: capped at 3 x 10 MB per service.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: locali
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.production}
@@ -27,6 +35,7 @@ services:
       target: run
     image: locali-app
     restart: unless-stopped
+    logging: *logging
     env_file: .env.production
     environment:
       # Built here so the password is written once (hex, nothing to escape in the URL).
@@ -35,6 +44,14 @@ services:
       STORAGE_DIR: /data/photos
     volumes:
       - photos:/data/photos
+    # /api/live reads the database: "unhealthy" in `docker compose ps` when the app or the base
+    # stops answering. wget comes with the Alpine image.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/live"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     depends_on:
       db:
         condition: service_healthy
@@ -59,6 +76,7 @@ services:
   caddy:
     image: caddy:2.10.2-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}
       # Added to requests from the developer VPN only (deploy/Caddyfile, src/server/vpn.ts).

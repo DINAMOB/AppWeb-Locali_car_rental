@@ -2,9 +2,11 @@ import "server-only";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "@/lib/env";
+import { isPlainPersonName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { socialTwoFactor } from "@/lib/social-two-factor";
 import { vpnSignIn } from "@/lib/vpn-sign-in";
@@ -146,6 +148,25 @@ export const auth = betterAuth({
   // Google access, refresh and id tokens are only needed during sign-in: the app never calls
   // Google APIs afterwards, so they are not kept (minimisation, docs/legal.md section 3).
   databaseHooks: {
+    // The name typed at sign-up or through the update-user API goes into Locali emails: a plain
+    // person's name only (phishing, isPlainPersonName). Google names are not checked.
+    user: {
+      create: {
+        before: async (user, context) => {
+          if (context?.path === "/sign-up/email" && !isPlainPersonName(user.name)) {
+            throw new APIError("BAD_REQUEST", { message: "INVALID_NAME" });
+          }
+        },
+      },
+      update: {
+        before: async (user, context) => {
+          if (context?.path !== "/update-user" || user.name === undefined) return;
+          if (!isPlainPersonName(user.name)) {
+            throw new APIError("BAD_REQUEST", { message: "INVALID_NAME" });
+          }
+        },
+      },
+    },
     account: {
       create: { before: async (account) => ({ data: { ...account, ...NO_OAUTH_TOKENS } }) },
       update: {
