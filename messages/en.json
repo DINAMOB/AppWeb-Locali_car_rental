@@ -1663,7 +1663,8 @@
       "emailTaken": "This email address already has an account: sign in to book (your car and dates are kept).",
       "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
-      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again."
+      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
+      "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page."
     },
     "booked": {
       "title": "Booking received",

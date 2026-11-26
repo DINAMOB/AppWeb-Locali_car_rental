@@ -143,6 +143,8 @@ Conséquences :
   « véhicule indisponible ». Vérifier la forme exacte de l'erreur remontée par Prisma
   avec un test avant de s'y fier.
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
+- Réserver en ligne demande une adresse confirmée (`emailVerified`, `createBookingAction`, D23) ; ni la
+  réservation sans compte (confirmée par son lien) ni celle de l'agence ne sont concernées.
 - Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
   `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
   après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).

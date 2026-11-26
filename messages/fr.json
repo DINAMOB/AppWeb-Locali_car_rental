@@ -142,7 +142,7 @@
     "invalidEmail": "Adresse e-mail invalide.",
     "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
     "nameRequired": "Le nom est obligatoire.",
-    "nameInvalid": "Indiquez seulement vos prénom et nom (pas de lien, d’adresse ni de numéro).",
+    "nameInvalid": "Indiquez seulement vos prénom et nom (pas de lien, d'adresse ni de numéro).",
     "continueWithGoogle": "Continuer avec Google",
     "or": "ou",
     "googleFailed": "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail.",
@@ -1663,7 +1663,8 @@
       "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
       "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
-      "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre."
+      "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
+      "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page."
     },
     "booked": {
       "title": "Réservation reçue",
