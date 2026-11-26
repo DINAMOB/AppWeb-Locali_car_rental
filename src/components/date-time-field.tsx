@@ -83,6 +83,7 @@ export function DateTimeField({
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState("");
   const [focused, setFocused] = useState<Day>("");
+  const keepFocus = useRef(false);
   const [min, setMin] = useState<Day>(minDay ?? "");
   /**
    * Tablet and up: where the panel sits, in viewport pixels. Fixed rather than absolute, so a
@@ -199,6 +200,11 @@ export function DateTimeField({
   // Focus follows the keyboard in the grid; on opening, the chosen day.
   useEffect(() => {
     if (!open || !focused) return;
+    // A month button keeps the focus (several clicks in a row); its day is next with Tab.
+    if (keepFocus.current) {
+      keepFocus.current = false;
+      return;
+    }
     grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focused}"]`)?.focus();
   }, [open, focused, month]);
 
@@ -224,6 +230,15 @@ export function DateTimeField({
     if (day < min) return;
     setFocused(day);
     if (monthOf(day) !== month) setMonth(monthOf(day));
+  }
+
+  /** Month buttons: one day of the shown month stays reachable with Tab (not before min). */
+  function showMonth(n: number) {
+    const next = shiftMonth(month, n);
+    const day = sameDayIn(focused || min, next);
+    keepFocus.current = true;
+    setMonth(next);
+    setFocused(day < min ? min : day);
   }
 
   function onGridKey(e: KeyboardEvent<HTMLButtonElement>, day: Day) {
@@ -361,12 +376,12 @@ export function DateTimeField({
                   <MonthButton
                     label={labels.previousMonth}
                     disabled={month <= monthOf(min)}
-                    onClick={() => setMonth(shiftMonth(month, -1))}
+                    onClick={() => showMonth(-1)}
                     path="M15 6l-6 6 6 6"
                   />
                   <MonthButton
                     label={labels.nextMonth}
-                    onClick={() => setMonth(shiftMonth(month, 1))}
+                    onClick={() => showMonth(1)}
                     path="M9 6l6 6-6 6"
                   />
                 </div>
