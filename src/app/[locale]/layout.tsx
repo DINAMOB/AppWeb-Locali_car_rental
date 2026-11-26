@@ -7,7 +7,7 @@ import { Suspense } from "react";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { LiveUpdates } from "@/components/live-updates";
-import { TipDismiss } from "@/components/tip-dismiss";
+import { TipLayer } from "@/components/tip-layer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
@@ -109,7 +109,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           </Suspense>
           {/* Says when the page is out of date; never refreshes on its own. */}
           <LiveUpdates />
-          <TipDismiss />
+          <TipLayer />
         </NextIntlClientProvider>
       </body>
     </html>
