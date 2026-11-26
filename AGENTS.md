@@ -253,7 +253,7 @@ Conséquences :
   À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
-- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
+- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (OWNER) et
   `client@example.com` (CLIENT, 1 réservation), `dev@example.com` (DEVELOPER, `/developer`), mot de passe
   `password123`. Locations dans
   toutes les situations, datées autour du jour du seed : `prisma/seed-scenarios.ts` (`npm run db:reset` pour
