@@ -4,8 +4,9 @@ import { Link } from "@/i18n/navigation";
 import { agencyDay, fullYears } from "@/lib/driver";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
 import { Suspense } from "react";
+import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReasonForm } from "@/components/admin/reason-form";
 import { QuickSearch } from "@/components/admin/filter-form";
@@ -20,6 +21,9 @@ import { ScanSection } from "@/components/admin/scan-section";
 import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
 import { rejectLicenseAction, verifyLicenseAction } from "./actions";
+import { ClientEmail } from "@/components/admin/client-email";
+
+const isId = (v: string) => z.uuid().safeParse(v).success;
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -81,14 +85,22 @@ async function PendingList({
   searchParams: PageProps<"/[locale]/admin/verifications">["searchParams"];
 }) {
   const { user } = await requireAdmin("CUSTOMERS");
-  const q = searchText(await searchParams);
+  const query = await searchParams;
+  const q = searchText(query);
+  // One customer only: the licence step of a booking, or the customer's file, links here.
+  const onlyId = typeof query.user === "string" && isId(query.user) ? query.user : undefined;
   const [t, tr, td, format, pending] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Reasons"),
     getTranslations("Driver.admin"),
     getFormatter(),
-    listPendingLicenseVerifications(q),
+    listPendingLicenseVerifications(q, onlyId),
   ]);
+  const showAll = onlyId && (
+    <Link href="/admin/verifications" className={ACTION_LINK}>
+      {t("licenseCheck.showAll")}
+    </Link>
+  );
   // Calendar days (@db.Date, midnight UTC): formatted in UTC so the day does not shift.
   const day = (date: Date | null) =>
     date ? format.dateTime(date, { dateStyle: "medium", timeZone: "UTC" }) : "—";
@@ -102,8 +114,20 @@ async function PendingList({
   if (pending.length === 0) {
     return (
       <div className="space-y-4">
-        {search}
-        <p>{t(q ? "filters.empty" : "noPendingVerifications")}</p>
+        {!onlyId && search}
+        {onlyId ? (
+          <div className="space-y-2">
+            <p role="status">{t("licenseCheck.notPending")}</p>
+            <div className="flex flex-wrap gap-4">
+              <Link href={`/admin/users/${onlyId}`} className={ACTION_LINK}>
+                {t("licenseCheck.openCustomer")}
+              </Link>
+              {showAll}
+            </div>
+          </div>
+        ) : (
+          <p>{t(q ? "filters.empty" : "noPendingVerifications")}</p>
+        )}
       </div>
     );
   }
@@ -125,7 +149,14 @@ async function PendingList({
   );
   return (
     <div className="space-y-4">
-      {search}
+      {onlyId ? (
+        <p role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span>{t("licenseCheck.onlyOne", { name: pending[0].name })}</span>
+          {showAll}
+        </p>
+      ) : (
+        search
+      )}
       <ul className="space-y-4">
         {sorted.map((u) => {
           const next = u.bookings[0];
@@ -170,7 +201,9 @@ async function PendingList({
                   >
                     {u.name}
                   </Link>
-                  <p className="text-muted text-sm break-all">{u.email}</p>
+                  <p className="text-muted text-sm break-all">
+                    <ClientEmail email={u.email} />
+                  </p>
                 </div>
                 {next ? (
                   <Link href={`/admin/bookings/${next.id}`} className="shrink-0">
