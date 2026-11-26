@@ -12,7 +12,7 @@ Les photos du dossier véhicule (états des lieux, dégâts, réparations) sont 
 
 Les photos de réparation et les dégâts signalés hors location restent réservés à l'agence.
 
-Les **documents numérisés** au comptoir (permis, contrat signé sur papier, factures) sont des PDF sous le préfixe `scans/`, servis par `/api/scans/<id>` au seul personnel qui a le droit du type de document (`src/server/scans.ts`). Le permis est effacé dès qu'il est validé ou refusé.
+Les anciens **documents numérisés** (préfixe `scans/`) ne sont plus produits (D33) : la purge efface ceux qui restent.
 
 Seule exception : les **photos de la flotte**, publiques par nature. Elles sont sous le préfixe `vehicles/` et servies par `/api/vehicle-photos/<nom>`, qui ne lit que ce préfixe. Le bucket, lui, reste privé.
 

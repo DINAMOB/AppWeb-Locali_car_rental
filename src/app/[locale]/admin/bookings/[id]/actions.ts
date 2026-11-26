@@ -11,7 +11,6 @@ import type { ExtensionFormState } from "@/components/extension-form";
 import { parseNewEnd } from "@/lib/extension";
 import { requireAdmin } from "@/server/auth";
 import { prisma } from "@/lib/prisma";
-import { deleteLicenseScans } from "@/server/scans";
 import { verifyLicense } from "@/server/users";
 import {
   decideExtension,
@@ -242,8 +241,7 @@ export async function recordExtensionPaymentAction(
 
 /**
  * Bound to a booking in the page: staff saw the customer's original licence at the counter and
- * it matches the number on file (D32). Same record as the old verification page, and the scan,
- * if any, is deleted (docs/legal.md section 3).
+ * it matches the number on file (D32). Same record as the old verification page.
  */
 export async function verifyBookingLicenseAction(bookingId: string): Promise<AdminActionState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
@@ -260,7 +258,6 @@ export async function verifyBookingLicenseAction(bookingId: string): Promise<Adm
     targetType: "user",
     targetId: booking.userId,
   });
-  await deleteLicenseScans(booking.userId);
   refresh();
   return {};
 }

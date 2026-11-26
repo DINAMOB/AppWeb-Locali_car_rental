@@ -317,6 +317,14 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écarté** : _annulation automatique d'une réservation confirmée sans état des lieux 1 h après le départ_ (une
   saisie en retard annulerait une location en cours).
 
+### D33. Plus de documents numérisés — Pris (porteur, 26/11/2026)
+
+- **Besoin** : le scan (D26) ajoute des étapes au comptoir sans servir ; les papiers restent au classeur.
+- **Choix** : tout le système de scan est retiré (fiche réservation, véhicule, vérification du permis, route
+  `/api/scans`). Les scans déjà enregistrés sont effacés par la purge nocturne (fichiers puis lignes). La table
+  `ScannedDocument` reste le temps de cette purge, une migration la retirera ensuite. Le permis : numéro seulement.
+- **Remplace** : D26.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

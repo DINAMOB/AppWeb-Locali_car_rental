@@ -13,7 +13,6 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ScanSection } from "@/components/admin/scan-section";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
@@ -27,7 +26,7 @@ import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
 import { cancellationFeeCents } from "@/lib/cancellation-request";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
-import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract, getRentalPlaces } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
@@ -66,14 +65,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tr, format, booking, access, ts, places] = await Promise.all([
+  const [t, ta, tr, format, booking, places] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Reasons"),
     getFormatter(),
     getBookingInspections(id),
-    getAdminAccess(),
-    getTranslations("Scans"),
     getRentalPlaces(id),
   ]);
   if (!booking) notFound();
@@ -595,13 +592,6 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </section>
         );
       })}
-      <section aria-labelledby="scans" className="scroll-mt-24 space-y-6">
-        <h2 id="scans" className={SECTION_TITLE}>
-          {ts("sectionTitle")}
-        </h2>
-        <ScanSection kind="SIGNED_CONTRACT" targetId={booking.id} />
-        {access.can("PAYMENTS") && <ScanSection kind="CUSTOMER_INVOICE" targetId={booking.id} />}
-      </section>
       {can("CANCELLED") && (
         <section
           aria-labelledby="cancel"

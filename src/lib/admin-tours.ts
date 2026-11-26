@@ -45,7 +45,6 @@ export const TOURS: Tour[] = [
       { id: "payment", path: BOOKING, target: ["#payment", "#deposit"], permission: "BOOKINGS" },
       { id: "pickup", path: BOOKING, target: "#inspection-PICKUP", permission: "BOOKINGS" },
       { id: "return", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
-      { id: "scans", path: BOOKING, target: "[aria-labelledby=scans]", permission: "BOOKINGS" },
       {
         id: "backInService",
         path: "/admin/vehicles",

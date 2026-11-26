@@ -238,13 +238,9 @@ Conséquences :
 
 ## Documents numérisés
 
-- Scan au comptoir sans IA (D26) : `DocumentScanner` fait le PDF dans le navigateur, `saveScan` (`src/server/scans.ts`)
-  le vérifie (vrai PDF, aucun script, 12 pages au plus) et le range sous `scans/`. Un droit par type
-  (`SCAN_PERMISSION`) pour l'ajouter, l'ouvrir (`/api/scans/{id}`) ou le supprimer.
-- **Permis : jamais gardé après la vérification.** `deleteLicenseScans` à la validation ou au refus, purge
-  à 7 jours ; une nouvelle façon de valider un permis doit l'appeler aussi.
-- La contrainte `ScannedDocument_link_matches_kind` (migration `scanned_documents`) lie chaque type à son
-  client, sa réservation ou son véhicule : la recopier si les migrations sont régénérées.
+- **Supprimés (D33)** : plus aucun scan dans le site. La purge (`npm run purge`, `purgeScans`) efface les
+  fichiers et les lignes `ScannedDocument` restants ; la table partira par une migration une fois la
+  production vide. Ne pas remettre de scan sans le demander au porteur. Du permis, on ne garde que le numéro.
 
 ## Maintenance et application mobile
 

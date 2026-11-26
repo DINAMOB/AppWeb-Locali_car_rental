@@ -17,7 +17,6 @@ import { LICENSE_REJECT_REASONS } from "@/lib/admin-action";
 import { searchText } from "@/lib/admin-filters";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { logAuditAfterResponse } from "@/server/audit";
-import { ScanSection } from "@/components/admin/scan-section";
 import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
 import { rejectLicenseAction, verifyLicenseAction } from "./actions";
@@ -249,9 +248,6 @@ async function PendingList({
                   ))}
                 </ul>
               </div>
-
-              {/* Copy compared with the original, erased when the licence is verified or rejected. */}
-              <ScanSection kind="LICENSE" targetId={u.id} level={2} subject={u.name} collapsible />
 
               <div className="flex flex-wrap items-start gap-3 border-t pt-4">
                 <ActionButton

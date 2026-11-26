@@ -23,7 +23,6 @@ import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { listMaintenance } from "@/server/agenda";
-import { ScanSection } from "@/components/admin/scan-section";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllDiscounts } from "@/server/discounts";
 import { DiscountForm } from "@/components/admin/discount-form";
@@ -422,10 +421,6 @@ async function VehicleFile({
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
-        <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
       </section>
 
       {/* Last on the page, out of the daily work: taking the car out of the fleet for good. */}

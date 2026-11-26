@@ -1133,7 +1133,7 @@
         "duration": "Driver's licence and identity document numbers and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Account deletion”"
       },
       "contract": {
-        "data": "Rental contract: frozen copy of the booking, the driver (including their licence and identity document numbers), the prices, the accepted terms and the amendments; if it was signed on paper, its scanned copy",
+        "data": "Rental contract: frozen copy of the booking, the driver (including their licence and identity document numbers), the prices, the accepted terms and the amendments",
         "purpose": "Prove what was agreed; you can read it in your account",
         "basis": "Legal obligation (French Consumer Code, L213-1)",
         "duration": "10 years after the end of the rental"
@@ -1218,7 +1218,7 @@
         "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check). Its image is only kept for the time of the check (see below).",
         "p2": "They are used to name the driver if a traffic fine arrives after the rental. That is why they are erased from your account 1 year after the end of your last rental, if you have no other booking in progress or upcoming, and from each booking 1 year after it ends. If you have never rented yet, they stay on your account while it is active, for your next bookings.",
         "p3": "The rental contract, kept 10 years, contains a copy of the driver's licence number and date of birth. <todo>To be confirmed with the lawyer: keep these details in the contract for 10 years, or erase them after 1 year.</todo>",
-        "p4": "At the counter, the agency may scan your licence to compare it with the original. This copy is erased as soon as the licence is verified or rejected, and 7 days later at the latest."
+        "p4": "At the counter, the agency compares your original licence with the number you typed. No copy of your licence is kept."
       },
       "photos": {
         "title": "Condition report photos",
@@ -2670,7 +2670,7 @@
     "fuelEighths": "{n}/8",
     "licenseSeen": "The driver's original licence was seen at the handover.",
     "submitPaper": "Record the paper rental",
-    "afterPaper": "Then scan the signed paper contract on the booking page (“Scanned documents”).",
+    "afterPaper": "Keep the signed paper contract in the agency's binder.",
     "rate": "Daily price for this booking (€)",
     "rateHint": "Empty: the vehicle's rate ({price}) and its discounts. Another price applies to this booking only, with no discount on top.",
     "negotiatedRate": "{price} (vehicle rate: {usual})",
@@ -3341,67 +3341,6 @@
       "inactive": "Deactivated by the agency: no longer applied."
     }
   },
-  "Scans": {
-    "sectionTitle": "Scanned documents",
-    "start": "Scan a document",
-    "addPage": "Add a page",
-    "cornersHelp": "Place the four orange dots on the corners of the sheet (with a finger, the mouse, or the keyboard arrows; Shift to go faster). The page will be straightened.",
-    "corners": {
-      "topLeft": "Top left corner",
-      "topRight": "Top right corner",
-      "bottomRight": "Bottom right corner",
-      "bottomLeft": "Bottom left corner"
-    },
-    "enhance": "Improve readability (white background, sharper text)",
-    "confirmPage": "Use this page",
-    "cancelPage": "Take the photo again",
-    "processing": "Processing…",
-    "pagesLabel": "Pages of the document",
-    "pageN": "Page {n}",
-    "removePage": "Remove page {n}",
-    "labelField": "Supplier and invoice number",
-    "labelHint": "For example: Garage Payet, invoice 2026-114. Optional.",
-    "save": "Save the document ({count, plural, =1 {# page} other {# pages}})",
-    "saving": "Saving…",
-    "saved": "Document saved.",
-    "delete": "Delete",
-    "deleting": "Deleting…",
-    "deleteConfirm": "Delete this scanned document? The file will be erased for good.",
-    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
-    "kinds": {
-      "LICENSE": {
-        "title": "Copy of the licence",
-        "intro": "Front and back. The copy is erased automatically as soon as the licence is verified or rejected (7 days after the scan at the latest).",
-        "document": "Scanned licence"
-      },
-      "SIGNED_CONTRACT": {
-        "title": "Contract signed on paper",
-        "intro": "The contract printed and signed at the counter, every page.",
-        "document": "Signed contract"
-      },
-      "CUSTOMER_INVOICE": {
-        "title": "Customer's paper invoices",
-        "intro": "An invoice written by hand or before the site, attached to this booking.",
-        "document": "Paper invoice"
-      },
-      "SUPPLIER_INVOICE": {
-        "title": "Supplier invoices",
-        "intro": "Garage, parts, fuel, insurance… for this vehicle. Kept 10 years.",
-        "document": "Supplier invoice"
-      }
-    },
-    "errors": {
-      "invalidForm": "The form is incomplete. Reload the page and try again.",
-      "invalidFile": "The file is not a valid scanned document.",
-      "tooLarge": "The document is too heavy. Remove a page or untick the improvement.",
-      "tooManyPages": "Too many pages: 12 at most per document.",
-      "unknownTarget": "The customer, booking or vehicle no longer exists.",
-      "storageUnavailable": "Document storage is not answering. Try again in a moment.",
-      "notFound": "This document no longer exists.",
-      "imageUnreadable": "This photo could not be read. Take it again.",
-      "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
-    }
-  },
   "AdminEmails": {
     "nav": "Emails",
     "title": "Emails sent to customers",
@@ -3557,10 +3496,6 @@
             "title": "The return",
             "body": "At return: mileage (never below the departure), fuel, photos and any damage. The rental ends and the car goes \"to put back in service\"."
           },
-          "scans": {
-            "title": "Paper documents",
-            "body": "A contract signed on paper or a paper invoice: scan them here with the phone. Place the 4 corners of the sheet; the page is straightened and kept as a PDF."
-          },
           "backInService": {
             "title": "Back in service",
             "body": "After cleaning and checks, put the car back in service from its page. Until then, it is offered to nobody."
@@ -3581,7 +3516,7 @@
           },
           "paper": {
             "title": "A paper rental",
-            "body": "Once the customer is chosen, tick \"Rental on a paper contract\" to record a rental already started or finished: copy the readings from the paper condition report, then scan the contract."
+            "body": "Once the customer is chosen, tick \"Rental on a paper contract\" to record a rental already started or finished: copy the readings from the paper condition report."
           },
           "planning": {
             "title": "The planning",

@@ -51,22 +51,14 @@ Le permis de conduire est une donnée à caractère hautement personnel : c'est 
 
 **Ce qu'on collecte sur le permis, et pourquoi**
 
-| Donnée                                                   | Utilité                                                                           | Base légale                                              |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Numéro, catégorie, date de délivrance, date d'expiration | Vérifier que le client peut conduire ; désigner le conducteur en cas d'infraction | Exécution du contrat ; obligation légale (désignation)   |
-| Date et auteur de la vérification                        | Prouver que la vérification a eu lieu                                             | Intérêt légitime                                         |
-| Scan du permis (recto/verso), fait au comptoir           | Comparer avec l'original avant de valider le permis                               | Exécution du contrat, **à supprimer après vérification** |
+| Donnée                                                   | Utilité                                                                           | Base légale                                            |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Numéro, catégorie, date de délivrance, date d'expiration | Vérifier que le client peut conduire ; désigner le conducteur en cas d'infraction | Exécution du contrat ; obligation légale (désignation) |
+| Date et auteur de la vérification                        | Prouver que la vérification a eu lieu                                             | Intérêt légitime                                       |
 
-La conservation d'une copie du permis est discutée : certains avocats estiment qu'elle ne peut pas être exigée et qu'une présentation de l'original suffit. Choix du porteur (26/11/2026, D26) : la copie est gardée jusqu'à la vérification seulement. Elle est effacée quand le permis est validé ou refusé (`deleteLicenseScans`), et au plus tard 7 jours après le scan par la purge (`RETENTION.licenseScanDays`).
+Aucune copie du permis n'est conservée (D33, 26/11/2026) : l'agence compare l'original avec le numéro saisi et le valide d'un bouton sur la réservation (D32).
 
-**Sécurité des fichiers de permis (dans l'app)**
-
-- Bucket de stockage privé et dédié, chiffré, hébergé dans l'Union européenne.
-- Lecture par `/api/scans/{id}` uniquement : membre de l'équipe avec le droit Clients, réponse jamais mise en cache (`no-store`).
-- Journal des consultations : qui a ouvert quel permis, quand.
-- Jamais de permis dans un e-mail, un log, une URL publique ou un export.
-- Contrôle du type et de la taille des fichiers envoyés (images et PDF uniquement).
-- Suppression automatique du scan après vérification, et de toutes les données de permis à la fin de la durée de conservation (section 4).
+**Données de permis** : jamais dans un e-mail, un log, une URL publique ou un export ; supprimées à la fin de la durée de conservation (section 4).
 
 **Obligations de gestion**
 
@@ -83,7 +75,6 @@ Chaque donnée a une date de fin ; l'app doit la supprimer ou l'anonymiser autom
 
 | Donnée                                              | Durée                                                                                          | Fondement                                                                                   |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Scan / photo du permis                              | Jusqu'à la vérification, quelques jours au plus                                                | Minimisation (proposition)                                                                  |
 | Numéro, catégorie, dates du permis                  | Fin de la location + 1 an                                                                      | Délai pour recevoir et traiter un avis de contravention (proposition)                       |
 | Compte client                                       | Tant que le compte est actif ; suppression après 3 ans sans activité                           | Référentiel CNIL gestion commerciale (proposition)                                          |
 | Contrats de location, états des lieux               | 10 ans pour un contrat conclu en ligne de 120 € ou plus (C. conso L213-1, D213-1), 5 ans sinon | Prescription des litiges commerciaux                                                        |
@@ -187,7 +178,7 @@ Reste ouvert :
 - [ ] Adhérer à un médiateur de la consommation référencé CECMC qui couvre la location de véhicules
 - [ ] Faire rédiger ou relire les CGL par un juriste (caution, franchise, annulation, amendes, absence de rétractation)
 - [ ] Faire relire la politique de confidentialité par un juriste
-- [x] Trancher : conserver un scan du permis ou seulement ses informations ? Scan gardé jusqu'à la vérification (D26)
+- [x] Trancher : conserver un scan du permis ou seulement ses informations ? Numéro seulement, plus de scan (D33)
 - [ ] Valider les durées de conservation marquées « proposition » (section 4)
 - [ ] Signer les contrats de traitement (DPA) : hébergeur, Stripe, service d'e-mail, stockage S3 des photos
 - [ ] Rédiger le registre des traitements
@@ -223,7 +214,7 @@ Reste ouvert :
 - [x] Double authentification (appli TOTP) obligatoire pour les admins en production
       (`/account/security`) ; avec Google, le code est demandé comme après une connexion par e-mail.
       Exception décidée par le développeur, compte par compte, journalisée et visible de l'équipe (D29)
-- [x] Suppression automatique du scan après vérification (`deleteLicenseScans`, purge à 7 jours)
+- [x] Plus aucun scan du permis (D33) ; les anciens sont effacés par la purge
 - [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
       (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
       (date et auteur enregistrés), un changement de permis remet la validation à zéro, l'âge,
