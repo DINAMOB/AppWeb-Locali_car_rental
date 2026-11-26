@@ -246,9 +246,11 @@ Conséquences :
 
 ## Documents numérisés
 
-- **Supprimés (D33)** : plus aucun scan dans le site. La purge (`npm run purge`, `purgeScans`) efface les
-  fichiers et les lignes `ScannedDocument` restants ; la table partira par une migration une fois la
-  production vide. Ne pas remettre de scan sans le demander au porteur. Du permis, on ne garde que le numéro.
+- **Papiers du véhicule seulement (D35)** : `DocumentScanner` → `saveScan` (`src/server/scans.ts`), types
+  `SUPPLIER_INVOICE` et `VEHICLE_DOCUMENT` (`SCAN_KINDS`), droit Flotte, fiche véhicule, `/api/scans/{id}`.
+  Licence, contrat, facture client : plus jamais scannés (D33), purgés par `purgeScans`, jamais servis.
+  La contrainte `ScannedDocument_link_matches_kind` (migrations `scanned_documents`, `vehicle_documents_check`) :
+  la recopier si les migrations sont régénérées. Du permis, on ne garde que le numéro.
 
 ## Maintenance et application mobile
 

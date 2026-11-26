@@ -187,6 +187,8 @@ export type ContractInput = {
   customer: { name: string; email: string; phone: string | null };
   /** AGENCY.address when the booking is made. */
   agencyAddress: string | null;
+  /** Delivery or collection elsewhere, typed by staff when booking (null: the agency). */
+  places?: { pickup: string | null; dropoff: string | null };
 };
 
 /** Freezes a booking into a contract. Pure: the caller loads the data and the messages. */
@@ -251,7 +253,11 @@ export function buildContractContent(input: ContractInput): ContractContent {
       licenseNumber: booking.driverLicenseNumber,
       idNumber: booking.driverIdNumber,
     },
-    places: { pickup: input.agencyAddress, return: input.agencyAddress, delivery: null },
+    places: {
+      pickup: input.places?.pickup ?? input.agencyAddress,
+      return: input.places?.dropoff ?? input.agencyAddress,
+      delivery: null,
+    },
     acceptance: {
       termsVersion: booking.termsVersion,
       termsAcceptedAt: booking.termsAcceptedAt?.toISOString() ?? null,

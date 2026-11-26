@@ -8,6 +8,7 @@ import {
 } from "@/app/[locale]/account/documents/actions";
 import { BUTTON_PRIMARY, FIELD_ROW, FIELD_WIDTH, LABEL } from "@/components/ui";
 import { DateField } from "@/components/date-field";
+import { AddressField } from "@/components/address-field";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
 // re-validates everything (src/lib/driver-form.ts).
@@ -115,14 +116,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
           </Field>
         </div>
         <Field label={t("addressLine")}>
-          <input
-            name="addressLine"
-            required
-            maxLength={200}
-            autoComplete="street-address"
-            defaultValue={values.addressLine ?? ""}
-            className={INPUT}
-          />
+          <AddressField defaultValue={values.addressLine ?? ""} className={INPUT} />
         </Field>
         <div className={FIELD_ROW.postalCityCountry}>
           <Field label={t("postalCode")}>

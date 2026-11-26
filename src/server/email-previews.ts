@@ -6,6 +6,7 @@ import type { LegalInfo } from "@/lib/legal-info";
 import type { Email } from "./email";
 import {
   contractToSignEmail,
+  customerInvoiceEmail,
   partnerInvoiceEmail,
   accountDeletedByAgencyEmail,
   accountDeletedEmail,
@@ -98,6 +99,12 @@ export function buildEmailPreview(
       );
     case "contractToSign":
       return contractToSignEmail(TO, locale, NAME, { id: BOOKING_ID, reference: REFERENCE });
+    case "customerInvoice":
+      return customerInvoiceEmail(TO, locale, NAME, {
+        invoice: { id: BOOKING_ID, number: "F-2026-000042", totalCents: 12_000 },
+        bookingId: BOOKING_ID,
+        reference: REFERENCE,
+      });
     case "partnerInvoice":
       return partnerInvoiceEmail(TO, locale, {
         partner: "Citroën Exemple",

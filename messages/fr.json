@@ -634,7 +634,9 @@
         "amendmentEmpty": "Remplissez au moins un changement : conducteur, lieu ou clause.",
         "driverIncomplete": "Pour ajouter un conducteur, renseignez son nom, son n° de permis et son n° de pièce d'identité.",
         "unavailable": "Cette réservation ne peut plus recevoir d'avenant (annulée ou terminée). Rechargez la page."
-      }
+      },
+      "addDriver": "Ajouter un conducteur",
+      "addDriverIntro": "Le conducteur additionnel s'ajoute au contrat par un avenant : vérifiez son permis original et sa pièce d'identité. Le client et l'agence signent ensuite à nouveau."
     },
     "staffRoles": {
       "title": "Rôles de l'équipe",
@@ -758,7 +760,10 @@
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
       "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution.",
       "licenseVerify": "Vérifier",
-      "licenseOk": "Permis : OK"
+      "licenseOk": "Permis : OK",
+      "stepContract": "Contrat signé (agence puis client)",
+      "departure": "Départ",
+      "return": "Retour"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1450,6 +1455,15 @@
       "button": "Ouvrir la facture",
       "details": "Facture {number}, bon de commande {order}, véhicule prêté à {driver}. Total TTC : {total}.",
       "note": "La facture s'imprime ou s'enregistre en PDF depuis le lien. Ce lien ouvre cette facture seulement."
+    },
+    "customerInvoice": {
+      "subject": "Votre facture — réservation {reference}",
+      "title": "Votre facture",
+      "body": "Bonjour {name}, merci pour votre règlement. Voici la facture de votre location {reference} :",
+      "button": "Ouvrir ma facture",
+      "details": "Facture {number}, total TTC : {total}.",
+      "contract": "Votre contrat de location : {url}",
+      "note": "Ces liens vous sont personnels : ils ouvrent ces documents seulement, sans compte."
     }
   },
   "FleetCare": {
@@ -1623,7 +1637,10 @@
       "address": "adresse",
       "license": "permis de conduire",
       "idDocument": "pièce d'identité"
-    }
+    },
+    "addressSuggestions": "Adresses trouvées",
+    "addressFound": "✓ Adresse trouvée dans la base nationale des adresses.",
+    "addressUnknown": "Adresse introuvable dans la base nationale : vérifiez-la (une adresse à l’étranger reste possible)."
   },
   "Booking": {
     "title": "Votre réservation",
@@ -2705,7 +2722,14 @@
     "savRate": "{price} (tarif SAV, payé par {partner})",
     "savNoDeposit": "Aucune (véhicule de courtoisie)",
     "orderNumber": "N° de bon de commande du partenaire",
-    "orderNumberHint": "Celui que {partner} vous a donné : il figure sur sa facture."
+    "orderNumberHint": "Celui que {partner} vous a donné : il figure sur sa facture.",
+    "placesTitle": "Lieux de départ et de retour",
+    "places": {
+      "pickup": "Livraison du véhicule (lieu de départ)",
+      "dropoff": "Récupération du véhicule (lieu de retour)",
+      "agency": "À l'agence",
+      "hint": "Vide : à l'agence. Le lieu figure sur le contrat ; un changement plus tard passe par un avenant."
+    }
   },
   "Agenda": {
     "late": "En retard",
@@ -3409,7 +3433,8 @@
       "bookingCancelled": "Réservation annulée",
       "discountOffer": "Nouvelle offre (newsletter)",
       "contractToSign": "Contrat à signer (lien sans compte)",
-      "partnerInvoice": "Facture au partenaire SAV"
+      "partnerInvoice": "Facture au partenaire SAV",
+      "customerInvoice": "Facture au client"
     },
     "fields": {
       "subject": "Objet",
@@ -3707,5 +3732,20 @@
       "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
       "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
     }
+  },
+  "BookingRecap": {
+    "title": "Récapitulatif de la réservation",
+    "created": "Réservation {reference} créée.",
+    "customer": "Client",
+    "period": "Période",
+    "places": "Lieux",
+    "noDeposit": "Aucune (véhicule de courtoisie)",
+    "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
+    "next": "Étape suivante",
+    "nextSign": "Signez le contrat pour l’agence : le client reçoit alors le lien pour signer à son tour. La signature est la dernière étape avant la remise des clés.",
+    "nextAgencySigned": "Le contrat est signé pour l’agence : le client a reçu le lien pour signer.",
+    "signContract": "Signer le contrat pour l’agence",
+    "openFile": "Ouvrir la fiche de la réservation",
+    "print": "Imprimer"
   }
 }

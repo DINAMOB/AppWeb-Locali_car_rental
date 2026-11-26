@@ -634,7 +634,9 @@
         "amendmentEmpty": "Fill in at least one change: driver, place or clause.",
         "driverIncomplete": "To add a driver, fill in their name, licence number and identity document number.",
         "unavailable": "This booking can no longer be amended (cancelled or completed). Reload the page."
-      }
+      },
+      "addDriver": "Add a driver",
+      "addDriverIntro": "The additional driver is added to the contract by an amendment: check their original licence and ID. The customer and the agency then sign again."
     },
     "staffRoles": {
       "title": "Team roles",
@@ -758,7 +760,10 @@
       "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
       "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit.",
       "licenseVerify": "Verify",
-      "licenseOk": "Licence: OK"
+      "licenseOk": "Licence: OK",
+      "stepContract": "Contract signed (agency, then customer)",
+      "departure": "Pick-up",
+      "return": "Return"
     },
     "account": {
       "manage": "Manage the account",
@@ -1450,6 +1455,15 @@
       "button": "Open the invoice",
       "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
       "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
+    },
+    "customerInvoice": {
+      "subject": "Your invoice — booking {reference}",
+      "title": "Your invoice",
+      "body": "Hello {name}, thank you for your payment. Here is the invoice for your rental {reference}:",
+      "button": "Open my invoice",
+      "details": "Invoice {number}, total incl. VAT: {total}.",
+      "contract": "Your rental contract: {url}",
+      "note": "These links are personal: they open these documents only, with no account."
     }
   },
   "FleetCare": {
@@ -1623,7 +1637,10 @@
       "address": "address",
       "license": "driving licence",
       "idDocument": "identity document"
-    }
+    },
+    "addressSuggestions": "Addresses found",
+    "addressFound": "✓ Address found in the national address base.",
+    "addressUnknown": "Address not found in the national base: check it (an address abroad is still possible)."
   },
   "Booking": {
     "title": "Your booking",
@@ -2705,7 +2722,14 @@
     "savRate": "{price} (after-sales rate, paid by {partner})",
     "savNoDeposit": "None (courtesy car)",
     "orderNumber": "Partner's purchase-order number",
-    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice."
+    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice.",
+    "placesTitle": "Pick-up and return places",
+    "places": {
+      "pickup": "Vehicle delivery (pick-up place)",
+      "dropoff": "Vehicle collection (return place)",
+      "agency": "At the agency",
+      "hint": "Empty: at the agency. The place is printed on the contract; a later change goes through an amendment."
+    }
   },
   "Agenda": {
     "late": "Overdue",
@@ -3409,7 +3433,8 @@
       "bookingCancelled": "Booking cancelled",
       "discountOffer": "New offer (newsletter)",
       "contractToSign": "Contract to sign (link, no account)",
-      "partnerInvoice": "Invoice to the after-sales partner"
+      "partnerInvoice": "Invoice to the after-sales partner",
+      "customerInvoice": "Invoice to the customer"
     },
     "fields": {
       "subject": "Subject",
@@ -3707,5 +3732,20 @@
       "imageUnreadable": "This photo could not be read. Take it again.",
       "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
     }
+  },
+  "BookingRecap": {
+    "title": "Booking summary",
+    "created": "Booking {reference} created.",
+    "customer": "Customer",
+    "period": "Period",
+    "places": "Places",
+    "noDeposit": "None (courtesy car)",
+    "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
+    "next": "Next step",
+    "nextSign": "Sign the contract for the agency: the customer then gets the link to sign in turn. Signing is the last step before the key handover.",
+    "nextAgencySigned": "The contract is signed for the agency: the customer has received the link to sign.",
+    "signContract": "Sign the contract for the agency",
+    "openFile": "Open the booking file",
+    "print": "Print"
   }
 }

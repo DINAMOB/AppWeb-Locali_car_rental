@@ -8,7 +8,7 @@ import { Loading } from "@/components/loading";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { parseInvoiceContent } from "@/lib/invoice";
-import { getPartnerInvoice } from "@/server/invoices";
+import { getInvoiceContent, getPartnerInvoice } from "@/server/invoices";
 
 export async function generateMetadata() {
   const t = await getTranslations("Invoice");
@@ -30,8 +30,8 @@ export default function PartnerInvoicePage({
 }
 
 /**
- * The after-sales partner's invoice, opened from its email (D34): to print or save as PDF. A
- * wrong token, or an invoice that is not a partner's, is a 404.
+ * An invoice opened from its email, without an account: the after-sales partner's (D34), or a
+ * customer's once paid at the counter. To print or save as PDF. A wrong token is a 404.
  */
 async function PartnerInvoice({
   params,
@@ -41,8 +41,10 @@ async function PartnerInvoice({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const token = typeof query.t === "string" ? query.t : undefined;
   if (!z.uuid().safeParse(id).success) notFound();
-  if (!isValidDocumentToken("partner-invoice", id, token, env.BETTER_AUTH_SECRET)) notFound();
-  const invoice = await getPartnerInvoice(id);
+  const partner = isValidDocumentToken("partner-invoice", id, token, env.BETTER_AUTH_SECRET);
+  const customer = isValidDocumentToken("customer-invoice", id, token, env.BETTER_AUTH_SECRET);
+  if (!partner && !customer) notFound();
+  const invoice = partner ? await getPartnerInvoice(id) : await getInvoiceContent(id);
   if (!invoice) notFound();
   return <InvoiceDocument content={parseInvoiceContent(invoice.content)} />;
 }

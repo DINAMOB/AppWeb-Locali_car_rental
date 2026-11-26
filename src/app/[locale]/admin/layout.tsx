@@ -5,6 +5,7 @@ import { Loading } from "@/components/loading";
 import { PageTracker } from "@/components/admin/page-tracker";
 import { TourGuide } from "@/components/admin/tour-guide";
 import { ConsoleBreadcrumb, ConsoleNav } from "@/components/admin/console-nav";
+import { Link } from "@/i18n/navigation";
 import { listAdminSectionGroups } from "@/server/admin-nav";
 import { getMaintenance } from "@/server/site-settings";
 
@@ -65,6 +66,19 @@ async function AdminShell({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <TourGuide />
           </Suspense>
+          {/* "+" always at hand (owner request): a new booking from any page, above the phone
+              tab bar. Only for staff who can take bookings; the page checks the right again. */}
+          {groups.some((g) => g.items.some((i) => i.href === "/admin/bookings")) && (
+            <Link
+              href="/admin/bookings/new"
+              aria-label={t("newBooking")}
+              title={t("newBooking")}
+              data-tour="new-booking-fab"
+              className="bg-primary text-primary-foreground shadow-raised fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full text-3xl leading-none font-semibold transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 md:right-8 md:bottom-8 print:hidden"
+            >
+              <span aria-hidden="true">+</span>
+            </Link>
+          )}
         </div>
       </div>
     </NextIntlClientProvider>

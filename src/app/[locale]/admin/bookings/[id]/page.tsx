@@ -4,6 +4,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
+import { AmendmentForm } from "@/components/admin/amendment-form";
+import { amendContractAction } from "./contract/actions";
 import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { ExtensionForm } from "@/components/extension-form";
@@ -163,6 +165,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               done: vehicleReady,
               href: `../vehicles/${booking.vehicle.id}`,
             },
+            // Signing comes last, once everything else is ready (owner request).
+            {
+              key: "contract",
+              label: ta("bookingFile.stepContract"),
+              done: !!(contract?.signatures.agency && contract?.signatures.customer),
+              href: `${booking.id}/contract`,
+            },
             {
               key: "pickup",
               label: ta("bookingFile.stepPickup"),
@@ -225,8 +234,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
           <div>
             <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>
-            <dd className="font-medium">{when(booking.startAt)}</dd>
-            <dd className="font-medium">→ {when(booking.endAt)}</dd>
+            {/* Departure and return on two aligned rows: same label column, same date column. */}
+            <dd className="grid grid-cols-[auto_1fr] gap-x-2 font-medium tabular-nums">
+              <span className="text-muted text-sm font-normal">{ta("bookingFile.departure")}</span>
+              <span>{when(booking.startAt)}</span>
+              <span className="text-muted text-sm font-normal">{ta("bookingFile.return")}</span>
+              <span>{when(booking.endAt)}</span>
+            </dd>
             <RentalPlaces places={places} as="dd" />
           </div>
           <div>
@@ -342,6 +356,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               })}
             </ol>
           </section>
+        )}
+
+        {/* Another driver during the rental (owner request): one click from the booking, an
+            amendment underneath, then both sides sign again. */}
+        {contract?.canSign && !returned && (
+          <AmendmentForm driverOnly action={amendContractAction.bind(null, booking.id)} />
         )}
 
         {/* Inspection out before the return: said at the top, the keys cannot go out. */}

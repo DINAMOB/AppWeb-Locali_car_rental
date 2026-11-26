@@ -316,3 +316,8 @@ export function getPartnerInvoice(invoiceId: string) {
     select: { content: true },
   });
 }
+
+/** Any invoice's frozen content, for its signed email link (the caller checked the token). */
+export function getInvoiceContent(invoiceId: string) {
+  return prisma.invoice.findUnique({ where: { id: invoiceId }, select: { content: true } });
+}

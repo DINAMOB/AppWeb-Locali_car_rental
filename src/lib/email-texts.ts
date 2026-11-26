@@ -21,6 +21,7 @@ export const EMAIL_GROUPS = {
     "bookingReceived",
     "bookingConfirmed",
     "contractToSign",
+    "customerInvoice",
     "depositReminder",
     "depositReminderLast",
     "depositReminderCounter",

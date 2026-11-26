@@ -26,6 +26,8 @@ export async function createContract(
   tx: Prisma.TransactionClient,
   bookingId: string,
   locale: Locale,
+  /** Places typed by staff at creation; absent: the agency for both. */
+  places?: { pickup: string | null; dropoff: string | null },
 ) {
   const booking = await tx.booking.findUniqueOrThrow({
     where: { id: bookingId },
@@ -84,6 +86,7 @@ export async function createContract(
     insurance: { insurerName, insurancePolicyNumber, insuranceExcessCents },
     customer: user,
     agencyAddress: AGENCY.address,
+    places,
   });
   const number = await nextContractNumber(tx, createdAt);
   return tx.rentalContract.create({
@@ -353,9 +356,19 @@ export async function contractsToSign(userId: string, bookingIds: string[]): Pro
  * amendments. Callers have checked who may see the booking (staff, or its customer).
  */
 export async function getRentalPlaces(bookingId: string) {
-  const amendments = await prisma.contractAmendment.findMany({
-    where: { contract: { bookingId } },
-    select: { number: true, content: true },
+  const [contract, amendments] = await Promise.all([
+    prisma.rentalContract.findUnique({ where: { bookingId }, select: { content: true } }),
+    prisma.contractAmendment.findMany({
+      where: { contract: { bookingId } },
+      select: { number: true, content: true },
+    }),
+  ]);
+  // The places frozen on the contract (typed at creation), then any amendment that changed one.
+  const frozen = (
+    contract?.content as { places?: { pickup?: string | null; return?: string | null } } | null
+  )?.places;
+  return rentalPlaces(amendments, {
+    pickup: frozen?.pickup ?? AGENCY.address,
+    dropoff: frozen?.return ?? AGENCY.address,
   });
-  return rentalPlaces(amendments, AGENCY.address);
 }

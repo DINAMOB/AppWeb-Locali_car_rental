@@ -345,6 +345,20 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   signature reste liée à l'empreinte du contrat affiché.
 - **Écarté** : _compte client pour le SAV_ ; _plusieurs garages_ (un seul pour l'instant).
 
+### D35. Fin de la liste du porteur : scan des papiers du véhicule, permis en un clic, parcours agence — Pris (porteur, 27/11/2026)
+
+- **Scan** : gardé pour les seuls papiers du véhicule (factures fournisseurs et nouveau type `VEHICLE_DOCUMENT` :
+  carte grise, PV de contrôle technique, assurance), sur la fiche véhicule. Les anciens types restent purgés.
+- **Permis** : un bouton « Vérifier » sur la réservation, sans question ; l'étape passe à « OK ». Plus de case
+  ailleurs (état des lieux, location papier).
+- **Réservation agence** : bouton « + » flottant sur toutes les pages de l'admin ; lieux de livraison et de
+  récupération saisis à la création (figés dans le contrat, `createContract(…, places)`) ; après « Créer », une
+  page de récapitulatif (`/admin/bookings/{id}/recap`) avec l'étape suivante ; « Contrat signé » est la dernière
+  étape avant la remise des clés ; « Ajouter un conducteur » sur la réservation (avenant).
+- **Adresse** : suggestions de la Base Adresse Nationale (IGN, `/api/address`, utilisateurs connectés) dans la
+  fiche conducteur ; adresse inconnue signalée, jamais refusée. Seule l'adresse tapée part chez l'IGN.
+- **Facture** : envoyée au client après l'encaissement, avec le lien vers son contrat (liens signés, sans compte).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

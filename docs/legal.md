@@ -58,6 +58,8 @@ Le permis de conduire est une donnée à caractère hautement personnel : c'est 
 
 Aucune copie du permis n'est conservée (D33, 26/11/2026) : l'agence compare l'original avec le numéro saisi et le valide d'un bouton sur la réservation (D32).
 
+**Adresse** : pendant la saisie de la fiche conducteur, l'adresse tapée (seule, sans nom) est envoyée au service de géocodage de l'IGN (Base Adresse Nationale) pour proposer l'adresse exacte (D35).
+
 **Données de permis** : jamais dans un e-mail, un log, une URL publique ou un export ; supprimées à la fin de la durée de conservation (section 4).
 
 **Obligations de gestion**
