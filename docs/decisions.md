@@ -325,6 +325,26 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   `ScannedDocument` reste le temps de cette purge, une migration la retirera ensuite. Le permis : numéro seulement.
 - **Remplace** : D26.
 
+### D34. SAV Citroën : véhicule de courtoisie payé par le concessionnaire, signature par lien — Pris (porteur, 26/11/2026)
+
+- **Besoin** : Citroën envoie ses clients en atelier ; Locali leur prête une voiture. Le client final signe le
+  contrat, Citroën reçoit la facture avec son bon de commande.
+- **Choix** :
+  - Un seul partenaire (`ServicePartner`, `/admin/partner`, droit Paiements) : raison sociale, adresse, TVA,
+    e-mail de facturation, **tarif SAV par jour** (le même pour toutes les voitures).
+  - `/admin/bookings/new`, case « Véhicule de courtoisie SAV » : prix au tarif SAV, sans remise ni caution,
+    n° de bon de commande obligatoire (`Booking.billedToPartner`, `serviceOrderNumber`, contrainte
+    `Booking_partner_has_order_number`). Le tarif est lu en base par `createBooking`, jamais reçu du navigateur.
+  - Facture au nom du partenaire émise à la création (schéma 4 : `order`, pas de ligne de paiement, « à régler
+    à réception ») ; prolongation facturée de même. **E-mail n°2** au partenaire avec un lien signé vers la facture
+    (`/documents/invoice/{id}?t=`).
+  - Pas de compte pour le client final. **E-mail n°1** : quand l'agence signe le contrat (signature en haut de la
+    page), le client reçoit « contrat à signer », bouton en haut, lien signé `/sign/{id}?t=` (toute réservation
+    dont le client a une vraie adresse, pas seulement le SAV).
+- **Garde-fou** : liens HMAC par objet et par usage (`src/lib/document-token.ts`) ; mauvais lien = 404 ; la
+  signature reste liée à l'empreinte du contrat affiché.
+- **Écarté** : _compte client pour le SAV_ ; _plusieurs garages_ (un seul pour l'instant).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

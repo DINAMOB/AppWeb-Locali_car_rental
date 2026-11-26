@@ -327,6 +327,8 @@ export function getBookingInspections(bookingId: string) {
       totalCents: true,
       dailyRateCents: true,
       dailyRateNote: true,
+      billedToPartner: true,
+      serviceOrderNumber: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,

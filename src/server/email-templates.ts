@@ -3,6 +3,7 @@ import { createFormatter, createTranslator } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { discountDaysText, durationKind } from "@/lib/discount";
+import { documentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import type { LegalInfo } from "@/lib/legal-info";
 import { formatCents } from "@/lib/money";
@@ -44,12 +45,16 @@ type Kind =
   | "depositReminderCounter"
   | "discountOffer"
   | "extensionApproved"
-  | "extensionRejected";
+  | "extensionRejected"
+  | "contractToSign"
+  | "partnerInvoice";
 
 /**
  * Builds one email from messages/<locale>.json (Email.<kind>): subject, title, body
  * paragraphs and, for emails with a link, a button plus the raw link for clients
  * that block buttons. `extra` paragraphs (already translated) go between body and note.
+ * `buttonFirst`: the button right under the first paragraph, when the email exists for it
+ * (a contract to sign, an invoice to open): nobody should scroll to find it.
  */
 function build(
   kind: Kind,
@@ -64,6 +69,7 @@ function build(
     date?: string;
   } = {},
   extra: string[] = [],
+  buttonFirst = false,
 ): Email {
   const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const vars = {
@@ -80,10 +86,12 @@ function build(
   const button = values.url ? { label: tr("button"), url: values.url } : undefined;
   const footer = t("footer");
 
+  const buttonLine = button ? [`${button.label} : ${button.url}`] : [];
   const text = [
     tr("title"),
-    ...paragraphs,
-    ...(button ? [`${button.label} : ${button.url}`] : []),
+    ...(buttonFirst
+      ? [paragraphs[0], ...buttonLine, ...paragraphs.slice(1)]
+      : [...paragraphs, ...buttonLine]),
     footer,
   ].join("\n\n");
 
@@ -91,7 +99,7 @@ function build(
     to,
     subject: tr("subject"),
     text,
-    html: layout(locale, tr("title"), paragraphs, footer, button),
+    html: layout(locale, tr("title"), paragraphs, footer, button, buttonFirst ? 1 : undefined),
   };
 }
 
@@ -431,8 +439,11 @@ function layout(
   paragraphs: string[],
   footer: string,
   button?: { label: string; url: string },
+  /** Paragraphs before the button; all of them by default. */
+  buttonAfter = paragraphs.length,
 ) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
+  const html = (list: string[]) =>
+    list.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
   // Dark text on the brand orange: white on orange is unreadable (docs/charte-graphique.md).
   const cta = button
     ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 20px;background:#f4a75d;color:#232b31;font-weight:bold;text-decoration:none;border-radius:4px">${escapeHtml(button.label)}</a></p>
@@ -442,7 +453,7 @@ function layout(
 <div style="max-width:560px;margin:0 auto;border-top:4px solid #f4a75d;padding-top:16px">
 <p style="margin:0 0 24px;font-size:20px;font-weight:bold">Locali</p>
 <h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(title)}</h1>
-${body}${cta}
+${html(paragraphs.slice(0, buttonAfter))}${cta}${html(paragraphs.slice(buttonAfter))}
 <p style="margin:32px 0 0;font-size:13px;color:#5b6670">${escapeHtml(footer)}</p>
 </div></body></html>`;
 }
@@ -487,5 +498,67 @@ export function extensionDecidedEmail(
           }),
         ]
       : [],
+  );
+}
+
+/**
+ * Email n°1 (D34, and any booking the agency signed first): the contract is ready, one click opens
+ * it and signs, no account needed. The link only works for this booking (documentToken).
+ */
+export function contractToSignEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string },
+) {
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("contract-sign", booking.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "contractToSign",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/sign/${booking.id}?t=${token}` },
+    [],
+    true,
+  );
+}
+
+/**
+ * Email n°2 (D34): the after-sales partner's invoice for a courtesy car, with its order number.
+ * The link opens the invoice to print or save as PDF, without an account (documentToken).
+ */
+export function partnerInvoiceEmail(
+  to: string,
+  locale: Locale,
+  d: {
+    partner: string;
+    invoice: { id: string; number: string; totalCents: number };
+    orderNumber: string;
+    reference: string;
+    driver: string;
+  },
+) {
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("partner-invoice", d.invoice.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "partnerInvoice",
+    to,
+    locale,
+    {
+      name: d.partner,
+      reference: d.reference,
+      url: `${site}/documents/invoice/${d.invoice.id}?t=${token}`,
+    },
+    [
+      t("partnerInvoice.details", {
+        number: d.invoice.number,
+        order: d.orderNumber,
+        driver: d.driver,
+        total: formatCents(format, d.invoice.totalCents),
+      }),
+    ],
+    true,
   );
 }

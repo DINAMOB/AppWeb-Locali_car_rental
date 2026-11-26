@@ -272,6 +272,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         </dl>
+        {booking.billedToPartner && (
+          <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
+            {ta("bookingFile.partnerBooking", { order: booking.serviceOrderNumber ?? "" })}
+          </p>
+        )}
         {booking.createdByStaffName && (
           <p className="text-muted text-sm">
             {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}

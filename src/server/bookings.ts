@@ -116,7 +116,8 @@ export type BookingError =
   | "priceChanged"
   | "tooManyPending"
   | PaperError
-  | DriverError;
+  | DriverError
+  | "partnerMissing";
 
 /** What the confirmation email and the redirect need. */
 const bookingReceipt = {
@@ -172,6 +173,12 @@ export async function createBooking(
      * vehicle's rate, and no discount applies on top: the agreed rate is the deal.
      */
     negotiatedRate?: { dailyRateCents: number; note: string };
+    /**
+     * Courtesy car for the after-sales partner (D34), staff only: priced at the partner's daily
+     * rate read here (never sent by the browser), no discount, no deposit, invoiced to the
+     * partner at once with its order number.
+     */
+    partner?: { orderNumber: string };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -212,12 +219,17 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, paper, negotiatedRate, ...bookingTerms } = terms;
-  // Staff only: an online order never sets its own price.
-  if (negotiatedRate && !bookingTerms.createdByStaffName)
+  const { promoCode = null, paper, negotiatedRate, partner, ...bookingTerms } = terms;
+  // Staff only: an online order never sets its own price nor bills someone else.
+  if ((negotiatedRate || partner) && !bookingTerms.createdByStaffName)
     throw new Error("Rate set outside the agency");
-  const quote = negotiatedRate
-    ? quoteRental({ ...vehicle, dailyRateCents: negotiatedRate.dailyRateCents }, period)
+  const partnerRate = partner
+    ? (await prisma.servicePartner.findUnique({ where: { id: 1 } }))?.dailyRateCents
+    : undefined;
+  if (partner && !partnerRate) return { ok: false, error: "partnerMissing" };
+  const agreedRate = partnerRate ?? negotiatedRate?.dailyRateCents;
+  const quote = agreedRate
+    ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, period)
     : quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now, promoCode));
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
@@ -234,8 +246,11 @@ export async function createBooking(
     depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents,
     dailyRateCents: quote.dailyRateCents,
-    dailyRateNote: negotiatedRate?.note ?? null,
-    depositCents: driverDepositCents(vehicle, driver, start),
+    dailyRateNote: partner ? null : (negotiatedRate?.note ?? null),
+    // The partner answers for the car (D34): no deposit from the end customer.
+    depositCents: partner ? 0 : driverDepositCents(vehicle, driver, start),
+    billedToPartner: !!partner,
+    serviceOrderNumber: partner?.orderNumber ?? null,
     youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,
     discountPercent: quote.discount?.percent ?? null,
@@ -270,6 +285,8 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale);
+        // The partner's invoice goes out with the booking (email n°2): issued now, paid later.
+        if (partner) await issueInvoice(tx, created.id, now);
         if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, period, paper, paperStage);
         }

@@ -24,6 +24,8 @@ import {
   readAgencyRate,
 } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
+import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
+import { getServicePartner } from "@/server/service-partner";
 import { hasRealEmail } from "@/lib/client-email";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import {
@@ -82,6 +84,8 @@ const BOOKING_FORM_ERRORS = [
   "paperLicenseNotChecked",
   "invalidRate",
   "rateNoteRequired",
+  "partnerMissing",
+  "orderNumberRequired",
 ] as const satisfies readonly BookingFormError[];
 
 export default function NewAgencyBookingPage({ searchParams }: Props) {
@@ -118,6 +122,8 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const clientId = first(query.client) ?? "";
   const vehicleId = first(query.vehicle) ?? "";
   const paper = first(query[PAPER_PARAM]) === "1";
+  // Courtesy car for the after-sales partner (D34); not a paper rental.
+  const sav = !paper && first(query[PARTNER_PARAM]) === "1";
   const byEmail = q.includes("@");
   const [t, tb, tc, format, locale, { Driver, Common }, vehicles, found, matches] =
     await Promise.all([
@@ -152,7 +158,8 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
   const rateRaw = first(query[RATE_PARAM]) ?? "";
   // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
-  const rate = vehicle ? readAgencyRate(rateRaw, vehicle.dailyRateCents) : null;
+  const rate = vehicle ? readAgencyRate(sav ? "" : rateRaw, vehicle.dailyRateCents) : null;
+  const partner = sav ? await getServicePartner() : null;
   const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   const clientLink = (id: string) => `/admin/bookings/new?client=${id}`;
 
@@ -369,6 +376,22 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <label className="flex items-start gap-3">
               <input
                 type="checkbox"
+                name={PARTNER_PARAM}
+                value="1"
+                defaultChecked={sav}
+                aria-describedby="sav-hint"
+                className="accent-link mt-1 size-5 shrink-0"
+              />
+              <span>
+                {t("sav")}
+                <span id="sav-hint" className="text-muted block text-sm">
+                  {t("savHint")}
+                </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3">
+              <input
+                type="checkbox"
                 name={PAPER_PARAM}
                 value="1"
                 defaultChecked={paper}
@@ -382,7 +405,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 </span>
               </span>
             </label>
-            {vehicle && (
+            {vehicle && !sav && (
               <label className="block">
                 <span className={`${LABEL} text-muted mb-1 block`}>{t("rate")}</span>
                 <input
@@ -404,6 +427,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               {errorText("invalidRate")}
             </p>
           )}
+          {sav && !partner && (
+            <p role="alert" className="text-danger text-sm">
+              <Link href="/admin/partner" className="underline">
+                {errorText("partnerMissing")}
+              </Link>
+            </p>
+          )}
           {search?.kind === "invalid" && (
             <p role="alert" className="text-danger text-sm">
               {tb(search.error === "startInPast" ? "errors.startInPast" : "errors.invalidDates")}
@@ -421,6 +451,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         vehicle &&
         search?.kind === "valid" &&
         rate?.ok &&
+        (!sav || partner) &&
         (!paper || (paperPeriod?.ok ?? false)) && (
           <Step title={t("summaryStep")}>
             <AgencySummary
@@ -428,9 +459,11 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               vehicle={vehicle}
               search={search}
               negotiatedRateCents={rate.cents}
+              partner={partner}
               period={{
                 ...periodQuery(query),
                 ...(paper && { [PAPER_PARAM]: "1" }),
+                ...(partner && { [PARTNER_PARAM]: "1" }),
                 ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),
               }}
               paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
@@ -448,6 +481,7 @@ async function AgencySummary({
   vehicle,
   search,
   negotiatedRateCents,
+  partner,
   period,
   paperStage,
   locale,
@@ -458,6 +492,8 @@ async function AgencySummary({
   search: { start: Date; end: Date; days: number };
   /** Rate agreed for this booking; null: the vehicle's rate and its discounts. */
   negotiatedRateCents: number | null;
+  /** After-sales courtesy car (D34): the partner's rate, no discount, no deposit. */
+  partner: { companyName: string; dailyRateCents: number } | null;
   period: Record<string, string>;
   /** Paper rental: still out, or already back. Null for an ordinary agency booking. */
   paperStage: PaperStage | null;
@@ -473,10 +509,11 @@ async function AgencySummary({
     getCurrentTerms(),
   ]);
   // An agreed rate is the deal: no discount on top (createBooking prices it the same way).
+  const agreedRate = partner?.dailyRateCents ?? negotiatedRateCents;
   const quote =
-    negotiatedRateCents === null
+    agreedRate === null
       ? quoteRental(vehicle, search, discounts)
-      : quoteRental({ ...vehicle, dailyRateCents: negotiatedRateCents }, search);
+      : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, search);
   const driverError = checkDriverEligibility(client, search, vehicle);
   const rows = [
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
@@ -487,8 +524,12 @@ async function AgencySummary({
     { term: tb("daysBilled"), value: tb("days", { days: quote.days }) },
     {
       term: tb("dailyRate"),
-      value:
-        negotiatedRateCents === null
+      value: partner
+        ? t("savRate", {
+            price: formatCents(format, partner.dailyRateCents),
+            partner: partner.companyName,
+          })
+        : negotiatedRateCents === null
           ? formatCents(format, vehicle.dailyRateCents)
           : t("negotiatedRate", {
               price: formatCents(format, negotiatedRateCents),
@@ -505,7 +546,9 @@ async function AgencySummary({
       : []),
     {
       term: tb("deposit"),
-      value: formatCents(format, driverDepositCents(vehicle, client, search.start)),
+      value: partner
+        ? t("savNoDeposit")
+        : formatCents(format, driverDepositCents(vehicle, client, search.start)),
     },
   ];
   const number = (name: string, label: string) => (
@@ -603,7 +646,23 @@ async function AgencySummary({
               </label>
             </fieldset>
           )}
-          {negotiatedRateCents !== null && (
+          {partner && (
+            <label className="block">
+              <span className={`${LABEL} text-muted mb-1 block`}>{t("orderNumber")}</span>
+              <input
+                name={ORDER_NUMBER_FIELD}
+                required
+                maxLength={MAX_ORDER_NUMBER_LENGTH}
+                autoComplete="off"
+                aria-describedby="order-hint"
+                className={`${INPUT} max-w-xs`}
+              />
+              <span id="order-hint" className="text-muted mt-1 block text-xs">
+                {t("orderNumberHint", { partner: partner.companyName })}
+              </span>
+            </label>
+          )}
+          {negotiatedRateCents !== null && !partner && (
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("rateNote")}</span>
               <textarea

@@ -757,7 +757,8 @@
       "stepLicenseNumber": "Permis n° {number}",
       "licenseSeen": "Permis vu, conforme",
       "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?",
-      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule."
+      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
+      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1434,6 +1435,21 @@
       "title": "Compte supprimé",
       "body": "Bonjour {name}, comme annoncé il y a 48 heures, votre compte Locali a été supprimé.",
       "note": "Vos locations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part. Vous pouvez créer un nouveau compte à tout moment sur locali.re."
+    },
+    "contractToSign": {
+      "subject": "Votre contrat de location {reference} à signer",
+      "title": "Votre contrat est prêt",
+      "body": "Bonjour {name}, l'agence a préparé et signé votre contrat de location {reference}. Il ne reste que votre signature :",
+      "button": "Lire et signer mon contrat",
+      "note": "Ce lien vous est personnel : il ouvre ce contrat seulement, sans compte ni mot de passe."
+    },
+    "partnerInvoice": {
+      "subject": "Facture véhicule de courtoisie — réservation {reference}",
+      "title": "Facture véhicule de courtoisie",
+      "body": "Bonjour, voici la facture du véhicule de courtoisie prêté pour la réservation {reference} :",
+      "button": "Ouvrir la facture",
+      "details": "Facture {number}, bon de commande {order}, véhicule prêté à {driver}. Total TTC : {total}.",
+      "note": "La facture s'imprime ou s'enregistre en PDF depuis le lien. Ce lien ouvre cette facture seulement."
     }
   },
   "FleetCare": {
@@ -1677,7 +1693,9 @@
       "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
       "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
-      "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule."
+      "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
+      "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
+      "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1889,7 +1907,11 @@
       "ONLINE": "carte bancaire en ligne"
     },
     "paidOnline": "Payée en ligne par carte bancaire le {date}.",
-    "fieldLabel": "{label} :"
+    "fieldLabel": "{label} :",
+    "buyerVat": "TVA : {number}",
+    "orderNumber": "Bon de commande : {number}",
+    "orderDriver": "Véhicule de courtoisie prêté à : {name}",
+    "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande."
   },
   "Contract": {
     "title": "Contrat de location",
@@ -2135,6 +2157,9 @@
       },
       "email": {
         "update": "Texte d'un e-mail modifié"
+      },
+      "partner": {
+        "update": "Partenaire SAV modifié"
       }
     },
     "targets": {
@@ -2144,7 +2169,8 @@
       "terms": "Conditions générales de location",
       "legal": "Mentions légales",
       "site": "Site",
-      "staffRole": "Rôle"
+      "staffRole": "Rôle",
+      "partner": "Partenaire SAV"
     },
     "detail": {
       "plate": "Immatriculation",
@@ -2648,7 +2674,7 @@
     "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
     "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
     "submit": "Créer la réservation",
-    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Autorisez la caution sur place, ou laissez-le la bloquer en ligne.",
+    "afterSubmit": "La réservation est créée confirmée : caution et paiement au comptoir. Signez le contrat pour l’agence depuis la réservation : le client reçoit alors le lien pour signer à son tour.",
     "searchHint": "Un client sans e-mail se retrouve par son nom ou son téléphone.",
     "matches": "Clients trouvés",
     "choose": "Choisir",
@@ -2675,7 +2701,13 @@
     "rateHint": "Vide : le tarif du véhicule ({price}) et ses remises. Un autre prix ne vaut que pour cette réservation, sans remise en plus.",
     "negotiatedRate": "{price} (tarif du véhicule : {usual})",
     "rateNote": "Pourquoi ce prix ?",
-    "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois."
+    "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois.",
+    "sav": "Véhicule de courtoisie SAV (Citroën)",
+    "savHint": "Payé par le partenaire SAV à son tarif, sans caution ni remise. Le client signe seulement le contrat.",
+    "savRate": "{price} (tarif SAV, payé par {partner})",
+    "savNoDeposit": "Aucune (véhicule de courtoisie)",
+    "orderNumber": "N° de bon de commande du partenaire",
+    "orderNumberHint": "Celui que {partner} vous a donné : il figure sur sa facture."
   },
   "Agenda": {
     "late": "En retard",
@@ -3350,7 +3382,8 @@
       "account": "Compte",
       "bookings": "Réservations",
       "offers": "Offres",
-      "common": "Commun"
+      "common": "Commun",
+      "partner": "Partenaire SAV"
     },
     "commonPage": "Phrases communes (pied de page, motif…)",
     "kinds": {
@@ -3376,7 +3409,9 @@
       "discountRequestApproved": "Remise acceptée",
       "discountRequestRejected": "Remise refusée",
       "bookingCancelled": "Réservation annulée",
-      "discountOffer": "Nouvelle offre (newsletter)"
+      "discountOffer": "Nouvelle offre (newsletter)",
+      "contractToSign": "Contrat à signer (lien sans compte)",
+      "partnerInvoice": "Facture au partenaire SAV"
     },
     "fields": {
       "subject": "Objet",
@@ -3603,5 +3638,25 @@
     "dropoff": "Lieu de retour : {place}",
     "both": "Lieu : {place}",
     "unknown": "à préciser"
+  },
+  "Partner": {
+    "nav": "Partenaire SAV",
+    "title": "Partenaire SAV (Citroën)",
+    "intro": "Le concessionnaire qui vous envoie ses clients : il paie les véhicules de courtoisie à un tarif fixe, sans caution. Ses coordonnées figurent sur chaque facture SAV.",
+    "fields": {
+      "companyName": "Raison sociale",
+      "address": "Adresse de facturation",
+      "vatNumber": "N° de TVA intracommunautaire",
+      "billingEmail": "E-mail de facturation",
+      "dailyRate": "Tarif SAV par jour (€ TTC)"
+    },
+    "rateHint": "Le même pour toutes les voitures de courtoisie. Un changement vaut pour les prochaines réservations SAV ; les factures déjà émises ne changent pas.",
+    "save": "Enregistrer",
+    "saved": "Partenaire enregistré.",
+    "errors": {
+      "invalidName": "Indiquez la raison sociale.",
+      "invalidEmail": "L'e-mail de facturation n'est pas valide.",
+      "invalidRate": "Le tarif doit être un montant en euros, par exemple 25,00."
+    }
   }
 }

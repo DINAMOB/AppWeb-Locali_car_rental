@@ -93,7 +93,7 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
   it("freezes amounts with the VAT split and payment at the counter", () => {
     const c = buildInvoiceContent(source);
     expect(c).toMatchObject({
-      schema: 3,
+      schema: 4,
       kind: "INVOICE",
       totalCents: 13_500,
       netCents: 12_442,
@@ -194,5 +194,22 @@ describe("CSV export", () => {
     expect(toCsv([['=HYPERLINK("http://x")', "@SUM(A1)", "-12,50"]])).toBe(
       '\ufeff"\'=HYPERLINK(""http://x"")";\'@SUM(A1);-12,50\r\n',
     );
+  });
+});
+
+describe("buildInvoiceContent for the after-sales partner (D34)", () => {
+  it("bills the partner with its order number, paid later on the invoice", () => {
+    const c = buildInvoiceContent({
+      ...source,
+      buyer: { name: "Citroën Exemple", email: "compta@example.com", address: null },
+      order: { number: "OR-12345", driver: "Marie Client" },
+    });
+    expect(c.buyer.name).toBe("Citroën Exemple");
+    expect(c.order).toEqual({ number: "OR-12345", driver: "Marie Client" });
+    expect(c.payment).toBeNull();
+  });
+  it("keeps the payment line on an ordinary invoice", () => {
+    expect(buildInvoiceContent(source).order).toBeNull();
+    expect(buildInvoiceContent(source).payment).not.toBeNull();
   });
 });

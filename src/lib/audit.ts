@@ -56,6 +56,7 @@ export const AUDIT_ACTIONS = [
   "invoice.export",
   "terms.publish",
   "legal.update",
+  "partner.update",
   "site.maintenance",
   "staffRole.create",
   "staffRole.update",
@@ -80,6 +81,7 @@ export const AUDIT_TARGETS = [
   "legal",
   "site",
   "staffRole",
+  "partner",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGETS)[number];
 

@@ -196,6 +196,14 @@ Conséquences :
 - **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
   n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
 
+## SAV Citroën (D34)
+
+- Véhicule de courtoisie : `createBooking` avec `terms.partner` (agence seulement) : tarif lu dans `ServicePartner`,
+  sans remise ni caution, facture au partenaire émise tout de suite (`issueInvoice` lit `billedToPartner`).
+- Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
+  le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
+- Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
+
 ## Newsletter des offres
 
 - E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,

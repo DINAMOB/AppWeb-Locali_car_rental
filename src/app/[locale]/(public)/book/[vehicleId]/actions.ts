@@ -27,7 +27,8 @@ export type BookingFormError =
   | "termsRequired"
   | "tooManyAttempts"
   | "emailNotVerified"
-  | AgencyRateError;
+  | AgencyRateError
+  | "orderNumberRequired";
 export type BookingFormState = { error?: BookingFormError };
 
 type Order = {

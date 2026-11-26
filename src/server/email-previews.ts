@@ -5,6 +5,8 @@ import type { EmailKind } from "@/lib/email-texts";
 import type { LegalInfo } from "@/lib/legal-info";
 import type { Email } from "./email";
 import {
+  contractToSignEmail,
+  partnerInvoiceEmail,
   accountDeletedByAgencyEmail,
   accountDeletedEmail,
   accountDeletionScheduledEmail,
@@ -94,6 +96,16 @@ export function buildEmailPreview(
         },
         seller,
       );
+    case "contractToSign":
+      return contractToSignEmail(TO, locale, NAME, { id: BOOKING_ID, reference: REFERENCE });
+    case "partnerInvoice":
+      return partnerInvoiceEmail(TO, locale, {
+        partner: "Citroën Exemple",
+        invoice: { id: BOOKING_ID, number: "F-2026-000042", totalCents: 12_000 },
+        orderNumber: "OR-12345",
+        reference: REFERENCE,
+        driver: NAME,
+      });
     case "bookingConfirmed":
       return bookingConfirmedEmail(TO, locale, NAME, REFERENCE, BOOKING_ID);
     case "depositReminder":

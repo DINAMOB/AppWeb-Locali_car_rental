@@ -21,7 +21,8 @@ export async function InvoiceDocument({
   backHref,
 }: {
   content: InvoiceContent;
-  backHref: string;
+  /** None on a page opened from an email link (the after-sales partner has no account). */
+  backHref?: string;
 }) {
   const [t, format] = await Promise.all([getTranslations("Invoice"), getFormatter()]);
   const money = (cents: number) => formatCents(format, cents);
@@ -36,10 +37,14 @@ export async function InvoiceDocument({
   return (
     <article className="max-w-3xl space-y-8 print:max-w-none print:text-sm">
       <div className="flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <Link href={backHref} className={ACTION_LINK}>
-          <span aria-hidden="true">←</span>
-          {t("backToBooking")}
-        </Link>
+        {backHref ? (
+          <Link href={backHref} className={ACTION_LINK}>
+            <span aria-hidden="true">←</span>
+            {t("backToBooking")}
+          </Link>
+        ) : (
+          <span />
+        )}
         <PrintButton label={t("print")} />
       </div>
 
@@ -100,7 +105,14 @@ export async function InvoiceDocument({
         <Party title={t("buyer")}>
           <p className="font-semibold">{buyer.name}</p>
           {buyer.address && <p className="whitespace-pre-line">{buyer.address}</p>}
+          {buyer.vatNumber && <p>{t("buyerVat", { number: buyer.vatNumber })}</p>}
           <p>{buyer.email}</p>
+          {content.order && (
+            <>
+              <p className="font-medium">{t("orderNumber", { number: content.order.number })}</p>
+              <p>{t("orderDriver", { name: content.order.driver })}</p>
+            </>
+          )}
         </Party>
       </div>
 
@@ -187,6 +199,7 @@ export async function InvoiceDocument({
                 : t("paidAtCounter", { date: date(content.payment.paidAt) })}
           </p>
         )}
+        {content.order && !credit && <p className="text-foreground">{t("payOnInvoice")}</p>}
         <p>{t("mentions.service")}</p>
         <p>{t("mentions.vat", { rate })}</p>
       </footer>

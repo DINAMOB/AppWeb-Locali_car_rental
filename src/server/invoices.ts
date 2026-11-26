@@ -77,21 +77,32 @@ export async function issueInvoice(
       discountPercent: true,
       driverName: true,
       driverAddress: true,
+      billedToPartner: true,
+      serviceOrderNumber: true,
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
     },
   });
+  const driver = booking.driverName ?? booking.user.name;
+  // Courtesy car (D34): the partner pays, its details as they are today are frozen on the invoice.
+  const partner = booking.billedToPartner
+    ? await tx.servicePartner.findUniqueOrThrow({ where: { id: 1 } })
+    : null;
   const number = await nextInvoiceNumber(tx, now);
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
     seller: await seller(),
     // Driver snapshot taken at booking time: who rented, even if the profile changes later.
-    buyer: {
-      name: booking.driverName ?? booking.user.name,
-      email: booking.user.email,
-      address: booking.driverAddress,
-    },
+    buyer: partner
+      ? {
+          name: partner.companyName,
+          email: partner.billingEmail,
+          address: partner.address,
+          vatNumber: partner.vatNumber,
+        }
+      : { name: driver, email: booking.user.email, address: booking.driverAddress },
+    order: partner && { number: booking.serviceOrderNumber ?? "", driver },
     booking: { reference: booking.reference, startAt: booking.startAt, endAt: booking.endAt },
     vehicle: booking.vehicle,
     days: rentalDays(booking.startAt, booking.endAt),
@@ -243,6 +254,8 @@ export async function issueExtensionInvoice(
           discountPercent: true,
           driverName: true,
           driverAddress: true,
+          billedToPartner: true,
+          serviceOrderNumber: true,
           vehicle: { select: { brand: true, model: true, plate: true } },
           user: { select: { name: true, email: true } },
         },
@@ -250,16 +263,25 @@ export async function issueExtensionInvoice(
     },
   });
   const { booking } = ext;
+  const driver = booking.driverName ?? booking.user.name;
+  // A courtesy car kept longer (D34): the partner pays the extra days too.
+  const partner = booking.billedToPartner
+    ? await tx.servicePartner.findUniqueOrThrow({ where: { id: 1 } })
+    : null;
   const number = await nextInvoiceNumber(tx, now);
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
     seller: await seller(),
-    buyer: {
-      name: booking.driverName ?? booking.user.name,
-      email: booking.user.email,
-      address: booking.driverAddress,
-    },
+    buyer: partner
+      ? {
+          name: partner.companyName,
+          email: partner.billingEmail,
+          address: partner.address,
+          vatNumber: partner.vatNumber,
+        }
+      : { name: driver, email: booking.user.email, address: booking.driverAddress },
+    order: partner && { number: booking.serviceOrderNumber ?? "", driver },
     booking: { reference: booking.reference, startAt: ext.previousEndAt, endAt: ext.newEndAt },
     vehicle: booking.vehicle,
     days: ext.extraDays,
@@ -281,5 +303,16 @@ export async function issueExtensionInvoice(
       content,
       ...amounts(content),
     },
+  });
+}
+
+/**
+ * An invoice of a courtesy car, for the after-sales partner opening it from its email (D34): only
+ * invoices and credit notes of partner bookings, never a customer's. The caller checked the link.
+ */
+export function getPartnerInvoice(invoiceId: string) {
+  return prisma.invoice.findFirst({
+    where: { id: invoiceId, booking: { billedToPartner: true } },
+    select: { content: true },
   });
 }

@@ -345,6 +345,11 @@ model Booking {
   /// Staff member who took the booking (counter, phone) and recorded the customer's acceptance
   /// of the terms. Null: the customer ordered online. A copy, like licenseVerifiedByName.
   createdByStaffName      String?
+  /// Courtesy car lent for the after-sales partner (SAV Citroën, D34): billed to the partner at its
+  /// fixed rate, no deposit, the end customer only signs. Never changed after creation.
+  billedToPartner         Boolean       @default(false)
+  /// The partner's own purchase-order / repair-order number, printed on its invoice.
+  serviceOrderNumber      String?
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -660,6 +665,21 @@ model SiteSettings {
   maintenanceSince DateTime? @db.Timestamptz(3)
   updatedByName    String?
   updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+/// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied
+/// onto each partner invoice when issued: changing it never changes an invoice.
+model ServicePartner {
+  id             Int      @id @default(1)
+  companyName    String
+  address        String?
+  vatNumber      String?
+  /// Where invoices go (email n°2).
+  billingEmail   String
+  /// Price of a courtesy car per day, TTC, the same for every car.
+  dailyRateCents Int
+  updatedByName  String?
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 }
 
 model LegalSettings {

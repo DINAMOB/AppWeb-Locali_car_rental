@@ -757,7 +757,8 @@
       "stepLicenseNumber": "Licence no. {number}",
       "licenseSeen": "Licence seen, valid",
       "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?",
-      "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle."
+      "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
+      "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit."
     },
     "account": {
       "manage": "Manage the account",
@@ -1434,6 +1435,21 @@
       "title": "Account deleted",
       "body": "Hello {name}, as announced 48 hours ago, your Locali account has been deleted.",
       "note": "Your past rentals are kept for the period required by law, then deleted. This is the last email you will receive from us. You can create a new account at any time on locali.re."
+    },
+    "contractToSign": {
+      "subject": "Your rental contract {reference} to sign",
+      "title": "Your contract is ready",
+      "body": "Hello {name}, the agency has prepared and signed your rental contract {reference}. Only your signature is missing:",
+      "button": "Read and sign my contract",
+      "note": "This link is personal: it opens this contract only, with no account or password."
+    },
+    "partnerInvoice": {
+      "subject": "Courtesy car invoice — booking {reference}",
+      "title": "Courtesy car invoice",
+      "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
+      "button": "Open the invoice",
+      "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
+      "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
     }
   },
   "FleetCare": {
@@ -1677,7 +1693,9 @@
       "paperReturnMileage": "The return mileage cannot be lower than the departure mileage.",
       "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover.",
       "invalidRate": "The daily price is not valid: an amount in euros, for example 39.50.",
-      "rateNoteRequired": "Say why the daily price differs from the vehicle's rate."
+      "rateNoteRequired": "Say why the daily price differs from the vehicle's rate.",
+      "partnerMissing": "Fill in the after-sales partner first (Management › After-sales partner): its rate and billing email.",
+      "orderNumberRequired": "Enter the after-sales partner's purchase-order number."
     },
     "booked": {
       "title": "Booking received",
@@ -1889,7 +1907,11 @@
       "ONLINE": "online bank card"
     },
     "paidOnline": "Paid online by bank card on {date}.",
-    "fieldLabel": "{label}:"
+    "fieldLabel": "{label}:",
+    "buyerVat": "VAT: {number}",
+    "orderNumber": "Purchase order: {number}",
+    "orderDriver": "Courtesy car lent to: {name}",
+    "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order."
   },
   "Contract": {
     "title": "Rental contract",
@@ -2135,6 +2157,9 @@
       },
       "email": {
         "update": "Email wording changed"
+      },
+      "partner": {
+        "update": "After-sales partner updated"
       }
     },
     "targets": {
@@ -2144,7 +2169,8 @@
       "terms": "Rental terms",
       "legal": "Legal notice",
       "site": "Site",
-      "staffRole": "Role"
+      "staffRole": "Role",
+      "partner": "After-sales partner"
     },
     "detail": {
       "plate": "Plate",
@@ -2648,7 +2674,7 @@
     "unavailable": "This vehicle is not available on these dates.",
     "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
     "submit": "Create the booking",
-    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online.",
+    "afterSubmit": "The booking is created confirmed: deposit and payment at the counter. Sign the contract for the agency from the booking: the customer then gets the link to sign in turn.",
     "searchHint": "A customer without an email is found by name or phone.",
     "matches": "Customers found",
     "choose": "Choose",
@@ -2675,7 +2701,13 @@
     "rateHint": "Empty: the vehicle's rate ({price}) and its discounts. Another price applies to this booking only, with no discount on top.",
     "negotiatedRate": "{price} (vehicle rate: {usual})",
     "rateNote": "Why this price?",
-    "rateNoteHint": "Kept on the booking, seen by staff only. E.g. regular customer, monthly rental."
+    "rateNoteHint": "Kept on the booking, seen by staff only. E.g. regular customer, monthly rental.",
+    "sav": "After-sales courtesy car (Citroën)",
+    "savHint": "Paid by the after-sales partner at its rate, with no deposit or discount. The customer only signs the contract.",
+    "savRate": "{price} (after-sales rate, paid by {partner})",
+    "savNoDeposit": "None (courtesy car)",
+    "orderNumber": "Partner's purchase-order number",
+    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice."
   },
   "Agenda": {
     "late": "Overdue",
@@ -3350,7 +3382,8 @@
       "account": "Account",
       "bookings": "Bookings",
       "offers": "Offers",
-      "common": "Shared"
+      "common": "Shared",
+      "partner": "After-sales partner"
     },
     "commonPage": "Shared sentences (footer, reason…)",
     "kinds": {
@@ -3376,7 +3409,9 @@
       "discountRequestApproved": "Discount approved",
       "discountRequestRejected": "Discount refused",
       "bookingCancelled": "Booking cancelled",
-      "discountOffer": "New offer (newsletter)"
+      "discountOffer": "New offer (newsletter)",
+      "contractToSign": "Contract to sign (link, no account)",
+      "partnerInvoice": "Invoice to the after-sales partner"
     },
     "fields": {
       "subject": "Subject",
@@ -3603,5 +3638,25 @@
     "dropoff": "Return place: {place}",
     "both": "Place: {place}",
     "unknown": "to be confirmed"
+  },
+  "Partner": {
+    "nav": "After-sales partner",
+    "title": "After-sales partner (Citroën)",
+    "intro": "The dealer who sends you its customers: it pays for courtesy cars at a fixed rate, with no deposit. Its details are printed on every after-sales invoice.",
+    "fields": {
+      "companyName": "Company name",
+      "address": "Billing address",
+      "vatNumber": "EU VAT number",
+      "billingEmail": "Billing email",
+      "dailyRate": "After-sales daily rate (€ incl. VAT)"
+    },
+    "rateHint": "The same for every courtesy car. A change applies to the next after-sales bookings; invoices already issued do not change.",
+    "save": "Save",
+    "saved": "Partner saved.",
+    "errors": {
+      "invalidName": "Enter the company name.",
+      "invalidEmail": "The billing email is not valid.",
+      "invalidRate": "The rate must be an amount in euros, for example 25.00."
+    }
   }
 }

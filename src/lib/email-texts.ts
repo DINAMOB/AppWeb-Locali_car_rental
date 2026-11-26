@@ -20,6 +20,7 @@ export const EMAIL_GROUPS = {
     "guestBookingConfirm",
     "bookingReceived",
     "bookingConfirmed",
+    "contractToSign",
     "depositReminder",
     "depositReminderLast",
     "depositReminderCounter",
@@ -27,6 +28,7 @@ export const EMAIL_GROUPS = {
     "extensionRejected",
   ],
   offers: ["discountOffer"],
+  partner: ["partnerInvoice"],
 } as const;
 
 export type EmailGroup = keyof typeof EMAIL_GROUPS;
