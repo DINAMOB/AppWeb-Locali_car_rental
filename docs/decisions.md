@@ -182,6 +182,20 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Conséquences** : la politique de sécurité autorise les cadres d'`openstreetmap.org` seulement ;
   la politique de confidentialité dit que l'IP du visiteur part chez OpenStreetMap (sans cookie).
 
+### D22. Navigateurs : Safari 15.4 et plus (iPhone en iOS 15) — Pris (bug signalé, 26/11/2026)
+
+- **Constat** : un client sur Safari n'a pas pu utiliser le site. Par défaut, Next 16 compile pour
+  Safari 16.4 : les fichiers servis contenaient des blocs `static { … }` dans les classes (code de
+  `next-intl` et du routeur Next). Un Safari plus ancien refuse le fichier entier : la page
+  s'affiche, mais rien ne répond (boutons, connexion, réservation). Les iPhone 6s, 7 et SE
+  (1re génération) restent bloqués en iOS 15.
+- **Choix** : `browserslist` dans `package.json` cible Safari et iOS 15.4. Le JavaScript est
+  recompilé pour eux ; le CSS de Tailwind 4 prévoit déjà ses replis (`@property`, `color-mix`).
+- **Plancher** : 15.4, car Tailwind 4 range tout dans des `@layer`, ignorés avant cette version
+  (page sans mise en forme). Un iPhone en iOS 15 a reçu la 15.8.
+- **Vérifier** : `npx es-check es2021` sur `.next/static/chunks/*.js` ne doit signaler que des
+  champs de classe (`x;`, `static #x=`), lus depuis Safari 15.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
