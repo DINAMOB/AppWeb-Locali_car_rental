@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { authClient } from "@/lib/auth-client";
+import { authClient, homePath } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Method = "totp" | "email" | "backup";
 type ErrorKey =
   | "invalidCode"
+  | "invalidEmailCode"
   | "invalidBackupCode"
   | "challengeExpired"
   | "accountLocked"
@@ -45,11 +46,12 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
   const t = useTranslations("Auth");
   const locale = useLocale();
   const searchParams = useSearchParams();
-  const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
-  // The sign-in answer said which method the account uses (twoFactorPath): open on it.
-  const [method, setMethod] = useState<Method>(
-    searchParams.get("method") === "email" && emailCodeEnabled ? "email" : "totp",
-  );
+  // "" when the sign-in had no ?next=: the person then lands on their home (homePath).
+  const requested = safeRedirectPath(searchParams.get("next"), "");
+  // The sign-in answer said which method the account uses (twoFactorPath): open on it. An
+  // account with email codes only has no authenticator app: that choice is not offered.
+  const emailOnly = searchParams.get("method") === "email" && emailCodeEnabled;
+  const [method, setMethod] = useState<Method>(emailOnly ? "email" : "totp");
   const [emailSent, setEmailSent] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [sending, setSending] = useState(false);
@@ -73,10 +75,12 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
     const form = new FormData(e.currentTarget);
     const code = String(form.get("code") ?? "").replace(/\s/g, "");
     const trustDevice = form.get("trustDevice") === "on";
-    if (!code) return setError(method === "backup" ? "invalidBackupCode" : "invalidCode");
+    const wrongCode =
+      method === "backup" ? "invalidBackupCode" : method === "email" ? "invalidEmailCode" : null;
+    if (!code) return setError(wrongCode ?? "invalidCode");
     setError(null);
     setSending(true);
-    const { error: failure } =
+    const { data, error: failure } =
       method === "totp"
         ? await authClient.twoFactor.verifyTotp({ code, trustDevice })
         : method === "email"
@@ -84,17 +88,20 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
           : await authClient.twoFactor.verifyBackupCode({ code, trustDevice });
     if (failure) {
       setSending(false);
-      return setError(errorKey(failure.code));
+      const key = errorKey(failure.code);
+      // The app's hint (check the phone's clock) means nothing for a code received by email.
+      return setError(key === "invalidCode" && wrongCode ? wrongCode : key);
     }
     // A full page load, not router.push: links prefetched while signed out (footer, tab bar)
     // hold a cached "go to sign-in" redirect that a client navigation would replay.
-    // `destination` is a same-site path already (safeRedirectPath).
-    window.location.assign(destination);
+    // Same-site paths only (safeRedirectPath, homePath). Staff land in the back office.
+    const user = (data as { user?: unknown } | null)?.user;
+    window.location.assign(requested || homePath(locale, user));
   }
 
   const restart = error === "challengeExpired" || error === "accountLocked";
   const others = (["totp", "email", "backup"] as const).filter(
-    (m) => m !== method && (m !== "email" || emailCodeEnabled),
+    (m) => m !== method && (m !== "email" || emailCodeEnabled) && (m !== "totp" || !emailOnly),
   );
   const switchLabel = {
     totp: "useAuthenticator",
@@ -120,7 +127,7 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
           disabled={sending}
           className={`${BUTTON_SECONDARY} w-full`}
         >
-          {t("sendEmailCode")}
+          {sending ? t("submitting") : t("sendEmailCode")}
         </button>
       )}
 
@@ -150,7 +157,7 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
               {...(method === "backup"
                 ? { maxLength: 20, spellCheck: false }
                 : { inputMode: "numeric" as const, pattern: "[0-9 ]*", maxLength: 7 })}
-              className="border-field bg-field-background rounded-control w-full border px-3 py-2 font-mono tracking-widest"
+              className="border-field bg-field-background rounded-card w-full border px-3 py-2 font-mono tracking-widest"
             />
           </label>
           <label className="flex items-center gap-2">
@@ -158,8 +165,13 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
             <span>{t("trustDevice")}</span>
           </label>
           <p className="text-muted text-sm">{t("trustDeviceHint")}</p>
-          <button type="submit" disabled={sending} className={`${BUTTON_PRIMARY} w-full`}>
-            {t("twoFactorSubmit")}
+          <button
+            type="submit"
+            disabled={sending}
+            aria-busy={sending}
+            className={`${BUTTON_PRIMARY} w-full`}
+          >
+            {sending ? t("submitting") : t("twoFactorSubmit")}
           </button>
         </form>
       )}
@@ -169,15 +181,6 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
           {t(error)}
         </p>
       )}
-      {restart && (
-        <Link
-          href={`/sign-in?next=${encodeURIComponent(destination)}`}
-          className="text-link block text-sm underline"
-        >
-          {t("backToSignIn")}
-        </Link>
-      )}
-
       <ul className="space-y-1 border-t pt-3">
         {others.map((m) => (
           <li key={m}>
@@ -186,6 +189,15 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
             </button>
           </li>
         ))}
+        {/* Always there: the pending sign-in lasts 10 minutes, or it was another account. */}
+        <li>
+          <Link
+            href={requested ? `/sign-in?next=${encodeURIComponent(requested)}` : "/sign-in"}
+            className={`text-link text-sm underline ${restart ? "font-semibold" : ""}`}
+          >
+            {t("backToSignIn")}
+          </Link>
+        </li>
       </ul>
     </div>
   );

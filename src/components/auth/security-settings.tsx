@@ -4,13 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { PasswordField } from "@/components/auth/password-field";
 import { QrCode } from "@/components/qr-code";
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  INFO_TERM,
-  INFO_VALUE,
-  SECTION_TITLE,
-} from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from "@/components/ui";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -23,7 +17,7 @@ type Step =
   | { name: "disable" }
   | { name: "regenerate" };
 
-type ErrorKey = "wrongPassword" | "invalidCode" | "failed";
+type ErrorKey = "wrongPassword" | "invalidCode" | "invalidEmailCode" | "failed";
 
 /** Better Auth error codes -> keys of Security.errors. */
 const errorKey = (code: string | undefined): ErrorKey =>
@@ -113,8 +107,11 @@ export function SecuritySettings({
   async function verifyEmailCode(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const code = String(new FormData(e.currentTarget).get("code") ?? "").replace(/\s/g, "");
-    if (!code) return setError("invalidCode");
-    if (!(await run(authClient.twoFactor.verifyOtp({ code })))) return;
+    if (!code) return setError("invalidEmailCode");
+    if (!(await run(authClient.twoFactor.verifyOtp({ code })))) {
+      // The app's hint (check the phone's clock) means nothing for a code received by email.
+      return setError((current) => (current === "invalidCode" ? "invalidEmailCode" : current));
+    }
     setIsEnabled(true);
     go({ name: "idle" });
     router.refresh();
@@ -164,13 +161,9 @@ export function SecuritySettings({
     </form>
   );
 
+  // On or off: the card's title and pill say it (security page), no third mention here.
   return (
     <div className="space-y-6">
-      <dl>
-        <dt className={INFO_TERM}>{t("status")}</dt>
-        <dd className={INFO_VALUE}>{t(isEnabled ? "enabled" : "disabled")}</dd>
-      </dl>
-
       {step.name === "idle" && (
         <div className="flex flex-wrap gap-4">
           {isEnabled ? (
@@ -178,7 +171,7 @@ export function SecuritySettings({
               <button
                 type="button"
                 onClick={() => go({ name: "regenerate" })}
-                className="text-link underline"
+                className="text-link text-left underline"
               >
                 {t("regenerate")}
               </button>
@@ -231,7 +224,7 @@ export function SecuritySettings({
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={7}
-                  className="border-field bg-field-background rounded-control w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
+                  className="border-field bg-field-background rounded-card w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
                 />
               </label>
               {errorLine}
@@ -304,7 +297,7 @@ export function SecuritySettings({
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={7}
-                  className="border-field bg-field-background rounded-control w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
+                  className="border-field bg-field-background rounded-card w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
                 />
               </label>
             </li>

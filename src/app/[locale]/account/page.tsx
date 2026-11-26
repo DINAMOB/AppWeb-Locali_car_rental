@@ -65,6 +65,15 @@ async function Dashboard() {
   return (
     <div className="space-y-8">
       <h1 className={PAGE_TITLE}>{t("welcome", { name: user.name })}</h1>
+      {/* Right after sign-up the confirmation email is on its way: say so, and where to resend. */}
+      {!user.emailVerified && (
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-3 text-sm">
+          {t("confirmEmailNotice", { email: user.email })}{" "}
+          <Link href="/account/profile" className="text-link underline">
+            {t("confirmEmailLink")}
+          </Link>
+        </p>
+      )}
 
       <section aria-labelledby="next-booking" className="space-y-3">
         <h2 id="next-booking" className={SECTION_TITLE}>

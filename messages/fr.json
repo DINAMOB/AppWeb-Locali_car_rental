@@ -182,7 +182,7 @@
     "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
     "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
     "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
-    "submitting": "Envoi…",
+    "submitting": "Un instant…",
     "bookingKeptSignIn": "Votre véhicule et vos dates sont gardés : connectez-vous ou créez un compte pour finaliser la réservation.",
     "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation.",
     "twoFactorEmailIntro": "Recevez un code à 6 chiffres sur l'adresse e-mail de votre compte. Il est valable 5 minutes.",
@@ -191,9 +191,12 @@
     "resendEmailCode": "Renvoyer un code",
     "useEmailCode": "Recevoir un code par e-mail",
     "codeNotSent": "Le code n'a pas pu être envoyé. Réessayez dans quelques minutes.",
-    "signInWithPasskey": "Se connecter avec une clé d'accès",
+    "signInWithPasskey": "Utiliser une clé d'accès",
     "passkeyFailed": "La connexion par clé d'accès n'a pas abouti. Réessayez, ou utilisez votre mot de passe.",
-    "testAccountDeveloper": "Développeur"
+    "testAccountDeveloper": "Développeur",
+    "passwordRequired": "Saisissez votre mot de passe.",
+    "tooManyAttempts": "Trop de tentatives. Patientez une minute avant de réessayer.",
+    "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code."
   },
   "Account": {
     "title": "Mon compte",
@@ -293,7 +296,9 @@
     "returnDue": "Retour prévu le {date}, à l'agence.",
     "returnOverdue": "Le retour était prévu le {date}. Rapportez le véhicule ou appelez l'agence au plus vite.",
     "bookingPageTitle": "Ma réservation",
-    "todayBooking": "Votre départ d'aujourd'hui"
+    "todayBooking": "Votre départ d'aujourd'hui",
+    "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
+    "confirmEmailLink": "Renvoyer le lien"
   },
   "Admin": {
     "title": "Administration",
@@ -2182,7 +2187,7 @@
   "Security": {
     "title": "Sécurité",
     "navLabel": "Sécurité",
-    "intro": "La vérification en deux étapes protège votre compte même si votre mot de passe est découvert : à chaque connexion, un code à 6 chiffres généré par une application sur votre téléphone vous est demandé.",
+    "intro": "La vérification en deux étapes protège votre compte même si votre mot de passe est découvert : à chaque connexion, un code à 6 chiffres vous est demandé, affiché par une application sur votre téléphone ou envoyé par e-mail.",
     "requiredNotice": "Les comptes administrateurs doivent être protégés avant d'accéder au back-office : connectez-vous avec une clé d'accès, ou activez la vérification en deux étapes ci-dessous.",
     "status": "Vérification en deux étapes",
     "enabled": "Activée",
@@ -2209,7 +2214,8 @@
     "errors": {
       "wrongPassword": "Mot de passe incorrect.",
       "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
-      "failed": "L'opération a échoué. Réessayez dans quelques minutes."
+      "failed": "L'opération a échoué. Réessayez dans quelques minutes.",
+      "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code."
     },
     "enableApp": "Activer avec une application",
     "enableEmail": "Activer avec un code par e-mail",
@@ -2219,7 +2225,7 @@
     "resendCode": "Renvoyer un code",
     "passkeys": {
       "title": "Clés d'accès",
-      "intro": "Connectez-vous avec l'empreinte, le visage ou le code de votre appareil, sans mot de passe. Votre empreinte ne quitte jamais l'appareil. Une connexion par clé d'accès suffit pour entrer dans le back-office.",
+      "intro": "Connectez-vous avec l'empreinte, le visage ou le code de votre appareil, sans mot de passe. Votre empreinte ne quitte jamais l'appareil.",
       "unnamed": "Clé d'accès",
       "addedOn": "Ajoutée le {date}",
       "remove": "Supprimer",

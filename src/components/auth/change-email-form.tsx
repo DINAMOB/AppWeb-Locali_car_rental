@@ -67,7 +67,7 @@ export function ChangeEmailForm({
           type="email"
           required
           autoComplete="email"
-          className="border-field bg-field-background rounded-control w-full border px-3 py-2"
+          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
         />
       </label>
       {errorKey && (

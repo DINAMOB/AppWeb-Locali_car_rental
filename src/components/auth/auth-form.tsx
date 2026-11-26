@@ -10,20 +10,23 @@ import { PasswordField } from "@/components/auth/password-field";
 import { legalTags } from "@/components/legal-page";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { authClient, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
+import { authClient, homePath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Mode = "sign-in" | "sign-up";
 
-// Error messages are translation keys, resolved at render time.
-const schemaFor = (requireName: boolean) =>
+// Error messages are translation keys, resolved at render time. Signing in only asks for a
+// password: the 8-character rule is for choosing one, not a reason to refuse an attempt.
+const schemaFor = (isSignUp: boolean) =>
   z
     .object({
       name: z.string().trim(),
       email: z.email("invalidEmail"),
-      password: z.string().min(8, "passwordTooShort"),
+      password: isSignUp
+        ? z.string().min(8, "passwordTooShort")
+        : z.string().min(1, "passwordRequired"),
     })
-    .refine((v) => !requireName || v.name.length > 0, { message: "nameRequired", path: ["name"] });
+    .refine((v) => !isSignUp || v.name.length > 0, { message: "nameRequired", path: ["name"] });
 type Values = z.infer<ReturnType<typeof schemaFor>>;
 
 /** ?error= codes Better Auth appends when Google sign-in fails. */
@@ -35,7 +38,9 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const destination = safeRedirectPath(searchParams.get("next"), `/${locale}/account`);
+  // Asked for by the page that sent the visitor here; "" when none (see homePath).
+  const requested = safeRedirectPath(searchParams.get("next"), "");
+  const destination = requested || `/${locale}/account`;
   const googleError = googleErrorKey(searchParams.get("error"));
   const [serverError, setServerError] = useState<string | null>(null);
   // Ids that tie each error and hint to its input (read out with the field).
@@ -73,15 +78,20 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       : await authClient.signIn.email({ email: values.email, password: values.password });
 
     if (error) {
-      setServerError(t(isSignUp ? "signUpFailed" : "invalidCredentials"));
+      // 429: the rate limit (src/lib/auth.ts), not a wrong password.
+      const key =
+        error.status === 429 ? "tooManyAttempts" : isSignUp ? "signUpFailed" : "invalidCredentials";
+      setServerError(t(key));
       return;
     }
     // Two-factor account: password accepted, the code is asked on the next page.
-    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, destination, data));
+    if (needsSecondFactor(data)) return router.push(twoFactorPath(locale, requested || null, data));
     // A full page load, not router.push: links prefetched while signed out (footer, tab bar)
     // hold a cached "go to sign-in" redirect that a client navigation would replay.
-    // `destination` is a same-site path already (safeRedirectPath).
-    window.location.assign(destination);
+    // Same-site paths only (safeRedirectPath, homePath). Staff land in the back office.
+    window.location.assign(
+      requested || homePath(locale, data && "user" in data ? data.user : null),
+    );
   }
 
   // No automatic passkey request on page load (conditional mediation): on Windows it opened the
@@ -94,7 +104,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     const result = await authClient.signIn.passkey();
     // Cancelling the device prompt also lands here: a calm message, not an alarm.
     if (!result || result.error) return setServerError(t("passkeyFailed"));
-    window.location.assign(destination);
+    const user = (result.data as { user?: unknown } | null | undefined)?.user;
+    window.location.assign(requested || homePath(locale, user));
   }
 
   async function signInWithGoogle() {
@@ -135,6 +146,17 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         </p>
       )}
 
+      {/* Other ways in first (Google, then a passkey), then the email form. */}
+      {googleEnabled && (
+        <button
+          type="button"
+          onClick={signInWithGoogle}
+          className="border-field bg-field-background rounded-control hover:border-foreground flex min-h-12 w-full items-center justify-center gap-3 border px-4 transition-colors"
+        >
+          <GoogleLogo />
+          {t("continueWithGoogle")}
+        </button>
+      )}
       {!isSignUp && (
         <button
           type="button"
@@ -146,23 +168,18 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         </button>
       )}
 
-      {googleEnabled && (
-        <>
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="border-field bg-field-background rounded-control hover:border-foreground flex min-h-12 w-full items-center justify-center gap-3 border px-4 transition-colors"
-          >
-            <GoogleLogo />
-            {t("continueWithGoogle")}
-          </button>
-          <p className="text-muted flex items-center gap-3 text-xs uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
-            {t("or")}
-          </p>
-        </>
+      {(googleEnabled || !isSignUp) && (
+        <p className="text-muted flex items-center gap-3 text-xs uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
+          {t("or")}
+        </p>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+      {/* A new attempt clears the previous server answer, even when a field stops it. */}
+      <form
+        onSubmit={handleSubmit(onSubmit, () => setServerError(null))}
+        className="space-y-4"
+        noValidate
+      >
         {isSignUp && (
           <label className="block space-y-1">
             <span>{t("name")}</span>
