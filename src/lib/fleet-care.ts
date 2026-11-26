@@ -91,7 +91,7 @@ export function parseInspectionForm(
     })
     .safeParse({ fuelEighths: field(formData, "fuelEighths"), notes: field(formData, "notes") });
   if (!rest.success) return { ok: false, error: "invalidForm" };
-  // At handover the licence was seen already: "Licence seen, valid" on the booking is required
+  // At handover the licence was seen already: "Verify" on the booking is required
   // before the keys go out (checkInspectable, D32). The report records it, no box to tick again.
   const licenseChecked = kind === "PICKUP";
   return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data, licenseChecked } };

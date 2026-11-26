@@ -349,12 +349,20 @@ async function purgeInvoices(c: RetentionCutoffs, dryRun: boolean) {
 }
 
 /**
- * Document scanning is gone (D33): every scan left is deleted, files first, then rows. Without
- * reachable storage everything waits for a later run. The table goes in a later migration, once
- * production is empty.
+ * Scans: only vehicle papers are made now (D35). Older kinds (licence, contract, customer
+ * invoice) all go; supplier invoices with the invoices (counted from the scan date); vehicle
+ * documents stay with their vehicle. Files first, then rows; without reachable storage
+ * everything waits for a later run.
  */
-async function purgeScans(dryRun: boolean) {
-  const where = {};
+async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
+  const where = {
+    OR: [
+      {
+        kind: { in: ["LICENSE" as const, "SIGNED_CONTRACT" as const, "CUSTOMER_INVOICE" as const] },
+      },
+      { kind: "SUPPLIER_INVOICE" as const, createdAt: { lt: c.invoices } },
+    ],
+  };
   if (dryRun) return { scans: await prisma.scannedDocument.count({ where }), skipped: 0 };
   const pending = await prisma.scannedDocument.count({ where });
   if (pending === 0) return { scans: 0, skipped: 0 };
@@ -452,7 +460,7 @@ export async function runRetention(
   const conditionReports = await purgeConditionReports(c, dryRun);
   const contracts = await purgeContracts(c, dryRun);
   const invoices = await purgeInvoices(c, dryRun);
-  const scans = await purgeScans(dryRun);
+  const scans = await purgeScans(c, dryRun);
   const archivedAccounts = await eraseArchivedAccounts(c, dryRun);
 
   const report: RetentionReport = {

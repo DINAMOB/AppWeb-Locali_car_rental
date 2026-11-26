@@ -179,6 +179,8 @@ export async function createBooking(
      * partner at once with its order number.
      */
     partner?: { orderNumber: string };
+    /** Delivery / collection place typed by staff (null: the agency). Frozen on the contract. */
+    places?: { pickup: string | null; dropoff: string | null };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -219,7 +221,8 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, paper, negotiatedRate, partner, ...bookingTerms } = terms;
+  const { promoCode = null, paper, negotiatedRate, partner, places, ...bookingTerms } = terms;
+  if (places && !bookingTerms.createdByStaffName) throw new Error("Places set outside the agency");
   // Staff only: an online order never sets its own price nor bills someone else.
   if ((negotiatedRate || partner) && !bookingTerms.createdByStaffName)
     throw new Error("Rate set outside the agency");
@@ -284,7 +287,7 @@ export async function createBooking(
           data: { ...data, reference: newReference() },
           select: bookingReceipt,
         });
-        await createContract(tx, created.id, locale);
+        await createContract(tx, created.id, locale, places);
         // The partner's invoice goes out with the booking (email n°2): issued now, paid later.
         if (partner) await issueInvoice(tx, created.id, now);
         if (paper && paperStage) {

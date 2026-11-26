@@ -6,7 +6,7 @@
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type DocumentPurpose = "contract-sign" | "partner-invoice";
+export type DocumentPurpose = "contract-sign" | "partner-invoice" | "customer-invoice";
 
 export function documentToken(purpose: DocumentPurpose, id: string, secret: string): string {
   return createHmac("sha256", secret).update(`${purpose}:${id}`).digest("base64url");

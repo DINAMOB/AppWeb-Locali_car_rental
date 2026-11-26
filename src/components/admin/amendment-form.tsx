@@ -14,8 +14,11 @@ const INPUT = "border-field bg-field-background rounded-card w-full border px-3 
  */
 export function AmendmentForm({
   action,
+  driverOnly = false,
 }: {
   action: (state: AmendContractState, formData: FormData) => Promise<AmendContractState>;
+  /** The booking page's shortcut: only "add a driver", same amendment underneath. */
+  driverOnly?: boolean;
 }) {
   const t = useTranslations("Admin.amendment");
   const [state, formAction, pending] = useActionState(action, {});
@@ -30,7 +33,9 @@ export function AmendmentForm({
       // Kept open once used: closing it would hide the error or the confirmation.
       open={state.error || state.done ? true : undefined}
     >
-      <summary className="cursor-pointer py-1.5 text-lg font-semibold">{t("title")}</summary>
+      <summary className="cursor-pointer py-1.5 text-lg font-semibold">
+        {t(driverOnly ? "addDriver" : "title")}
+      </summary>
       <form
         ref={form}
         onSubmit={(e) => {
@@ -41,7 +46,9 @@ export function AmendmentForm({
         className="mt-4 space-y-6"
         noValidate
       >
-        <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
+        <p className="text-muted max-w-prose text-sm">
+          {t(driverOnly ? "addDriverIntro" : "intro")}
+        </p>
         <fieldset className="space-y-3">
           <legend className={`${LABEL} text-muted mb-2`}>{t("driver")}</legend>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -72,23 +79,27 @@ export function AmendmentForm({
           </div>
           <p className="text-muted text-sm">{t("driverHint")}</p>
         </fieldset>
-        <fieldset className="space-y-3">
-          <legend className={`${LABEL} text-muted mb-2`}>{t("places")}</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
+        {!driverOnly && (
+          <>
+            <fieldset className="space-y-3">
+              <legend className={`${LABEL} text-muted mb-2`}>{t("places")}</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block space-y-1">
+                  <span>{t("pickupPlace")}</span>
+                  <input name="pickupPlace" maxLength={300} className={INPUT} />
+                </label>
+                <label className="block space-y-1">
+                  <span>{t("returnPlace")}</span>
+                  <input name="returnPlace" maxLength={300} className={INPUT} />
+                </label>
+              </div>
+            </fieldset>
             <label className="block space-y-1">
-              <span>{t("pickupPlace")}</span>
-              <input name="pickupPlace" maxLength={300} className={INPUT} />
+              <span>{t("clause")}</span>
+              <textarea name="clause" rows={3} maxLength={2000} className={INPUT} />
             </label>
-            <label className="block space-y-1">
-              <span>{t("returnPlace")}</span>
-              <input name="returnPlace" maxLength={300} className={INPUT} />
-            </label>
-          </div>
-        </fieldset>
-        <label className="block space-y-1">
-          <span>{t("clause")}</span>
-          <textarea name="clause" rows={3} maxLength={2000} className={INPUT} />
-        </label>
+          </>
+        )}
         <p role="alert" className="text-danger empty:hidden">
           {state.error && t(`errors.${state.error}`)}
         </p>

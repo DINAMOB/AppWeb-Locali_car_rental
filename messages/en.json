@@ -634,7 +634,9 @@
         "amendmentEmpty": "Fill in at least one change: driver, place or clause.",
         "driverIncomplete": "To add a driver, fill in their name, licence number and identity document number.",
         "unavailable": "This booking can no longer be amended (cancelled or completed). Reload the page."
-      }
+      },
+      "addDriver": "Add a driver",
+      "addDriverIntro": "The additional driver is added to the contract by an amendment: check their original licence and ID. The customer and the agency then sign again."
     },
     "staffRoles": {
       "title": "Team roles",
@@ -755,10 +757,13 @@
       "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced.",
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "Licence no. {number}",
-      "licenseSeen": "Licence seen, valid",
-      "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?",
       "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
-      "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit."
+      "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit.",
+      "licenseVerify": "Verify",
+      "licenseOk": "Licence: OK",
+      "stepContract": "Contract signed (agency, then customer)",
+      "departure": "Pick-up",
+      "return": "Return"
     },
     "account": {
       "manage": "Manage the account",
@@ -1450,6 +1455,15 @@
       "button": "Open the invoice",
       "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
       "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
+    },
+    "customerInvoice": {
+      "subject": "Your invoice — booking {reference}",
+      "title": "Your invoice",
+      "body": "Hello {name}, thank you for your payment. Here is the invoice for your rental {reference}:",
+      "button": "Open my invoice",
+      "details": "Invoice {number}, total incl. VAT: {total}.",
+      "contract": "Your rental contract: {url}",
+      "note": "These links are personal: they open these documents only, with no account."
     }
   },
   "FleetCare": {
@@ -1623,7 +1637,10 @@
       "address": "address",
       "license": "driving licence",
       "idDocument": "identity document"
-    }
+    },
+    "addressSuggestions": "Addresses found",
+    "addressFound": "✓ Address found in the national address base.",
+    "addressUnknown": "Address not found in the national base: check it (an address abroad is still possible)."
   },
   "Booking": {
     "title": "Your booking",
@@ -1691,7 +1708,6 @@
       "paperMileage": "Enter the mileage (whole number) from the paper condition report.",
       "paperFuel": "Enter the fuel level, from 0 to 8 eighths.",
       "paperReturnMileage": "The return mileage cannot be lower than the departure mileage.",
-      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover.",
       "invalidRate": "The daily price is not valid: an amount in euros, for example 39.50.",
       "rateNoteRequired": "Say why the daily price differs from the vehicle's rate.",
       "partnerMissing": "Fill in the after-sales partner first (Management › After-sales partner): its rate and billing email.",
@@ -2694,7 +2710,6 @@
     "returnKm": "Mileage at return (km)",
     "returnFuel": "Fuel at return",
     "fuelEighths": "{n}/8",
-    "licenseSeen": "The driver's original licence was seen at the handover.",
     "submitPaper": "Record the paper rental",
     "afterPaper": "Keep the signed paper contract in the agency's binder.",
     "rate": "Daily price for this booking (€)",
@@ -2707,7 +2722,14 @@
     "savRate": "{price} (after-sales rate, paid by {partner})",
     "savNoDeposit": "None (courtesy car)",
     "orderNumber": "Partner's purchase-order number",
-    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice."
+    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice.",
+    "placesTitle": "Pick-up and return places",
+    "places": {
+      "pickup": "Vehicle delivery (pick-up place)",
+      "dropoff": "Vehicle collection (return place)",
+      "agency": "At the agency",
+      "hint": "Empty: at the agency. The place is printed on the contract; a later change goes through an amendment."
+    }
   },
   "Agenda": {
     "late": "Overdue",
@@ -3411,7 +3433,8 @@
       "bookingCancelled": "Booking cancelled",
       "discountOffer": "New offer (newsletter)",
       "contractToSign": "Contract to sign (link, no account)",
-      "partnerInvoice": "Invoice to the after-sales partner"
+      "partnerInvoice": "Invoice to the after-sales partner",
+      "customerInvoice": "Invoice to the customer"
     },
     "fields": {
       "subject": "Subject",
@@ -3513,7 +3536,7 @@
           },
           "licence": {
             "title": "The licence",
-            "body": "Compare the original licence with the number shown, then click “Licence seen, valid”. Until then, the key handover stays blocked."
+            "body": "Compare the original licence with the number shown, then click “Verify”: the step turns OK. Until then, the key handover stays blocked."
           },
           "deposit": {
             "title": "The deposit",
@@ -3658,5 +3681,71 @@
       "invalidEmail": "The billing email is not valid.",
       "invalidRate": "The rate must be an amount in euros, for example 25.00."
     }
+  },
+  "Scans": {
+    "sectionTitle": "Scanned documents",
+    "start": "Scan a document",
+    "addPage": "Add a page",
+    "cornersHelp": "Place the four orange dots on the corners of the sheet (with a finger, the mouse, or the keyboard arrows; Shift to go faster). The page will be straightened.",
+    "corners": {
+      "topLeft": "Top left corner",
+      "topRight": "Top right corner",
+      "bottomRight": "Bottom right corner",
+      "bottomLeft": "Bottom left corner"
+    },
+    "enhance": "Improve readability (white background, sharper text)",
+    "confirmPage": "Use this page",
+    "cancelPage": "Take the photo again",
+    "processing": "Processing…",
+    "pagesLabel": "Pages of the document",
+    "pageN": "Page {n}",
+    "removePage": "Remove page {n}",
+    "labelField": "Supplier and invoice number",
+    "labelHint": "For example: Garage Payet, invoice 2026-114. Optional.",
+    "save": "Save the document ({count, plural, =1 {# page} other {# pages}})",
+    "saving": "Saving…",
+    "saved": "Document saved.",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "deleteConfirm": "Delete this scanned document? The file will be erased for good.",
+    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
+    "kinds": {
+      "SUPPLIER_INVOICE": {
+        "title": "Supplier invoices",
+        "intro": "Garage, parts, fuel, insurance… for this vehicle. Kept 10 years.",
+        "document": "Supplier invoice"
+      },
+      "VEHICLE_DOCUMENT": {
+        "title": "Vehicle documents",
+        "intro": "Registration certificate, technical inspection report, insurance certificate… for this vehicle.",
+        "document": "Vehicle document"
+      }
+    },
+    "errors": {
+      "invalidForm": "The form is incomplete. Reload the page and try again.",
+      "invalidFile": "The file is not a valid scanned document.",
+      "tooLarge": "The document is too heavy. Remove a page or untick the improvement.",
+      "tooManyPages": "Too many pages: 12 at most per document.",
+      "unknownTarget": "The customer, booking or vehicle no longer exists.",
+      "storageUnavailable": "Document storage is not answering. Try again in a moment.",
+      "notFound": "This document no longer exists.",
+      "imageUnreadable": "This photo could not be read. Take it again.",
+      "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
+    }
+  },
+  "BookingRecap": {
+    "title": "Booking summary",
+    "created": "Booking {reference} created.",
+    "customer": "Customer",
+    "period": "Period",
+    "places": "Places",
+    "noDeposit": "None (courtesy car)",
+    "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
+    "next": "Next step",
+    "nextSign": "Sign the contract for the agency: the customer then gets the link to sign in turn. Signing is the last step before the key handover.",
+    "nextAgencySigned": "The contract is signed for the agency: the customer has received the link to sign.",
+    "signContract": "Sign the contract for the agency",
+    "openFile": "Open the booking file",
+    "print": "Print"
   }
 }

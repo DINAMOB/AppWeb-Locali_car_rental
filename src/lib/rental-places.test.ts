@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rentalPlaces } from "./rental-places";
+import { readPlaces, rentalPlaces } from "./rental-places";
 
 const amendment = (number: number, pickupPlace: string | null, returnPlace: string | null) => ({
   number,
@@ -27,5 +27,19 @@ describe("rentalPlaces", () => {
       pickup: null,
       dropoff: null,
     });
+  });
+
+  it("starts from the places typed at creation", () => {
+    expect(
+      rentalPlaces([amendment(1, null, "Gare")], { pickup: "Hôtel Le Récif", dropoff: "Agence" }),
+    ).toEqual({ pickup: "Hôtel Le Récif", dropoff: "Gare" });
+  });
+});
+
+describe("readPlaces", () => {
+  it("keeps what was typed, empty meaning the agency", () => {
+    expect(readPlaces(" Hôtel Le Récif ", "")).toEqual({ pickup: "Hôtel Le Récif", dropoff: null });
+    expect(readPlaces("", "  ")).toBeNull();
+    expect(readPlaces(undefined, undefined)).toBeNull();
   });
 });

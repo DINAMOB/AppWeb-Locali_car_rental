@@ -9,12 +9,7 @@ export const PAPER_MAX_AGE_DAYS = 365;
 const MAX_KM = 2_000_000;
 
 export type PaperError =
-  | "paperNotStarted"
-  | "paperTooOld"
-  | "paperMileage"
-  | "paperFuel"
-  | "paperReturnMileage"
-  | "paperLicenseNotChecked";
+  "paperNotStarted" | "paperTooOld" | "paperMileage" | "paperFuel" | "paperReturnMileage";
 
 /** Still out (return to come in the site) or already back. */
 export type PaperStage = "ongoing" | "finished";
@@ -49,7 +44,6 @@ export type PaperReadings = {
 export const PAPER_FIELDS = {
   pickupKm: "paperPickupKm",
   pickupFuel: "paperPickupFuel",
-  licenseChecked: "paperLicenseChecked",
   returnKm: "paperReturnKm",
   returnFuel: "paperReturnFuel",
 } as const;
@@ -68,10 +62,7 @@ export function parsePaperReadings(
   const pickupFuel = wholeNumber(form.get(PAPER_FIELDS.pickupFuel), 8);
   if (pickupKm === null) return { ok: false, error: "paperMileage" };
   if (pickupFuel === null) return { ok: false, error: "paperFuel" };
-  // The handover on paper included the licence check, as in the site (docs/legal.md section 5).
-  if (form.get(PAPER_FIELDS.licenseChecked) !== "on") {
-    return { ok: false, error: "paperLicenseNotChecked" };
-  }
+  // The licence is checked with the booking's "Verify" button, the only licence check (D32).
   const pickup = { mileageKm: pickupKm, fuelEighths: pickupFuel, licenseChecked: true as const };
   if (stage === "ongoing") return { ok: true, value: { pickup, dropoff: null } };
 

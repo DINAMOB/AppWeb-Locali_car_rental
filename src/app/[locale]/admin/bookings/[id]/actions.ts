@@ -21,7 +21,8 @@ import {
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import { customerInvoiceEmail, emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import { hasRealEmail } from "@/lib/client-email";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -49,8 +50,35 @@ export async function recordPaymentAction(
     targetId: bookingId,
     details: { reference: result.reference, method },
   });
+  await sendInvoiceToCustomer(bookingId);
   refresh();
   return {};
+}
+
+/** The invoice just issued, with the contract, to the customer's address (if they have one). */
+async function sendInvoiceToCustomer(bookingId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      billedToPartner: true,
+      user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+      invoices: {
+        where: { kind: "INVOICE", extensionId: null },
+        select: { id: true, number: true, totalCents: true },
+      },
+    },
+  });
+  const invoice = booking?.invoices[0];
+  if (!booking || !invoice || booking.billedToPartner || booking.user.deletedAt) return;
+  if (!hasRealEmail(booking.user.email)) return;
+  sendEmailAfterResponse(
+    customerInvoiceEmail(booking.user.email, emailLocale(booking.user.locale), booking.user.name, {
+      invoice,
+      bookingId,
+      reference: booking.reference,
+    }),
+  );
 }
 
 /** Bound in the page: the customer may leave the deposit at the counter. Confirms the booking. */

@@ -24,6 +24,8 @@ import {
   readAgencyRate,
 } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
+import { AGENCY } from "@/lib/agency";
+import { MAX_PLACE_LENGTH, PLACE_FIELDS } from "@/lib/rental-places";
 import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
 import { getServicePartner } from "@/server/service-partner";
 import { hasRealEmail } from "@/lib/client-email";
@@ -81,7 +83,6 @@ const BOOKING_FORM_ERRORS = [
   "paperMileage",
   "paperFuel",
   "paperReturnMileage",
-  "paperLicenseNotChecked",
   "invalidRate",
   "rateNoteRequired",
   "partnerMissing",
@@ -635,17 +636,25 @@ async function AgencySummary({
                   </>
                 )}
               </div>
-              <label className="flex items-start gap-3">
-                <input
-                  type="checkbox"
-                  name={PAPER_FIELDS.licenseChecked}
-                  required
-                  className="accent-link mt-1 size-5 shrink-0"
-                />
-                <span>{t("licenseSeen")}</span>
-              </label>
             </fieldset>
           )}
+          {/* Delivery and collection (owner request): empty = at the agency. */}
+          <fieldset className="grid gap-4 sm:grid-cols-2">
+            <legend className={`${LABEL} text-muted mb-2`}>{t("placesTitle")}</legend>
+            {(["pickup", "dropoff"] as const).map((side) => (
+              <label key={side} className="block">
+                <span className="mb-1 block text-sm">{t(`places.${side}`)}</span>
+                <input
+                  name={PLACE_FIELDS[side]}
+                  maxLength={MAX_PLACE_LENGTH}
+                  autoComplete="off"
+                  placeholder={AGENCY.address ?? t("places.agency")}
+                  className={INPUT}
+                />
+              </label>
+            ))}
+            <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
+          </fieldset>
           {partner && (
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("orderNumber")}</span>

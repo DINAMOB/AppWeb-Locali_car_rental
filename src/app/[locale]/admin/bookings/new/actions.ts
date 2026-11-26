@@ -9,6 +9,7 @@ import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
+import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { ORDER_NUMBER_FIELD, PARTNER_PARAM, readOrderNumber } from "@/lib/service-partner";
 import { partnerInvoiceEmail } from "@/server/email-templates";
 import { getServicePartner } from "@/server/service-partner";
@@ -151,6 +152,8 @@ export async function createAgencyBookingAction(
   const sav = !paper && field(PARTNER_PARAM) === "1";
   const orderNumber = sav ? readOrderNumber(field(ORDER_NUMBER_FIELD)) : null;
   if (sav && !orderNumber) return { error: "orderNumberRequired" };
+  // Delivery or collection elsewhere than the agency, frozen on the contract.
+  const places = readPlaces(field(PLACE_FIELDS.pickup), field(PLACE_FIELDS.dropoff));
 
   const locale = emailLocale(client.locale);
   const result = await createBooking(
@@ -162,6 +165,7 @@ export async function createAgencyBookingAction(
       ...terms,
       createdByStaffName: admin.name,
       ...(readings && { paper: { readings, staffId: admin.id } }),
+      ...(places && { places }),
       ...(orderNumber
         ? { partner: { orderNumber } }
         : negotiated.value && { negotiatedRate: negotiated.value }),
@@ -214,5 +218,6 @@ export async function createAgencyBookingAction(
       bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
     );
   }
-  return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
+  // A page of its own for what was just booked, then the next step (owner request).
+  return redirect({ href: `/admin/bookings/${booking.id}/recap`, locale: toLocale(pageLocale) });
 }

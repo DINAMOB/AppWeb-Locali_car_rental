@@ -47,7 +47,8 @@ type Kind =
   | "extensionApproved"
   | "extensionRejected"
   | "contractToSign"
-  | "partnerInvoice";
+  | "partnerInvoice"
+  | "customerInvoice";
 
 /**
  * Builds one email from messages/<locale>.json (Email.<kind>): subject, title, body
@@ -558,6 +559,45 @@ export function partnerInvoiceEmail(
         driver: d.driver,
         total: formatCents(format, d.invoice.totalCents),
       }),
+    ],
+    true,
+  );
+}
+
+/**
+ * The customer's invoice once paid at the counter (owner request: "send the invoice, with the
+ * contract"): one link opens the invoice, another the contract, both without an account.
+ */
+export function customerInvoiceEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  d: {
+    invoice: { id: string; number: string; totalCents: number };
+    bookingId: string;
+    reference: string;
+  },
+) {
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const invoiceToken = documentToken("customer-invoice", d.invoice.id, env.BETTER_AUTH_SECRET);
+  const contractToken = documentToken("contract-sign", d.bookingId, env.BETTER_AUTH_SECRET);
+  return build(
+    "customerInvoice",
+    to,
+    locale,
+    {
+      name,
+      reference: d.reference,
+      url: `${site}/documents/invoice/${d.invoice.id}?t=${invoiceToken}`,
+    },
+    [
+      t("customerInvoice.details", {
+        number: d.invoice.number,
+        total: formatCents(format, d.invoice.totalCents),
+      }),
+      t("customerInvoice.contract", { url: `${site}/sign/${d.bookingId}?t=${contractToken}` }),
     ],
     true,
   );

@@ -958,6 +958,8 @@ enum ScanKind {
   CUSTOMER_INVOICE
   /// Garage, parts, fuel, insurance… invoice for a vehicle.
   SUPPLIER_INVOICE
+  /// Any other paper of a vehicle: registration, inspection report, insurance certificate (D35).
+  VEHICLE_DOCUMENT
 }
 
 /// A paper document scanned at the counter (src/server/scans.ts): one PDF in private storage.
