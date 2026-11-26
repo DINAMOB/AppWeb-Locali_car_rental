@@ -60,6 +60,9 @@ export const AUDIT_ACTIONS = [
   "staffRole.update",
   "staffRole.delete",
   "cancellation.reject",
+  "scan.create",
+  "scan.delete",
+  "email.update",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

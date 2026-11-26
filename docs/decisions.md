@@ -182,6 +182,73 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Conséquences** : la politique de sécurité autorise les cadres d'`openstreetmap.org` seulement ;
   la politique de confidentialité dit que l'IP du visiteur part chez OpenStreetMap (sans cookie).
 
+### D22. Navigateurs : Safari 15.4 et plus (iPhone en iOS 15) — Pris (bug signalé, 26/11/2026)
+
+- **Constat** : un client sur Safari n'a pas pu utiliser le site. Par défaut, Next 16 compile pour
+  Safari 16.4 : les fichiers servis contenaient des blocs `static { … }` dans les classes (code de
+  `next-intl` et du routeur Next). Un Safari plus ancien refuse le fichier entier : la page
+  s'affiche, mais rien ne répond (boutons, connexion, réservation). Les iPhone 6s, 7 et SE
+  (1re génération) restent bloqués en iOS 15.
+- **Choix** : `browserslist` dans `package.json` cible Safari et iOS 15.4. Le JavaScript est
+  recompilé pour eux ; le CSS de Tailwind 4 prévoit déjà ses replis (`@property`, `color-mix`).
+- **Plancher** : 15.4, car Tailwind 4 range tout dans des `@layer`, ignorés avant cette version
+  (page sans mise en forme). Un iPhone en iOS 15 a reçu la 15.8.
+- **Vérifier** : `npx es-check es2021` sur `.next/static/chunks/*.js` ne doit signaler que des
+  champs de classe (`x;`, `static #x=`), lus depuis Safari 15.
+
+### D23. Réserver en ligne demande une adresse e-mail confirmée — Pris (porteur, 26/11/2026)
+
+- **Constat (audit)** : l'inscription est libre et chaque compte peut garder 3 réservations en
+  attente, sans limite de date. Une dizaine d'adresses jetables suffisaient à rendre la flotte
+  indisponible.
+- **Choix** : `createBookingAction` refuse tant que `emailVerified` est faux. La page de réservation
+  affiche alors le message et le bouton « Renvoyer l'e-mail de confirmation ».
+- **Non concernés** : la réservation sans compte (elle se confirme déjà par le lien reçu, sinon elle
+  expire au bout d'1 h) et la réservation prise par l'agence (`/admin/bookings/new`, qui appelle
+  `createBooking` directement). Google donne une adresse déjà confirmée.
+
+### D24. Une voiture louée n'est proposée pour aucune date — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : `operationalVehicle` retire de la vente une voiture sortie et non rendue, ou
+  avec un dégât majeur ouvert, même pour une date lointaine.
+- **Choix** : on garde cette règle. Pas de réservation future sur une voiture tant qu'elle n'est pas
+  revenue et remise en service.
+
+### D25. Clé d'accès sans code PIN : pas de règle supplémentaire — Pris (porteur, 26/11/2026)
+
+- **Question (audit)** : une passkey compte comme double authentification pour l'admin, même si la
+  clé (USB, sans PIN) ne vérifie pas la personne.
+- **Choix** : rien à prévoir. Les passkeys de téléphone (Face ID, empreinte) vérifient toujours la
+  personne.
+
+### D26. Numériser les documents papier au comptoir, sans IA — Pris (porteur, 26/11/2026)
+
+- **Besoin** : garder une copie numérique du permis, des contrats signés sur papier, des factures
+  papier des clients et des factures fournisseurs (garage, pièces, carburant, assurance).
+- **Choix** : photo au téléphone, l'agent place les 4 coins de la feuille, la page est redressée et
+  nettoyée, les pages forment un PDF, tout dans le navigateur (`DocumentScanner`,
+  `src/lib/document-scan.ts`). Stockage privé `scans/`, un droit par type (`SCAN_PERMISSION`).
+- **Écartés** : _lecture par une IA_ (Claude, Mistral, Mindee) : le besoin est de garder le document,
+  pas d'en extraire les champs ; pas de sous-traitant ni d'AIPD de plus. _Recadrage automatique_
+  (OpenCV, ~8 Mo à charger) : l'agent place les coins en quelques secondes.
+- **Permis (P2 tranché)** : copie gardée jusqu'à la vérification seulement, effacée quand le permis
+  est validé ou refusé, purge de rattrapage à 7 jours (`RETENTION.licenseScanDays`).
+- **Durées** : contrat signé avec les contrats (10 ans après la location), factures avec les
+  factures (10 ans), comptées depuis le scan.
+
+### D27. Textes des e-mails modifiables par l'agence, avec aperçu — Pris (porteur, 26/11/2026)
+
+- **Besoin** : l'agence change le texte des e-mails automatiques et voit ce que reçoit le client.
+- **Choix** : `/admin/emails`, une page par e-mail et par langue. Chaque texte (objet, titre,
+  paragraphes…) peut être modifié ; une ligne `EmailText` remplace la clé de `messages/*.json`.
+  L'aperçu et l'e-mail de test passent par les vrais modèles, avec des données fictives et le texte
+  en cours de saisie (`withDraftEmailTexts`), sans rien enregistrer.
+- **Garde-fous** : seules les valeurs que l'e-mail fournit (`{name}`, `{reference}`…) ; texte vérifié
+  par le traducteur ; HTML toujours échappé (pas de mise en forme libre, pas de lien ajouté) ; droit
+  Documents juridiques, car l'e-mail de commande porte des mentions obligatoires (L221-13).
+- **Écartés** : _éditeur HTML libre_ (risque d'hameçonnage et de casse dans les messageries) ;
+  _modifier les fichiers JSON depuis le site_ (perdus au déploiement suivant).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris
@@ -203,7 +270,7 @@ Rien n'est codé tant qu'elles ne sont pas tranchées. Ma recommandation est ind
 | #   | Question                                                             | Recommandation                                                                                                            | Statut     |
 | --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | P1  | Annulation par le client : délais, remboursement                     | Gratuite jusqu'à 48 h avant le départ, ensuite le premier jour retenu ; à valider avec le juriste                         | En attente |
-| P2  | Garder un scan du permis ?                                           | Non : seulement les informations et le contrôle de l'original au comptoir (moins de données sensibles, pas d'AIPD lourde) | En attente |
+| P2  | Garder un scan du permis ?                                           | Scan gardé jusqu'à la vérification, puis effacé (D26)                                                                     | Tranché    |
 | P3  | Paiement de la location en ligne ?                                   | Pas au lancement : caution en ligne, paiement au comptoir (déjà codé)                                                     | En attente |
 | P4  | E-mail de contact RGPD                                               | `contact@locali.re` (politique de confidentialité, 19/11/2026)                                                            | Tranché    |
 | P5  | Informations de la société (`legal-info.ts`)                         | À remplir depuis le Kbis : **bloquant avant la première vraie commande**                                                  | En attente |

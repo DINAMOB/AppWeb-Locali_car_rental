@@ -22,7 +22,7 @@
     "skipToContent": "Aller au contenu",
     "bookings": "Mes réservations",
     "menu": {
-      "open": "Menu de {name}",
+      "open": "menu du compte",
       "profile": "Mon profil",
       "profileHint": "Coordonnées, e-mail, newsletter, mes données",
       "security": "Sécurité",
@@ -142,6 +142,7 @@
     "invalidEmail": "Adresse e-mail invalide.",
     "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
     "nameRequired": "Le nom est obligatoire.",
+    "nameInvalid": "Indiquez seulement vos prénom et nom (pas de lien, d'adresse ni de numéro).",
     "continueWithGoogle": "Continuer avec Google",
     "or": "ou",
     "googleFailed": "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail.",
@@ -200,6 +201,7 @@
   },
   "Account": {
     "title": "Mon compte",
+    "shortcutsLabel": "Raccourcis",
     "welcome": "Bonjour {name}",
     "dashboard": "Tableau de bord",
     "bookings": "Mes réservations",
@@ -1098,7 +1100,7 @@
         "duration": "Numéros de permis et de pièce d'identité, date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
       },
       "contract": {
-        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants",
+        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants ; s'il a été signé sur papier, sa copie numérisée",
         "purpose": "Prouver ce qui a été convenu ; vous pouvez le consulter dans votre compte",
         "basis": "Obligation légale (Code de la consommation, L213-1)",
         "duration": "10 ans après la fin de la location"
@@ -1180,10 +1182,10 @@
       },
       "license": {
         "title": "Permis de conduire",
-        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification), pas son image.",
+        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification). Son image n'est gardée que le temps de la vérification (voir plus bas).",
         "p2": "Elles servent à désigner le conducteur si un avis de contravention arrive après la location. C'est pourquoi elles sont effacées de votre compte 1 an après la fin de votre dernière location, si vous n'avez pas d'autre réservation en cours ou à venir, et de chaque réservation 1 an après sa fin. Si vous n'avez encore jamais loué, elles restent sur votre compte tant qu'il est actif, pour vos prochaines réservations.",
         "p3": "Le contrat de location, conservé 10 ans, contient une copie du numéro de permis et de la date de naissance du conducteur. <todo>À valider avec le juriste : conserver ces informations dans le contrat pendant 10 ans, ou les effacer après 1 an.</todo>",
-        "p4": "<todo>À décider : envoi d'une photo du permis avant la location, et sa suppression dès la vérification faite.</todo>"
+        "p4": "Au comptoir, l'agence peut numériser votre permis pour le comparer à l'original. Cette copie est effacée dès que le permis est validé ou refusé, et au plus tard 7 jours après."
       },
       "photos": {
         "title": "Photos des états des lieux",
@@ -1661,7 +1663,8 @@
       "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
       "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
-      "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre."
+      "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
+      "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -2111,6 +2114,13 @@
       },
       "cancellation": {
         "reject": "Demande d'annulation refusée"
+      },
+      "scan": {
+        "create": "Document numérisé",
+        "delete": "Document numérisé supprimé"
+      },
+      "email": {
+        "update": "Texte d'un e-mail modifié"
       }
     },
     "targets": {
@@ -3276,5 +3286,163 @@
       "ended": "Date de fin dépassée : plus appliquée.",
       "inactive": "Désactivée par l'agence : plus appliquée."
     }
+  },
+  "Scans": {
+    "sectionTitle": "Documents numérisés",
+    "start": "Scanner un document",
+    "addPage": "Ajouter une page",
+    "cornersHelp": "Placez les quatre ronds orange aux coins de la feuille (au doigt, à la souris, ou avec les flèches du clavier ; Maj pour aller plus vite). La page sera redressée.",
+    "corners": {
+      "topLeft": "Coin haut gauche",
+      "topRight": "Coin haut droit",
+      "bottomRight": "Coin bas droit",
+      "bottomLeft": "Coin bas gauche"
+    },
+    "enhance": "Améliorer la lisibilité (fond blanc, texte plus net)",
+    "confirmPage": "Valider la page",
+    "cancelPage": "Reprendre la photo",
+    "processing": "Traitement…",
+    "pagesLabel": "Pages du document",
+    "pageN": "Page {n}",
+    "removePage": "Retirer la page {n}",
+    "labelField": "Fournisseur et numéro de facture",
+    "labelHint": "Par exemple : Garage Payet, facture 2026-114. Facultatif.",
+    "save": "Enregistrer le document ({count, plural, =1 {# page} other {# pages}})",
+    "saving": "Enregistrement…",
+    "saved": "Document enregistré.",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "deleteConfirm": "Supprimer ce document numérisé ? Le fichier sera effacé définitivement.",
+    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
+    "kinds": {
+      "LICENSE": {
+        "title": "Copie du permis",
+        "intro": "Recto et verso. La copie est effacée automatiquement dès que le permis est validé ou refusé (au plus tard 7 jours après le scan).",
+        "document": "Permis numérisé"
+      },
+      "SIGNED_CONTRACT": {
+        "title": "Contrat signé sur papier",
+        "intro": "Le contrat imprimé et signé au comptoir, toutes les pages.",
+        "document": "Contrat signé"
+      },
+      "CUSTOMER_INVOICE": {
+        "title": "Factures papier du client",
+        "intro": "Une facture faite à la main ou avant le site, rattachée à cette réservation.",
+        "document": "Facture papier"
+      },
+      "SUPPLIER_INVOICE": {
+        "title": "Factures fournisseurs",
+        "intro": "Garage, pièces, carburant, assurance… pour ce véhicule. Conservées 10 ans.",
+        "document": "Facture fournisseur"
+      }
+    },
+    "errors": {
+      "invalidForm": "Le formulaire est incomplet. Rechargez la page et recommencez.",
+      "invalidFile": "Le fichier n'est pas un document numérisé valide.",
+      "tooLarge": "Le document est trop lourd. Retirez une page ou décochez l'amélioration.",
+      "tooManyPages": "Trop de pages : 12 au plus par document.",
+      "unknownTarget": "Le client, la réservation ou le véhicule n'existe plus.",
+      "storageUnavailable": "Le stockage des documents ne répond pas. Réessayez dans un instant.",
+      "notFound": "Ce document n'existe plus.",
+      "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
+      "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
+    }
+  },
+  "AdminEmails": {
+    "nav": "E-mails",
+    "title": "E-mails envoyés aux clients",
+    "intro": "Modifiez le texte des e-mails automatiques et voyez à droite ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
+    "changed": "Modifié",
+    "groups": {
+      "account": "Compte et sécurité",
+      "bookings": "Réservations",
+      "offers": "Offres",
+      "common": "Commun"
+    },
+    "commonPage": "Phrases communes (pied de page, motif…)",
+    "kinds": {
+      "verifyEmail": "Confirmation de l'adresse e-mail",
+      "accountSetup": "Compte créé par l'agence : choix du mot de passe",
+      "resetPassword": "Mot de passe oublié",
+      "passwordChanged": "Mot de passe modifié",
+      "changeEmailConfirm": "Changement d'adresse : accord",
+      "verifyNewEmail": "Changement d'adresse : confirmation",
+      "twoFactorCode": "Code de connexion",
+      "licenseRejected": "Permis refusé",
+      "accountDeletionScheduled": "Suppression du compte programmée",
+      "accountDeletedByAgency": "Compte supprimé par l'agence",
+      "accountDeleted": "Compte supprimé à la demande du client",
+      "guestBookingConfirm": "Réservation sans compte : confirmation",
+      "bookingReceived": "Réservation reçue (confirmation de commande)",
+      "bookingConfirmed": "Réservation confirmée",
+      "depositReminder": "Rappel de caution",
+      "depositReminderLast": "Dernier rappel de caution",
+      "depositReminderCounter": "Départ proche, caution au comptoir",
+      "extensionApproved": "Prolongation acceptée",
+      "extensionRejected": "Prolongation refusée",
+      "discountRequestApproved": "Remise acceptée",
+      "discountRequestRejected": "Remise refusée",
+      "bookingCancelled": "Réservation annulée",
+      "discountOffer": "Nouvelle offre (newsletter)"
+    },
+    "fields": {
+      "subject": "Objet",
+      "title": "Titre",
+      "body": "Texte principal",
+      "note": "Note en bas",
+      "button": "Bouton",
+      "detail": "Détail",
+      "vehicle": "Véhicule",
+      "dates": "Dates",
+      "total": "Total",
+      "deposit": "Caution",
+      "status": "Statut de la réservation",
+      "terms": "Conditions acceptées",
+      "noWithdrawal": "Absence de droit de rétractation",
+      "discount": "Remise",
+      "cancellation": "Annulation",
+      "seller": "Loueur",
+      "contact": "Contact",
+      "mediator": "Médiateur",
+      "scopeAll": "Portée : toute la flotte",
+      "scopeCategory": "Portée : une catégorie",
+      "scopeVehicle": "Portée : un véhicule",
+      "personal": "Offre personnelle",
+      "alreadyBooked": "Déjà réservé",
+      "unsubscribe": "Désabonnement",
+      "code": "Code promo",
+      "footer": "Pied de page (tous les e-mails)",
+      "reasonLine": "Ligne « Motif » (annulation, permis refusé)",
+      "noteLine": "Ligne « Précision de l'agence »",
+      "depositReminderDetails": "Rappel de caution : montant et départ",
+      "depositReminderLapse": "Rappel de caution : date limite"
+    },
+    "values": "Valeurs possibles : {values}",
+    "noValues": "Aucune valeur à insérer.",
+    "reset": "Remettre le texte d'origine",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…",
+    "saved": "Enregistré. Les prochains e-mails utiliseront ce texte.",
+    "sendTest": "M'envoyer cet e-mail",
+    "sending": "Envoi…",
+    "sentTo": "Envoyé à {email}.",
+    "preview": "Aperçu : ce que le client reçoit",
+    "previewFrame": "Aperçu de l'e-mail",
+    "previewSubject": "Objet : {subject}",
+    "previewSample": "Exemple affiché",
+    "previewLoading": "Mise à jour de l'aperçu…",
+    "plainText": "Version texte (sans mise en forme)",
+    "sampleNote": "Exemple fictif : Camille Exemple, réservation LOC-EXEMPL.",
+    "legalWarning": "Cet e-mail tient lieu de confirmation de commande (code de la consommation, art. L221-13) : gardez le loueur, le prix, la caution, l'annulation et l'absence de rétractation.",
+    "back": "Tous les e-mails",
+    "errors": {
+      "empty": "Le champ « {field} » est vide.",
+      "tooLong": "Le champ « {field} » est trop long (2 000 caractères au plus).",
+      "unknownValue": "Le champ « {field} » utilise une valeur que cet e-mail ne fournit pas : {values}.",
+      "invalidSyntax": "Le champ « {field} » contient une accolade mal fermée. Écrivez les valeurs entre accolades, sans espace.",
+      "invalidForm": "Le formulaire est incomplet. Rechargez la page.",
+      "sendFailed": "L'e-mail de test n'est pas parti. Vérifiez l'envoi d'e-mails du serveur."
+    },
+    "language": "Langue de l'e-mail"
   }
 }

@@ -67,6 +67,15 @@ adresse `MAIL_FROM` de ce domaine.
 - `src/server/email-templates.ts` : un modèle par e-mail. Les textes sont dans
   `messages/<langue>.json` (namespace `Email`), traduits dans la langue du destinataire
   (`User.locale`), pas celle de la page.
+- **Textes modifiables par l'agence** (`/admin/emails`, droit Documents juridiques) : une ligne
+  `EmailText` remplace une clé de `Email` pour une langue ; la supprimer remet le texte d'origine.
+  Les modèles lisent toujours `emailMessages(locale)` (`src/server/email-texts.ts`), jamais les
+  fichiers JSON directement. Les textes modifiés sont gardés en mémoire : chargés au démarrage
+  (`src/instrumentation.ts`), rechargés après chaque modification et au plus tard une minute après
+  une modification faite par une autre instance du serveur.
+- Un texte modifié ne peut utiliser que les valeurs que l'e-mail fournit (`allowedEmailValues`) ; il
+  est vérifié par le traducteur avant d'être enregistré. L'aperçu (`buildEmailPreview`) passe par les
+  mêmes modèles que les vrais envois, avec des données fictives.
 - Toujours une version texte en plus du HTML. Jamais de permis de conduire ni d'autre donnée
   sensible dans un e-mail (`docs/legal.md`).
 

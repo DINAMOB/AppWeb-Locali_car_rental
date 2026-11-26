@@ -24,7 +24,8 @@ export type BookingFormError =
   | DriverFormError
   | "invalidForm"
   | "termsRequired"
-  | "tooManyAttempts";
+  | "tooManyAttempts"
+  | "emailNotVerified";
 export type BookingFormState = { error?: BookingFormError };
 
 type Order = {
@@ -78,6 +79,9 @@ export async function createBookingAction(
   formData: FormData,
 ): Promise<BookingFormState> {
   const { user } = await requireUser();
+  // Online bookings need a confirmed address: otherwise throwaway addresses could hold the fleet
+  // (decision D23). Guests confirm through their link; the agency books with createBooking.
+  if (!user.emailVerified) return { error: "emailNotVerified" };
   const now = new Date();
   const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;

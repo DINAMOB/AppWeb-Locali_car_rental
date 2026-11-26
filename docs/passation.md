@@ -19,7 +19,7 @@ npm run setup      # .env, dépendances, Postgres (Docker), migrations, données
 npm run dev        # http://localhost:3000
 ```
 
-Comptes de test (mot de passe `password123`) : `admin@example.com` (ADMIN),
+Comptes de test (mot de passe `password123`) : `admin@example.com` (OWNER, propriétaire),
 `client@example.com` (CLIENT, une réservation). Détails : [README.md](../README.md).
 
 Avant de déclarer une tâche finie : `npm run check` (lint, format, types, tests).
@@ -61,12 +61,12 @@ Le détail par page et par rôle est dans [docs/routes.md](routes.md).
 
 ## 5. Ce qui reste, par ordre de priorité
 
-1. **Informations de la société** dans `src/lib/legal-info.ts` : elles sont recopiées et figées sur
+1. **Informations de la société** dans `/admin/legal` (droit Juridique) : elles sont recopiées et figées sur
    les contrats et les factures. **À remplir avant la première vraie commande.**
 2. **Textes juridiques** : les passages « À compléter » des CGL et de la confidentialité, le
    médiateur de la consommation. Liste complète : [docs/legal.md](legal.md) §7.
-3. **Mise en ligne** : fichiers prêts (`docker-compose.prod.yml`, `deploy/`) ; reste à commander le VPS
-   OVHcloud et à suivre [docs/deploy-ovh.md](deploy-ovh.md) (DNS, secrets, premier admin, cron).
+3. **Mise en ligne** : site en ligne sur le VPS OVHcloud (`locali.re`) ; finir
+   la liste de [docs/deploy-ovh.md](deploy-ovh.md) (DNS, secrets, premier admin, cron).
 4. **Annulation par le client** : attend les règles d'annulation (délais, montants remboursés).
 5. **Stripe en vrai** : clés et webhook (`docs/payments.md`), test avec de vraies cartes de test ;
    autorisation étendue pour les cautions au-delà de 7 jours (`docs/legal.md` §6). Paiement de la location

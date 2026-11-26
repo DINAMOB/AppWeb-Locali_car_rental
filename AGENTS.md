@@ -143,6 +143,8 @@ Conséquences :
   « véhicule indisponible ». Vérifier la forme exacte de l'erreur remontée par Prisma
   avec un test avant de s'y fier.
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
+- Réserver en ligne demande une adresse confirmée (`emailVerified`, `createBookingAction`, D23) ; ni la
+  réservation sans compte (confirmée par son lien) ni celle de l'agence ne sont concernées.
 - Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
   `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
   après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).
@@ -224,6 +226,16 @@ Conséquences :
   réservation, prolongation ou remise).
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 
+## Documents numérisés
+
+- Scan au comptoir sans IA (D26) : `DocumentScanner` fait le PDF dans le navigateur, `saveScan` (`src/server/scans.ts`)
+  le vérifie (vrai PDF, aucun script, 12 pages au plus) et le range sous `scans/`. Un droit par type
+  (`SCAN_PERMISSION`) pour l'ajouter, l'ouvrir (`/api/scans/{id}`) ou le supprimer.
+- **Permis : jamais gardé après la vérification.** `deleteLicenseScans` à la validation ou au refus, purge
+  à 7 jours ; une nouvelle façon de valider un permis doit l'appeler aussi.
+- La contrainte `ScannedDocument_link_matches_kind` (migration `scanned_documents`) lie chaque type à son
+  client, sa réservation ou son véhicule : la recopier si les migrations sont régénérées.
+
 ## Maintenance et application mobile
 
 - Données à jour : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
@@ -253,7 +265,7 @@ Conséquences :
   À mettre à jour à chaque nouvelle page.
 - Obligations légales et règles sur les permis de conduire : `docs/legal.md`. **À lire avant
   toute fonctionnalité qui touche aux permis, aux paiements ou aux données clients.**
-- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (ADMIN) et
+- Données de test : `prisma/seed.ts` — des véhicules, `admin@example.com` (OWNER) et
   `client@example.com` (CLIENT, 1 réservation), `dev@example.com` (DEVELOPER, `/developer`), mot de passe
   `password123`. Locations dans
   toutes les situations, datées autour du jour du seed : `prisma/seed-scenarios.ts` (`npm run db:reset` pour

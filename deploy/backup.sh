@@ -3,6 +3,8 @@
 # Copy the folder off the server too (OVHcloud Object Storage with rclone, see the guide):
 # a backup on the same disk does not survive the loss of the server.
 set -eu
+# The dumps hold every customer's data: readable by this user only.
+umask 077
 cd "$(dirname "$0")/.."
 dir=/srv/locali-backups
 mkdir -p "$dir"

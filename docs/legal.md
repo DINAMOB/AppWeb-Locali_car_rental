@@ -55,14 +55,14 @@ Le permis de conduire est une donnée à caractère hautement personnel : c'est 
 | -------------------------------------------------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | Numéro, catégorie, date de délivrance, date d'expiration | Vérifier que le client peut conduire ; désigner le conducteur en cas d'infraction | Exécution du contrat ; obligation légale (désignation)   |
 | Date et auteur de la vérification                        | Prouver que la vérification a eu lieu                                             | Intérêt légitime                                         |
-| Photo ou scan du permis (recto/verso)                    | Vérification à distance avant la remise des clés                                  | Exécution du contrat, **à supprimer après vérification** |
+| Scan du permis (recto/verso), fait au comptoir           | Comparer avec l'original avant de valider le permis                               | Exécution du contrat, **à supprimer après vérification** |
 
-La conservation d'une copie du permis est discutée : certains avocats estiment qu'elle ne peut pas être exigée et qu'une présentation de l'original suffit. Point à trancher avec le juriste. Dans tous les cas, ne pas garder le scan au-delà de la vérification.
+La conservation d'une copie du permis est discutée : certains avocats estiment qu'elle ne peut pas être exigée et qu'une présentation de l'original suffit. Choix du porteur (26/11/2026, D26) : la copie est gardée jusqu'à la vérification seulement. Elle est effacée quand le permis est validé ou refusé (`deleteLicenseScans`), et au plus tard 7 jours après le scan par la purge (`RETENTION.licenseScanDays`).
 
 **Sécurité des fichiers de permis (dans l'app)**
 
 - Bucket de stockage privé et dédié, chiffré, hébergé dans l'Union européenne.
-- Lecture uniquement par URL signée de courte durée (quelques minutes), réservée au rôle ADMIN.
+- Lecture par `/api/scans/{id}` uniquement : membre de l'équipe avec le droit Clients, réponse jamais mise en cache (`no-store`).
 - Journal des consultations : qui a ouvert quel permis, quand.
 - Jamais de permis dans un e-mail, un log, une URL publique ou un export.
 - Contrôle du type et de la taille des fichiers envoyés (images et PDF uniquement).
@@ -187,7 +187,7 @@ Reste ouvert :
 - [ ] Adhérer à un médiateur de la consommation référencé CECMC qui couvre la location de véhicules
 - [ ] Faire rédiger ou relire les CGL par un juriste (caution, franchise, annulation, amendes, absence de rétractation)
 - [ ] Faire relire la politique de confidentialité par un juriste
-- [ ] Trancher : conserver un scan du permis ou seulement ses informations ?
+- [x] Trancher : conserver un scan du permis ou seulement ses informations ? Scan gardé jusqu'à la vérification (D26)
 - [ ] Valider les durées de conservation marquées « proposition » (section 4)
 - [ ] Signer les contrats de traitement (DPA) : hébergeur, Stripe, service d'e-mail, stockage S3 des photos
 - [ ] Rédiger le registre des traitements
@@ -222,7 +222,7 @@ Reste ouvert :
       numéro de permis dans le journal
 - [x] Double authentification (appli TOTP) obligatoire pour les admins en production
       (`/account/security`) ; la connexion Google est refusée aux comptes qui l'ont activée
-- [ ] Suppression automatique du scan après vérification
+- [x] Suppression automatique du scan après vérification (`deleteLicenseScans`, purge à 7 jours)
 - [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
       (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
       (date et auteur enregistrés), un changement de permis remet la validation à zéro, l'âge,

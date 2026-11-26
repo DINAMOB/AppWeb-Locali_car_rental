@@ -23,7 +23,6 @@ export function SiteHeader() {
             alt={t("logoAlt")}
             width={47}
             height={40}
-            priority
             className="logo-on-light"
           />
           <Image

@@ -42,13 +42,17 @@ export async function deleteVehicle(vehicleId: string): Promise<Result<{ plate: 
       select: {
         plate: true,
         imageUrl: true,
-        _count: { select: { bookings: true, damages: true, repairs: true, discounts: true } },
+        _count: {
+          select: { bookings: true, damages: true, repairs: true, discounts: true, scans: true },
+        },
       },
     });
     if (!vehicle) return { ok: false as const, error: "unknownVehicle" as const };
     const c = vehicle._count;
     if (c.bookings > 0) return { ok: false as const, error: "hasBookings" as const };
-    if (c.damages > 0 || c.repairs > 0) return { ok: false as const, error: "hasHistory" as const };
+    // Supplier invoices scanned for it are accounting records: retire the car instead.
+    if (c.damages > 0 || c.repairs > 0 || c.scans > 0)
+      return { ok: false as const, error: "hasHistory" as const };
     if (c.discounts > 0) return { ok: false as const, error: "hasDiscounts" as const };
     await tx.vehicleAppointment.deleteMany({ where: { vehicleId } });
     await tx.vehicle.delete({ where: { id: vehicleId } });

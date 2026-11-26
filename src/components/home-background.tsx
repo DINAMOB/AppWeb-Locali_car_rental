@@ -19,7 +19,9 @@ export function HomeBackground() {
         src={HOME_BACKGROUND}
         alt=""
         fill
-        priority
+        // LCP element: fetched first (priority is deprecated in Next 16).
+        loading="eager"
+        fetchPriority="high"
         quality={50}
         sizes="100vw"
         className="object-cover"

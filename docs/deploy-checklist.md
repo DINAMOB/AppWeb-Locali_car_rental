@@ -75,9 +75,9 @@ Le site ne se connecte pas à Qonto : la banque reçoit l'argent de Stripe et pa
 
 ## 7. Après
 
-- [ ] Premier admin : inscription, puis `dc run --rm tools npm run make-admin -- <e-mail>`
+- [ ] Propriétaire : inscription, puis `dc run --rm tools npm run make-owner -- <e-mail>`
 - [ ] Cron : sauvegarde, purge RGPD, copie rclone ; tester une restauration
 - [ ] Google sign-in : ajouter `https://locali.re/api/auth/callback/google`
 - [ ] Stripe : clés de test, webhook `https://locali.re/api/stripe/webhook`, puis clés réelles
-- [ ] Infos société dans `src/lib/legal-info.ts` (**bloquant avant la première vraie commande**)
+- [ ] Infos société dans `/admin/legal` (**bloquant avant la première vraie commande**)
 - [ ] Vérifications finales : [deploy-ovh.md §10](deploy-ovh.md#10-vérifications-après-la-mise-en-ligne)

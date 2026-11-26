@@ -55,7 +55,7 @@ docker compose --profile app up -d --build  # + l'app en conteneur (image de pro
 
 | Compte               | Rôle   | Accès                                           |
 | -------------------- | ------ | ----------------------------------------------- |
-| `admin@example.com`  | ADMIN  | http://localhost:3000/fr/admin                  |
+| `admin@example.com`  | OWNER  | http://localhost:3000/fr/admin                  |
 | `client@example.com` | CLIENT | http://localhost:3000/fr/account, 1 réservation |
 
 ## Langues et espaces

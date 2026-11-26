@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 export const VEHICLE_CATEGORIES = ["CITY", "COMPACT", "SUV", "MINIVAN", "VAN"] as const;
 export type VehicleCategory = (typeof VEHICLE_CATEGORIES)[number];
 
@@ -73,7 +71,10 @@ export function defaultSearchPeriod(now: Date) {
 export function agencyDateTime(date: string, time: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
   const d = new Date(`${date}T${time}:00${AGENCY_UTC_OFFSET}`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (Number.isNaN(d.getTime())) return null;
+  // Read back in agency time: "2026-02-31" would otherwise slide silently to 3 March.
+  const agency = new Date(d.getTime() + 4 * 3_600_000).toISOString().slice(0, 16);
+  return agency === `${date}T${time}` ? d : null;
 }
 
 /** Billed days: every started 24 h counts as a full day (minimum 1). */
@@ -81,15 +82,10 @@ export function rentalDays(start: Date, end: Date): number {
   return Math.max(1, Math.ceil((end.getTime() - start.getTime()) / 86_400_000));
 }
 
-const raw = z.object({
-  start: z.string().optional(),
-  startTime: z.string().optional(),
-  end: z.string().optional(),
-  endTime: z.string().optional(),
-  fuel: z.enum(FUEL_TYPES).optional().catch(undefined),
-  category: z.enum(VEHICLE_CATEGORIES).optional().catch(undefined),
-  transmission: z.enum(TRANSMISSIONS).optional().catch(undefined),
-});
+/** The value when it is one of the list, otherwise nothing (an unknown filter is ignored). */
+function oneOf<T extends string>(list: readonly T[], value: string | undefined): T | undefined {
+  return (list as readonly string[]).includes(value ?? "") ? (value as T) : undefined;
+}
 
 type VehicleFilter = { fuel?: FuelType; category?: VehicleCategory; transmission?: Transmission };
 
@@ -104,15 +100,16 @@ export function parseRentalSearch(
   now: Date,
 ): RentalSearch {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
-  const p = raw.parse({
+  // No zod here: this file ships to the browser with the search form, zod would weigh 30 KB.
+  const p = {
     start: first(params.start),
     startTime: first(params.startTime),
     end: first(params.end),
     endTime: first(params.endTime),
-    fuel: first(params.fuel),
-    category: first(params.category),
-    transmission: first(params.transmission),
-  });
+    fuel: oneOf(FUEL_TYPES, first(params.fuel)),
+    category: oneOf(VEHICLE_CATEGORIES, first(params.category)),
+    transmission: oneOf(TRANSMISSIONS, first(params.transmission)),
+  };
   const filter = { fuel: p.fuel, category: p.category, transmission: p.transmission };
 
   if (!p.start && !p.end) return { kind: "none", ...filter };
