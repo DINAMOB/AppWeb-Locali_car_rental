@@ -25,12 +25,11 @@ export type FleetCareError =
   | "alreadyDone"
   | "pickupMissing"
   | "licenseNotVerified"
-  | "licenseNotChecked"
   | "depositMissing"
   | "paymentMissing"
   | "extensionUnpaid"
   | "vehicleNotReady"
-  | "insuranceExpired"
+  | "inspectionExpired"
   | "tooManyPhotos"
   | "invalidPhoto"
   | "storageUnavailable";
@@ -92,8 +91,9 @@ export function parseInspectionForm(
     })
     .safeParse({ fuelEighths: field(formData, "fuelEighths"), notes: field(formData, "notes") });
   if (!rest.success) return { ok: false, error: "invalidForm" };
-  const licenseChecked = kind === "PICKUP" && formData.get("licenseChecked") === "on";
-  if (kind === "PICKUP" && !licenseChecked) return { ok: false, error: "licenseNotChecked" };
+  // At handover the licence was seen already: "Licence seen, valid" on the booking is required
+  // before the keys go out (checkInspectable, D32). The report records it, no box to tick again.
+  const licenseChecked = kind === "PICKUP";
   return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data, licenseChecked } };
 }
 
@@ -171,6 +171,8 @@ export function checkInspectable(
     extensionsPaid: boolean;
     /** Put back in service by staff since its last return. */
     vehicleInService: boolean;
+    /** The technical inspection is valid until the planned return (inspectionCovers). */
+    inspectionValid: boolean;
     inspections: { kind: InspectionKind }[];
   },
   kind: InspectionKind,
@@ -184,6 +186,7 @@ export function checkInspectable(
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
   if (kind === "PICKUP" && !booking.vehicleInService) return "vehicleNotReady";
+  if (kind === "PICKUP" && !booking.inspectionValid) return "inspectionExpired";
   return null;
 }
 

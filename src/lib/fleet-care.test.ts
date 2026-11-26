@@ -59,16 +59,11 @@ describe("parseInspectionForm", () => {
 });
 
 describe("parseInspectionForm at handover", () => {
-  it("needs the original licence checked", () => {
-    const reading = { mileageKm: "10", fuelEighths: "8" };
-    expect(parseInspectionForm(form(reading), "PICKUP")).toEqual({
-      ok: false,
-      error: "licenseNotChecked",
-    });
-    const checked = parseInspectionForm(form({ ...reading, licenseChecked: "on" }), "PICKUP");
+  it("records the licence as seen: checked on the booking before (D32)", () => {
+    const checked = parseInspectionForm(form({ mileageKm: "10", fuelEighths: "8" }), "PICKUP");
     expect(checked.ok && checked.value.licenseChecked).toBe(true);
   });
-  it("ignores the box at return", () => {
+  it("records nothing at return", () => {
     const r = parseInspectionForm(
       form({ mileageKm: "10", fuelEighths: "8", licenseChecked: "on" }),
       "RETURN",
@@ -136,6 +131,7 @@ describe("checkInspectable", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [],
         },
         "PICKUP",
@@ -152,6 +148,7 @@ describe("checkInspectable", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [],
         },
         "RETURN",
@@ -166,6 +163,7 @@ describe("checkInspectable", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "RETURN",
@@ -182,6 +180,7 @@ describe("checkInspectable", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "PICKUP",
@@ -196,6 +195,7 @@ describe("checkInspectable", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [],
         },
         "PICKUP",
@@ -215,6 +215,7 @@ describe("checkInspectable licence rule", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [],
         },
         "PICKUP",
@@ -229,6 +230,7 @@ describe("checkInspectable licence rule", () => {
           paid: true,
           extensionsPaid: true,
           vehicleInService: true,
+          inspectionValid: true,
           inspections: [{ kind: "PICKUP" }],
         },
         "RETURN",
@@ -260,6 +262,7 @@ describe("checkInspectable deposit and payment", () => {
     paid: true,
     extensionsPaid: true,
     vehicleInService: true,
+    inspectionValid: true,
     inspections: [],
   };
   it("hands the keys over only with the deposit secured and the full amount paid", () => {
@@ -278,6 +281,7 @@ describe("checkInspectable extension", () => {
       paid: true,
       extensionsPaid: false,
       vehicleInService: true,
+      inspectionValid: true,
       inspections: [{ kind: "PICKUP" as const }],
     };
     expect(checkInspectable(out, "RETURN")).toBe("extensionUnpaid");
@@ -294,9 +298,27 @@ describe("checkInspectable service", () => {
       paid: true,
       extensionsPaid: true,
       vehicleInService: false,
+      inspectionValid: true,
       inspections: [],
     };
     expect(checkInspectable(ready, "PICKUP")).toBe("vehicleNotReady");
     expect(checkInspectable({ ...ready, vehicleInService: true }, "PICKUP")).toBeNull();
+  });
+});
+
+describe("checkInspectable technical inspection", () => {
+  it("keeps the keys while the inspection runs out before the return", () => {
+    const ready = {
+      status: "CONFIRMED",
+      licenseVerified: true,
+      depositSecured: true,
+      paid: true,
+      extensionsPaid: true,
+      vehicleInService: true,
+      inspectionValid: false,
+      inspections: [],
+    };
+    expect(checkInspectable(ready, "PICKUP")).toBe("inspectionExpired");
+    expect(checkInspectable({ ...ready, inspectionValid: true }, "PICKUP")).toBeNull();
   });
 });

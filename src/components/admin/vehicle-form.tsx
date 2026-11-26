@@ -15,6 +15,7 @@ import {
   type VehicleCategory,
 } from "@/lib/rental-search";
 import { suggestDailyRate } from "@/lib/vehicle-pricing";
+import { DateField } from "@/components/date-field";
 
 // Vehicle create / edit form. The Server Action re-validates everything (src/lib/vehicle-form.ts).
 
@@ -252,11 +253,9 @@ export function VehicleForm({
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[15rem_repeat(2,11rem)]">
         <legend className={`${LABEL} mb-2`}>{t("maintenance")}</legend>
         <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
-          <input
-            type="date"
+          <DateField
             name="technicalInspectionDueOn"
             defaultValue={values?.technicalInspectionDueOn?.toISOString().slice(0, 10)}
-            className={INPUT}
           />
         </Field>
         <Field label={t("serviceIntervalKm")}>
@@ -309,11 +308,9 @@ export function VehicleForm({
           />
         </Field>
         <Field label={t("insuranceExpiresOn")} hint={t("insuranceExpiresHint")}>
-          <input
-            type="date"
+          <DateField
             name="insuranceExpiresOn"
             defaultValue={values?.insuranceExpiresOn?.toISOString().slice(0, 10)}
-            className={INPUT}
           />
         </Field>
       </fieldset>

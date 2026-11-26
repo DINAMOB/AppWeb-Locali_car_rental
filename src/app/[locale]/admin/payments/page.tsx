@@ -22,6 +22,7 @@ import { parseInvoiceContent } from "@/lib/invoice";
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
 import { listInvoices } from "@/server/invoices";
+import { DateField } from "@/components/date-field";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -75,19 +76,11 @@ async function Invoices({
         <input type="hidden" name="locale" value={locale} />
         <label className="flex flex-col gap-1 text-sm">
           {t("export.from")}
-          <input
-            type="date"
-            name="from"
-            className="rounded-control border-field bg-field-background border px-3 py-2"
-          />
+          <DateField name="from" />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           {t("export.to")}
-          <input
-            type="date"
-            name="to"
-            className="rounded-control border-field bg-field-background border px-3 py-2"
-          />
+          <DateField name="to" />
         </label>
         <button type="submit" className={BUTTON_PRIMARY}>
           {t("export.submit")}

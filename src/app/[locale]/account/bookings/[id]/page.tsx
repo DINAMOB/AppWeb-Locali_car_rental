@@ -29,6 +29,8 @@ import { getBookingOfferState } from "@/server/discount-requests";
 import { getCancellationState } from "@/server/cancellation-requests";
 import { CANCELLATION_MESSAGE_MAX, cancellationDeadline } from "@/lib/cancellation-request";
 import { getCustomerBookingFile } from "@/server/fleet-care";
+import { inspectionCovers } from "@/lib/maintenance";
+import { agencyToday } from "@/lib/fleet-care";
 import {
   holdDepositAction,
   payExtensionAction,
@@ -88,6 +90,11 @@ async function BookingReports({
   const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  // The car's technical inspection runs out before the return: the agency has it done first.
+  const inspectionDue =
+    before &&
+    !booking.inspections.some((i) => i.kind === "PICKUP") &&
+    !inspectionCovers(booking.vehicle.technicalInspectionDueOn, agencyToday(booking.endAt));
   const canAskExtension =
     isExtendable({ status: booking.status, returned }) &&
     now < booking.endAt &&
@@ -143,6 +150,11 @@ async function BookingReports({
         <div>
           <RentalPlaces places={places} />
         </div>
+        {inspectionDue && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
+            {ta("inspectionPending")}
+          </p>
+        )}
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
       </header>
 

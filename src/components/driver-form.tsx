@@ -7,6 +7,7 @@ import {
   type DriverFormState,
 } from "@/app/[locale]/account/documents/actions";
 import { BUTTON_PRIMARY, FIELD_ROW, FIELD_WIDTH, LABEL } from "@/components/ui";
+import { DateField } from "@/components/date-field";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
 // re-validates everything (src/lib/driver-form.ts).
@@ -103,13 +104,13 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
             />
           </Field>
           <Field label={t("birthDate")}>
-            <input
+            {/* Opens 18 years back: the minimum age to drive, the usual answer is around there. */}
+            <DateField
               name="birthDate"
-              type="date"
               required
-              autoComplete="bday"
+              max="today"
+              openYearsBack={18}
               defaultValue={values.birthDate ?? ""}
-              className={INPUT}
             />
           </Field>
         </div>
@@ -171,21 +172,15 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
         </Field>
         <div className={FIELD_ROW.twoMedium}>
           <Field label={t("licenseIssuedOn")} hint={t("licenseIssuedOnHint")}>
-            <input
+            <DateField
               name="licenseIssuedOn"
-              type="date"
               required
+              max="today"
               defaultValue={values.licenseIssuedOn ?? ""}
-              className={INPUT}
             />
           </Field>
           <Field label={t("licenseExpiresOn")} hint={t("licenseExpiresOnHint")}>
-            <input
-              name="licenseExpiresOn"
-              type="date"
-              defaultValue={values.licenseExpiresOn ?? ""}
-              className={INPUT}
-            />
+            <DateField name="licenseExpiresOn" defaultValue={values.licenseExpiresOn ?? ""} />
           </Field>
         </div>
         <p className="text-muted text-sm">{t("licenseChangeNote")}</p>

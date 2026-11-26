@@ -9,6 +9,7 @@ import { normalizePlate } from "@/lib/vehicle-form";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { findDriversAt } from "@/server/driver-lookup";
+import { DateField } from "@/components/date-field";
 
 export async function generateMetadata() {
   const t = await getTranslations("Antai");
@@ -83,7 +84,7 @@ async function Lookup({
         </label>
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("date")}</span>
-          <input type="date" name="date" required defaultValue={values.date} className={INPUT} />
+          <DateField name="date" required defaultValue={values.date} />
         </label>
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("time")}</span>

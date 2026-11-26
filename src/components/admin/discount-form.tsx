@@ -11,6 +11,7 @@ import {
   SUBSECTION_TITLE,
 } from "@/components/ui";
 import { MAX_DISCOUNT_DAYS, MAX_DISCOUNT_PERCENT, weekdayDate } from "@/lib/discount";
+import { DateField } from "@/components/date-field";
 
 // New discount, as a few plain questions with a live summary. The form still posts the fields
 // parseDiscountForm reads (name, percent, scope, clientEmail, minDays, maxDays, from, to): the
@@ -448,20 +449,14 @@ function GuidedForm({
             <div className="grid max-w-md gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
                 <span className={INFO_TERM}>{t("from")}</span>
-                <input
-                  type="date"
-                  value={draft.from}
-                  onChange={(e) => set({ from: e.target.value })}
-                  className={INPUT}
-                />
+                <DateField value={draft.from} onChange={(from) => set({ from })} />
               </label>
               <label className="block space-y-1">
                 <span className={INFO_TERM}>{t("to")}</span>
-                <input
-                  type="date"
+                <DateField
                   value={draft.to}
-                  onChange={(e) => set({ to: e.target.value })}
-                  className={INPUT}
+                  min={draft.from || undefined}
+                  onChange={(to) => set({ to })}
                 />
               </label>
             </div>
@@ -471,12 +466,7 @@ function GuidedForm({
               <div className="flex flex-wrap items-end gap-2">
                 <label className="block space-y-1">
                   <span className={INFO_TERM}>{g("dayToAdd")}</span>
-                  <input
-                    type="date"
-                    value={dayToAdd}
-                    onChange={(e) => setDayToAdd(e.target.value)}
-                    className={INPUT}
-                  />
+                  <DateField value={dayToAdd} onChange={setDayToAdd} />
                 </label>
                 <button
                   type="button"

@@ -36,7 +36,7 @@ async function DriverDetails({
   searchParams: PageProps<"/[locale]/account/documents">["searchParams"];
 }) {
   const { user } = await requireUser();
-  const [t, td, ts, format, { Driver }, profile, query] = await Promise.all([
+  const [t, td, ts, format, { Driver, Common }, profile, query] = await Promise.all([
     getTranslations("Account"),
     getTranslations("Driver"),
     getTranslations("AccountSettings"),
@@ -95,7 +95,7 @@ async function DriverDetails({
       </SettingsCard>
 
       {/* The root layout sends the browser only a few namespaces: the form needs "Driver". */}
-      <NextIntlClientProvider messages={{ Driver }}>
+      <NextIntlClientProvider messages={{ Driver, Common }}>
         <SettingsCard id="details" title={ts("detailsTitle")} description={td("intro")}>
           <DriverForm
             next={next}

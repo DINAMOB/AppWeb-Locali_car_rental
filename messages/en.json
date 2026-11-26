@@ -1,7 +1,17 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "datePicker": {
+      "choose": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "clear": "Clear",
+      "close": "Close"
+    }
   },
   "Nav": {
     "home": "Home",
@@ -300,7 +310,8 @@
     "bookingPageTitle": "My booking",
     "todayBooking": "Your pick-up today",
     "confirmEmailNotice": "Confirm your email address: click the link sent to {email} (check your spam folder too).",
-    "confirmEmailLink": "Resend the link"
+    "confirmEmailLink": "Resend the link",
+    "inspectionPending": "The booked vehicle needs its technical inspection before your departure. The agency is handling it and will contact you if the vehicle has to change."
   },
   "Admin": {
     "title": "Admin",
@@ -745,7 +756,8 @@
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "Licence no. {number}",
       "licenseSeen": "Licence seen, valid",
-      "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?"
+      "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?",
+      "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle."
     },
     "account": {
       "manage": "Manage the account",
@@ -1489,14 +1501,12 @@
       "invalidPhoto": "One of the photos is not a JPEG, PNG or WebP image, or is over 8 MB.",
       "storageUnavailable": "Photo storage is not available (S3_BUCKET). Try again later or tell the technical administrator.",
       "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
-      "licenseNotChecked": "Tick the original licence check box before handing over the keys.",
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
-      "insuranceExpired": "The vehicle's insurance ends before the planned return: update its certificate on its page before handing over the keys."
+      "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys."
     },
-    "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
     "licenseCheckedNo": "Not checked (report made before this check existed)",
@@ -2973,7 +2983,7 @@
             },
             {
               "q": "Pick-up report",
-              "a": "Mileage, fuel, remarks and photos, then the “I checked the original licence” box. Damage already there goes in the remarks and photos. The customer finds the report in their account."
+              "a": "Mileage, fuel, remarks and photos (the licence was already validated on the booking). Damage already there goes in the remarks and photos. The customer finds the report in their account."
             }
           ]
         },
@@ -3541,7 +3551,7 @@
           },
           "pickup": {
             "title": "The departure condition report",
-            "body": "Mileage, fuel, photos, and the \"original licence seen\" box. Saving it is the handover: the car is then out."
+            "body": "Mileage, fuel and photos (the licence is already validated on the booking). Saving it is the handover: the car is then out."
           },
           "return": {
             "title": "The return",

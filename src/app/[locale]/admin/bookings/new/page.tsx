@@ -50,6 +50,7 @@ import { listVehicleDiscounts } from "@/server/discounts";
 import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server/vehicles";
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
+import { DateField } from "@/components/date-field";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -118,17 +119,22 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const vehicleId = first(query.vehicle) ?? "";
   const paper = first(query[PAPER_PARAM]) === "1";
   const byEmail = q.includes("@");
-  const [t, tb, tc, format, locale, { Driver }, vehicles, found, matches] = await Promise.all([
-    getTranslations("AgencyBooking"),
-    getTranslations("Booking"),
-    getTranslations("Cars"),
-    getFormatter(),
-    getLocale(),
-    getMessages(),
-    listAvailableVehicles({}),
-    /^[0-9a-f-]{36}$/i.test(clientId) ? getClient(clientId) : byEmail ? findClientByEmail(q) : null,
-    !clientId && q && !byEmail ? findClients(q) : [],
-  ]);
+  const [t, tb, tc, format, locale, { Driver, Common }, vehicles, found, matches] =
+    await Promise.all([
+      getTranslations("AgencyBooking"),
+      getTranslations("Booking"),
+      getTranslations("Cars"),
+      getFormatter(),
+      getLocale(),
+      getMessages(),
+      listAvailableVehicles({}),
+      /^[0-9a-f-]{36}$/i.test(clientId)
+        ? getClient(clientId)
+        : byEmail
+          ? findClientByEmail(q)
+          : null,
+      !clientId && q && !byEmail ? findClients(q) : [],
+    ]);
   const client: Client | null = found;
   const action = getPathname({ href: "/admin/bookings/new", locale });
   const day = (d: Date | null) => (d ? calendarDay(d) : null);
@@ -288,7 +294,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 {t(isProfileComplete(client) ? "driverComplete" : "driverIncomplete")}
               </summary>
               <div className="pt-4">
-                <NextIntlClientProvider messages={{ Driver }}>
+                <NextIntlClientProvider messages={{ Driver, Common }}>
                   <DriverForm
                     next={null}
                     saveAction={saveClientDriverAction.bind(null, client.id)}
@@ -341,25 +347,21 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <div className="grid gap-4 sm:grid-cols-2">
               <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                 <legend className={`${LABEL} text-muted mb-1`}>{t("pickup")}</legend>
-                <input
-                  type="date"
+                <DateField
                   name="start"
                   required
-                  aria-label={t("date")}
+                  aria-label={`${t("pickup")}, ${t("date")}`}
                   defaultValue={first(query.start)}
-                  className={INPUT}
                 />
                 {timeSelect("startTime", DEFAULT_PICKUP_TIME)}
               </fieldset>
               <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                 <legend className={`${LABEL} text-muted mb-1`}>{t("return")}</legend>
-                <input
-                  type="date"
+                <DateField
                   name="end"
                   required
-                  aria-label={t("date")}
+                  aria-label={`${t("return")}, ${t("date")}`}
                   defaultValue={first(query.end)}
-                  className={INPUT}
                 />
                 {timeSelect("endTime", DEFAULT_RETURN_TIME)}
               </fieldset>

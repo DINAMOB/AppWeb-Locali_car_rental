@@ -31,6 +31,15 @@ export type MaintenanceAlert =
 /** A @db.Date read back by Prisma (midnight UTC) as YYYY-MM-DD. */
 const calendarDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/**
+ * Whether the technical inspection is still valid on the planned return day (agency day,
+ * YYYY-MM-DD): a car whose inspection runs out during the rental cannot be handed over. Not
+ * filled in: not blocking, the dashboard asks for it instead.
+ */
+export function inspectionCovers(dueOn: Date | null, returnDay: string): boolean {
+  return dueOn === null || calendarDay(dueOn) >= returnDay;
+}
+
 /** `today`: calendar day at the agency, YYYY-MM-DD. */
 export function maintenanceAlerts(
   vehicle: MaintenanceVehicle,

@@ -19,6 +19,7 @@ import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { DAMAGE_SEVERITIES, FUEL_EIGHTHS_MAX, type InspectionKind } from "@/lib/fleet-care";
 import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
 import { PhotoPicker } from "./photo-picker";
+import { DateField } from "@/components/date-field";
 
 // Staff forms of the vehicle file. Server Actions re-check everything (admin role, values,
 // photos); the browser side only shrinks photos and shows the outcome.
@@ -139,17 +140,6 @@ export function InspectionForm({ bookingId, kind }: { bookingId: string; kind: I
       <Field label={t("notes")}>
         <textarea name="notes" rows={3} maxLength={2000} className={INPUT} />
       </Field>
-      {kind === "PICKUP" && (
-        <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="licenseChecked"
-            required
-            className="accent-link mt-0.5 size-5 shrink-0"
-          />
-          <span>{t("licenseChecked")}</span>
-        </label>
-      )}
       {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
     </FleetCareForm>
   );
@@ -217,14 +207,7 @@ export function RepairForm({
     <FleetCareForm action={action} state={state} pending={pending} submit={t("saveRepair")}>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t("performedOn")}>
-          <input
-            type="date"
-            name="performedOn"
-            required
-            defaultValue={today}
-            max={today}
-            className={INPUT}
-          />
+          <DateField name="performedOn" required defaultValue={today} max={today} />
         </Field>
         <Field label={t("cost")}>
           <input

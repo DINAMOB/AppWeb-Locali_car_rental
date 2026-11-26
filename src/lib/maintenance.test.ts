@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentMileage, maintenanceAlerts, nextServiceKm } from "./maintenance";
+import { currentMileage, inspectionCovers, maintenanceAlerts, nextServiceKm } from "./maintenance";
 
 const vehicle = {
   technicalInspectionDueOn: null,
@@ -50,5 +50,14 @@ describe("maintenanceAlerts", () => {
 describe("insurance", () => {
   it("never raises an alert: the fleet is insured automatically (D32)", () => {
     expect(maintenanceAlerts(vehicle, null, TODAY)).toEqual([]);
+  });
+});
+
+describe("inspectionCovers", () => {
+  it("covers a rental only up to its last day, return day included", () => {
+    const day = new Date("2026-11-20T00:00:00Z");
+    expect(inspectionCovers(day, "2026-11-20")).toBe(true);
+    expect(inspectionCovers(day, "2026-11-21")).toBe(false);
+    expect(inspectionCovers(null, "2030-01-01")).toBe(true);
   });
 });

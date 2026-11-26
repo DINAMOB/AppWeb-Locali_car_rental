@@ -20,7 +20,8 @@ import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { PhaseBadge } from "@/components/status-badge";
-import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import { inspectionCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
@@ -112,7 +113,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const now = new Date();
   const phase = phaseOf(booking, now);
   const tphase = await getTranslations("BookingPhase");
-  const vehicleReady = booking.vehicle.inService;
+  // Technical inspection valid until the planned return (inspectionCovers), else no keys.
+  const inspectionValid = inspectionCovers(
+    booking.vehicle.technicalInspectionDueOn,
+    agencyToday(booking.endAt),
+  );
+  const vehicleReady = booking.vehicle.inService && inspectionValid;
   // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
   const steps: {
     key: string;
@@ -337,6 +343,26 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </section>
         )}
 
+        {/* Inspection out before the return: said at the top, the keys cannot go out. */}
+        {!pickedUp &&
+          !inspectionValid &&
+          booking.vehicle.technicalInspectionDueOn &&
+          (booking.status === "CONFIRMED" || booking.status === "PENDING") && (
+            <p
+              role="alert"
+              className="border-danger bg-surface rounded-card text-danger border-l-4 p-4 font-medium"
+            >
+              <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="underline">
+                {ta("bookingFile.inspectionBlocked", {
+                  date: format.dateTime(booking.vehicle.technicalInspectionDueOn, {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  }),
+                })}
+              </Link>
+            </p>
+          )}
+
         {/* The customer asked to cancel: first thing staff sees on the booking. */}
         {cancellationRequest && (
           <section
@@ -551,6 +577,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             paid,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
+            inspectionValid,
           },
           kind,
         );

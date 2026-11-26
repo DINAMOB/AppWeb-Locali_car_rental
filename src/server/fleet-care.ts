@@ -1,9 +1,11 @@
 import { isDepositSecured } from "@/lib/deposit";
 import "server-only";
+import { inspectionCovers } from "@/lib/maintenance";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
+  agencyToday,
   checkInspectable,
   checkReturnMileage,
   type DamageInput,
@@ -134,7 +136,7 @@ export async function recordInspection(
           select: { id: true },
         },
         user: { select: { licenseVerifiedAt: true } },
-        vehicle: { select: { id: true, inService: true } },
+        vehicle: { select: { id: true, inService: true, technicalInspectionDueOn: true } },
         inspections: { select: { kind: true, mileageKm: true } },
       },
     });
@@ -154,6 +156,10 @@ export async function recordInspection(
         paid: booking.invoices.length > 0,
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
+        inspectionValid: inspectionCovers(
+          booking.vehicle.technicalInspectionDueOn,
+          agencyToday(booking.endAt),
+        ),
       },
       kind,
     );
@@ -358,7 +364,7 @@ export function getBookingInspections(bookingId: string) {
           model: true,
           plate: true,
           inService: true,
-          insuranceExpiresOn: true,
+          technicalInspectionDueOn: true,
         },
       },
       inspections: inspectionDetails,
@@ -386,7 +392,9 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
       status: true,
       startAt: true,
       endAt: true,
-      vehicle: { select: { brand: true, model: true, plate: true } },
+      vehicle: {
+        select: { brand: true, model: true, plate: true, technicalInspectionDueOn: true },
+      },
       inspections: inspectionDetails,
     },
   });

@@ -1,7 +1,17 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "datePicker": {
+      "choose": "Choisir une date",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "month": "Mois",
+      "year": "Année",
+      "today": "Aujourd’hui",
+      "clear": "Effacer",
+      "close": "Fermer"
+    }
   },
   "Nav": {
     "home": "Accueil",
@@ -300,7 +310,8 @@
     "bookingPageTitle": "Ma réservation",
     "todayBooking": "Votre départ d'aujourd'hui",
     "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
-    "confirmEmailLink": "Renvoyer le lien"
+    "confirmEmailLink": "Renvoyer le lien",
+    "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire."
   },
   "Admin": {
     "title": "Administration",
@@ -745,7 +756,8 @@
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "Permis n° {number}",
       "licenseSeen": "Permis vu, conforme",
-      "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?"
+      "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?",
+      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1489,14 +1501,12 @@
       "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
       "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
       "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
-      "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés.",
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
       "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
-      "insuranceExpired": "L'assurance du véhicule se termine avant le retour prévu : mettez à jour son attestation sur sa fiche avant de remettre les clés."
+      "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés."
     },
-    "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
     "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
@@ -2973,7 +2983,7 @@
             },
             {
               "q": "État des lieux de départ",
-              "a": "Kilométrage, carburant, remarques et photos, puis la case « J'ai vérifié l'original du permis ». Un dégât déjà présent se note en remarque et en photo. Le client retrouve l'état des lieux dans son compte."
+              "a": "Kilométrage, carburant, remarques et photos (le permis a déjà été validé sur la réservation). Un dégât déjà présent se note en remarque et en photo. Le client retrouve l'état des lieux dans son compte."
             }
           ]
         },
@@ -3541,7 +3551,7 @@
           },
           "pickup": {
             "title": "L'état des lieux de départ",
-            "body": "Kilométrage, carburant, photos, et la case « permis original vu ». L'enregistrer vaut remise des clés : la voiture est alors sortie."
+            "body": "Kilométrage, carburant et photos (le permis est déjà validé sur la réservation). L'enregistrer vaut remise des clés : la voiture est alors sortie."
           },
           "return": {
             "title": "Le retour",
