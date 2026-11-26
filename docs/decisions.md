@@ -249,6 +249,17 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** : _éditeur HTML libre_ (risque d'hameçonnage et de casse dans les messageries) ;
   _modifier les fichiers JSON depuis le site_ (perdus au déploiement suivant).
 
+### D29. Double authentification facultative pour un admin, sur décision du développeur — Pris (porteur, 26/11/2026)
+
+- **Besoin** : dispenser un membre de l'équipe de la double authentification imposée en production.
+- **Choix** : `User.twoFactorOptional`, posé ou retiré par le développeur seul (« Gérer le compte »
+  d'un membre, `/admin/users`). Champ de session en `input: false` : personne ne peut se l'attribuer
+  par l'API. Chaque changement va au journal d'audit (`user.twoFactorOptional`) et un badge
+  « Double authentification facultative » reste visible de toute l'équipe tant que le compte ne l'a
+  pas activée.
+- **Risque accepté** : ce compte ouvre l'administration avec son seul mot de passe. À réserver à un
+  cas précis et à retirer dès qu'il n'a plus lieu d'être.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

@@ -221,7 +221,8 @@ Reste ouvert :
       permis, réservations, véhicules, recherches ANTAI, contrats, factures, export CSV ; jamais de
       numéro de permis dans le journal
 - [x] Double authentification (appli TOTP) obligatoire pour les admins en production
-      (`/account/security`) ; la connexion Google est refusée aux comptes qui l'ont activée
+      (`/account/security`) ; avec Google, le code est demandé comme après une connexion par e-mail.
+      Exception décidée par le développeur, compte par compte, journalisée et visible de l'équipe (D29)
 - [x] Suppression automatique du scan après vérification (`deleteLicenseScans`, purge à 7 jours)
 - [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
       (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
