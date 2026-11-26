@@ -10,6 +10,7 @@ import {
   depositCheckoutParams,
   depositReminderDue,
   holdFromIntent,
+  LAST_DEPOSIT_REMINDER_HOURS,
 } from "@/lib/deposit";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
@@ -247,6 +248,7 @@ export async function captureDeposit(bookingId: string, cents: number): Promise<
  */
 export async function sendDepositReminders(now: Date): Promise<number> {
   const online = Boolean(getStripe());
+  if (!online) return sendCounterReminders(now);
   const horizon = new Date(now.getTime() + (DEPOSIT_HOLD_DAYS_BEFORE_START + 1) * 86_400_000);
   const candidates = await prisma.booking.findMany({
     where: {
@@ -288,6 +290,50 @@ export async function sendDepositReminders(now: Date): Promise<number> {
           lapsesAt: lapsesAt(b.startAt),
         },
       ),
+    );
+  }
+  if (emails.length > 0) sendEmailsAfterResponse(emails);
+  return emails.length;
+}
+
+/**
+ * Everything at the counter (D32): bookings are confirmed with the deposit ON_SITE. One reminder
+ * the day before the pick-up (what to bring), once per booking (depositReminders set to 2 first,
+ * so two runs at once never send it twice).
+ */
+async function sendCounterReminders(now: Date): Promise<number> {
+  const last = new Date(now.getTime() + LAST_DEPOSIT_REMINDER_HOURS * 3_600_000);
+  const candidates = await prisma.booking.findMany({
+    where: {
+      status: "CONFIRMED",
+      depositStatus: "ON_SITE",
+      depositReminders: { lt: 2 },
+      startAt: { gt: now, lte: last },
+      inspections: { none: { kind: "PICKUP" } },
+      user: { deletedAt: null },
+    },
+    select: {
+      id: true,
+      reference: true,
+      depositCents: true,
+      depositReminders: true,
+      startAt: true,
+      user: { select: { email: true, name: true, locale: true } },
+    },
+    take: 100,
+  });
+  const emails: Email[] = [];
+  for (const b of candidates) {
+    const { count } = await prisma.booking.updateMany({
+      where: { id: b.id, depositReminders: b.depositReminders },
+      data: { depositReminders: 2 },
+    });
+    if (count !== 1) continue;
+    emails.push(
+      depositReminderEmail(b.user.email, emailLocale(b.user.locale), b.user.name, "counter", {
+        ...b,
+        lapsesAt: lapsesAt(b.startAt),
+      }),
     );
   }
   if (emails.length > 0) sendEmailsAfterResponse(emails);

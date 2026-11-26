@@ -209,10 +209,7 @@ async function VehicleFile({
               </p>
             )}
           </Tile>
-          <Tile
-            title={tt("maintenance")}
-            warn={maintenance.alerts.some((a) => a.kind !== "insurance" && a.overdue)}
-          >
+          <Tile title={tt("maintenance")} warn={maintenance.alerts.some((a) => a.overdue)}>
             <dl className="space-y-1 text-sm">
               {[
                 [
@@ -239,10 +236,7 @@ async function VehicleFile({
               ))}
             </dl>
           </Tile>
-          <Tile
-            title={tt("insurance")}
-            warn={maintenance.alerts.some((a) => a.kind === "insurance")}
-          >
+          <Tile title={tt("insurance")}>
             <dl className="space-y-1 text-sm">
               {[
                 [tt("insurer"), maintenance.insurance.insurerName ?? tag("notFilled")],

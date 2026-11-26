@@ -189,13 +189,6 @@ async function Figures() {
             tone={d.pendingDeposit > 0 ? "warn" : "quiet"}
           />
           <Tile
-            label={t("licences")}
-            value={d.verifications}
-            hint={t("licencesHint")}
-            href={can("CUSTOMERS") ? "/admin/verifications" : undefined}
-            tone={d.verifications > 0 ? "warn" : "quiet"}
-          />
-          <Tile
             label={t("requests")}
             value={d.requests}
             hint={t("requestsHint")}

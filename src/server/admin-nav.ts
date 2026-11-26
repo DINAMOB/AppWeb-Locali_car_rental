@@ -58,7 +58,6 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("customers"),
       items: [
         ...item(true, "/admin/users", t("users"), "users"),
-        ...item(can("CUSTOMERS"), "/admin/verifications", t("verifications"), "verifications"),
         ...item(can("CUSTOMERS"), "/admin/drivers", tantai("title"), "drivers"),
         ...item(can("MARKETING"), "/admin/discounts", tdiscounts("title"), "discounts"),
       ],

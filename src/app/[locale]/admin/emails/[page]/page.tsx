@@ -58,7 +58,7 @@ async function Editor({
     getMessages(),
     getLegalInfo(),
   ]);
-  const sample: EmailKind = page === COMMON_EMAIL_PAGE ? "bookingCancelled" : page;
+  const sample: EmailKind = page === COMMON_EMAIL_PAGE ? "extensionRejected" : page;
   const preview = buildEmailPreview(sample, locale, seller, new Date());
   const fields = emailPageTexts(page, locale).map((f) => ({
     ...f,

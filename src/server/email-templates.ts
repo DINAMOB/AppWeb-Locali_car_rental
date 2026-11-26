@@ -35,7 +35,6 @@ type Kind =
   | "accountSetup"
   | "guestBookingConfirm"
   | "accountDeleted"
-  | "bookingCancelled"
   | "problemReported"
   | "problemFixed"
   | "bookingConfirmed"
@@ -43,12 +42,9 @@ type Kind =
   | "depositReminder"
   | "depositReminderLast"
   | "depositReminderCounter"
-  | "discountRequestApproved"
-  | "discountRequestRejected"
   | "discountOffer"
   | "extensionApproved"
-  | "extensionRejected"
-  | "licenseRejected";
+  | "extensionRejected";
 
 /**
  * Builds one email from messages/<locale>.json (Email.<kind>): subject, title, body
@@ -154,40 +150,6 @@ export const accountDeletionScheduledEmail = (
 /** Sent once the planned deletion is done: the last email to this address. */
 export const accountDeletedByAgencyEmail = (to: string, locale: Locale, name: string) =>
   build("accountDeletedByAgency", to, locale, { name });
-
-/**
- * "Reason: …" and the staff note, in the customer's language. Reason keys come from
- * src/lib/admin-action.ts; the note is staff wording, sent as typed (escaped in the HTML).
- */
-function reasonParagraphs(
-  locale: Locale,
-  list: "cancel" | "license",
-  reason: string,
-  note: string | null,
-) {
-  const t = createTranslator({ locale, messages: emailMessages(locale) });
-  const label = t(`Reasons.${list}.${reason}` as Parameters<typeof t>[0]);
-  return [
-    t("Email.reasonLine", { reason: label }),
-    ...(note ? [t("Email.noteLine", { note })] : []),
-  ];
-}
-
-export const bookingCancelledEmail = (
-  to: string,
-  locale: Locale,
-  name: string,
-  reference: string,
-  reason: string,
-  note: string | null,
-) =>
-  build(
-    "bookingCancelled",
-    to,
-    locale,
-    { name, reference },
-    reasonParagraphs(locale, "cancel", reason, note),
-  );
 
 /**
  * To a developer account: a staff member reported a problem (developer space, /dev). Page and
@@ -332,32 +294,6 @@ export function discountOfferEmail(
   };
 }
 
-/** Staff answered a customer's request for an offer that came out after their order. */
-export function discountRequestEmail(
-  approved: boolean,
-  to: string,
-  locale: Locale,
-  name: string,
-  booking: { id: string; reference: string },
-  percent: number,
-  totalCents: number,
-) {
-  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
-  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
-  const values = { percent, total: formatCents(format, totalCents) };
-  return build(
-    approved ? "discountRequestApproved" : "discountRequestRejected",
-    to,
-    locale,
-    {
-      name,
-      reference: booking.reference,
-      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${booking.id}`,
-    },
-    [t(approved ? "discountRequestApproved.detail" : "discountRequestRejected.detail", values)],
-  );
-}
-
 /** Same time zone as the site (src/i18n/request.ts): the agency's. */
 const AGENCY_TIME_ZONE = "Indian/Reunion";
 
@@ -371,6 +307,8 @@ export type BookingReceivedDetails = {
   discountCents: number;
   discountPercent: number | null;
   termsVersion: string | null;
+  /** CONFIRMED at once (D32); PENDING: a guest booking still waiting for its link. */
+  status: string;
   vehicle: { brand: string; model: string };
 };
 
@@ -404,7 +342,10 @@ export function depositReminderEmail(
         deposit: formatCents(format, booking.depositCents),
         start: date(booking.startAt),
       }),
-      t("depositReminderLapse", { lapse: date(booking.lapsesAt) }),
+      // At the counter (D32) the booking is confirmed: nothing lapses, staff cancels a no-show.
+      ...(stage === "counter"
+        ? []
+        : [t("depositReminderLapse", { lapse: date(booking.lapsesAt) })]),
     ],
   );
 }
@@ -461,7 +402,7 @@ export function bookingReceivedEmail(
             }),
           ]),
       t("deposit", { deposit: formatCents(format, booking.depositCents) }),
-      t("status"),
+      t(booking.status === "PENDING" ? "statusToConfirm" : "status"),
       t("cancellation", {
         hours: RENTAL_POLICY.cancellationNoticeHours,
         percent: RENTAL_POLICY.cancellationFeePercent,
@@ -482,16 +423,6 @@ export function bookingReceivedEmail(
     ],
   );
 }
-
-/** Never includes the licence number itself (docs/legal.md: no licence data in emails). */
-export const licenseRejectedEmail = (
-  to: string,
-  locale: Locale,
-  name: string,
-  reason: string,
-  note: string | null,
-) =>
-  build("licenseRejected", to, locale, { name }, reasonParagraphs(locale, "license", reason, note));
 
 /** Minimal inline-styled layout: email clients ignore stylesheets and most modern CSS. */
 function layout(

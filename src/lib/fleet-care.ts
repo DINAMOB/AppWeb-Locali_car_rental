@@ -171,8 +171,6 @@ export function checkInspectable(
     extensionsPaid: boolean;
     /** Put back in service by staff since its last return. */
     vehicleInService: boolean;
-    /** The vehicle's insurance runs until the planned return (insuranceCovers). */
-    insuranceValid: boolean;
     inspections: { kind: InspectionKind }[];
   },
   kind: InspectionKind,
@@ -186,7 +184,6 @@ export function checkInspectable(
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
   if (kind === "PICKUP" && !booking.vehicleInService) return "vehicleNotReady";
-  if (kind === "PICKUP" && !booking.insuranceValid) return "insuranceExpired";
   return null;
 }
 

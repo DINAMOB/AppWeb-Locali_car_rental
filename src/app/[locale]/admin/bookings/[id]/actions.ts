@@ -10,6 +10,9 @@ import { logAudit } from "@/server/audit";
 import type { ExtensionFormState } from "@/components/extension-form";
 import { parseNewEnd } from "@/lib/extension";
 import { requireAdmin } from "@/server/auth";
+import { prisma } from "@/lib/prisma";
+import { deleteLicenseScans } from "@/server/scans";
+import { verifyLicense } from "@/server/users";
 import {
   decideExtension,
   extendByStaff,
@@ -19,11 +22,7 @@ import {
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import {
-  bookingCancelledEmail,
-  emailLocale,
-  extensionDecidedEmail,
-} from "@/server/email-templates";
+import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -147,7 +146,7 @@ async function cancelAndNotify(
   if (!result.ok) return { error: result.error };
   // The hold has no reason to stay. If Stripe fails, staff still sees it held and can retry.
   await releaseDeposit(bookingId);
-  const { reference, user } = result.booking;
+  const { reference } = result.booking;
   // The reason key only: the free-text note may hold personal details.
   await logAudit(admin, {
     action: "booking.cancel",
@@ -155,19 +154,7 @@ async function cancelAndNotify(
     targetId: bookingId,
     details: { reference, reason: why.reason },
   });
-  // Archived accounts have no address left (deleted-…@deleted.invalid).
-  if (!user.deletedAt) {
-    sendEmailAfterResponse(
-      bookingCancelledEmail(
-        user.email,
-        emailLocale(user.locale),
-        user.name,
-        reference,
-        why.reason,
-        why.note,
-      ),
-    );
-  }
+  // No email (D32): the agency tells the customer itself, most bookings are made at the counter.
   refresh();
   return {};
 }
@@ -249,6 +236,31 @@ export async function recordExtensionPaymentAction(
     targetId: result.bookingId,
     details: { reference: result.reference, method },
   });
+  refresh();
+  return {};
+}
+
+/**
+ * Bound to a booking in the page: staff saw the customer's original licence at the counter and
+ * it matches the number on file (D32). Same record as the old verification page, and the scan,
+ * if any, is deleted (docs/legal.md section 3).
+ */
+export async function verifyBookingLicenseAction(bookingId: string): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { userId: true },
+  });
+  if (!booking) return { error: "invalidForm" };
+  const result = await verifyLicense(admin, booking.userId, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "license.verify",
+    targetType: "user",
+    targetId: booking.userId,
+  });
+  await deleteLicenseScans(booking.userId);
   refresh();
   return {};
 }

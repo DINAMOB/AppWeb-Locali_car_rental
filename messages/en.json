@@ -742,7 +742,10 @@
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
       "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced.",
-      "negotiatedRate": "Agreed daily price: {note}"
+      "negotiatedRate": "Agreed daily price: {note}",
+      "stepLicenseNumber": "Licence no. {number}",
+      "licenseSeen": "Licence seen, valid",
+      "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?"
     },
     "account": {
       "manage": "Manage the account",
@@ -1282,20 +1285,6 @@
       "body": "Hello {name}, your Locali account has been deleted, as you asked.",
       "note": "If you have rented from us before, your past bookings are kept for the period required by law, then deleted. This is the last email you will receive from us."
     },
-    "reasonLine": "Reason: {reason}.",
-    "noteLine": "Note from the agency: {note}",
-    "bookingCancelled": {
-      "subject": "Your booking {reference} is cancelled",
-      "title": "Booking cancelled",
-      "body": "Hello {name}, your booking {reference} has been cancelled by the agency.",
-      "note": "If you made a payment, its refund follows the rental terms; the agency will contact you if needed. For any question, quote reference {reference}."
-    },
-    "licenseRejected": {
-      "subject": "Your driving licence could not be approved",
-      "title": "Licence not approved",
-      "body": "Hello {name}, the agency could not approve the driving licence saved on your account. It has been removed from your account.",
-      "note": "You can save it again from your account. Without an approved licence, the vehicle cannot be handed over to you."
-    },
     "bookingReceived": {
       "subject": "Booking {reference} received",
       "title": "Your booking is recorded",
@@ -1303,8 +1292,9 @@
       "vehicle": "Vehicle: {vehicle}.",
       "dates": "From {start} to {end} (Réunion time), {days, plural, one {# day billed} other {# days billed}}.",
       "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
-      "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, online from your account a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. It is released after the return.",
-      "status": "Status: waiting for the deposit. You will be told by email if it is cancelled.",
+      "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, taken at the counter when you collect the car. It is released after the return.",
+      "status": "Status: confirmed. The deposit and the payment are taken at the counter, when you collect the car.",
+      "statusToConfirm": "Status: to confirm, with the link in the other email. Without that click, the booking will be cancelled.",
       "terms": "You accepted the rental terms and conditions, version {version}. Your rental contract, which includes their full text, is in your account: {url}",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
@@ -1320,20 +1310,6 @@
       "title": "Booking confirmed",
       "body": "Hello {name}, your booking {reference} is confirmed, your deposit is recorded.",
       "note": "On the day of pick-up, come to the counter with your original driving licence: the total is paid when you collect the vehicle, your invoice will then be in your account.",
-      "button": "See my booking"
-    },
-    "discountRequestApproved": {
-      "subject": "Your discount is accepted for booking {reference}",
-      "title": "Discount accepted",
-      "body": "Hello {name}, the agency accepted your request for booking {reference}.",
-      "detail": "{percent}% discount: new total of {total} incl. taxes, to be paid at the agency counter.",
-      "button": "See my booking"
-    },
-    "discountRequestRejected": {
-      "subject": "Your discount request for booking {reference}",
-      "title": "Discount request not accepted",
-      "body": "Hello {name}, the agency did not accept your request for booking {reference}.",
-      "detail": "The {percent}% discount does not apply. Your booking stays valid, at its original price.",
       "button": "See my booking"
     },
     "discountOffer": {
@@ -1554,7 +1530,8 @@
       "licenseInvalid": "Driving licence not valid",
       "other": "Other reason",
       "notConfirmed": "Booking without an account not confirmed in time",
-      "lapsed": "Booking lapsed: no deposit at pick-up time"
+      "lapsed": "Booking lapsed: no deposit at pick-up time",
+      "noShow": "Customer did not show up"
     },
     "license": {
       "unreadable": "Details unreadable or incomplete",
@@ -3552,7 +3529,7 @@
           },
           "licence": {
             "title": "The licence",
-            "body": "This link opens this customer's licence directly. Compare with the original, scan it if needed (the copy is erased as soon as you decide), then verify or reject with a reason."
+            "body": "Compare the original licence with the number shown, then click “Licence seen, valid”. Until then, the key handover stays blocked."
           },
           "deposit": {
             "title": "The deposit",
@@ -3655,10 +3632,6 @@
           "discounts": {
             "title": "Discounts",
             "body": "Create a discount (whole fleet, a category, a vehicle, a customer, or with a promo code). Discounts do not add up: the best one for the customer applies."
-          },
-          "verifications": {
-            "title": "Licences to check",
-            "body": "Licences typed by customers and not verified yet, those leaving soonest first."
           },
           "emails": {
             "title": "Email wording",

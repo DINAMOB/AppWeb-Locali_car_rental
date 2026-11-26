@@ -28,8 +28,6 @@ import {
 } from "@/lib/paper-booking";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
-import { sendEmailsAfterResponse, type Email } from "./email";
-import { bookingCancelledEmail, emailLocale } from "./email-templates";
 import { listVehicleDiscounts } from "./discounts";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
@@ -77,32 +75,17 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     orderBy: { startAt: "asc" },
     take: 50, // the rest goes on the next call
   });
-  const emails: Email[] = [];
+  let cancelled = 0;
   for (const { id } of lapsed) {
-    // Conditional update inside: two requests at once cancel (and email) only once.
+    // Conditional update inside: two requests at once cancel only once. No email (D32).
     const result = await cancelBooking(
       id,
       { reason: "lapsed" satisfies (typeof CANCEL_REASONS)[number], note: null },
       now,
     );
-    if (!result.ok) continue;
-    const { user, reference } = result.booking;
-    // Archived accounts have no address left (deleted-…@deleted.invalid).
-    if (!user.deletedAt) {
-      emails.push(
-        bookingCancelledEmail(
-          user.email,
-          emailLocale(user.locale),
-          user.name,
-          reference,
-          "lapsed",
-          null,
-        ),
-      );
-    }
+    if (result.ok) cancelled++;
   }
-  if (emails.length > 0) sendEmailsAfterResponse(emails);
-  return count + emails.length;
+  return count + cancelled;
 }
 
 const driverProfileFields = {
@@ -146,6 +129,7 @@ const bookingReceipt = {
   discountCents: true,
   discountPercent: true,
   termsVersion: true,
+  status: true,
   vehicle: { select: { brand: true, model: true } },
   user: { select: { email: true, name: true, locale: true } },
 } as const;
@@ -244,10 +228,10 @@ export async function createBooking(
     userId,
     startAt: start,
     endAt: end,
-    // Paper: the keys were handed over against a deposit taken at the counter, so the booking is
-    // confirmed (a PENDING one would lapse an hour after its departure, expireStaleBookings).
-    status: paper ? ("CONFIRMED" as const) : ("PENDING" as const),
-    ...(paper && { depositStatus: "ON_SITE" as const }),
+    // Everything at the counter (D32): deposit and payment are taken there, so a booking is
+    // confirmed at once. Only a guest booking waits for its link (terms.expiresAt), PENDING.
+    status: bookingTerms.expiresAt ? ("PENDING" as const) : ("CONFIRMED" as const),
+    depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents,
     dailyRateCents: quote.dailyRateCents,
     dailyRateNote: negotiatedRate?.note ?? null,

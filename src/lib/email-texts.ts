@@ -12,7 +12,6 @@ export const EMAIL_GROUPS = {
     "changeEmailConfirm",
     "verifyNewEmail",
     "twoFactorCode",
-    "licenseRejected",
     "accountDeletionScheduled",
     "accountDeletedByAgency",
     "accountDeleted",
@@ -26,9 +25,6 @@ export const EMAIL_GROUPS = {
     "depositReminderCounter",
     "extensionApproved",
     "extensionRejected",
-    "discountRequestApproved",
-    "discountRequestRejected",
-    "bookingCancelled",
   ],
   offers: ["discountOffer"],
 } as const;

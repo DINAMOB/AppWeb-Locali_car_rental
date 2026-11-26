@@ -510,18 +510,12 @@ export async function countFleetWatch(now: Date) {
   return fleet.filter((m) => m.alerts.length > 0 || !m.inService || m.majorDamage).length;
 }
 
-type FleetCategory = "release" | "damage" | "inspection" | "service" | "insurance";
-const FLEET_CATEGORIES: FleetCategory[] = [
-  "release",
-  "damage",
-  "inspection",
-  "service",
-  "insurance",
-];
+type FleetCategory = "release" | "damage" | "inspection" | "service";
+const FLEET_CATEGORIES: FleetCategory[] = ["release", "damage", "inspection", "service"];
 
 /**
  * The "Fleet" tab of the dashboard: every car that needs the agency, sorted into its own
- * category (to put back in service, kept in by a damage, inspection, servicing, insurance),
+ * category (to put back in service, kept in by a damage, inspection, servicing),
  * with a count per category at the top. The page has run requireAdmin and checked FLEET.
  */
 export async function FleetWatch({ now }: { now: Date }) {
@@ -546,7 +540,6 @@ export async function FleetWatch({ now }: { now: Date }) {
     damage: [],
     inspection: [],
     service: [],
-    insurance: [],
   };
   for (const m of fleet) {
     if (!m.inService) {
@@ -597,15 +590,6 @@ export async function FleetWatch({ now }: { now: Date }) {
             due: format.number(a.dueKm),
             km: format.number(a.currentKm),
           }),
-        });
-      } else {
-        rows.insurance.push({
-          ...base,
-          urgent: true,
-          text:
-            a.expiresOn === null
-              ? t("insuranceMissing")
-              : t(a.overdue ? "insuranceExpired" : "insuranceDue", { date: day(a.expiresOn) }),
         });
       }
     }
@@ -756,7 +740,7 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
               <FleetRow
                 key={`${vehicle.id}-${alert.kind}`}
                 vehicle={vehicle}
-                tone={alert.overdue || alert.kind === "insurance" ? "danger" : "neutral"}
+                tone={alert.overdue ? "danger" : "neutral"}
                 text={
                   alert.kind === "inspection"
                     ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
@@ -765,19 +749,10 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
                           timeZone: "UTC",
                         }),
                       })
-                    : alert.kind === "insurance"
-                      ? alert.expiresOn === null
-                        ? t("insuranceMissing")
-                        : t(alert.overdue ? "insuranceExpired" : "insuranceDue", {
-                            date: format.dateTime(new Date(alert.expiresOn), {
-                              dateStyle: "medium",
-                              timeZone: "UTC",
-                            }),
-                          })
-                      : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
-                          due: format.number(alert.dueKm),
-                          km: format.number(alert.currentKm),
-                        })
+                    : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
+                        due: format.number(alert.dueKm),
+                        km: format.number(alert.currentKm),
+                      })
                 }
                 detail={null}
                 action={

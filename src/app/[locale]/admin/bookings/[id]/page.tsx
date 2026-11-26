@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
@@ -20,8 +20,7 @@ import { CANCEL_REASONS } from "@/lib/admin-action";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { PhaseBadge } from "@/components/status-badge";
-import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
-import { insuranceCovers } from "@/lib/maintenance";
+import { checkInspectable, type InspectionKind } from "@/lib/fleet-care";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
@@ -42,6 +41,7 @@ import {
   recordExtensionPaymentAction,
   recordPaymentAction,
   releaseDepositAction,
+  verifyBookingLicenseAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
 import { RentalPlaces } from "@/components/rental-places";
@@ -112,21 +112,41 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const now = new Date();
   const phase = phaseOf(booking, now);
   const tphase = await getTranslations("BookingPhase");
-  const vehicleReady =
-    booking.vehicle.inService &&
-    insuranceCovers(booking.vehicle.insuranceExpiresOn, agencyToday(booking.endAt));
+  const vehicleReady = booking.vehicle.inService;
   // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
-  const steps: { key: string; label: string; done: boolean; href?: string }[] =
+  const steps: {
+    key: string;
+    label: string;
+    done: boolean;
+    href?: string;
+    /** A button doing the step right there, instead of a link. */
+    action?: ReactNode;
+  }[] =
     booking.status !== "CONFIRMED" && booking.status !== "PENDING"
       ? []
       : !pickedUp
         ? [
             {
               key: "license",
-              label: ta("bookingFile.stepLicense"),
+              label: booking.user.licenseNumber
+                ? ta("bookingFile.stepLicenseNumber", { number: booking.user.licenseNumber })
+                : ta("bookingFile.stepLicense"),
               done: licenseVerified,
-              // Straight to this customer's licence (relative: keeps the language).
-              href: `../verifications?user=${booking.user.id}`,
+              // Checked at the counter (D32): one button, against the original licence.
+              ...(booking.user.licenseNumber
+                ? {
+                    action: (
+                      <ActionButton
+                        variant="primary"
+                        label={ta("bookingFile.licenseSeen")}
+                        confirm={ta("bookingFile.licenseSeenConfirm", {
+                          number: booking.user.licenseNumber,
+                        })}
+                        action={verifyBookingLicenseAction.bind(null, booking.id)}
+                      />
+                    ),
+                  }
+                : { href: `../users/${booking.user.id}` }),
             },
             {
               key: "deposit",
@@ -292,6 +312,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                     </span>
                     <span className="min-w-0">
                       <span className="block">{s.label}</span>
+                      {!s.done && s.action && (
+                        <span data-tour={`${s.key}-seen`} className="mt-1 block">
+                          {s.action}
+                        </span>
+                      )}
                       {isNext && s.href && (
                         <a href={s.href} className="text-link text-xs font-medium underline">
                           {ta("bookingFile.doIt")}
@@ -526,10 +551,6 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             paid,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
-            insuranceValid: insuranceCovers(
-              booking.vehicle.insuranceExpiresOn,
-              agencyToday(booking.endAt),
-            ),
           },
           kind,
         );

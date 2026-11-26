@@ -742,7 +742,10 @@
       "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
       "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée.",
-      "negotiatedRate": "Prix par jour convenu : {note}"
+      "negotiatedRate": "Prix par jour convenu : {note}",
+      "stepLicenseNumber": "Permis n° {number}",
+      "licenseSeen": "Permis vu, conforme",
+      "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1282,20 +1285,6 @@
       "body": "Bonjour {name}, votre compte Locali a bien été supprimé, comme vous l'avez demandé.",
       "note": "Si vous avez déjà loué chez nous, vos réservations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part."
     },
-    "reasonLine": "Motif : {reason}.",
-    "noteLine": "Précision de l'agence : {note}",
-    "bookingCancelled": {
-      "subject": "Votre réservation {reference} est annulée",
-      "title": "Réservation annulée",
-      "body": "Bonjour {name}, votre réservation {reference} a été annulée par l'agence.",
-      "note": "Si un paiement a été effectué, son remboursement suit les conditions générales de location ; l'agence vous recontacte si besoin. Pour toute question, indiquez la référence {reference}."
-    },
-    "licenseRejected": {
-      "subject": "Votre permis de conduire n'a pas pu être validé",
-      "title": "Permis non validé",
-      "body": "Bonjour {name}, l'agence n'a pas pu valider le permis de conduire enregistré sur votre compte. Il a été effacé de votre compte.",
-      "note": "Vous pourrez l'enregistrer à nouveau depuis votre espace client. Sans permis validé, le véhicule ne peut pas vous être remis."
-    },
     "bookingReceived": {
       "subject": "Réservation {reference} reçue",
       "title": "Votre réservation est enregistrée",
@@ -1303,8 +1292,9 @@
       "vehicle": "Véhicule : {vehicle}.",
       "dates": "Du {start} au {end} (heure de La Réunion), {days, plural, one {# jour facturé} other {# jours facturés}}.",
       "total": "Total TTC : {total}, à régler au comptoir de l'agence à la récupération du véhicule. Kilométrage illimité, sans frais de réservation.",
-      "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, en ligne depuis votre espace client quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Elle est libérée après le retour.",
-      "status": "Statut : en attente de la caution. Vous serez prévenu par e-mail en cas d'annulation.",
+      "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour.",
+      "status": "Statut : confirmée. La caution et le paiement se font au comptoir, à la remise du véhicule.",
+      "statusToConfirm": "Statut : à confirmer, par le lien reçu dans l'autre e-mail. Sans ce clic, la réservation sera annulée.",
       "terms": "Vous avez accepté les conditions générales de location, version {version}. Votre contrat de location, qui en reprend le texte complet, est dans votre espace client : {url}",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
@@ -1320,20 +1310,6 @@
       "title": "Réservation confirmée",
       "body": "Bonjour {name}, votre réservation {reference} est confirmée, votre caution est enregistrée.",
       "note": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original : le total se règle à la récupération du véhicule, votre facture sera ensuite dans votre espace client.",
-      "button": "Voir ma réservation"
-    },
-    "discountRequestApproved": {
-      "subject": "Votre remise est acceptée pour la réservation {reference}",
-      "title": "Remise acceptée",
-      "body": "Bonjour {name}, l'agence a accepté votre demande pour la réservation {reference}.",
-      "detail": "Remise de {percent} % : nouveau total TTC de {total}, à régler au comptoir de l'agence.",
-      "button": "Voir ma réservation"
-    },
-    "discountRequestRejected": {
-      "subject": "Votre demande de remise pour la réservation {reference}",
-      "title": "Demande de remise non acceptée",
-      "body": "Bonjour {name}, l'agence n'a pas accepté votre demande pour la réservation {reference}.",
-      "detail": "La remise de {percent} % ne s'applique pas. Votre réservation reste valable, à son prix d'origine.",
       "button": "Voir ma réservation"
     },
     "discountOffer": {
@@ -1554,7 +1530,8 @@
       "licenseInvalid": "Permis de conduire non valable",
       "other": "Autre motif",
       "notConfirmed": "Réservation sans compte non confirmée à temps",
-      "lapsed": "Réservation caduque : caution non déposée au départ"
+      "lapsed": "Réservation caduque : caution non déposée au départ",
+      "noShow": "Client absent au départ (non-présentation)"
     },
     "license": {
       "unreadable": "Informations illisibles ou incomplètes",
@@ -3552,7 +3529,7 @@
           },
           "licence": {
             "title": "Le permis",
-            "body": "Ce lien ouvre directement le permis de ce client. Comparez avec l'original, scannez-le si besoin (la copie est effacée dès votre décision), puis validez ou refusez avec un motif."
+            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Permis vu, conforme ». Sans ce clic, la remise des clés reste bloquée."
           },
           "deposit": {
             "title": "La caution",
@@ -3655,10 +3632,6 @@
           "discounts": {
             "title": "Remises",
             "body": "Créez une remise (toute la flotte, une catégorie, un véhicule, un client, ou avec un code promo). Les remises ne se cumulent pas : la meilleure pour le client s'applique."
-          },
-          "verifications": {
-            "title": "Permis à vérifier",
-            "body": "Les permis saisis par les clients et pas encore validés, ceux qui partent bientôt en premier."
           },
           "emails": {
             "title": "Textes des e-mails",

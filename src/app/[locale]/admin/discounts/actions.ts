@@ -8,8 +8,6 @@ import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { decideDiscountRequest } from "@/server/discount-requests";
 import { createDiscount, setDiscountActive } from "@/server/discounts";
-import { sendEmailAfterResponse } from "@/server/email";
-import { discountRequestEmail, emailLocale } from "@/server/email-templates";
 import { announceDiscount } from "@/server/newsletter";
 
 /** `savedAt` changes on every creation: the form starts afresh (its key). */
@@ -36,7 +34,7 @@ export async function createDiscountAction(
   return { saved: true, savedAt: Date.now() };
 }
 
-/** Bound to a customer's request in the page. The customer is told either way. */
+/** Bound to a customer's request in the page. */
 export async function decideDiscountRequestAction(
   requestId: string,
   approve: boolean,
@@ -45,28 +43,14 @@ export async function decideDiscountRequestAction(
   if (!z.uuid().safeParse(requestId).success) return { error: "invalidForm" };
   const decided = await decideDiscountRequest(requestId, approve, admin.name, new Date());
   if (!decided) return { error: "statusChanged" };
-  const { booking, percent, totalCents } = decided;
+  const { booking, percent } = decided;
   await logAudit(admin, {
     action: approve ? "discount.approve" : "discount.reject",
     targetType: "booking",
     targetId: booking.id,
     details: { reference: booking.reference, percent },
   });
-  const { user } = booking;
-  // Archived accounts have no address left (deleted-…@deleted.invalid).
-  if (!user.deletedAt) {
-    sendEmailAfterResponse(
-      discountRequestEmail(
-        approve,
-        user.email,
-        emailLocale(user.locale),
-        user.name,
-        booking,
-        percent,
-        totalCents,
-      ),
-    );
-  }
+  // No email (D32): the new price shows on the customer's booking page.
   refresh();
   return {};
 }

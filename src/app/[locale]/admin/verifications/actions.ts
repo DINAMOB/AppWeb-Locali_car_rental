@@ -5,8 +5,6 @@ import { z } from "zod";
 import { LICENSE_REJECT_REASONS, parseReason, type AdminActionState } from "@/lib/admin-action";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { sendEmailAfterResponse } from "@/server/email";
-import { emailLocale, licenseRejectedEmail } from "@/server/email-templates";
 import { deleteLicenseScans } from "@/server/scans";
 import { rejectLicense, verifyLicense } from "@/server/users";
 
@@ -46,10 +44,7 @@ export async function rejectLicenseAction(
     details: { reason: why.reason },
   });
   await deleteLicenseScans(userId);
-  const { email, locale, name } = result.customer;
-  sendEmailAfterResponse(
-    licenseRejectedEmail(email, emailLocale(locale), name, why.reason, why.note),
-  );
+  // No email (D32): licences are checked at the counter, the customer is there.
   refresh();
   return {};
 }

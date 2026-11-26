@@ -36,8 +36,8 @@ export const TOURS: Tour[] = [
       {
         id: "licence",
         path: BOOKING,
-        // The link exists while the licence is still to verify; otherwise, the checklist.
-        target: ["[aria-labelledby=steps] a[href*='verifications']", "[aria-labelledby=steps]"],
+        // The button exists while the licence is still to check; otherwise, the checklist.
+        target: ["[data-tour=license-seen]", "[aria-labelledby=steps]"],
         permission: "BOOKINGS",
       },
       { id: "deposit", path: BOOKING, target: "#deposit", permission: "BOOKINGS" },
@@ -121,12 +121,6 @@ export const TOURS: Tour[] = [
         path: "/admin/discounts",
         target: "[aria-labelledby=discount-list]",
         permission: "MARKETING",
-      },
-      {
-        id: "verifications",
-        path: "/admin/verifications",
-        target: "main h1",
-        permission: "CUSTOMERS",
       },
       { id: "emails", path: "/admin/emails", target: "main h1", permission: "LEGAL" },
       { id: "legal", path: "/admin/legal", target: "main h1", permission: "LEGAL" },

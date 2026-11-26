@@ -133,14 +133,6 @@ async function VehicleTable({
             ? { tone: "danger", text: t("vehicleAlerts.serviceOverdue") }
             : { tone: "soon", text: t("vehicleAlerts.serviceDue", { km: format.number(a.dueKm) }) },
         );
-      } else {
-        list.push(
-          a.expiresOn === null
-            ? { tone: "danger", text: t("vehicleAlerts.insuranceMissing") }
-            : a.overdue
-              ? { tone: "danger", text: t("vehicleAlerts.insuranceExpired") }
-              : { tone: "soon", text: t("vehicleAlerts.insuranceDue", { date: day(a.expiresOn) }) },
-        );
       }
     }
     return list.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));

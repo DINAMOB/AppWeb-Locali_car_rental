@@ -300,6 +300,23 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   le calcule, avec `quoteRental`, et seulement pour une réservation de l'agence.
 - **Écarté** : _modifier le tarif du véhicule pour une seule réservation_ (toucherait les autres clients).
 
+### D32. Tout au comptoir : réservation confirmée d'office, permis vu, assurance automatique — Pris (porteur, 26/11/2026)
+
+- **Besoin** : presque tout se fait au comptoir ; chaque clic et chaque e-mail en trop ralentit l'agence.
+- **Choix** :
+  - Réservation créée **confirmée**, caution `ON_SITE` (en ligne et à l'agence). Réservation sans compte :
+    en attente jusqu'à son lien, puis confirmée. Non-présentation : annulation à la main (motif `noShow`).
+  - **Permis** : bouton « Permis vu, conforme » dans la réservation (droit Réservations, journalisé
+    `license.verify`, scan effacé). La page Vérifications sort du menu (encore ouverte depuis une fiche client).
+    On ne garde que le numéro.
+  - **Assurance** automatique : plus d'alerte ni de blocage de la remise des clés ; champs facultatifs pour le
+    contrat.
+  - **E-mails gardés** : confirmation, rappel de la veille, facture, contrat à signer, et ceux du compte.
+    **Coupés** : annulation, permis refusé, réponse à une demande de remise.
+- **Conséquence** : un client n'est plus prévenu par écrit d'une annulation ; l'agence le fait elle-même.
+- **Écarté** : _annulation automatique d'une réservation confirmée sans état des lieux 1 h après le départ_ (une
+  saisie en retard annulerait une location en cours).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

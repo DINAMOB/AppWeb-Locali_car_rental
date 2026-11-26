@@ -145,9 +145,9 @@ Conséquences :
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
 - Réserver en ligne demande une adresse confirmée (`emailVerified`, `createBookingAction`, D23) ; ni la
   réservation sans compte (confirmée par son lien) ni celle de l'agence ne sont concernées.
-- Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
-  `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
-  après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).
+- **Tout au comptoir (D32)** : une réservation est créée `CONFIRMED`, caution `ON_SITE`. Seule la réservation
+  sans compte reste `PENDING` jusqu'à son lien, et expire seule (`expireStaleBookings`). Non-présentation :
+  l'agence annule à la main (motif `noShow`), jamais d'annulation automatique d'une réservation confirmée.
   Les délais et frais des CGL (non-présentation, annulation, pourcentage) sont dans `RENTAL_POLICY` :
   si les CGL changent, les changer au même endroit.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
@@ -210,16 +210,18 @@ Conséquences :
   dedans, le texte part chez Google.
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
   du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
-- « Confirmée » veut dire caution déposée (`src/server/deposits.ts`), pas payée : la preuve du paiement est
-  la facture. Pas de remise des clés sans caution ni paiement (`checkInspectable`).
+- « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans
+  permis vu (bouton « Permis vu, conforme » de la réservation, D32), caution ni paiement (`checkInspectable`).
 - Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
   `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
 - Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
   à true. Hors service = jamais proposé, pas de remise des clés.
-- Assurance : `Vehicle.insurance*`, copiée sur le contrat (schéma 5). `insuranceCovers` (`src/lib/maintenance.ts`)
-  bloque la remise des clés si elle finit avant le retour prévu ; non renseignée = alerte, pas de blocage.
+- Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
+  copié sur le contrat (schéma 5) ; ni alerte ni blocage.
+- E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
+  le demander au porteur.
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`
   (`deletionScheduledAt`), annulable. Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).

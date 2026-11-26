@@ -19,54 +19,50 @@ export async function getRentalDashboard(now: Date) {
   const monthEnd = agencyDateTime(next, "00:00")!;
   const weekEnd = new Date(now.getTime() + 7 * DAY_MS);
 
-  const [vehicles, out, garage, bookings, invoices, pendingDeposit, verifications, requests] =
-    await Promise.all([
-      prisma.vehicle.findMany({
-        where: { active: true },
-        select: {
-          id: true,
-          inService: true,
-          technicalInspectionDueOn: true,
-          _count: { select: { damages: { where: { repairId: null, severity: "MAJOR" } } } },
-        },
-      }),
-      prisma.booking.findMany({
-        where: {
-          status: "CONFIRMED",
-          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
-        },
-        select: { vehicleId: true, endAt: true },
-      }),
-      prisma.vehicleAppointment.findMany({
-        where: { startAt: { lte: now }, endAt: { gt: now } },
-        select: { vehicleId: true },
-      }),
-      prisma.booking.findMany({
-        where: {
-          status: { in: [...HOLDING] },
-          vehicle: { active: true },
-          startAt: { lt: monthEnd > weekEnd ? monthEnd : weekEnd },
-          endAt: { gt: monthStart < now ? monthStart : now },
-        },
-        select: { startAt: true, endAt: true },
-      }),
-      prisma.invoice.aggregate({
-        where: { issuedAt: { gte: monthStart, lt: monthEnd } },
-        _sum: { totalCents: true },
-        _count: true,
-      }),
-      // Booked, starting within 7 days, no deposit yet: lapses if nothing happens.
-      prisma.booking.count({
-        where: { status: "PENDING", startAt: { gte: now, lt: weekEnd } },
-      }),
-      prisma.user.count({
-        where: { licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
-      }),
-      Promise.all([
-        prisma.cancellationRequest.count({ where: { status: "PENDING" } }),
-        prisma.discountRequest.count({ where: { status: "PENDING" } }),
-      ]),
-    ]);
+  const [vehicles, out, garage, bookings, invoices, pendingDeposit, requests] = await Promise.all([
+    prisma.vehicle.findMany({
+      where: { active: true },
+      select: {
+        id: true,
+        inService: true,
+        technicalInspectionDueOn: true,
+        _count: { select: { damages: { where: { repairId: null, severity: "MAJOR" } } } },
+      },
+    }),
+    prisma.booking.findMany({
+      where: {
+        status: "CONFIRMED",
+        inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+      },
+      select: { vehicleId: true, endAt: true },
+    }),
+    prisma.vehicleAppointment.findMany({
+      where: { startAt: { lte: now }, endAt: { gt: now } },
+      select: { vehicleId: true },
+    }),
+    prisma.booking.findMany({
+      where: {
+        status: { in: [...HOLDING] },
+        vehicle: { active: true },
+        startAt: { lt: monthEnd > weekEnd ? monthEnd : weekEnd },
+        endAt: { gt: monthStart < now ? monthStart : now },
+      },
+      select: { startAt: true, endAt: true },
+    }),
+    prisma.invoice.aggregate({
+      where: { issuedAt: { gte: monthStart, lt: monthEnd } },
+      _sum: { totalCents: true },
+      _count: true,
+    }),
+    // Booked, starting within 7 days, no deposit yet: lapses if nothing happens.
+    prisma.booking.count({
+      where: { status: "PENDING", startAt: { gte: now, lt: weekEnd } },
+    }),
+    Promise.all([
+      prisma.cancellationRequest.count({ where: { status: "PENDING" } }),
+      prisma.discountRequest.count({ where: { status: "PENDING" } }),
+    ]),
+  ]);
 
   const fleet = fleetCounts(
     vehicles.map((v) => ({
@@ -89,7 +85,6 @@ export async function getRentalDashboard(now: Date) {
     revenueMonthCents: invoices._sum.totalCents ?? 0,
     invoicesMonth: invoices._count,
     pendingDeposit,
-    verifications,
     requests: requests[0] + requests[1],
     discountRequests: requests[1],
   };
