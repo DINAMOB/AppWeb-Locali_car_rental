@@ -22,6 +22,7 @@ describe("retentionCutoffs", () => {
     expect(c.expired).toEqual(NOW);
     expect(c.auditLog).toEqual(new Date("2025-10-30T03:00:00Z"));
     expect(c.license).toEqual(new Date("2025-10-30T03:00:00Z"));
+    expect(c.licenseScans).toEqual(new Date(NOW.getTime() - 7 * 86_400_000));
     expect(c.inactiveAccount).toEqual(new Date("2023-10-30T03:00:00Z"));
     expect(c.conditionReports).toEqual(new Date("2021-10-30T03:00:00Z"));
     expect(c.contracts).toEqual(new Date("2016-10-30T03:00:00Z"));

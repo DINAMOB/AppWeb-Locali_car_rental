@@ -39,6 +39,10 @@ export type RetentionReport = {
   };
   contracts: number;
   invoices: number;
+  /** Scanned documents past their rule (licence: days; contract and invoices: as above). */
+  scans: number;
+  /** Scans left in place because storage could not be reached. */
+  scansSkippedNoStorage: number;
   archivedAccounts: number;
 };
 
@@ -344,6 +348,41 @@ async function purgeInvoices(c: RetentionCutoffs, dryRun: boolean) {
   return total;
 }
 
+/**
+ * Scanned paper documents past their rule: a licence scan after RETENTION.licenseScanDays
+ * (normally gone already, deleted when the licence is checked), a signed contract with the
+ * contracts, an invoice (customer or supplier) with the invoices, counted from the scan date.
+ * Files first, then rows; without reachable storage everything waits for a later run.
+ */
+async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
+  const where = {
+    OR: [
+      { kind: "LICENSE" as const, createdAt: { lt: c.licenseScans } },
+      { kind: "SIGNED_CONTRACT" as const, booking: { endAt: { lt: c.contracts } } },
+      {
+        kind: { in: ["CUSTOMER_INVOICE" as const, "SUPPLIER_INVOICE" as const] },
+        createdAt: { lt: c.invoices },
+      },
+    ],
+  };
+  if (dryRun) return { scans: await prisma.scannedDocument.count({ where }), skipped: 0 };
+  const pending = await prisma.scannedDocument.count({ where });
+  if (pending === 0) return { scans: 0, skipped: 0 };
+  if (!(await storageReachable())) return { scans: 0, skipped: pending };
+  const scans = await inBatches(async () => {
+    const batch = await prisma.scannedDocument.findMany({
+      where,
+      select: { id: true, storageKey: true },
+      take: BATCH,
+    });
+    if (batch.length === 0) return 0;
+    await deleteStoredPhotos(batch.map((s) => s.storageKey));
+    await prisma.scannedDocument.deleteMany({ where: { id: { in: ids(batch) } } });
+    return batch.length;
+  });
+  return { scans, skipped: 0 };
+}
+
 /** Name of an archived account once nothing requires it any more. */
 export const ERASED_NAME = "";
 
@@ -423,6 +462,7 @@ export async function runRetention(
   const conditionReports = await purgeConditionReports(c, dryRun);
   const contracts = await purgeContracts(c, dryRun);
   const invoices = await purgeInvoices(c, dryRun);
+  const scans = await purgeScans(c, dryRun);
   const archivedAccounts = await eraseArchivedAccounts(c, dryRun);
 
   const report: RetentionReport = {
@@ -436,6 +476,8 @@ export async function runRetention(
     conditionReports,
     contracts,
     invoices,
+    scans: scans.scans,
+    scansSkippedNoStorage: scans.skipped,
     archivedAccounts,
   };
   console.info("[retention]", JSON.stringify(report));

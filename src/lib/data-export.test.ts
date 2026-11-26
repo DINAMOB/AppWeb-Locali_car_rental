@@ -119,6 +119,28 @@ describe("buildDataExport", () => {
     expect(data.bookings[0].conditionReports[0].photos).toBe(4);
   });
 
+  it("lists scanned documents without staff names or files", () => {
+    const withScans = buildDataExport(
+      {
+        ...source,
+        licenseScans: [{ createdAt: at("2026-10-01T08:00:00Z"), pageCount: 2 }],
+        bookings: [
+          {
+            ...source.bookings[0],
+            scans: [
+              { kind: "SIGNED_CONTRACT", createdAt: at("2026-10-10T06:00:00Z"), pageCount: 3 },
+            ],
+          },
+        ],
+      },
+      at("2026-11-12T10:00:00Z"),
+    );
+    expect(withScans.scannedLicence).toEqual([{ at: "2026-10-01T08:00:00.000Z", pages: 2 }]);
+    expect(withScans.bookings[0].scannedDocuments).toEqual([
+      { kind: "SIGNED_CONTRACT", at: "2026-10-10T06:00:00.000Z", pages: 3 },
+    ]);
+  });
+
   it("leaves out staff names and the agency signature", () => {
     const json = JSON.stringify(data);
     expect(json).not.toContain("Paul Agent");

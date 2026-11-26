@@ -39,6 +39,8 @@ export type DataExportSource = {
   accounts: { providerId: string; createdAt: Date }[];
   /** Passkeys: the name given and when. The key itself (public key, id) is not personal data. */
   passkeys?: { name: string | null; createdAt: Date | null }[];
+  /** Licence scanned at the counter, waiting for its check: when and how many pages. */
+  licenseScans?: { createdAt: Date; pageCount: number }[];
   sessions: {
     createdAt: Date;
     expiresAt: Date;
@@ -72,6 +74,8 @@ export type DataExportSource = {
     rating: { stars: number } | null;
     payments: { method: string; amountCents: number; paidAt: Date }[];
     invoices: { number: string; kind: string; issuedAt: Date; totalCents: number }[];
+    /** Paper documents of the booking scanned at the counter (contract, invoice). */
+    scans?: { kind: string; createdAt: Date; pageCount: number }[];
     extensions: {
       status: string;
       previousEndAt: Date;
@@ -156,6 +160,11 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       ipAddress: s.ipAddress,
       userAgent: s.userAgent,
     })),
+    // The scanned files themselves are given at the agency on request (docs/legal.md section 3).
+    scannedLicence: (source.licenseScans ?? []).map((s) => ({
+      at: instant(s.createdAt),
+      pages: s.pageCount,
+    })),
     bookings: source.bookings.map((b) => ({
       reference: b.reference,
       status: b.status,
@@ -196,6 +205,11 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         kind: i.kind,
         issuedAt: instant(i.issuedAt),
         totalCents: i.totalCents,
+      })),
+      scannedDocuments: (b.scans ?? []).map((s) => ({
+        kind: s.kind,
+        at: instant(s.createdAt),
+        pages: s.pageCount,
       })),
       extensions: b.extensions.map((e) => ({
         status: e.status,

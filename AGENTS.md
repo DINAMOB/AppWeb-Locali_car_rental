@@ -226,6 +226,16 @@ Conséquences :
   réservation, prolongation ou remise).
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 
+## Documents numérisés
+
+- Scan au comptoir sans IA (D26) : `DocumentScanner` fait le PDF dans le navigateur, `saveScan` (`src/server/scans.ts`)
+  le vérifie (vrai PDF, aucun script, 12 pages au plus) et le range sous `scans/`. Un droit par type
+  (`SCAN_PERMISSION`) pour l'ajouter, l'ouvrir (`/api/scans/{id}`) ou le supprimer.
+- **Permis : jamais gardé après la vérification.** `deleteLicenseScans` à la validation ou au refus, purge
+  à 7 jours ; une nouvelle façon de valider un permis doit l'appeler aussi.
+- La contrainte `ScannedDocument_link_matches_kind` (migration `scanned_documents`) lie chaque type à son
+  client, sa réservation ou son véhicule : la recopier si les migrations sont régénérées.
+
 ## Maintenance et application mobile
 
 - Données à jour : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
