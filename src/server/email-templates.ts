@@ -2,7 +2,7 @@ import "server-only";
 import { createFormatter, createTranslator } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { durationKind } from "@/lib/discount";
+import { discountDaysText, durationKind } from "@/lib/discount";
 import { env } from "@/lib/env";
 import type { LegalInfo } from "@/lib/legal-info";
 import { formatCents } from "@/lib/money";
@@ -268,6 +268,8 @@ export function discountOfferEmail(
     category: VehicleCategory | null;
     startsAt: Date | null;
     endsAt: Date | null;
+    weekdays: number[];
+    days: Date[];
     vehicle: { brand: string; model: string } | null;
   },
   userId: string,
@@ -294,6 +296,13 @@ export function discountOfferEmail(
         : from
           ? t("Quote.offerFrom", { from })
           : "";
+  const on = discountDaysText(
+    d,
+    (dt, o) => format.dateTime(dt, o),
+    (l, o) => format.list(l, o),
+  )
+    .map((days) => t("Quote.offerOn", { days }))
+    .join("");
   const scope = d.vehicle
     ? t("Email.discountOffer.scopeVehicle", { vehicle: `${d.vehicle.brand} ${d.vehicle.model}` })
     : d.category
@@ -306,7 +315,7 @@ export function discountOfferEmail(
     locale,
     { name, url: d.vehicleId ? `${site}/cars/${d.vehicleId}` : `${site}/cars` },
     [
-      `${t("Quote.offer", { percent: d.percent })}${length}${when}.`,
+      `${t("Quote.offer", { percent: d.percent })}${length}${d.days.length > 0 ? "" : when}${on}.`,
       scope,
       ...(d.userId ? [t("Email.discountOffer.personal")] : []),
       ...(d.code ? [t("Email.discountOffer.code", { code: d.code })] : []),

@@ -285,6 +285,21 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écarté** : _simulation avec données fictives sur le site réel_ (factures numérotées, e-mails,
   planning bloqué) ; _site de formation séparé_ (non retenu pour l'instant).
 
+### D31. Remises par jour de départ, prix par jour convenu à l'agence — Pris (porteur, 26/11/2026)
+
+- **Besoin** : des remises sur des dates précises (jours fériés…), sur certains jours de la semaine
+  (départs du week-end), « jusqu'à N jours » ; un prix négocié pour une réservation au comptoir ; changer
+  vite le tarif d'une voiture.
+- **Choix** : `Discount.days` (jours de l'agence, 60 au plus) et `Discount.weekdays` (ISO 1 à 7,
+  contrainte `Discount_weekdays_iso`), lus par `bestDiscount` au jour de départ à La Réunion ; une liste
+  vide ne limite rien. Sur `/admin/bookings/new`, le prix se calcule dès que véhicule et dates sont choisis
+  (plus de bouton) ; un **prix par jour** propre à la réservation (`src/lib/agency-rate.ts`) exige un motif,
+  gardé sur `Booking.dailyRateNote` (équipe et export RGPD), journalisé sans le motif. Le tarif du véhicule ne
+  change pas. Sur la fiche véhicule, « Modifier le tarif » (droit Flotte) vaut pour les réservations à venir.
+- **Garde-fou** : un prix convenu remplace le tarif **et** les remises (pas de cumul) ; seul `createBooking`
+  le calcule, avec `quoteRental`, et seulement pour une réservation de l'agence.
+- **Écarté** : _modifier le tarif du véhicule pour une seule réservation_ (toucherait les autres clients).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

@@ -147,6 +147,8 @@ export function buildEmailPreview(
           category: null,
           startsAt: d.start,
           endsAt: d.newEnd,
+          weekdays: [],
+          days: [],
           vehicle: null,
         },
         BOOKING_ID,

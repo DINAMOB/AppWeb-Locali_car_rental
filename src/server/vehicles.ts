@@ -224,3 +224,19 @@ export async function saveVehicle(input: VehicleInput, id?: string): Promise<Sav
     throw e;
   }
 }
+
+/**
+ * New daily rate of a vehicle, from its page. Bookings already taken keep the rate copied on
+ * them: only later quotes change. Returns the previous rate, null if the vehicle is unknown.
+ */
+export async function setDailyRate(vehicleId: string, dailyRateCents: number) {
+  return prisma.$transaction(async (tx) => {
+    const before = await tx.vehicle.findUnique({
+      where: { id: vehicleId },
+      select: { dailyRateCents: true },
+    });
+    if (!before) return null;
+    await tx.vehicle.update({ where: { id: vehicleId }, data: { dailyRateCents } });
+    return before.dailyRateCents;
+  });
+}

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ACTION_LINK, BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
-import { durationKind, type DiscountRule } from "@/lib/discount";
+import { discountDaysText, durationKind, type DiscountRule } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
@@ -135,7 +135,15 @@ export function VehicleQuote({
     const length =
       kind === "any" ? "" : t(`duration.${kind}`, { min: d.minDays, max: d.maxDays ?? 0 });
     const personal = d.userId ? t("offerPersonal") : "";
-    return `${t("offer", { percent: d.percent })}${length}${when}${personal}`;
+    const on = discountDaysText(
+      d,
+      (dt, o) => format.dateTime(dt, o),
+      (l, o) => format.list(l, o),
+    )
+      .map((days) => t("offerOn", { days }))
+      .join("");
+    // A list of days replaces the window: the window only frames it.
+    return `${t("offer", { percent: d.percent })}${length}${d.days?.length ? "" : when}${on}${personal}`;
   }
 
   return (

@@ -11,6 +11,7 @@ import { parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getSession, requireUser } from "@/server/auth";
+import type { AgencyRateError } from "@/lib/agency-rate";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
@@ -25,7 +26,8 @@ export type BookingFormError =
   | "invalidForm"
   | "termsRequired"
   | "tooManyAttempts"
-  | "emailNotVerified";
+  | "emailNotVerified"
+  | AgencyRateError;
 export type BookingFormState = { error?: BookingFormError };
 
 type Order = {

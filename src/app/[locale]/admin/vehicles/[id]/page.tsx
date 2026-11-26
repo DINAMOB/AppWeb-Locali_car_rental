@@ -27,6 +27,7 @@ import { ScanSection } from "@/components/admin/scan-section";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllDiscounts } from "@/server/discounts";
 import { DiscountForm } from "@/components/admin/discount-form";
+import { DailyRateForm } from "@/components/admin/daily-rate-form";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
@@ -37,6 +38,7 @@ import {
   deleteVehicleAction,
   restoreVehicleAction,
   retireVehicleAction,
+  setDailyRateAction,
   setVehicleInServiceAction,
 } from "./actions";
 
@@ -178,6 +180,10 @@ async function VehicleFile({
             <p className="text-sm">
               {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
             </p>
+            <DailyRateForm
+              action={setDailyRateAction.bind(null, vehicle.id)}
+              current={(vehicle.dailyRateCents / 100).toFixed(2).replace(".", ",")}
+            />
           </Tile>
           <Tile title={tt("service")} warn={!maintenance.inService}>
             <p className="text-lg font-semibold">

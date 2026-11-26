@@ -741,7 +741,8 @@
       "depositTitle": "Caution",
       "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
-      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée."
+      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée.",
+      "negotiatedRate": "Prix par jour convenu : {note}"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -783,6 +784,13 @@
       "restore": "Remettre dans la flotte",
       "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site tant que vous ne cochez pas « Visible par les clients » dans sa fiche.",
       "retiredList": "{count, plural, one {# véhicule retiré de la flotte} other {# véhicules retirés de la flotte}}"
+    },
+    "dailyRateForm": {
+      "open": "Modifier le tarif",
+      "label": "Tarif par jour (€)",
+      "hint": "S'applique aux prochaines réservations. Celles déjà prises gardent leur prix.",
+      "save": "Enregistrer le tarif",
+      "saved": "Tarif enregistré."
     }
   },
   "NotFound": {
@@ -1680,7 +1688,9 @@
       "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
       "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
       "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
-      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés."
+      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés.",
+      "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
+      "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -2421,7 +2431,8 @@
     "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}.",
     "unavailableShort": "déjà réservée",
     "myDates": "Mes dates",
-    "otherDates": "Autres dates"
+    "otherDates": "Autres dates",
+    "offerOn": ", pour un départ le {days}"
   },
   "Discounts": {
     "title": "Remises",
@@ -2471,7 +2482,8 @@
       "invalidDuration": "La durée maximale doit être un nombre entier, au moins égal à la durée minimale.",
       "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte).",
       "invalidCode": "Le code doit faire 3 à 30 caractères : lettres, chiffres ou tirets, sans espace ni accent.",
-      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre."
+      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre.",
+      "invalidDays": "Jours non valides : choisissez au plus {max} jours précis et des jours de la semaine existants."
     },
     "minDays": "Durée minimale (jours)",
     "maxDays": "Durée maximale (jours)",
@@ -2538,6 +2550,7 @@
       "duration": {
         "any": "Toutes les durées",
         "from": "À partir de… jours",
+        "upTo": "Jusqu'à… jours",
         "between": "Entre… et… jours",
         "exact": "Exactement… jours"
       },
@@ -2547,7 +2560,8 @@
       "periodQ": "Pour quels départs ?",
       "period": {
         "always": "Tous les départs",
-        "dates": "Départs entre deux dates"
+        "dates": "Départs entre deux dates",
+        "days": "Des jours précis"
       },
       "summaryTitle": "Résumé",
       "summaryNote": "C'est la date de départ de la location qui compte. Si plusieurs remises conviennent, le client a la meilleure : elles ne se cumulent pas.",
@@ -2565,7 +2579,11 @@
         "datesFrom": "pour les départs à partir du {from}",
         "datesUntil": "pour les départs jusqu'au {until}",
         "withCode": "avec le code {code}",
-        "automatic": "appliquée automatiquement"
+        "automatic": "appliquée automatiquement",
+        "upTo": "jusqu'à {max, plural, one {# jour} other {# jours}} de location",
+        "datesList": "pour les départs de ces jours : {days}",
+        "datesListEmpty": "aucun jour choisi pour l'instant",
+        "weekdays": "uniquement le {days}"
       },
       "codeQ": "Comment le client obtient-il la remise ?",
       "trigger": {
@@ -2573,7 +2591,12 @@
         "code": "Avec un code promo"
       },
       "codeHint": "Le client le saisit sur la page de réservation. Lettres, chiffres et tirets, ex. : ETE2027.",
-      "generateCode": "Générer un code"
+      "generateCode": "Générer un code",
+      "dayToAdd": "Jour de départ",
+      "addDay": "Ajouter ce jour",
+      "removeDay": "Retirer le {day}",
+      "weekdaysLabel": "Seulement certains jours de la semaine (facultatif)",
+      "weekdaysHint": "Jour du départ, à l'heure de l'agence. Aucun jour coché : tous les jours."
     },
     "tabs": {
       "active": "Remises en cours",
@@ -2660,7 +2683,12 @@
     "fuelEighths": "{n}/8",
     "licenseSeen": "Le permis original du conducteur a été vu à la remise des clés.",
     "submitPaper": "Enregistrer la location papier",
-    "afterPaper": "Ensuite, scannez le contrat papier signé sur la fiche de la réservation (« Documents numérisés »)."
+    "afterPaper": "Ensuite, scannez le contrat papier signé sur la fiche de la réservation (« Documents numérisés »).",
+    "rate": "Prix par jour pour cette réservation (€)",
+    "rateHint": "Vide : le tarif du véhicule ({price}) et ses remises. Un autre prix ne vaut que pour cette réservation, sans remise en plus.",
+    "negotiatedRate": "{price} (tarif du véhicule : {usual})",
+    "rateNote": "Pourquoi ce prix ?",
+    "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois."
   },
   "Agenda": {
     "late": "En retard",

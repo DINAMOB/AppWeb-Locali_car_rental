@@ -326,6 +326,7 @@ export function getBookingInspections(bookingId: string) {
       endAt: true,
       totalCents: true,
       dailyRateCents: true,
+      dailyRateNote: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,

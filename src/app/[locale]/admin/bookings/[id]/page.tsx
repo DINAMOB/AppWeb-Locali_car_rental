@@ -234,6 +234,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 deposit: formatCents(format, booking.depositCents),
               })}
             </dd>
+            {booking.dailyRateNote && (
+              <dd className="text-sm">
+                {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
+              </dd>
+            )}
             {booking.discountPercent !== null && (
               <dd className="text-sm">
                 {ta("bookingActions.discount", {

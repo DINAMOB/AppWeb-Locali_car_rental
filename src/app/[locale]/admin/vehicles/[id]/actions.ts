@@ -8,14 +8,16 @@ import {
   parseRepairForm,
   type FleetCareError,
   type InspectionKind,
+  parseEurosToCents,
 } from "@/lib/fleet-care";
+import { MAX_DAILY_RATE_CENTS } from "@/lib/agency-rate";
 import { parseAppointmentForm, type AppointmentError } from "@/lib/appointments";
 import { createAppointment, deleteAppointment } from "@/server/appointments";
 import { logAudit } from "@/server/audit";
-import type { AdminActionState } from "@/lib/admin-action";
+import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin } from "@/server/auth";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
-import { setVehicleInService } from "@/server/vehicles";
+import { setDailyRate, setVehicleInService } from "@/server/vehicles";
 import { deleteVehicle, restoreVehicle, retireVehicle } from "@/server/vehicle-removal";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
@@ -187,4 +189,31 @@ export async function restoreVehicleAction(vehicleId: string): Promise<AdminActi
   await logAudit(user, { action: "vehicle.restore", targetType: "vehicle", targetId: vehicleId });
   refresh();
   return {};
+}
+
+/** Quick change of the daily rate from the vehicle page: later bookings only. */
+export async function setDailyRateAction(
+  vehicleId: string,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { user } = await requireAdmin("FLEET");
+  if (!isId(vehicleId)) return { error: "invalidForm" };
+  const raw = formData.get("dailyRate");
+  const cents = typeof raw === "string" ? parseEurosToCents(raw) : null;
+  if (cents === null || cents === 0 || cents > MAX_DAILY_RATE_CENTS) {
+    return { error: "invalidAmount" };
+  }
+  const before = await setDailyRate(vehicleId, cents);
+  if (before === null) return { error: "unknownVehicle" };
+  if (before !== cents) {
+    await logAudit(user, {
+      action: "vehicle.update",
+      targetType: "vehicle",
+      targetId: vehicleId,
+      details: { fields: ["dailyRateCents"], fromCents: before, toCents: cents },
+    });
+  }
+  refresh();
+  return { done: true };
 }

@@ -181,6 +181,9 @@ Conséquences :
   (art. 11), donc de droit : l'admin l'enregistre (`cancelBooking`, qui clôt la demande), jamais de bouton « refuser ».
   Jamais de remboursement automatique ni de « rétractation ».
 - `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
+- Prix par jour convenu au comptoir (D31, `src/lib/agency-rate.ts`) : agence seulement, motif obligatoire
+  (`Booking.dailyRateNote`), remplace tarif **et** remises ; ne modifie jamais `Vehicle.dailyRateCents`.
+- Remises par jour de départ (`Discount.days`, `Discount.weekdays`) : jour lu à l'heure de l'agence, liste vide = aucune limite.
 
 ## Réservation prise par l'agence
 

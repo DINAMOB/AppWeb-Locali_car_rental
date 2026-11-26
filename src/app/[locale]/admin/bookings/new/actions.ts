@@ -7,6 +7,7 @@ import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/
 import type { DriverFormState } from "@/app/[locale]/account/documents/actions";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
+import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
@@ -129,6 +130,20 @@ export async function createAgencyBookingAction(
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
+  // A rate agreed for this booking only: compared with the car's rate read now.
+  const car = isId(vehicleId)
+    ? await prisma.vehicle.findUnique({
+        where: { id: vehicleId },
+        select: { dailyRateCents: true },
+      })
+    : null;
+  if (!car) return { error: "vehicleNotFound" };
+  const negotiated = readNegotiatedRate(
+    field(RATE_PARAM),
+    field(RATE_NOTE_FIELD),
+    car.dailyRateCents,
+  );
+  if (!negotiated.ok) return { error: negotiated.error };
 
   const locale = emailLocale(client.locale);
   const result = await createBooking(
@@ -140,6 +155,7 @@ export async function createAgencyBookingAction(
       ...terms,
       createdByStaffName: admin.name,
       ...(readings && { paper: { readings, staffId: admin.id } }),
+      ...(negotiated.value && { negotiatedRate: negotiated.value }),
     },
     locale,
     now,
@@ -151,7 +167,15 @@ export async function createAgencyBookingAction(
     action: "booking.create",
     targetType: "booking",
     targetId: booking.id,
-    details: { reference: booking.reference, ...(readings && { paper: true }) },
+    details: {
+      reference: booking.reference,
+      ...(readings && { paper: true }),
+      // The amounts, never the reason typed (free text stays on the booking).
+      ...(negotiated.value && {
+        negotiatedRateCents: negotiated.value.dailyRateCents,
+        vehicleRateCents: car.dailyRateCents,
+      }),
+    },
   });
   // A paper rental: the customer already has the signed contract; no order confirmation.
   if (!readings) {

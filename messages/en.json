@@ -741,7 +741,8 @@
       "depositTitle": "Deposit",
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
-      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced."
+      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced.",
+      "negotiatedRate": "Agreed daily price: {note}"
     },
     "account": {
       "manage": "Manage the account",
@@ -783,6 +784,13 @@
       "restore": "Put back in the fleet",
       "restoreConfirm": "Put this vehicle back in the fleet? It stays hidden from the site until you tick “Visible to customers” in its form.",
       "retiredList": "{count, plural, one {# vehicle retired from the fleet} other {# vehicles retired from the fleet}}"
+    },
+    "dailyRateForm": {
+      "open": "Change the rate",
+      "label": "Daily rate (€)",
+      "hint": "Applies to new bookings. Those already taken keep their price.",
+      "save": "Save the rate",
+      "saved": "Rate saved."
     }
   },
   "NotFound": {
@@ -1680,7 +1688,9 @@
       "paperMileage": "Enter the mileage (whole number) from the paper condition report.",
       "paperFuel": "Enter the fuel level, from 0 to 8 eighths.",
       "paperReturnMileage": "The return mileage cannot be lower than the departure mileage.",
-      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover."
+      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover.",
+      "invalidRate": "The daily price is not valid: an amount in euros, for example 39.50.",
+      "rateNoteRequired": "Say why the daily price differs from the vehicle's rate."
     },
     "booked": {
       "title": "Booking received",
@@ -2421,7 +2431,8 @@
     "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit.",
     "unavailableShort": "already booked",
     "myDates": "My dates",
-    "otherDates": "Other dates"
+    "otherDates": "Other dates",
+    "offerOn": ", for a pick-up on {days}"
   },
   "Discounts": {
     "title": "Discounts",
@@ -2471,7 +2482,8 @@
       "invalidDuration": "The maximum length must be a whole number, at least equal to the minimum length.",
       "clientNotFound": "No customer account with this email. Check the address (the customer must have an account).",
       "invalidCode": "The code must be 3 to 30 characters: letters, digits or dashes, no space or accent.",
-      "codeTaken": "This code is already used by another discount (even deactivated). Choose another one."
+      "codeTaken": "This code is already used by another discount (even deactivated). Choose another one.",
+      "invalidDays": "Invalid days: choose at most {max} specific days and existing weekdays."
     },
     "minDays": "Minimum length (days)",
     "maxDays": "Maximum length (days)",
@@ -2538,6 +2550,7 @@
       "duration": {
         "any": "Any length",
         "from": "From… days",
+        "upTo": "Up to… days",
         "between": "Between… and… days",
         "exact": "Exactly… days"
       },
@@ -2547,7 +2560,8 @@
       "periodQ": "For which pick-ups?",
       "period": {
         "always": "All pick-ups",
-        "dates": "Pick-ups between two dates"
+        "dates": "Pick-ups between two dates",
+        "days": "Specific days"
       },
       "summaryTitle": "Summary",
       "summaryNote": "The pick-up date of the rental is what counts. When several discounts fit, the customer gets the best one: they do not add up.",
@@ -2565,7 +2579,11 @@
         "datesFrom": "for pick-ups from {from}",
         "datesUntil": "for pick-ups until {until}",
         "withCode": "with the code {code}",
-        "automatic": "applied automatically"
+        "automatic": "applied automatically",
+        "upTo": "for up to {max, plural, one {# day} other {# days}} of rental",
+        "datesList": "for pick-ups on these days: {days}",
+        "datesListEmpty": "no day chosen yet",
+        "weekdays": "on {days} only"
       },
       "codeQ": "How does the customer get the discount?",
       "trigger": {
@@ -2573,7 +2591,12 @@
         "code": "With a promo code"
       },
       "codeHint": "The customer types it on the booking page. Letters, digits and dashes, e.g. SUMMER2027.",
-      "generateCode": "Generate a code"
+      "generateCode": "Generate a code",
+      "dayToAdd": "Pick-up day",
+      "addDay": "Add this day",
+      "removeDay": "Remove {day}",
+      "weekdaysLabel": "Only some days of the week (optional)",
+      "weekdaysHint": "Pick-up day, agency time. No day ticked: every day."
     },
     "tabs": {
       "active": "Running discounts",
@@ -2660,7 +2683,12 @@
     "fuelEighths": "{n}/8",
     "licenseSeen": "The driver's original licence was seen at the handover.",
     "submitPaper": "Record the paper rental",
-    "afterPaper": "Then scan the signed paper contract on the booking page (“Scanned documents”)."
+    "afterPaper": "Then scan the signed paper contract on the booking page (“Scanned documents”).",
+    "rate": "Daily price for this booking (€)",
+    "rateHint": "Empty: the vehicle's rate ({price}) and its discounts. Another price applies to this booking only, with no discount on top.",
+    "negotiatedRate": "{price} (vehicle rate: {usual})",
+    "rateNote": "Why this price?",
+    "rateNoteHint": "Kept on the booking, seen by staff only. E.g. regular customer, monthly rental."
   },
   "Agenda": {
     "late": "Overdue",

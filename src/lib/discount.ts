@@ -3,7 +3,12 @@
 // are translation keys (messages/*.json, Discounts.errors).
 
 import { z } from "zod";
-import { agencyDateTime, VEHICLE_CATEGORIES, type VehicleCategory } from "./rental-search";
+import {
+  agencyDateTime,
+  agencyDayAndTime,
+  VEHICLE_CATEGORIES,
+  type VehicleCategory,
+} from "./rental-search";
 
 export const MAX_DISCOUNT_PERCENT = 90;
 
@@ -19,9 +24,23 @@ export type DiscountRule = {
   category: VehicleCategory | null;
   startsAt: Date | null;
   endsAt: Date | null;
+  /** Departure weekdays, agency time (ISO: 1 Monday … 7 Sunday). Empty or missing: every day. */
+  weekdays?: number[];
+  /** Exact departure days, agency calendar ("YYYY-MM-DD"). Empty or missing: no list. */
+  days?: string[];
   /** Promo code: such a rule is only listed for a customer who typed it (listActiveDiscounts). */
   code?: string | null;
 };
+
+export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
+/** Most exact days one discount may list: beyond, a period fits better. */
+export const MAX_DISCOUNT_DAYS = 60;
+
+/** ISO weekday (1 Monday … 7 Sunday) of an agency calendar day "YYYY-MM-DD". */
+export function isoWeekday(day: string): number {
+  const d = new Date(`${day}T00:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+}
 
 /**
  * A promo code as stored and compared: upper case, letters, digits and dashes, 3 to 30 long
@@ -65,6 +84,10 @@ export function bestDiscount(
     if (r.maxDays !== null && rental.days > r.maxDays) continue;
     if (r.startsAt && rental.start < r.startsAt) continue;
     if (r.endsAt && rental.start >= r.endsAt) continue;
+    // The departure day at the agency (La Réunion), as staff typed the days.
+    const day = agencyDayAndTime(rental.start).day;
+    if (r.weekdays?.length && !r.weekdays.includes(isoWeekday(day))) continue;
+    if (r.days?.length && !r.days.includes(day)) continue;
     if (!best || r.percent > best.percent) best = r;
   }
   return best;
@@ -82,7 +105,8 @@ export type DiscountError =
   | "invalidDates"
   | "clientNotFound"
   | "invalidCode"
-  | "codeTaken";
+  | "codeTaken"
+  | "invalidDays";
 
 export type DiscountInput = {
   name: string;
@@ -97,6 +121,8 @@ export type DiscountInput = {
   category: VehicleCategory | null;
   startsAt: Date | null;
   endsAt: Date | null;
+  weekdays: number[];
+  days: string[];
 };
 
 /** The form's single "applies to" list: "all", "category:SUV" or "vehicle:<id>". */
@@ -160,6 +186,22 @@ export function parseDiscountForm(
   if ((from && !startsAt) || (to && !lastDay)) return { ok: false, error: "invalidDates" };
   if (startsAt && lastDay && lastDay < startsAt) return { ok: false, error: "invalidDates" };
 
+  const weekdays = [...new Set(formData.getAll("weekday").map(String))].map(Number);
+  if (weekdays.some((d) => !(WEEKDAYS as readonly number[]).includes(d))) {
+    return { ok: false, error: "invalidDays" };
+  }
+  const days = [
+    ...new Set(
+      formData
+        .getAll("day")
+        .map((d) => String(d).trim())
+        .filter(Boolean),
+    ),
+  ];
+  if (days.length > MAX_DISCOUNT_DAYS || days.some((d) => !agencyDateTime(d, "00:00"))) {
+    return { ok: false, error: "invalidDays" };
+  }
+
   return {
     ok: true,
     value: {
@@ -171,6 +213,48 @@ export function parseDiscountForm(
       clientEmail: clientEmail || null,
       startsAt,
       endsAt: lastDay && new Date(lastDay.getTime() + DAY_MS),
+      weekdays: weekdays.sort((a, b) => a - b),
+      days: days.sort(),
     },
   };
+}
+
+/** A date that prints as ISO weekday n (1 Monday … 7 Sunday): 30 November 2026 is a Monday. */
+export function weekdayDate(n: number): Date {
+  return new Date(Date.UTC(2026, 10, 29 + n, 12));
+}
+
+/** Noon UTC of a calendar day "YYYY-MM-DD" (or a @db.Date): the same day at the agency. */
+export function calendarDayDate(day: string | Date): Date {
+  const iso = typeof day === "string" ? day : day.toISOString().slice(0, 10);
+  return new Date(`${iso}T12:00:00Z`);
+}
+
+/**
+ * The departure days of a rule as words, for "for a pick-up on …": its listed days, then its
+ * weekdays ("Saturday or Sunday"). Empty when it has neither. Formatting is passed in (next-intl).
+ */
+export function discountDaysText(
+  rule: { weekdays?: number[]; days?: (string | Date)[] },
+  date: (d: Date, options: { day?: "numeric"; month?: "long"; weekday?: "long" }) => string,
+  list: (items: string[], options: { type: "disjunction" }) => string,
+): string[] {
+  const out: string[] = [];
+  if (rule.days?.length) {
+    out.push(
+      list(
+        rule.days.map((d) => date(calendarDayDate(d), { day: "numeric", month: "long" })),
+        { type: "disjunction" },
+      ),
+    );
+  }
+  if (rule.weekdays?.length) {
+    out.push(
+      list(
+        rule.weekdays.map((n) => date(weekdayDate(n), { weekday: "long" })),
+        { type: "disjunction" },
+      ),
+    );
+  }
+  return out;
 }

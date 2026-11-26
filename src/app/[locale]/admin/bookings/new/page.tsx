@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
+import { AutoSubmitForm } from "@/components/admin/auto-submit-form";
 import { BookingForm } from "@/components/booking-form";
 import { DriverForm } from "@/components/driver-form";
 import { Loading } from "@/components/loading";
@@ -16,6 +17,12 @@ import {
   SECTION_TITLE,
 } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
+import {
+  MAX_RATE_NOTE_LENGTH,
+  RATE_NOTE_FIELD,
+  RATE_PARAM,
+  readAgencyRate,
+} from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { hasRealEmail } from "@/lib/client-email";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
@@ -72,6 +79,8 @@ const BOOKING_FORM_ERRORS = [
   "paperFuel",
   "paperReturnMileage",
   "paperLicenseNotChecked",
+  "invalidRate",
+  "rateNoteRequired",
 ] as const satisfies readonly BookingFormError[];
 
 export default function NewAgencyBookingPage({ searchParams }: Props) {
@@ -135,6 +144,10 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const paperPeriod =
     paper && search?.kind === "valid" ? checkPaperPeriod(search.start, search.end, now) : null;
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
+  const rateRaw = first(query[RATE_PARAM]) ?? "";
+  // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
+  const rate = vehicle ? readAgencyRate(rateRaw, vehicle.dailyRateCents) : null;
+  const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   const clientLink = (id: string) => `/admin/bookings/new?client=${id}`;
 
   const timeSelect = (name: string, fallback: string) => (
@@ -301,7 +314,17 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
 
       {client && (
         <Step title={t("rentalStep")}>
-          <form action={action} method="get" className="space-y-4">
+          {/* Sent as soon as the car and both dates are filled in: the price follows each change. */}
+          <AutoSubmitForm
+            action={action}
+            reset={{ vehicle: [RATE_PARAM] }}
+            fallback={
+              <button type="submit" className={BUTTON_PRIMARY}>
+                {t("seePrice")}
+              </button>
+            }
+            className="space-y-4"
+          >
             <input type="hidden" name="client" value={client.id} />
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("vehicle")}</span>
@@ -357,10 +380,28 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 </span>
               </span>
             </label>
-            <button type="submit" className={BUTTON_PRIMARY}>
-              {t("seePrice")}
-            </button>
-          </form>
+            {vehicle && (
+              <label className="block">
+                <span className={`${LABEL} text-muted mb-1 block`}>{t("rate")}</span>
+                <input
+                  name={RATE_PARAM}
+                  inputMode="decimal"
+                  defaultValue={rateRaw}
+                  placeholder={euros(vehicle.dailyRateCents)}
+                  aria-describedby="rate-hint"
+                  className={`${INPUT} max-w-40 tabular-nums`}
+                />
+                <span id="rate-hint" className="text-muted mt-1 block text-xs">
+                  {t("rateHint", { price: formatCents(format, vehicle.dailyRateCents) })}
+                </span>
+              </label>
+            )}
+          </AutoSubmitForm>
+          {rate && !rate.ok && (
+            <p role="alert" className="text-danger text-sm">
+              {errorText("invalidRate")}
+            </p>
+          )}
           {search?.kind === "invalid" && (
             <p role="alert" className="text-danger text-sm">
               {tb(search.error === "startInPast" ? "errors.startInPast" : "errors.invalidDates")}
@@ -374,19 +415,28 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         </Step>
       )}
 
-      {client && vehicle && search?.kind === "valid" && (!paper || (paperPeriod?.ok ?? false)) && (
-        <Step title={t("summaryStep")}>
-          <AgencySummary
-            client={client}
-            vehicle={vehicle}
-            search={search}
-            period={{ ...periodQuery(query), ...(paper && { [PAPER_PARAM]: "1" }) }}
-            paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
-            locale={locale}
-            errorText={errorText}
-          />
-        </Step>
-      )}
+      {client &&
+        vehicle &&
+        search?.kind === "valid" &&
+        rate?.ok &&
+        (!paper || (paperPeriod?.ok ?? false)) && (
+          <Step title={t("summaryStep")}>
+            <AgencySummary
+              client={client}
+              vehicle={vehicle}
+              search={search}
+              negotiatedRateCents={rate.cents}
+              period={{
+                ...periodQuery(query),
+                ...(paper && { [PAPER_PARAM]: "1" }),
+                ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),
+              }}
+              paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
+              locale={locale}
+              errorText={errorText}
+            />
+          </Step>
+        )}
     </article>
   );
 }
@@ -395,6 +445,7 @@ async function AgencySummary({
   client,
   vehicle,
   search,
+  negotiatedRateCents,
   period,
   paperStage,
   locale,
@@ -403,6 +454,8 @@ async function AgencySummary({
   client: Client;
   vehicle: NonNullable<Awaited<ReturnType<typeof getActiveVehicle>>>;
   search: { start: Date; end: Date; days: number };
+  /** Rate agreed for this booking; null: the vehicle's rate and its discounts. */
+  negotiatedRateCents: number | null;
   period: Record<string, string>;
   /** Paper rental: still out, or already back. Null for an ordinary agency booking. */
   paperStage: PaperStage | null;
@@ -417,7 +470,11 @@ async function AgencySummary({
     listVehicleDiscounts(vehicle, client.id, new Date()),
     getCurrentTerms(),
   ]);
-  const quote = quoteRental(vehicle, search, discounts);
+  // An agreed rate is the deal: no discount on top (createBooking prices it the same way).
+  const quote =
+    negotiatedRateCents === null
+      ? quoteRental(vehicle, search, discounts)
+      : quoteRental({ ...vehicle, dailyRateCents: negotiatedRateCents }, search);
   const driverError = checkDriverEligibility(client, search, vehicle);
   const rows = [
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
@@ -426,7 +483,16 @@ async function AgencySummary({
       value: format.dateTimeRange(search.start, search.end, DATE_TIME_FORMAT),
     },
     { term: tb("daysBilled"), value: tb("days", { days: quote.days }) },
-    { term: tb("dailyRate"), value: formatCents(format, vehicle.dailyRateCents) },
+    {
+      term: tb("dailyRate"),
+      value:
+        negotiatedRateCents === null
+          ? formatCents(format, vehicle.dailyRateCents)
+          : t("negotiatedRate", {
+              price: formatCents(format, negotiatedRateCents),
+              usual: formatCents(format, vehicle.dailyRateCents),
+            }),
+    },
     ...(quote.discount
       ? [
           {
@@ -534,6 +600,22 @@ async function AgencySummary({
                 <span>{t("licenseSeen")}</span>
               </label>
             </fieldset>
+          )}
+          {negotiatedRateCents !== null && (
+            <label className="block">
+              <span className={`${LABEL} text-muted mb-1 block`}>{t("rateNote")}</span>
+              <textarea
+                name={RATE_NOTE_FIELD}
+                required
+                rows={2}
+                maxLength={MAX_RATE_NOTE_LENGTH}
+                aria-describedby="rate-note-hint"
+                className={INPUT}
+              />
+              <span id="rate-note-hint" className="text-muted mt-1 block text-xs">
+                {t("rateNoteHint")}
+              </span>
+            </label>
           )}
           <label className="flex items-start gap-3">
             <input

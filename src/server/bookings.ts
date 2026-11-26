@@ -183,6 +183,11 @@ export async function createBooking(
      * was taken at the counter, the paper condition report gives the readings. Staff only.
      */
     paper?: { readings: PaperReadings; staffId: string };
+    /**
+     * Daily rate agreed by staff for this booking, with why (agency booking only). Replaces the
+     * vehicle's rate, and no discount applies on top: the agreed rate is the deal.
+     */
+    negotiatedRate?: { dailyRateCents: number; note: string };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -223,12 +228,13 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, paper, ...bookingTerms } = terms;
-  const quote = quoteRental(
-    vehicle,
-    period,
-    await listVehicleDiscounts(vehicle, userId, now, promoCode),
-  );
+  const { promoCode = null, paper, negotiatedRate, ...bookingTerms } = terms;
+  // Staff only: an online order never sets its own price.
+  if (negotiatedRate && !bookingTerms.createdByStaffName)
+    throw new Error("Rate set outside the agency");
+  const quote = negotiatedRate
+    ? quoteRental({ ...vehicle, dailyRateCents: negotiatedRate.dailyRateCents }, period)
+    : quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now, promoCode));
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
   if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
@@ -243,7 +249,8 @@ export async function createBooking(
     status: paper ? ("CONFIRMED" as const) : ("PENDING" as const),
     ...(paper && { depositStatus: "ON_SITE" as const }),
     totalCents: quote.totalCents,
-    dailyRateCents: vehicle.dailyRateCents,
+    dailyRateCents: quote.dailyRateCents,
+    dailyRateNote: negotiatedRate?.note ?? null,
     depositCents: driverDepositCents(vehicle, driver, start),
     youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,

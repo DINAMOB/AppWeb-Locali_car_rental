@@ -75,6 +75,8 @@ export async function announceDiscount(discountId: string, now: Date) {
       category: true,
       startsAt: true,
       endsAt: true,
+      weekdays: true,
+      days: true,
       vehicle: { select: { brand: true, model: true } },
     },
   });
