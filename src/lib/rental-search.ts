@@ -71,7 +71,10 @@ export function defaultSearchPeriod(now: Date) {
 export function agencyDateTime(date: string, time: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
   const d = new Date(`${date}T${time}:00${AGENCY_UTC_OFFSET}`);
-  return Number.isNaN(d.getTime()) ? null : d;
+  if (Number.isNaN(d.getTime())) return null;
+  // Read back in agency time: "2026-02-31" would otherwise slide silently to 3 March.
+  const agency = new Date(d.getTime() + 4 * 3_600_000).toISOString().slice(0, 16);
+  return agency === `${date}T${time}` ? d : null;
 }
 
 /** Billed days: every started 24 h counts as a full day (minimum 1). */
