@@ -22,7 +22,7 @@
     "skipToContent": "Aller au contenu",
     "bookings": "Mes réservations",
     "menu": {
-      "open": "Menu de {name}",
+      "open": "menu du compte",
       "profile": "Mon profil",
       "profileHint": "Coordonnées, e-mail, newsletter, mes données",
       "security": "Sécurité",
@@ -200,6 +200,7 @@
   },
   "Account": {
     "title": "Mon compte",
+    "shortcutsLabel": "Raccourcis",
     "welcome": "Bonjour {name}",
     "dashboard": "Tableau de bord",
     "bookings": "Mes réservations",

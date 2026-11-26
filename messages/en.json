@@ -22,7 +22,7 @@
     "skipToContent": "Skip to content",
     "bookings": "My bookings",
     "menu": {
-      "open": "{name}'s menu",
+      "open": "account menu",
       "profile": "My profile",
       "profileHint": "Details, email, newsletter, my data",
       "security": "Security",
@@ -200,6 +200,7 @@
   },
   "Account": {
     "title": "My account",
+    "shortcutsLabel": "Shortcuts",
     "welcome": "Hello {name}",
     "dashboard": "Dashboard",
     "bookings": "My bookings",

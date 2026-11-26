@@ -29,7 +29,8 @@ export function LocaleSwitcher() {
           hrefLang={locale}
           lang={locale}
           aria-current={locale === current ? "true" : undefined}
-          aria-label={LANGUAGE_NAMES[locale]}
+          // Starts with the visible "FR": voice control finds it by what it shows.
+          aria-label={`${locale.toUpperCase()} – ${LANGUAGE_NAMES[locale]}`}
           className="aria-[current=true]:bg-surface rounded-control inline-flex min-h-11 min-w-11 items-center justify-center px-2 tracking-[0.1em] aria-[current=true]:font-semibold"
         >
           {locale.toUpperCase()}

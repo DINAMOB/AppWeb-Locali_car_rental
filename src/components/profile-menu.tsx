@@ -80,13 +80,19 @@ export function ProfileMenu({
   const firstName = name.split(/\s+/)[0] ?? name;
 
   return (
-    <div ref={root} className="relative">
+    <div
+      ref={root}
+      className="relative"
+      // Tab past the last link: the menu closes instead of covering the page.
+      onBlur={(e) => {
+        if (!root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
       <button
         ref={button}
         type="button"
         aria-expanded={shown}
         aria-controls={menuId}
-        aria-label={t("menu.open", { name })}
         onClick={() => {
           setOpen(!shown);
           setOpenedOn(pathname);
@@ -99,7 +105,9 @@ export function ProfileMenu({
         >
           {initials(name)}
         </span>
-        <span className="max-w-32 truncate text-sm font-medium max-sm:hidden">{firstName}</span>
+        {/* Named by what it shows (voice control: "click Camille"); phones show only initials. */}
+        <span className="max-w-32 truncate text-sm font-medium max-sm:sr-only">{firstName}</span>
+        <span className="sr-only">, {t("menu.open")}</span>
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"

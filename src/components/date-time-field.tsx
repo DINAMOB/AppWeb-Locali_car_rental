@@ -322,7 +322,8 @@ export function DateTimeField({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`${labels.legend}, ${date ? `${fullDate(date)}, ${time}` : labels.choose}`}
+        // Named by its visible text (voice control: "click 26 Nov."), the full date as description.
+        aria-describedby={date ? `${id}-full` : undefined}
         onClick={() => (open ? close() : openPanel())}
         className={
           look === "tile"
@@ -330,10 +331,11 @@ export function DateTimeField({
             : "js-picker rounded-control border-field bg-field-background hover:border-foreground flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-left tabular-nums transition-colors"
         }
       >
+        <span className="sr-only">{labels.legend}, </span>
         {look === "tile" ? (
           <>
             <span
-              className={`block truncate text-base font-medium sm:text-xl ${date ? "" : "text-muted"}`}
+              className={`block text-base font-medium break-words sm:truncate sm:text-xl ${date ? "" : "text-muted"}`}
             >
               {shownDate ?? labels.choose}
             </span>
@@ -350,6 +352,11 @@ export function DateTimeField({
           </>
         )}
       </button>
+      {date && (
+        <span id={`${id}-full`} className="sr-only">
+          {fullDate(date)}, {time}
+        </span>
+      )}
 
       {open && (
         <div
