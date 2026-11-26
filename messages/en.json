@@ -2118,6 +2118,9 @@
       "scan": {
         "create": "Document scanned",
         "delete": "Scanned document deleted"
+      },
+      "email": {
+        "update": "Email wording changed"
       }
     },
     "targets": {
@@ -3344,5 +3347,102 @@
       "imageUnreadable": "This photo could not be read. Take it again.",
       "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
     }
+  },
+  "AdminEmails": {
+    "nav": "Emails",
+    "title": "Emails sent to customers",
+    "intro": "Change the wording of the automatic emails and see on the right what the customer receives. Values in braces ('{name}', '{reference}'…) are filled in when sending: you can move or remove them, not invent new ones. Emails already sent do not change.",
+    "changed": "Changed",
+    "groups": {
+      "account": "Account and security",
+      "bookings": "Bookings",
+      "offers": "Offers",
+      "common": "Shared"
+    },
+    "commonPage": "Shared sentences (footer, reason…)",
+    "kinds": {
+      "verifyEmail": "Email address confirmation",
+      "accountSetup": "Account created by the agency: choose a password",
+      "resetPassword": "Forgotten password",
+      "passwordChanged": "Password changed",
+      "changeEmailConfirm": "Address change: approval",
+      "verifyNewEmail": "Address change: confirmation",
+      "twoFactorCode": "Sign-in code",
+      "licenseRejected": "Licence rejected",
+      "accountDeletionScheduled": "Account deletion planned",
+      "accountDeletedByAgency": "Account deleted by the agency",
+      "accountDeleted": "Account deleted at the customer's request",
+      "guestBookingConfirm": "Booking without an account: confirmation",
+      "bookingReceived": "Booking received (order confirmation)",
+      "bookingConfirmed": "Booking confirmed",
+      "depositReminder": "Deposit reminder",
+      "depositReminderLast": "Last deposit reminder",
+      "depositReminderCounter": "Departure soon, deposit at the counter",
+      "extensionApproved": "Extension approved",
+      "extensionRejected": "Extension refused",
+      "discountRequestApproved": "Discount approved",
+      "discountRequestRejected": "Discount refused",
+      "bookingCancelled": "Booking cancelled",
+      "discountOffer": "New offer (newsletter)"
+    },
+    "fields": {
+      "subject": "Subject",
+      "title": "Title",
+      "body": "Main text",
+      "note": "Note at the bottom",
+      "button": "Button",
+      "detail": "Detail",
+      "vehicle": "Vehicle",
+      "dates": "Dates",
+      "total": "Total",
+      "deposit": "Deposit",
+      "status": "Booking status",
+      "terms": "Accepted terms",
+      "noWithdrawal": "No right of withdrawal",
+      "discount": "Discount",
+      "cancellation": "Cancellation",
+      "seller": "Rental company",
+      "contact": "Contact",
+      "mediator": "Mediator",
+      "scopeAll": "Scope: whole fleet",
+      "scopeCategory": "Scope: one category",
+      "scopeVehicle": "Scope: one vehicle",
+      "personal": "Personal offer",
+      "alreadyBooked": "Already booked",
+      "unsubscribe": "Unsubscribe",
+      "code": "Promo code",
+      "footer": "Footer (every email)",
+      "reasonLine": "“Reason” line (cancellation, licence rejected)",
+      "noteLine": "“Note from the agency” line",
+      "depositReminderDetails": "Deposit reminder: amount and departure",
+      "depositReminderLapse": "Deposit reminder: deadline"
+    },
+    "values": "Values you can use: {values}",
+    "noValues": "No value to insert.",
+    "reset": "Restore the original text",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Saved. The next emails will use this wording.",
+    "sendTest": "Send this email to me",
+    "sending": "Sending…",
+    "sentTo": "Sent to {email}.",
+    "preview": "Preview: what the customer receives",
+    "previewFrame": "Email preview",
+    "previewSubject": "Subject: {subject}",
+    "previewSample": "Example shown",
+    "previewLoading": "Updating the preview…",
+    "plainText": "Plain-text version",
+    "sampleNote": "Made-up example: Camille Exemple, booking LOC-EXEMPL.",
+    "legalWarning": "This email is the order confirmation (French consumer code, art. L221-13): keep the rental company, the price, the deposit, the cancellation and the absence of withdrawal.",
+    "back": "All emails",
+    "errors": {
+      "empty": "The “{field}” field is empty.",
+      "tooLong": "The “{field}” field is too long (2,000 characters at most).",
+      "unknownValue": "The “{field}” field uses a value this email does not provide: {values}.",
+      "invalidSyntax": "The “{field}” field has a brace that is not closed. Write values in braces, without spaces.",
+      "invalidForm": "The form is incomplete. Reload the page.",
+      "sendFailed": "The test email was not sent. Check the server's email settings."
+    },
+    "language": "Email language"
   }
 }

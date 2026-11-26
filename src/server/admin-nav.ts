@@ -14,6 +14,7 @@ export type ConsoleIconName =
   | "drivers"
   | "payments"
   | "legal"
+  | "emails"
   | "audit"
   | "help"
   | "support";
@@ -26,17 +27,19 @@ export type AdminSectionGroup = { label: string; items: AdminSection[] };
  * work first, management last). Empty groups are dropped. The pages check the right again.
  */
 export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
-  const [{ can }, t, tg, tantai, taudit, tplanning, tdiscounts, tlegal, thelp] = await Promise.all([
-    getAdminAccess(),
-    getTranslations("Admin"),
-    getTranslations("Admin.navGroups"),
-    getTranslations("Antai"),
-    getTranslations("Audit"),
-    getTranslations("Planning"),
-    getTranslations("Discounts"),
-    getTranslations("LegalAdmin"),
-    getTranslations("Help"),
-  ]);
+  const [{ can }, t, tg, tantai, taudit, tplanning, tdiscounts, tlegal, thelp, temails] =
+    await Promise.all([
+      getAdminAccess(),
+      getTranslations("Admin"),
+      getTranslations("Admin.navGroups"),
+      getTranslations("Antai"),
+      getTranslations("Audit"),
+      getTranslations("Planning"),
+      getTranslations("Discounts"),
+      getTranslations("LegalAdmin"),
+      getTranslations("Help"),
+      getTranslations("AdminEmails"),
+    ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
   const groups: AdminSectionGroup[] = [
@@ -63,6 +66,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       items: [
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
         ...item(can("LEGAL"), "/admin/legal", tlegal("nav"), "legal"),
+        ...item(can("LEGAL"), "/admin/emails", temails("nav"), "emails"),
         ...item(can("AUDIT"), "/admin/audit", taudit("title"), "audit"),
       ],
     },
