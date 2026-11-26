@@ -142,6 +142,7 @@
     "invalidEmail": "Invalid email address.",
     "passwordTooShort": "Password must be at least 8 characters.",
     "nameRequired": "Name is required.",
+    "nameInvalid": "Enter only your first and last name (no link, address or number).",
     "continueWithGoogle": "Continue with Google",
     "or": "or",
     "googleFailed": "Google sign-in did not complete. Try again or use your email.",

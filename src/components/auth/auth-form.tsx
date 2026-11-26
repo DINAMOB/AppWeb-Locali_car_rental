@@ -11,6 +11,7 @@ import { legalTags } from "@/components/legal-page";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient, homePath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
+import { isPlainPersonName } from "@/lib/person-name";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Mode = "sign-in" | "sign-up";
@@ -26,7 +27,11 @@ const schemaFor = (isSignUp: boolean) =>
         ? z.string().min(8, "passwordTooShort")
         : z.string().min(1, "passwordRequired"),
     })
-    .refine((v) => !isSignUp || v.name.length > 0, { message: "nameRequired", path: ["name"] });
+    .refine((v) => !isSignUp || v.name.length > 0, { message: "nameRequired", path: ["name"] })
+    .refine((v) => !isSignUp || !v.name || isPlainPersonName(v.name), {
+      message: "nameInvalid",
+      path: ["name"],
+    });
 type Values = z.infer<ReturnType<typeof schemaFor>>;
 
 /** ?error= codes Better Auth appends when Google sign-in fails. */
