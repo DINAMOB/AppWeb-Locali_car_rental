@@ -3390,10 +3390,10 @@
   "AdminEmails": {
     "nav": "Emails",
     "title": "Emails sent to customers",
-    "intro": "Change the wording of the automatic emails and see on the right what the customer receives. Values in braces ('{name}', '{reference}'…) are filled in when sending: you can move or remove them, not invent new ones. Emails already sent do not change.",
+    "intro": "Change the wording of the automatic emails and see beside it (below on a phone) what the customer receives. Values in braces ('{name}', '{reference}'…) are filled in when sending: you can move or remove them, not invent new ones. Emails already sent do not change.",
     "changed": "Changed",
     "groups": {
-      "account": "Account and security",
+      "account": "Account",
       "bookings": "Bookings",
       "offers": "Offers",
       "common": "Shared"
@@ -3651,5 +3651,11 @@
         }
       }
     }
+  },
+  "Places": {
+    "pickup": "Pick-up place: {place}",
+    "dropoff": "Return place: {place}",
+    "both": "Place: {place}",
+    "unknown": "to be confirmed"
   }
 }

@@ -21,7 +21,8 @@ import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { canHoldDepositOnline, depositHoldOpensAt, needsDeposit } from "@/lib/deposit";
 import { requireUser } from "@/server/auth";
-import { getCustomerContract } from "@/server/contracts";
+import { getCustomerContract, getRentalPlaces } from "@/server/contracts";
+import { RentalPlaces } from "@/components/rental-places";
 import { listBookingExtensions } from "@/server/extensions";
 import { isStripeConfigured } from "@/server/stripe";
 import { getBookingOfferState } from "@/server/discount-requests";
@@ -73,7 +74,12 @@ async function BookingReports({
     getCancellationState(user.id, id, new Date()),
   ]);
   if (!booking) notFound();
-  const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
+  // After the ownership check above (getCustomerBookingFile): this customer's booking only.
+  const [contract, locale, places] = await Promise.all([
+    getCustomerContract(user.id, id),
+    getLocale(),
+    getRentalPlaces(id),
+  ]);
   const now = new Date();
   const tp = await getTranslations("BookingPhase");
   const depositAmount = formatCents(format, booking.depositCents);
@@ -134,6 +140,9 @@ async function BookingReports({
           <span>{format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}</span>
           <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
+        <div>
+          <RentalPlaces places={places} />
+        </div>
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
       </header>
 

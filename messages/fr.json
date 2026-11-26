@@ -3390,10 +3390,10 @@
   "AdminEmails": {
     "nav": "E-mails",
     "title": "E-mails envoyés aux clients",
-    "intro": "Modifiez le texte des e-mails automatiques et voyez à droite ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
+    "intro": "Modifiez le texte des e-mails automatiques et voyez à côté (en dessous sur téléphone) ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
     "changed": "Modifié",
     "groups": {
-      "account": "Compte et sécurité",
+      "account": "Compte",
       "bookings": "Réservations",
       "offers": "Offres",
       "common": "Commun"
@@ -3651,5 +3651,11 @@
         }
       }
     }
+  },
+  "Places": {
+    "pickup": "Lieu de départ : {place}",
+    "dropoff": "Lieu de retour : {place}",
+    "both": "Lieu : {place}",
+    "unknown": "à préciser"
   }
 }

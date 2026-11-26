@@ -29,7 +29,7 @@ import { cancellationFeeCents } from "@/lib/cancellation-request";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { getPendingCancellation } from "@/server/cancellation-requests";
-import { getContract } from "@/server/contracts";
+import { getContract, getRentalPlaces } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import {
@@ -44,6 +44,7 @@ import {
   releaseDepositAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
+import { RentalPlaces } from "@/components/rental-places";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -64,7 +65,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tr, format, booking, access, ts] = await Promise.all([
+  const [t, ta, tr, format, booking, access, ts, places] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Reasons"),
@@ -72,6 +73,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
     getBookingInspections(id),
     getAdminAccess(),
     getTranslations("Scans"),
+    getRentalPlaces(id),
   ]);
   if (!booking) notFound();
   const licenseVerified = booking.user.licenseVerifiedAt !== null;
@@ -203,6 +205,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>
             <dd className="font-medium">{when(booking.startAt)}</dd>
             <dd className="font-medium">→ {when(booking.endAt)}</dd>
+            <RentalPlaces places={places} as="dd" />
           </div>
           <div>
             <dt className="text-muted text-xs">{ta("bookingFile.vehicle")}</dt>
