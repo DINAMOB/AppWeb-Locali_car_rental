@@ -62,6 +62,7 @@ export const AUDIT_ACTIONS = [
   "cancellation.reject",
   "scan.create",
   "scan.delete",
+  "email.update",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

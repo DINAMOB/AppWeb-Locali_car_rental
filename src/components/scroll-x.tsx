@@ -48,16 +48,11 @@ export function ScrollX({
     if (top.current && box.current) top.current.scrollLeft = box.current.scrollLeft;
   }, [range]);
 
-  // Each bar moves the other; the guard stops the echo of the programmatic scroll.
-  const syncing = useRef(false);
+  // Each bar moves the other. The echo stops by itself: once both are at the same place there is
+  // nothing to copy. (A flag skipping "the next event" could swallow a real scroll when the copy
+  // fired no event, and the two bars then drifted apart.)
   const follow = (from: HTMLDivElement | null, to: HTMLDivElement | null) => {
-    if (!from || !to) return;
-    if (syncing.current) {
-      syncing.current = false;
-      return;
-    }
-    if (to.scrollLeft !== from.scrollLeft) {
-      syncing.current = true;
+    if (from && to && Math.abs(to.scrollLeft - from.scrollLeft) >= 1) {
       to.scrollLeft = from.scrollLeft;
     }
   };
