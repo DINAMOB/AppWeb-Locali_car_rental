@@ -13,19 +13,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Plateforme de location de voitures. Application Next.js unique (pages + API + back-office),
 PostgreSQL via Prisma. Déployable telle quelle sur Cloud Run, un VPS ou docker compose.
 
-## Stack (versions plus récentes que tes données d'entraînement)
+## Stack (versions plus récentes que tes données d'entraînement : voir `package.json`)
 
-| Outil       | Version | Piège principal                                                 |
-| ----------- | ------- | --------------------------------------------------------------- |
-| Next.js     | 16.4    | Lire `node_modules/next/dist/docs/` avant d'écrire du code Next |
-| React       | 19.3    | —                                                               |
-| Prisma      | 7.10    | Voir section Prisma 7 ci-dessous : l'API diffère de Prisma 5/6  |
-| PostgreSQL  | 18      | —                                                               |
-| Zod         | 4       | `z.url()`, `z.email()` (plus `z.string().url()`)                |
-| Tailwind    | 4       | Config en CSS (`globals.css`), pas de `tailwind.config.js`      |
-| Node        | 22      | Imposé par `engines` + `.npmrc` (`engine-strict`)               |
-| next-intl   | 4.14    | Locale lue via `next/root-params`, pas de `setRequestLocale`    |
-| Better Auth | 1.7     | Tables `User/Session/Account/Verification` écrites à la main    |
+- Next.js : lire `node_modules/next/dist/docs/` avant d'écrire du code Next.
+- Prisma 7 : l'API diffère de Prisma 5/6 (section ci-dessous).
+- Zod 4 : `z.url()`, `z.email()` (plus `z.string().url()`).
+- Tailwind 4 : config en CSS (`globals.css`), pas de `tailwind.config.js`.
+- Node : imposé par `engines` + `.npmrc` (`engine-strict`).
+- next-intl : locale lue via `next/root-params`, pas de `setRequestLocale`.
+- Better Auth : tables `User/Session/Account/Verification` écrites à la main.
 
 Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajouter de dépendances
 équivalentes à celles en place (NextAuth, multer…) sans le demander.
