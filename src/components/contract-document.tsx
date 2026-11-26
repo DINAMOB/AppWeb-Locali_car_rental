@@ -28,10 +28,17 @@ export async function ContractDocument({
   file,
   backHref,
   signing,
+  signingFirst = false,
   amending,
 }: {
   file: ContractFile;
-  backHref: string;
+  /** Where "back" goes; none on a page opened from an email link (no account). */
+  backHref?: string;
+  /**
+   * The signing block at the top, under the signature status, instead of after the contract:
+   * the agency knows its contract, and a customer coming from the email link came to sign.
+   */
+  signingFirst?: boolean;
   /** Staff only: the form adding an amendment, while the booking is open. */
   amending?: ReactNode;
   /** The signature form or button of this side, when there is something left to sign. */
@@ -43,10 +50,12 @@ export async function ContractDocument({
   return (
     <article className="max-w-3xl space-y-10">
       <header className="space-y-3">
-        <Link href={backHref} className={`${ACTION_LINK} print:hidden`}>
-          <span aria-hidden="true">←</span>
-          {t("back")}
-        </Link>
+        {backHref && (
+          <Link href={backHref} className={`${ACTION_LINK} print:hidden`}>
+            <span aria-hidden="true">←</span>
+            {t("back")}
+          </Link>
+        )}
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
         {contract && <p className="font-mono">{t("number", { number: contract.number })}</p>}
@@ -149,7 +158,12 @@ export async function ContractDocument({
             ))}
           </dl>
           <p className="text-muted text-xs">{t("signature.note")}</p>
-          {signing && (
+          {signing && signingFirst && (
+            <div id="sign" className="bg-surface rounded-card space-y-4 p-4 print:hidden">
+              {signing}
+            </div>
+          )}
+          {signing && !signingFirst && (
             <p className="print:hidden">
               <a href="#sign" className={ACTION_LINK}>
                 {t("signature.readThenSign")}
@@ -171,7 +185,7 @@ export async function ContractDocument({
         </p>
       )}
       {/* After the contract and the terms: the box says they have been read. */}
-      {contract?.content && signing && (
+      {contract?.content && signing && !signingFirst && (
         <section id="sign" className="space-y-4 border-t pt-8 print:hidden">
           <h2 className={SECTION_TITLE}>{t("signature.signTitle")}</h2>
           {signing}

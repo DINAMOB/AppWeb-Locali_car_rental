@@ -124,7 +124,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
 
   await connection(); // request-time work: "now" below must not be frozen at prerender
   const search = parseRentalSearch(query, new Date());
-  const [t, ts, format, vehicle, { Driver, Account }, terms, seller] = await Promise.all([
+  const [t, ts, format, vehicle, { Driver, Account, Common }, terms, seller] = await Promise.all([
     getTranslations("Booking"),
     getTranslations("Search"),
     getFormatter(),
@@ -387,7 +387,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     </label>
                   </div>
                   {/* The root layout sends no "Driver" texts: the fields are the only client part. */}
-                  <NextIntlClientProvider messages={{ Driver }}>
+                  <NextIntlClientProvider messages={{ Driver, Common }}>
                     <DriverFields values={{}} />
                   </NextIntlClientProvider>
                   <p className="text-muted text-sm">

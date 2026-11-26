@@ -16,12 +16,12 @@ import type { VehicleCategory } from "@/lib/rental-search";
  * `code`: the promo code the customer typed (normalizeDiscountCode); a discount with a code is
  * only listed with that exact code, so codes never reach a browser that did not type them.
  */
-export function listActiveDiscounts(
+export async function listActiveDiscounts(
   userId: string | null,
   now: Date,
   code: string | null = null,
 ): Promise<DiscountRule[]> {
-  return prisma.discount.findMany({
+  const rows = await prisma.discount.findMany({
     where: {
       active: true,
       AND: [
@@ -40,10 +40,14 @@ export function listActiveDiscounts(
       category: true,
       startsAt: true,
       endsAt: true,
+      weekdays: true,
+      days: true,
       code: true,
     },
     orderBy: { percent: "desc" },
   });
+  // Exact days come back as midnight UTC (@db.Date): compared as agency calendar days.
+  return rows.map((r) => ({ ...r, days: r.days.map((d) => d.toISOString().slice(0, 10)) }));
 }
 
 export async function listVehicleDiscounts(
@@ -97,7 +101,12 @@ export async function createDiscount(
   }
   try {
     const { id } = await prisma.discount.create({
-      data: { ...input, userId, createdById: adminId },
+      data: {
+        ...input,
+        days: input.days.map((d) => new Date(`${d}T00:00:00Z`)),
+        userId,
+        createdById: adminId,
+      },
       select: { id: true },
     });
     return { ok: true, id };

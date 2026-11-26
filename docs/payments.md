@@ -2,35 +2,34 @@
 
 Le parcours d'une réservation :
 
-1. **Commande en ligne** ou par l'agence : réservation « en attente », contrat établi.
-2. **Caution** : le client la bloque sur sa carte depuis sa réservation, à partir de 5 jours avant le
-   départ, ou l'admin autorise la caution sur place. Dans les deux cas, la réservation est confirmée.
+1. **Commande en ligne** ou par l'agence : réservation **confirmée** d'office, caution au comptoir (D32),
+   contrat établi. Une réservation sans compte attend son lien (« en attente ») puis devient confirmée.
+2. **Caution** : prise au comptoir à la remise des clés. Le dépôt en ligne (Stripe) reste dans le code, inactif.
 3. **Récupération du véhicule** : l'admin encaisse le total (carte, espèces, chèque, virement). La
    facture est émise à ce moment-là.
 4. **État des lieux de départ** : refusé tant que la caution n'est pas déposée et le total encaissé.
 5. **Retour** : l'admin libère la caution ou en retient une partie.
 
-## Réservation caduque
+## Non-présentation
 
-Une réservation reste « en attente » tant que la caution n'est pas déposée, et bloque le véhicule. Sans caution
-**1 h après l'heure de départ prévue** (non-présentation, article 11 des CGL ; `RENTAL_POLICY.noShowGraceHours`), elle devient caduque :
-annulée avec le motif « Réservation caduque », le véhicule est libéré et le client reçoit l'e-mail d'annulation.
-Les frais de non-présentation (30 %) sont réclamés par l'agence, hors de l'application. Le tableau de bord
-signale « Caution non déposée » sur chaque départ concerné, pour relancer le client à temps.
+Une réservation confirmée n'expire jamais seule (D32). Si le client ne vient pas, l'agence l'annule à la main avec
+le motif « Client absent au départ » ; le départ en retard reste dans « À traiter en priorité » en attendant.
+Les frais de non-présentation (article 11 des CGL) sont réclamés par l'agence, hors de l'application. Aucun
+e-mail d'annulation n'est envoyé : l'agence prévient le client elle-même.
 
-Une réservation **confirmée** (caution déposée) n'expire jamais seule : de l'argent est en jeu, l'agence décide
-(le départ en retard reste dans « À traiter en priorité »).
+Seules les anciennes réservations « en attente » (avant D32) et les réservations sans compte non confirmées
+s'annulent encore seules (`expireStaleBookings`).
 
 Le traitement se fait à chaque recherche, réservation, planning ou tableau de bord, et par la tâche planifiée
 `/api/cron/bookings` (`docs/deploy-ovh.md` §7), pour prévenir le client même si personne n'ouvre le site.
 
 ## Rappels de caution
 
-La tâche planifiée `/api/cron/bookings` écrit au client d'une réservation en attente (`sendDepositReminders`,
+La tâche planifiée `/api/cron/bookings` écrit au client avant son départ (`sendDepositReminders`,
 `src/server/deposits.ts`) :
 
-- **Sans paiement en ligne** (aujourd'hui) : un e-mail la veille du départ. Caution au comptoir, montant, permis
-  original et carte bancaire au nom du conducteur, et date à laquelle la réservation devient caduque.
+- **Sans paiement en ligne** (aujourd'hui) : un e-mail la veille du départ, à chaque réservation confirmée pas
+  encore partie. Caution au comptoir, montant, permis original et carte bancaire au nom du conducteur.
 - **Avec Stripe** : un premier e-mail à l'ouverture du dépôt en ligne (5 jours avant), un dernier la veille.
 
 `Booking.depositReminders` compte les rappels envoyés : jamais deux fois le même.

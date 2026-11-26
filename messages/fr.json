@@ -1,7 +1,17 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "datePicker": {
+      "choose": "Choisir une date",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "month": "Mois",
+      "year": "Année",
+      "today": "Aujourd’hui",
+      "clear": "Effacer",
+      "close": "Fermer"
+    }
   },
   "Nav": {
     "home": "Accueil",
@@ -300,7 +310,8 @@
     "bookingPageTitle": "Ma réservation",
     "todayBooking": "Votre départ d'aujourd'hui",
     "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
-    "confirmEmailLink": "Renvoyer le lien"
+    "confirmEmailLink": "Renvoyer le lien",
+    "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire."
   },
   "Admin": {
     "title": "Administration",
@@ -741,7 +752,13 @@
       "depositTitle": "Caution",
       "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
-      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée."
+      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée.",
+      "negotiatedRate": "Prix par jour convenu : {note}",
+      "stepLicenseNumber": "Permis n° {number}",
+      "licenseSeen": "Permis vu, conforme",
+      "licenseSeenConfirm": "Vous avez vu le permis original du conducteur, valable, au numéro {number} ?",
+      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
+      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -783,6 +800,13 @@
       "restore": "Remettre dans la flotte",
       "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site tant que vous ne cochez pas « Visible par les clients » dans sa fiche.",
       "retiredList": "{count, plural, one {# véhicule retiré de la flotte} other {# véhicules retirés de la flotte}}"
+    },
+    "dailyRateForm": {
+      "open": "Modifier le tarif",
+      "label": "Tarif par jour (€)",
+      "hint": "S'applique aux prochaines réservations. Celles déjà prises gardent leur prix.",
+      "save": "Enregistrer le tarif",
+      "saved": "Tarif enregistré."
     }
   },
   "NotFound": {
@@ -1110,7 +1134,7 @@
         "duration": "Numéros de permis et de pièce d'identité, date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
       },
       "contract": {
-        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants ; s'il a été signé sur papier, sa copie numérisée",
+        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants",
         "purpose": "Prouver ce qui a été convenu ; vous pouvez le consulter dans votre compte",
         "basis": "Obligation légale (Code de la consommation, L213-1)",
         "duration": "10 ans après la fin de la location"
@@ -1195,7 +1219,7 @@
         "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification). Son image n'est gardée que le temps de la vérification (voir plus bas).",
         "p2": "Elles servent à désigner le conducteur si un avis de contravention arrive après la location. C'est pourquoi elles sont effacées de votre compte 1 an après la fin de votre dernière location, si vous n'avez pas d'autre réservation en cours ou à venir, et de chaque réservation 1 an après sa fin. Si vous n'avez encore jamais loué, elles restent sur votre compte tant qu'il est actif, pour vos prochaines réservations.",
         "p3": "Le contrat de location, conservé 10 ans, contient une copie du numéro de permis et de la date de naissance du conducteur. <todo>À valider avec le juriste : conserver ces informations dans le contrat pendant 10 ans, ou les effacer après 1 an.</todo>",
-        "p4": "Au comptoir, l'agence peut numériser votre permis pour le comparer à l'original. Cette copie est effacée dès que le permis est validé ou refusé, et au plus tard 7 jours après."
+        "p4": "Au comptoir, l'agence compare votre permis original avec le numéro que vous avez saisi. Aucune copie de votre permis n'est conservée."
       },
       "photos": {
         "title": "Photos des états des lieux",
@@ -1274,20 +1298,6 @@
       "body": "Bonjour {name}, votre compte Locali a bien été supprimé, comme vous l'avez demandé.",
       "note": "Si vous avez déjà loué chez nous, vos réservations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part."
     },
-    "reasonLine": "Motif : {reason}.",
-    "noteLine": "Précision de l'agence : {note}",
-    "bookingCancelled": {
-      "subject": "Votre réservation {reference} est annulée",
-      "title": "Réservation annulée",
-      "body": "Bonjour {name}, votre réservation {reference} a été annulée par l'agence.",
-      "note": "Si un paiement a été effectué, son remboursement suit les conditions générales de location ; l'agence vous recontacte si besoin. Pour toute question, indiquez la référence {reference}."
-    },
-    "licenseRejected": {
-      "subject": "Votre permis de conduire n'a pas pu être validé",
-      "title": "Permis non validé",
-      "body": "Bonjour {name}, l'agence n'a pas pu valider le permis de conduire enregistré sur votre compte. Il a été effacé de votre compte.",
-      "note": "Vous pourrez l'enregistrer à nouveau depuis votre espace client. Sans permis validé, le véhicule ne peut pas vous être remis."
-    },
     "bookingReceived": {
       "subject": "Réservation {reference} reçue",
       "title": "Votre réservation est enregistrée",
@@ -1295,8 +1305,9 @@
       "vehicle": "Véhicule : {vehicle}.",
       "dates": "Du {start} au {end} (heure de La Réunion), {days, plural, one {# jour facturé} other {# jours facturés}}.",
       "total": "Total TTC : {total}, à régler au comptoir de l'agence à la récupération du véhicule. Kilométrage illimité, sans frais de réservation.",
-      "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, en ligne depuis votre espace client quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Elle est libérée après le retour.",
-      "status": "Statut : en attente de la caution. Vous serez prévenu par e-mail en cas d'annulation.",
+      "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour.",
+      "status": "Statut : confirmée. La caution et le paiement se font au comptoir, à la remise du véhicule.",
+      "statusToConfirm": "Statut : à confirmer, par le lien reçu dans l'autre e-mail. Sans ce clic, la réservation sera annulée.",
       "terms": "Vous avez accepté les conditions générales de location, version {version}. Votre contrat de location, qui en reprend le texte complet, est dans votre espace client : {url}",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
@@ -1312,20 +1323,6 @@
       "title": "Réservation confirmée",
       "body": "Bonjour {name}, votre réservation {reference} est confirmée, votre caution est enregistrée.",
       "note": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original : le total se règle à la récupération du véhicule, votre facture sera ensuite dans votre espace client.",
-      "button": "Voir ma réservation"
-    },
-    "discountRequestApproved": {
-      "subject": "Votre remise est acceptée pour la réservation {reference}",
-      "title": "Remise acceptée",
-      "body": "Bonjour {name}, l'agence a accepté votre demande pour la réservation {reference}.",
-      "detail": "Remise de {percent} % : nouveau total TTC de {total}, à régler au comptoir de l'agence.",
-      "button": "Voir ma réservation"
-    },
-    "discountRequestRejected": {
-      "subject": "Votre demande de remise pour la réservation {reference}",
-      "title": "Demande de remise non acceptée",
-      "body": "Bonjour {name}, l'agence n'a pas accepté votre demande pour la réservation {reference}.",
-      "detail": "La remise de {percent} % ne s'applique pas. Votre réservation reste valable, à son prix d'origine.",
       "button": "Voir ma réservation"
     },
     "discountOffer": {
@@ -1438,6 +1435,21 @@
       "title": "Compte supprimé",
       "body": "Bonjour {name}, comme annoncé il y a 48 heures, votre compte Locali a été supprimé.",
       "note": "Vos locations passées sont conservées le temps imposé par la loi, puis supprimées. Cet e-mail est le dernier que vous recevrez de notre part. Vous pouvez créer un nouveau compte à tout moment sur locali.re."
+    },
+    "contractToSign": {
+      "subject": "Votre contrat de location {reference} à signer",
+      "title": "Votre contrat est prêt",
+      "body": "Bonjour {name}, l'agence a préparé et signé votre contrat de location {reference}. Il ne reste que votre signature :",
+      "button": "Lire et signer mon contrat",
+      "note": "Ce lien vous est personnel : il ouvre ce contrat seulement, sans compte ni mot de passe."
+    },
+    "partnerInvoice": {
+      "subject": "Facture véhicule de courtoisie — réservation {reference}",
+      "title": "Facture véhicule de courtoisie",
+      "body": "Bonjour, voici la facture du véhicule de courtoisie prêté pour la réservation {reference} :",
+      "button": "Ouvrir la facture",
+      "details": "Facture {number}, bon de commande {order}, véhicule prêté à {driver}. Total TTC : {total}.",
+      "note": "La facture s'imprime ou s'enregistre en PDF depuis le lien. Ce lien ouvre cette facture seulement."
     }
   },
   "FleetCare": {
@@ -1505,14 +1517,12 @@
       "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
       "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
       "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
-      "licenseNotChecked": "Cochez la case de vérification du permis original avant la remise des clés.",
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
       "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
-      "insuranceExpired": "L'assurance du véhicule se termine avant le retour prévu : mettez à jour son attestation sur sa fiche avant de remettre les clés."
+      "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés."
     },
-    "licenseChecked": "J'ai vérifié l'original du permis du conducteur : même nom que la réservation, catégorie B, en cours de validité.",
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
     "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
@@ -1546,7 +1556,8 @@
       "licenseInvalid": "Permis de conduire non valable",
       "other": "Autre motif",
       "notConfirmed": "Réservation sans compte non confirmée à temps",
-      "lapsed": "Réservation caduque : caution non déposée au départ"
+      "lapsed": "Réservation caduque : caution non déposée au départ",
+      "noShow": "Client absent au départ (non-présentation)"
     },
     "license": {
       "unreadable": "Informations illisibles ou incomplètes",
@@ -1680,7 +1691,11 @@
       "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
       "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
       "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
-      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés."
+      "paperLicenseNotChecked": "Confirmez que le permis original du conducteur a été vu à la remise des clés.",
+      "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
+      "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
+      "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
+      "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1892,7 +1907,11 @@
       "ONLINE": "carte bancaire en ligne"
     },
     "paidOnline": "Payée en ligne par carte bancaire le {date}.",
-    "fieldLabel": "{label} :"
+    "fieldLabel": "{label} :",
+    "buyerVat": "TVA : {number}",
+    "orderNumber": "Bon de commande : {number}",
+    "orderDriver": "Véhicule de courtoisie prêté à : {name}",
+    "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande."
   },
   "Contract": {
     "title": "Contrat de location",
@@ -2138,6 +2157,9 @@
       },
       "email": {
         "update": "Texte d'un e-mail modifié"
+      },
+      "partner": {
+        "update": "Partenaire SAV modifié"
       }
     },
     "targets": {
@@ -2147,7 +2169,8 @@
       "terms": "Conditions générales de location",
       "legal": "Mentions légales",
       "site": "Site",
-      "staffRole": "Rôle"
+      "staffRole": "Rôle",
+      "partner": "Partenaire SAV"
     },
     "detail": {
       "plate": "Immatriculation",
@@ -2421,7 +2444,8 @@
     "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}.",
     "unavailableShort": "déjà réservée",
     "myDates": "Mes dates",
-    "otherDates": "Autres dates"
+    "otherDates": "Autres dates",
+    "offerOn": ", pour un départ le {days}"
   },
   "Discounts": {
     "title": "Remises",
@@ -2471,7 +2495,8 @@
       "invalidDuration": "La durée maximale doit être un nombre entier, au moins égal à la durée minimale.",
       "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte).",
       "invalidCode": "Le code doit faire 3 à 30 caractères : lettres, chiffres ou tirets, sans espace ni accent.",
-      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre."
+      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre.",
+      "invalidDays": "Jours non valides : choisissez au plus {max} jours précis et des jours de la semaine existants."
     },
     "minDays": "Durée minimale (jours)",
     "maxDays": "Durée maximale (jours)",
@@ -2538,6 +2563,7 @@
       "duration": {
         "any": "Toutes les durées",
         "from": "À partir de… jours",
+        "upTo": "Jusqu'à… jours",
         "between": "Entre… et… jours",
         "exact": "Exactement… jours"
       },
@@ -2547,7 +2573,8 @@
       "periodQ": "Pour quels départs ?",
       "period": {
         "always": "Tous les départs",
-        "dates": "Départs entre deux dates"
+        "dates": "Départs entre deux dates",
+        "days": "Des jours précis"
       },
       "summaryTitle": "Résumé",
       "summaryNote": "C'est la date de départ de la location qui compte. Si plusieurs remises conviennent, le client a la meilleure : elles ne se cumulent pas.",
@@ -2565,7 +2592,11 @@
         "datesFrom": "pour les départs à partir du {from}",
         "datesUntil": "pour les départs jusqu'au {until}",
         "withCode": "avec le code {code}",
-        "automatic": "appliquée automatiquement"
+        "automatic": "appliquée automatiquement",
+        "upTo": "jusqu'à {max, plural, one {# jour} other {# jours}} de location",
+        "datesList": "pour les départs de ces jours : {days}",
+        "datesListEmpty": "aucun jour choisi pour l'instant",
+        "weekdays": "uniquement le {days}"
       },
       "codeQ": "Comment le client obtient-il la remise ?",
       "trigger": {
@@ -2573,7 +2604,12 @@
         "code": "Avec un code promo"
       },
       "codeHint": "Le client le saisit sur la page de réservation. Lettres, chiffres et tirets, ex. : ETE2027.",
-      "generateCode": "Générer un code"
+      "generateCode": "Générer un code",
+      "dayToAdd": "Jour de départ",
+      "addDay": "Ajouter ce jour",
+      "removeDay": "Retirer le {day}",
+      "weekdaysLabel": "Seulement certains jours de la semaine (facultatif)",
+      "weekdaysHint": "Jour du départ, à l'heure de l'agence. Aucun jour coché : tous les jours."
     },
     "tabs": {
       "active": "Remises en cours",
@@ -2638,7 +2674,7 @@
     "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
     "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
     "submit": "Créer la réservation",
-    "afterSubmit": "La réservation est créée en attente, le client reçoit le récapitulatif par e-mail. Autorisez la caution sur place, ou laissez-le la bloquer en ligne.",
+    "afterSubmit": "La réservation est créée confirmée : caution et paiement au comptoir. Signez le contrat pour l’agence depuis la réservation : le client reçoit alors le lien pour signer à son tour.",
     "searchHint": "Un client sans e-mail se retrouve par son nom ou son téléphone.",
     "matches": "Clients trouvés",
     "choose": "Choisir",
@@ -2660,7 +2696,18 @@
     "fuelEighths": "{n}/8",
     "licenseSeen": "Le permis original du conducteur a été vu à la remise des clés.",
     "submitPaper": "Enregistrer la location papier",
-    "afterPaper": "Ensuite, scannez le contrat papier signé sur la fiche de la réservation (« Documents numérisés »)."
+    "afterPaper": "Gardez le contrat papier signé dans le classeur de l'agence.",
+    "rate": "Prix par jour pour cette réservation (€)",
+    "rateHint": "Vide : le tarif du véhicule ({price}) et ses remises. Un autre prix ne vaut que pour cette réservation, sans remise en plus.",
+    "negotiatedRate": "{price} (tarif du véhicule : {usual})",
+    "rateNote": "Pourquoi ce prix ?",
+    "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois.",
+    "sav": "Véhicule de courtoisie SAV (Citroën)",
+    "savHint": "Payé par le partenaire SAV à son tarif, sans caution ni remise. Le client signe seulement le contrat.",
+    "savRate": "{price} (tarif SAV, payé par {partner})",
+    "savNoDeposit": "Aucune (véhicule de courtoisie)",
+    "orderNumber": "N° de bon de commande du partenaire",
+    "orderNumberHint": "Celui que {partner} vous a donné : il figure sur sa facture."
   },
   "Agenda": {
     "late": "En retard",
@@ -2968,7 +3015,7 @@
             },
             {
               "q": "État des lieux de départ",
-              "a": "Kilométrage, carburant, remarques et photos, puis la case « J'ai vérifié l'original du permis ». Un dégât déjà présent se note en remarque et en photo. Le client retrouve l'état des lieux dans son compte."
+              "a": "Kilométrage, carburant, remarques et photos (le permis a déjà été validé sur la réservation). Un dégât déjà présent se note en remarque et en photo. Le client retrouve l'état des lieux dans son compte."
             }
           ]
         },
@@ -3326,77 +3373,17 @@
       "inactive": "Désactivée par l'agence : plus appliquée."
     }
   },
-  "Scans": {
-    "sectionTitle": "Documents numérisés",
-    "start": "Scanner un document",
-    "addPage": "Ajouter une page",
-    "cornersHelp": "Placez les quatre ronds orange aux coins de la feuille (au doigt, à la souris, ou avec les flèches du clavier ; Maj pour aller plus vite). La page sera redressée.",
-    "corners": {
-      "topLeft": "Coin haut gauche",
-      "topRight": "Coin haut droit",
-      "bottomRight": "Coin bas droit",
-      "bottomLeft": "Coin bas gauche"
-    },
-    "enhance": "Améliorer la lisibilité (fond blanc, texte plus net)",
-    "confirmPage": "Valider la page",
-    "cancelPage": "Reprendre la photo",
-    "processing": "Traitement…",
-    "pagesLabel": "Pages du document",
-    "pageN": "Page {n}",
-    "removePage": "Retirer la page {n}",
-    "labelField": "Fournisseur et numéro de facture",
-    "labelHint": "Par exemple : Garage Payet, facture 2026-114. Facultatif.",
-    "save": "Enregistrer le document ({count, plural, =1 {# page} other {# pages}})",
-    "saving": "Enregistrement…",
-    "saved": "Document enregistré.",
-    "delete": "Supprimer",
-    "deleting": "Suppression…",
-    "deleteConfirm": "Supprimer ce document numérisé ? Le fichier sera effacé définitivement.",
-    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
-    "kinds": {
-      "LICENSE": {
-        "title": "Copie du permis",
-        "intro": "Recto et verso. La copie est effacée automatiquement dès que le permis est validé ou refusé (au plus tard 7 jours après le scan).",
-        "document": "Permis numérisé"
-      },
-      "SIGNED_CONTRACT": {
-        "title": "Contrat signé sur papier",
-        "intro": "Le contrat imprimé et signé au comptoir, toutes les pages.",
-        "document": "Contrat signé"
-      },
-      "CUSTOMER_INVOICE": {
-        "title": "Factures papier du client",
-        "intro": "Une facture faite à la main ou avant le site, rattachée à cette réservation.",
-        "document": "Facture papier"
-      },
-      "SUPPLIER_INVOICE": {
-        "title": "Factures fournisseurs",
-        "intro": "Garage, pièces, carburant, assurance… pour ce véhicule. Conservées 10 ans.",
-        "document": "Facture fournisseur"
-      }
-    },
-    "errors": {
-      "invalidForm": "Le formulaire est incomplet. Rechargez la page et recommencez.",
-      "invalidFile": "Le fichier n'est pas un document numérisé valide.",
-      "tooLarge": "Le document est trop lourd. Retirez une page ou décochez l'amélioration.",
-      "tooManyPages": "Trop de pages : 12 au plus par document.",
-      "unknownTarget": "Le client, la réservation ou le véhicule n'existe plus.",
-      "storageUnavailable": "Le stockage des documents ne répond pas. Réessayez dans un instant.",
-      "notFound": "Ce document n'existe plus.",
-      "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
-      "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
-    }
-  },
   "AdminEmails": {
     "nav": "E-mails",
     "title": "E-mails envoyés aux clients",
-    "intro": "Modifiez le texte des e-mails automatiques et voyez à droite ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
+    "intro": "Modifiez le texte des e-mails automatiques et voyez à côté (en dessous sur téléphone) ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
     "changed": "Modifié",
     "groups": {
-      "account": "Compte et sécurité",
+      "account": "Compte",
       "bookings": "Réservations",
       "offers": "Offres",
-      "common": "Commun"
+      "common": "Commun",
+      "partner": "Partenaire SAV"
     },
     "commonPage": "Phrases communes (pied de page, motif…)",
     "kinds": {
@@ -3422,7 +3409,9 @@
       "discountRequestApproved": "Remise acceptée",
       "discountRequestRejected": "Remise refusée",
       "bookingCancelled": "Réservation annulée",
-      "discountOffer": "Nouvelle offre (newsletter)"
+      "discountOffer": "Nouvelle offre (newsletter)",
+      "contractToSign": "Contrat à signer (lien sans compte)",
+      "partnerInvoice": "Facture au partenaire SAV"
     },
     "fields": {
       "subject": "Objet",
@@ -3483,5 +3472,191 @@
       "sendFailed": "L'e-mail de test n'est pas parti. Vérifiez l'envoi d'e-mails du serveur."
     },
     "language": "Langue de l'e-mail"
+  },
+  "Tutorial": {
+    "nav": "Tutoriel",
+    "title": "Tutoriel : visites guidées",
+    "intro": "Chaque visite vous emmène sur les vrais écrans et montre, étape par étape, quoi faire et pourquoi. La visite ne clique sur rien et ne modifie rien : c'est vous qui agissez, si vous le souhaitez.",
+    "steps": "{count, plural, =1 {# étape} other {# étapes}}",
+    "start": "Lancer la visite",
+    "noStep": "Vos droits ne donnent accès à aucun écran de cette visite.",
+    "helpLink": "Lire le guide complet",
+    "guide": "Visite guidée",
+    "counter": "Étape {n} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "finish": "Terminer",
+    "quit": "Quitter la visite",
+    "notOnScreen": "Cet élément n'est pas affiché pour l'instant sur cette page (par exemple, aucune réservation n'est concernée aujourd'hui).",
+    "pickBooking": "Ouvrez une réservation de votre choix pour continuer la visite.",
+    "pickVehicle": "Ouvrez un véhicule de votre choix pour continuer la visite.",
+    "openBookings": "Aller aux réservations",
+    "openVehicles": "Aller aux véhicules",
+    "away": "Vous avez quitté la page de cette étape.",
+    "resume": "Reprendre ici",
+    "tours": {
+      "day": {
+        "title": "Une journée type au comptoir",
+        "intro": "Du tableau de bord du matin au retour du soir : permis, caution, paiement, état des lieux, remise en service.",
+        "steps": {
+          "dashboard": {
+            "title": "Le tableau de bord",
+            "body": "Commencez chaque journée ici. Les onglets séparent la vue générale, la journée en cours, ce qui est à traiter et l'état de la flotte."
+          },
+          "today": {
+            "title": "Aujourd'hui",
+            "body": "Les départs et les retours du jour, dans l'ordre des heures. Ouvrez la réservation du prochain client : la visite continue sur sa fiche."
+          },
+          "checklist": {
+            "title": "La liste du jour",
+            "body": "Sur la fiche, ces étapes se font dans l'ordre : permis validé, caution, paiement, puis état des lieux de départ. Tant qu'une étape manque, la remise des clés est bloquée et la fiche dit pourquoi."
+          },
+          "licence": {
+            "title": "Le permis",
+            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Permis vu, conforme ». Sans ce clic, la remise des clés reste bloquée."
+          },
+          "deposit": {
+            "title": "La caution",
+            "body": "Le client peut la déposer en ligne (empreinte bancaire, non débitée). Sinon, enregistrez-la au comptoir. Une réservation n'est « confirmée » qu'une fois la caution prise."
+          },
+          "payment": {
+            "title": "Le paiement",
+            "body": "Encaissez au comptoir : le montant vient de la réservation, jamais d'une saisie. La facture est émise au même moment et son numéro suit l'ordre légal."
+          },
+          "pickup": {
+            "title": "L'état des lieux de départ",
+            "body": "Kilométrage, carburant et photos (le permis est déjà validé sur la réservation). L'enregistrer vaut remise des clés : la voiture est alors sortie."
+          },
+          "return": {
+            "title": "Le retour",
+            "body": "Au retour : kilométrage (jamais inférieur au départ), carburant, photos et dégâts constatés. La location se termine et la voiture passe « à remettre en service »."
+          },
+          "backInService": {
+            "title": "Remettre en service",
+            "body": "Après nettoyage et vérifications, remettez la voiture en service depuis sa fiche. Tant qu'elle ne l'est pas, elle n'est proposée à personne."
+          }
+        }
+      },
+      "bookings": {
+        "title": "Les réservations",
+        "intro": "Prendre une réservation au téléphone, reprendre une location papier, lire le planning, traiter les demandes, annuler.",
+        "steps": {
+          "newBooking": {
+            "title": "Nouvelle réservation",
+            "body": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix du site, remises, contrôle du conducteur, disponibilité."
+          },
+          "client": {
+            "title": "Trouver le client",
+            "body": "Cherchez par e-mail, nom ou téléphone. S'il n'existe pas, créez-le : l'e-mail est facultatif. Sans e-mail, il n'a pas de compte en ligne et ne reçoit rien."
+          },
+          "paper": {
+            "title": "Une location sur papier",
+            "body": "Une fois le client choisi, cochez « Location sur contrat papier » pour reprendre une location déjà commencée ou terminée : recopiez les relevés de l'état des lieux papier."
+          },
+          "planning": {
+            "title": "Le planning",
+            "body": "Chaque ligne est une voiture, chaque barre une location ou un rendez-vous (garage, contrôle technique). Deux réservations ne peuvent jamais se chevaucher : la base de données le refuse."
+          },
+          "requests": {
+            "title": "Les demandes des clients",
+            "body": "Les demandes d'annulation et de prolongation des clients arrivent ici (les demandes de remise, sur la page Remises). Une annulation dans le délai des CGL est de droit : vous l'enregistrez, il n'y a pas de bouton « refuser »."
+          },
+          "cancel": {
+            "title": "Annuler",
+            "body": "Choisissez un motif ; le client reçoit un e-mail. Si la réservation était payée, un avoir est émis pour chaque facture. Aucun remboursement n'est automatique."
+          }
+        }
+      },
+      "incidents": {
+        "title": "Les incidents",
+        "intro": "Client en retard ou absent, dégât au retour, voiture au garage, alertes d'entretien et d'assurance.",
+        "steps": {
+          "late": {
+            "title": "Retards",
+            "body": "Une voiture non rendue à l'heure apparaît ici. Appelez le client ; tant que le retour n'est pas fait, la voiture n'est proposée pour aucune date."
+          },
+          "noShow": {
+            "title": "Client absent",
+            "body": "Sans caution une heure après le départ prévu, une réservation en attente est annulée toute seule (non-présentation, article 11 des CGL) et le client est prévenu."
+          },
+          "damage": {
+            "title": "Dégât au retour",
+            "body": "Notez chaque dégât avec photos à l'état des lieux de retour. Un dégât majeur immobilise la voiture jusqu'à sa réparation : elle n'est plus proposée."
+          },
+          "fleetState": {
+            "title": "L'état de la flotte",
+            "body": "La liste montre chaque voiture : disponible, en location, à remettre en service, immobilisée. Ouvrez un véhicule pour continuer."
+          },
+          "garage": {
+            "title": "Garage et contrôle technique",
+            "body": "Ajoutez un rendez-vous dans le calendrier du véhicule : il bloque le créneau comme une réservation, et personne ne peut le réserver à ce moment-là."
+          },
+          "repairs": {
+            "title": "Dégâts et réparations",
+            "body": "Les dégâts ouverts et les réparations faites. Enregistrez la réparation pour lever l'immobilisation."
+          },
+          "alerts": {
+            "title": "Alertes de la flotte",
+            "body": "Contrôle technique, révision et assurance à surveiller. Une assurance qui finit avant le retour prévu bloque la remise des clés."
+          }
+        }
+      },
+      "management": {
+        "title": "La gestion",
+        "intro": "Factures et avoirs, remises, permis, textes des e-mails, documents juridiques, équipe et journal.",
+        "steps": {
+          "invoices": {
+            "title": "Factures et avoirs",
+            "body": "Toutes les factures et les avoirs, numérotés sans trou, avec export pour la comptabilité. Une facture émise ne se modifie jamais : on l'annule par un avoir."
+          },
+          "discounts": {
+            "title": "Remises",
+            "body": "Créez une remise (toute la flotte, une catégorie, un véhicule, un client, ou avec un code promo). Les remises ne se cumulent pas : la meilleure pour le client s'applique."
+          },
+          "emails": {
+            "title": "Textes des e-mails",
+            "body": "Modifiez le texte des e-mails automatiques et voyez à côté ce que reçoit le client. Les e-mails déjà envoyés ne changent pas."
+          },
+          "legal": {
+            "title": "Documents juridiques",
+            "body": "Mentions légales et CGL. Une nouvelle version des CGL s'applique aux réservations suivantes ; les contrats déjà signés gardent la leur."
+          },
+          "team": {
+            "title": "L'équipe",
+            "body": "Les membres et leurs droits par domaine. Seul le propriétaire nomme les admins et coche leurs droits."
+          },
+          "audit": {
+            "title": "Le journal",
+            "body": "Qui a fait quoi et quand : validation de permis, paiements, annulations, changements de droits. Il est gardé un an."
+          }
+        }
+      }
+    }
+  },
+  "Places": {
+    "pickup": "Lieu de départ : {place}",
+    "dropoff": "Lieu de retour : {place}",
+    "both": "Lieu : {place}",
+    "unknown": "à préciser"
+  },
+  "Partner": {
+    "nav": "Partenaire SAV",
+    "title": "Partenaire SAV (Citroën)",
+    "intro": "Le concessionnaire qui vous envoie ses clients : il paie les véhicules de courtoisie à un tarif fixe, sans caution. Ses coordonnées figurent sur chaque facture SAV.",
+    "fields": {
+      "companyName": "Raison sociale",
+      "address": "Adresse de facturation",
+      "vatNumber": "N° de TVA intracommunautaire",
+      "billingEmail": "E-mail de facturation",
+      "dailyRate": "Tarif SAV par jour (€ TTC)"
+    },
+    "rateHint": "Le même pour toutes les voitures de courtoisie. Un changement vaut pour les prochaines réservations SAV ; les factures déjà émises ne changent pas.",
+    "save": "Enregistrer",
+    "saved": "Partenaire enregistré.",
+    "errors": {
+      "invalidName": "Indiquez la raison sociale.",
+      "invalidEmail": "L'e-mail de facturation n'est pas valide.",
+      "invalidRate": "Le tarif doit être un montant en euros, par exemple 25,00."
+    }
   }
 }

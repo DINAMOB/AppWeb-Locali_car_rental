@@ -79,6 +79,8 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
   par `effectivePermissions`. Nouvelle page admin = `requireAdmin("<DOMAINE>")` et entrée de menu filtrée par `can()`.
 - Double authentification obligatoire pour l'équipe en production (`mustSetUpTwoFactor`), sauf compte dispensé
   par le développeur (`User.twoFactorOptional`, `input: false`, D29) : ne jamais le laisser modifier ailleurs.
+- Visites guidées (`src/lib/admin-tours.ts`, D30) : elles visent des repères des écrans (`data-tour`, ids). En
+  retirer ou déplacer un = mettre à jour `TOURS` ; une visite ne clique et ne modifie jamais rien.
 - `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
   l'attribuer. Seul du code serveur (action du propriétaire, seed, `make-admin`, `make-owner`)
   change un rôle.
@@ -143,9 +145,9 @@ Conséquences :
 - Si les migrations sont régénérées ou squashées, **recopier ces contraintes**.
 - Réserver en ligne demande une adresse confirmée (`emailVerified`, `createBookingAction`, D23) ; ni la
   réservation sans compte (confirmée par son lien) ni celle de l'agence ne sont concernées.
-- Une réservation `PENDING` bloque le créneau. Elle expire seule (`expireStaleBookings`,
-  `src/server/bookings.ts`) : réservation sans compte non confirmée, ou caduque sans caution 1 h
-  après le départ prévu (non-présentation, article 11 des CGL ; `RENTAL_POLICY`, `docs/payments.md`).
+- **Tout au comptoir (D32)** : une réservation est créée `CONFIRMED`, caution `ON_SITE`. Seule la réservation
+  sans compte reste `PENDING` jusqu'à son lien, et expire seule (`expireStaleBookings`). Non-présentation :
+  l'agence annule à la main (motif `noShow`), jamais d'annulation automatique d'une réservation confirmée.
   Les délais et frais des CGL (non-présentation, annulation, pourcentage) sont dans `RENTAL_POLICY` :
   si les CGL changent, les changer au même endroit.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
@@ -179,6 +181,9 @@ Conséquences :
   (art. 11), donc de droit : l'admin l'enregistre (`cancelBooking`, qui clôt la demande), jamais de bouton « refuser ».
   Jamais de remboursement automatique ni de « rétractation ».
 - `createBooking` refuse la commande si le total diffère de celui du récapitulatif (`priceChanged`).
+- Prix par jour convenu au comptoir (D31, `src/lib/agency-rate.ts`) : agence seulement, motif obligatoire
+  (`Booking.dailyRateNote`), remplace tarif **et** remises ; ne modifie jamais `Vehicle.dailyRateCents`.
+- Remises par jour de départ (`Discount.days`, `Discount.weekdays`) : jour lu à l'heure de l'agence, liste vide = aucune limite.
 
 ## Réservation prise par l'agence
 
@@ -190,6 +195,14 @@ Conséquences :
   daté du départ ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail.
 - **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
   n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
+
+## SAV Citroën (D34)
+
+- Véhicule de courtoisie : `createBooking` avec `terms.partner` (agence seulement) : tarif lu dans `ServicePartner`,
+  sans remise ni caution, facture au partenaire émise tout de suite (`issueInvoice` lit `billedToPartner`).
+- Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
+  le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
+- Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
 
 ## Newsletter des offres
 
@@ -205,16 +218,18 @@ Conséquences :
   dedans, le texte part chez Google.
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
   du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
-- « Confirmée » veut dire caution déposée (`src/server/deposits.ts`), pas payée : la preuve du paiement est
-  la facture. Pas de remise des clés sans caution ni paiement (`checkInspectable`).
+- « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans
+  permis vu (bouton « Permis vu, conforme » de la réservation, D32), caution ni paiement (`checkInspectable`).
 - Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
   `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
 - Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
   à true. Hors service = jamais proposé, pas de remise des clés.
-- Assurance : `Vehicle.insurance*`, copiée sur le contrat (schéma 5). `insuranceCovers` (`src/lib/maintenance.ts`)
-  bloque la remise des clés si elle finit avant le retour prévu ; non renseignée = alerte, pas de blocage.
+- Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
+  copié sur le contrat (schéma 5) ; ni alerte ni blocage.
+- E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
+  le demander au porteur.
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`
   (`deletionScheduledAt`), annulable. Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).
@@ -231,13 +246,9 @@ Conséquences :
 
 ## Documents numérisés
 
-- Scan au comptoir sans IA (D26) : `DocumentScanner` fait le PDF dans le navigateur, `saveScan` (`src/server/scans.ts`)
-  le vérifie (vrai PDF, aucun script, 12 pages au plus) et le range sous `scans/`. Un droit par type
-  (`SCAN_PERMISSION`) pour l'ajouter, l'ouvrir (`/api/scans/{id}`) ou le supprimer.
-- **Permis : jamais gardé après la vérification.** `deleteLicenseScans` à la validation ou au refus, purge
-  à 7 jours ; une nouvelle façon de valider un permis doit l'appeler aussi.
-- La contrainte `ScannedDocument_link_matches_kind` (migration `scanned_documents`) lie chaque type à son
-  client, sa réservation ou son véhicule : la recopier si les migrations sont régénérées.
+- **Supprimés (D33)** : plus aucun scan dans le site. La purge (`npm run purge`, `purgeScans`) efface les
+  fichiers et les lignes `ScannedDocument` restants ; la table partira par une migration une fois la
+  production vide. Ne pas remettre de scan sans le demander au porteur. Du permis, on ne garde que le numéro.
 
 ## Maintenance et application mobile
 

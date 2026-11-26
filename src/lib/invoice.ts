@@ -60,8 +60,8 @@ type Nullable = string | null;
  * Bump `schema` and keep reading the old shape if this type ever changes.
  */
 export type InvoiceContent = {
-  /** 2 added the DISCOUNT line. */
-  schema: 1 | 2 | 3;
+  /** 2 added the DISCOUNT line. 4 added `order` (after-sales partner invoices, D34). */
+  schema: 1 | 2 | 3 | 4;
   kind: "INVOICE" | "CREDIT_NOTE";
   number: string;
   issuedAt: string;
@@ -77,8 +77,13 @@ export type InvoiceContent = {
     email: Nullable;
     phone: Nullable;
   };
-  /** The driver snapshot of the booking (name and address at booking time). */
-  buyer: { name: string; email: string; address: Nullable };
+  /**
+   * The driver snapshot of the booking (name and address at booking time), or the after-sales
+   * partner who pays for a courtesy car (D34).
+   */
+  buyer: { name: string; email: string; address: Nullable; vatNumber?: Nullable };
+  /** Partner invoice only: its purchase-order number and who drove the courtesy car. */
+  order?: { number: string; driver: string } | null;
   booking: { reference: string; startAt: string; endAt: string };
   vehicle: { brand: string; model: string; plate: string };
   /**
@@ -120,6 +125,8 @@ export type InvoiceSource = {
   totalCents: number;
   vatRateBp?: number;
   paymentMethod?: PaymentMethod;
+  /** Billed to the after-sales partner: paid later on this invoice, not at the counter. */
+  order?: { number: string; driver: string } | null;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */
@@ -132,13 +139,14 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   // The discount line is what is left, so that rounding never breaks lines = totals.
   const discountNet = netCents - rental.netCents;
   return {
-    schema: 3,
+    schema: 4,
     kind: "INVOICE",
     number: s.number,
     issuedAt: s.issuedAt.toISOString(),
     credits: null,
     seller: s.seller,
     buyer: s.buyer,
+    order: s.order ?? null,
     booking: {
       reference: s.booking.reference,
       startAt: s.booking.startAt.toISOString(),
@@ -174,11 +182,14 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     totalCents: s.totalCents,
     netCents,
     vatCents,
-    payment: {
-      method: s.paymentMethod === "ONLINE" ? "ONLINE" : "COUNTER",
-      instrument: s.paymentMethod,
-      paidAt: s.issuedAt.toISOString(),
-    },
+    // A partner invoice is paid later, on the invoice itself: no payment line yet.
+    payment: s.order
+      ? null
+      : {
+          method: s.paymentMethod === "ONLINE" ? "ONLINE" : "COUNTER",
+          instrument: s.paymentMethod,
+          paidAt: s.issuedAt.toISOString(),
+        },
   };
 }
 
@@ -214,7 +225,7 @@ export function buildCreditNoteContent(
 /** Reads Invoice.content back (Prisma types it as Json). Throws on an unknown schema. */
 export function parseInvoiceContent(json: unknown): InvoiceContent {
   const schema = typeof json === "object" && json ? (json as { schema?: unknown }).schema : null;
-  if (schema !== 1 && schema !== 2 && schema !== 3)
+  if (schema !== 1 && schema !== 2 && schema !== 3 && schema !== 4)
     throw new Error("Unknown invoice content schema");
   return json as InvoiceContent;
 }

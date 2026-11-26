@@ -2,7 +2,8 @@ import "server-only";
 import { createFormatter, createTranslator } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
-import { durationKind } from "@/lib/discount";
+import { discountDaysText, durationKind } from "@/lib/discount";
+import { documentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import type { LegalInfo } from "@/lib/legal-info";
 import { formatCents } from "@/lib/money";
@@ -35,7 +36,6 @@ type Kind =
   | "accountSetup"
   | "guestBookingConfirm"
   | "accountDeleted"
-  | "bookingCancelled"
   | "problemReported"
   | "problemFixed"
   | "bookingConfirmed"
@@ -43,17 +43,18 @@ type Kind =
   | "depositReminder"
   | "depositReminderLast"
   | "depositReminderCounter"
-  | "discountRequestApproved"
-  | "discountRequestRejected"
   | "discountOffer"
   | "extensionApproved"
   | "extensionRejected"
-  | "licenseRejected";
+  | "contractToSign"
+  | "partnerInvoice";
 
 /**
  * Builds one email from messages/<locale>.json (Email.<kind>): subject, title, body
  * paragraphs and, for emails with a link, a button plus the raw link for clients
  * that block buttons. `extra` paragraphs (already translated) go between body and note.
+ * `buttonFirst`: the button right under the first paragraph, when the email exists for it
+ * (a contract to sign, an invoice to open): nobody should scroll to find it.
  */
 function build(
   kind: Kind,
@@ -68,6 +69,7 @@ function build(
     date?: string;
   } = {},
   extra: string[] = [],
+  buttonFirst = false,
 ): Email {
   const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const vars = {
@@ -84,10 +86,12 @@ function build(
   const button = values.url ? { label: tr("button"), url: values.url } : undefined;
   const footer = t("footer");
 
+  const buttonLine = button ? [`${button.label} : ${button.url}`] : [];
   const text = [
     tr("title"),
-    ...paragraphs,
-    ...(button ? [`${button.label} : ${button.url}`] : []),
+    ...(buttonFirst
+      ? [paragraphs[0], ...buttonLine, ...paragraphs.slice(1)]
+      : [...paragraphs, ...buttonLine]),
     footer,
   ].join("\n\n");
 
@@ -95,7 +99,7 @@ function build(
     to,
     subject: tr("subject"),
     text,
-    html: layout(locale, tr("title"), paragraphs, footer, button),
+    html: layout(locale, tr("title"), paragraphs, footer, button, buttonFirst ? 1 : undefined),
   };
 }
 
@@ -154,40 +158,6 @@ export const accountDeletionScheduledEmail = (
 /** Sent once the planned deletion is done: the last email to this address. */
 export const accountDeletedByAgencyEmail = (to: string, locale: Locale, name: string) =>
   build("accountDeletedByAgency", to, locale, { name });
-
-/**
- * "Reason: …" and the staff note, in the customer's language. Reason keys come from
- * src/lib/admin-action.ts; the note is staff wording, sent as typed (escaped in the HTML).
- */
-function reasonParagraphs(
-  locale: Locale,
-  list: "cancel" | "license",
-  reason: string,
-  note: string | null,
-) {
-  const t = createTranslator({ locale, messages: emailMessages(locale) });
-  const label = t(`Reasons.${list}.${reason}` as Parameters<typeof t>[0]);
-  return [
-    t("Email.reasonLine", { reason: label }),
-    ...(note ? [t("Email.noteLine", { note })] : []),
-  ];
-}
-
-export const bookingCancelledEmail = (
-  to: string,
-  locale: Locale,
-  name: string,
-  reference: string,
-  reason: string,
-  note: string | null,
-) =>
-  build(
-    "bookingCancelled",
-    to,
-    locale,
-    { name, reference },
-    reasonParagraphs(locale, "cancel", reason, note),
-  );
 
 /**
  * To a developer account: a staff member reported a problem (developer space, /dev). Page and
@@ -268,6 +238,8 @@ export function discountOfferEmail(
     category: VehicleCategory | null;
     startsAt: Date | null;
     endsAt: Date | null;
+    weekdays: number[];
+    days: Date[];
     vehicle: { brand: string; model: string } | null;
   },
   userId: string,
@@ -294,6 +266,13 @@ export function discountOfferEmail(
         : from
           ? t("Quote.offerFrom", { from })
           : "";
+  const on = discountDaysText(
+    d,
+    (dt, o) => format.dateTime(dt, o),
+    (l, o) => format.list(l, o),
+  )
+    .map((days) => t("Quote.offerOn", { days }))
+    .join("");
   const scope = d.vehicle
     ? t("Email.discountOffer.scopeVehicle", { vehicle: `${d.vehicle.brand} ${d.vehicle.model}` })
     : d.category
@@ -306,7 +285,7 @@ export function discountOfferEmail(
     locale,
     { name, url: d.vehicleId ? `${site}/cars/${d.vehicleId}` : `${site}/cars` },
     [
-      `${t("Quote.offer", { percent: d.percent })}${length}${when}.`,
+      `${t("Quote.offer", { percent: d.percent })}${length}${d.days.length > 0 ? "" : when}${on}.`,
       scope,
       ...(d.userId ? [t("Email.discountOffer.personal")] : []),
       ...(d.code ? [t("Email.discountOffer.code", { code: d.code })] : []),
@@ -323,32 +302,6 @@ export function discountOfferEmail(
   };
 }
 
-/** Staff answered a customer's request for an offer that came out after their order. */
-export function discountRequestEmail(
-  approved: boolean,
-  to: string,
-  locale: Locale,
-  name: string,
-  booking: { id: string; reference: string },
-  percent: number,
-  totalCents: number,
-) {
-  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
-  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
-  const values = { percent, total: formatCents(format, totalCents) };
-  return build(
-    approved ? "discountRequestApproved" : "discountRequestRejected",
-    to,
-    locale,
-    {
-      name,
-      reference: booking.reference,
-      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${booking.id}`,
-    },
-    [t(approved ? "discountRequestApproved.detail" : "discountRequestRejected.detail", values)],
-  );
-}
-
 /** Same time zone as the site (src/i18n/request.ts): the agency's. */
 const AGENCY_TIME_ZONE = "Indian/Reunion";
 
@@ -362,6 +315,8 @@ export type BookingReceivedDetails = {
   discountCents: number;
   discountPercent: number | null;
   termsVersion: string | null;
+  /** CONFIRMED at once (D32); PENDING: a guest booking still waiting for its link. */
+  status: string;
   vehicle: { brand: string; model: string };
 };
 
@@ -395,7 +350,10 @@ export function depositReminderEmail(
         deposit: formatCents(format, booking.depositCents),
         start: date(booking.startAt),
       }),
-      t("depositReminderLapse", { lapse: date(booking.lapsesAt) }),
+      // At the counter (D32) the booking is confirmed: nothing lapses, staff cancels a no-show.
+      ...(stage === "counter"
+        ? []
+        : [t("depositReminderLapse", { lapse: date(booking.lapsesAt) })]),
     ],
   );
 }
@@ -452,7 +410,7 @@ export function bookingReceivedEmail(
             }),
           ]),
       t("deposit", { deposit: formatCents(format, booking.depositCents) }),
-      t("status"),
+      t(booking.status === "PENDING" ? "statusToConfirm" : "status"),
       t("cancellation", {
         hours: RENTAL_POLICY.cancellationNoticeHours,
         percent: RENTAL_POLICY.cancellationFeePercent,
@@ -474,16 +432,6 @@ export function bookingReceivedEmail(
   );
 }
 
-/** Never includes the licence number itself (docs/legal.md: no licence data in emails). */
-export const licenseRejectedEmail = (
-  to: string,
-  locale: Locale,
-  name: string,
-  reason: string,
-  note: string | null,
-) =>
-  build("licenseRejected", to, locale, { name }, reasonParagraphs(locale, "license", reason, note));
-
 /** Minimal inline-styled layout: email clients ignore stylesheets and most modern CSS. */
 function layout(
   locale: Locale,
@@ -491,8 +439,11 @@ function layout(
   paragraphs: string[],
   footer: string,
   button?: { label: string; url: string },
+  /** Paragraphs before the button; all of them by default. */
+  buttonAfter = paragraphs.length,
 ) {
-  const body = paragraphs.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
+  const html = (list: string[]) =>
+    list.map((p) => `<p style="margin:0 0 16px">${escapeHtml(p)}</p>`).join("");
   // Dark text on the brand orange: white on orange is unreadable (docs/charte-graphique.md).
   const cta = button
     ? `<p style="margin:24px 0"><a href="${escapeHtml(button.url)}" style="display:inline-block;padding:12px 20px;background:#f4a75d;color:#232b31;font-weight:bold;text-decoration:none;border-radius:4px">${escapeHtml(button.label)}</a></p>
@@ -502,7 +453,7 @@ function layout(
 <div style="max-width:560px;margin:0 auto;border-top:4px solid #f4a75d;padding-top:16px">
 <p style="margin:0 0 24px;font-size:20px;font-weight:bold">Locali</p>
 <h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(title)}</h1>
-${body}${cta}
+${html(paragraphs.slice(0, buttonAfter))}${cta}${html(paragraphs.slice(buttonAfter))}
 <p style="margin:32px 0 0;font-size:13px;color:#5b6670">${escapeHtml(footer)}</p>
 </div></body></html>`;
 }
@@ -547,5 +498,67 @@ export function extensionDecidedEmail(
           }),
         ]
       : [],
+  );
+}
+
+/**
+ * Email n°1 (D34, and any booking the agency signed first): the contract is ready, one click opens
+ * it and signs, no account needed. The link only works for this booking (documentToken).
+ */
+export function contractToSignEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string },
+) {
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("contract-sign", booking.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "contractToSign",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/sign/${booking.id}?t=${token}` },
+    [],
+    true,
+  );
+}
+
+/**
+ * Email n°2 (D34): the after-sales partner's invoice for a courtesy car, with its order number.
+ * The link opens the invoice to print or save as PDF, without an account (documentToken).
+ */
+export function partnerInvoiceEmail(
+  to: string,
+  locale: Locale,
+  d: {
+    partner: string;
+    invoice: { id: string; number: string; totalCents: number };
+    orderNumber: string;
+    reference: string;
+    driver: string;
+  },
+) {
+  const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("partner-invoice", d.invoice.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "partnerInvoice",
+    to,
+    locale,
+    {
+      name: d.partner,
+      reference: d.reference,
+      url: `${site}/documents/invoice/${d.invoice.id}?t=${token}`,
+    },
+    [
+      t("partnerInvoice.details", {
+        number: d.invoice.number,
+        order: d.orderNumber,
+        driver: d.driver,
+        total: formatCents(format, d.invoice.totalCents),
+      }),
+    ],
+    true,
   );
 }

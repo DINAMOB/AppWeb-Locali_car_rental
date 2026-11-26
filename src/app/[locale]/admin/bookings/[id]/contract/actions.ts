@@ -7,7 +7,11 @@ import type { AdminActionState } from "@/lib/admin-action";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { parseAmendmentForm, type AmendmentFormError } from "@/lib/contract-amendment";
-import { amendContract, signContract, signatureContext } from "@/server/contracts";
+import { amendContract, getContract, signContract, signatureContext } from "@/server/contracts";
+import { prisma } from "@/lib/prisma";
+import { hasRealEmail } from "@/lib/client-email";
+import { sendEmailAfterResponse } from "@/server/email";
+import { contractToSignEmail, emailLocale } from "@/server/email-templates";
 
 /**
  * Bound to a booking and to the fingerprint of the contract shown in the page: staff signs for the
@@ -28,6 +32,22 @@ export async function signContractForAgencyAction(
   );
   if (result !== "signed") return { error: "statusChanged" };
   await logAudit(user, { action: "contract.sign", targetType: "booking", targetId: bookingId });
+  // The customer's turn (email n°1, D34): a link that opens this contract to sign, no account.
+  const [file, booking] = await Promise.all([
+    getContract(bookingId),
+    prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: { reference: true, user: { select: { email: true, name: true, locale: true } } },
+    }),
+  ]);
+  if (file && booking && !file.signatures.customer && hasRealEmail(booking.user.email)) {
+    sendEmailAfterResponse(
+      contractToSignEmail(booking.user.email, emailLocale(booking.user.locale), booking.user.name, {
+        id: bookingId,
+        reference: booking.reference,
+      }),
+    );
+  }
   refresh();
   return {};
 }

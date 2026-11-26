@@ -47,6 +47,7 @@ export const CANCEL_REASONS = [
   "paymentMissing",
   "notConfirmed",
   "lapsed",
+  "noShow",
   "vehicleUnavailable",
   "licenseInvalid",
   "other",

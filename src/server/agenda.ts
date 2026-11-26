@@ -208,16 +208,6 @@ export async function buildFleetCalendar(now: Date): Promise<string> {
               },
             ]
           : []),
-        ...(m.insurance.expiresOn
-          ? [
-              {
-                uid: `insurance-${m.vehicle.id}@locali`,
-                summary: t("insurance", { vehicle }),
-                url,
-                day: m.insurance.expiresOn.toISOString().slice(0, 10),
-              },
-            ]
-          : []),
         // Mileage has no date: shown on the current day until staff records the servicing.
         ...m.alerts.flatMap((alert) =>
           alert.kind === "service"

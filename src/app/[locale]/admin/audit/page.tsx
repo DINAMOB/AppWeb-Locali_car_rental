@@ -13,6 +13,7 @@ import {
 } from "@/lib/audit";
 import { requireAdmin } from "@/server/auth";
 import { listAuditActors, listAuditLog } from "@/server/audit";
+import { DateField } from "@/components/date-field";
 
 export async function generateMetadata() {
   const t = await getTranslations("Audit");
@@ -150,11 +151,11 @@ async function AuditList({
       <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.from")}</span>
-          <input type="date" name="from" defaultValue={values.from} className={INPUT} />
+          <DateField name="from" defaultValue={values.from} />
         </label>
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.to")}</span>
-          <input type="date" name="to" defaultValue={values.to} className={INPUT} />
+          <DateField name="to" defaultValue={values.to} />
         </label>
         <label className="block">
           <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.action")}</span>

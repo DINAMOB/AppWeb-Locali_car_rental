@@ -9,7 +9,13 @@ import { TabLinks } from "@/components/tab-links";
 import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { routing, type Locale } from "@/i18n/routing";
-import { COMMON_EMAIL_PAGE, EMAIL_KINDS, isEmailPage, type EmailKind } from "@/lib/email-texts";
+import {
+  COMMON_EMAIL_PAGE,
+  EMAIL_GROUPS,
+  EMAIL_KINDS,
+  isEmailPage,
+  type EmailKind,
+} from "@/lib/email-texts";
 import { requireAdmin } from "@/server/auth";
 import { buildEmailPreview } from "@/server/email-previews";
 import { emailPageTexts } from "@/server/email-texts";
@@ -52,18 +58,23 @@ async function Editor({
     getMessages(),
     getLegalInfo(),
   ]);
-  const sample: EmailKind = page === COMMON_EMAIL_PAGE ? "bookingCancelled" : page;
+  const sample: EmailKind = page === COMMON_EMAIL_PAGE ? "extensionRejected" : page;
   const preview = buildEmailPreview(sample, locale, seller, new Date());
   const fields = emailPageTexts(page, locale).map((f) => ({
     ...f,
     label: t(`fields.${f.key.split(".").pop()}` as Parameters<typeof t>[0]),
   }));
   const title = page === COMMON_EMAIL_PAGE ? t("commonPage") : t(`kinds.${page}`);
+  // Back to the tab this email is listed in.
+  const group =
+    Object.entries(EMAIL_GROUPS).find(([, kinds]) =>
+      (kinds as readonly string[]).includes(page),
+    )?.[0] ?? "common";
 
   return (
     <>
       <header className="space-y-2">
-        <Link href="/admin/emails" className={ACTION_LINK}>
+        <Link href={`/admin/emails?tab=${group}`} className={ACTION_LINK}>
           {t("back")}
         </Link>
         <h1 className={PAGE_TITLE}>{title}</h1>

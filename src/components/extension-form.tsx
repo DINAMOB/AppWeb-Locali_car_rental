@@ -4,6 +4,7 @@ import { startTransition, useActionState } from "react";
 import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-field";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { TIME_SLOTS } from "@/lib/rental-search";
+import { DateField } from "@/components/date-field";
 
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
@@ -62,13 +63,7 @@ export function ExtensionForm({
         <>
           <label className="min-w-40">
             <span className={`${LABEL} text-muted mb-1 block`}>{labels.date}</span>
-            <input
-              type="date"
-              name="date"
-              required
-              defaultValue={defaults.date}
-              className={INPUT}
-            />
+            <DateField name="date" required defaultValue={defaults.date} />
           </label>
           <label className="w-28">
             <span className={`${LABEL} text-muted mb-1 block`}>{labels.time}</span>

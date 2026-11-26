@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import { getPathname } from "@/i18n/navigation";
 import { BUTTON_PRIMARY_SMALL } from "@/components/ui";
+import { DateField } from "@/components/date-field";
 
 type Values = { start: string; startTime: string; end: string; endTime: string };
 
@@ -76,13 +77,13 @@ export function StickySearchBar({
           <legend className="sr-only">{labels.pickup}</legend>
           <label className="flex min-w-0 flex-1 flex-col gap-0.5 sm:max-w-44">
             <span className="text-muted text-xs">{labels.pickup}</span>
-            <input
-              type="date"
+            <DateField
               name="start"
               required
+              min="today"
               value={values.start}
-              onChange={(e) => set({ start: e.target.value })}
-              className={field}
+              onChange={(start) => set({ start })}
+              className={`${field} flex items-center justify-between gap-2 text-left tabular-nums`}
             />
           </label>
           <input
@@ -101,14 +102,13 @@ export function StickySearchBar({
           <legend className="sr-only">{labels.return}</legend>
           <label className="flex min-w-0 flex-1 flex-col gap-0.5 sm:max-w-44">
             <span className="text-muted text-xs">{labels.return}</span>
-            <input
-              type="date"
+            <DateField
               name="end"
               required
-              min={values.start || undefined}
+              min={values.start || "today"}
               value={values.end}
-              onChange={(e) => set({ end: e.target.value })}
-              className={field}
+              onChange={(end) => set({ end })}
+              className={`${field} flex items-center justify-between gap-2 text-left tabular-nums`}
             />
           </label>
           <input

@@ -1,24 +1,22 @@
 import "server-only";
 import type { Locale } from "@/i18n/routing";
-import { CANCEL_REASONS, LICENSE_REJECT_REASONS } from "@/lib/admin-action";
 import { env } from "@/lib/env";
 import type { EmailKind } from "@/lib/email-texts";
 import type { LegalInfo } from "@/lib/legal-info";
 import type { Email } from "./email";
 import {
+  contractToSignEmail,
+  partnerInvoiceEmail,
   accountDeletedByAgencyEmail,
   accountDeletedEmail,
   accountDeletionScheduledEmail,
   accountSetupEmail,
-  bookingCancelledEmail,
   bookingConfirmedEmail,
   bookingReceivedEmail,
   changeEmailConfirmationEmail,
   depositReminderEmail,
   discountOfferEmail,
-  discountRequestEmail,
   extensionDecidedEmail,
-  licenseRejectedEmail,
   passwordChangedEmail,
   resetPasswordEmail,
   twoFactorCodeEmail,
@@ -73,8 +71,6 @@ export function buildEmailPreview(
       return verifyNewEmail(TO, locale, NAME, link);
     case "twoFactorCode":
       return twoFactorCodeEmail(TO, locale, NAME, "482913");
-    case "licenseRejected":
-      return licenseRejectedEmail(TO, locale, NAME, LICENSE_REJECT_REASONS[0], null);
     case "accountDeletionScheduled":
       return accountDeletionScheduledEmail(TO, locale, NAME, "28/11/2026 15:00");
     case "accountDeletedByAgency":
@@ -95,10 +91,21 @@ export function buildEmailPreview(
           discountCents: 1_500,
           discountPercent: 10,
           termsVersion: "2026-11",
+          status: "CONFIRMED",
           vehicle: { brand: "Renault", model: "Clio" },
         },
         seller,
       );
+    case "contractToSign":
+      return contractToSignEmail(TO, locale, NAME, { id: BOOKING_ID, reference: REFERENCE });
+    case "partnerInvoice":
+      return partnerInvoiceEmail(TO, locale, {
+        partner: "Citroën Exemple",
+        invoice: { id: BOOKING_ID, number: "F-2026-000042", totalCents: 12_000 },
+        orderNumber: "OR-12345",
+        reference: REFERENCE,
+        driver: NAME,
+      });
     case "bookingConfirmed":
       return bookingConfirmedEmail(TO, locale, NAME, REFERENCE, BOOKING_ID);
     case "depositReminder":
@@ -119,19 +126,6 @@ export function buildEmailPreview(
         newEndAt: d.newEnd,
         extraCents: 9_000,
       });
-    case "discountRequestApproved":
-    case "discountRequestRejected":
-      return discountRequestEmail(
-        kind === "discountRequestApproved",
-        TO,
-        locale,
-        NAME,
-        booking,
-        10,
-        12_150,
-      );
-    case "bookingCancelled":
-      return bookingCancelledEmail(TO, locale, NAME, REFERENCE, CANCEL_REASONS[0], null);
     case "discountOffer":
       return discountOfferEmail(
         TO,
@@ -147,6 +141,8 @@ export function buildEmailPreview(
           category: null,
           startsAt: d.start,
           endsAt: d.newEnd,
+          weekdays: [],
+          days: [],
           vehicle: null,
         },
         BOOKING_ID,

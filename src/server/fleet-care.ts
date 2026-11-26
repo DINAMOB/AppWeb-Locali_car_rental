@@ -1,5 +1,6 @@
 import { isDepositSecured } from "@/lib/deposit";
 import "server-only";
+import { inspectionCovers } from "@/lib/maintenance";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -13,7 +14,6 @@ import {
   type InspectionKind,
   type RepairInput,
 } from "@/lib/fleet-care";
-import { insuranceCovers } from "@/lib/maintenance";
 import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads";
 import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 
@@ -136,7 +136,7 @@ export async function recordInspection(
           select: { id: true },
         },
         user: { select: { licenseVerifiedAt: true } },
-        vehicle: { select: { id: true, inService: true, insuranceExpiresOn: true } },
+        vehicle: { select: { id: true, inService: true, technicalInspectionDueOn: true } },
         inspections: { select: { kind: true, mileageKm: true } },
       },
     });
@@ -156,8 +156,8 @@ export async function recordInspection(
         paid: booking.invoices.length > 0,
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
-        insuranceValid: insuranceCovers(
-          booking.vehicle.insuranceExpiresOn,
+        inspectionValid: inspectionCovers(
+          booking.vehicle.technicalInspectionDueOn,
           agencyToday(booking.endAt),
         ),
       },
@@ -326,6 +326,9 @@ export function getBookingInspections(bookingId: string) {
       endAt: true,
       totalCents: true,
       dailyRateCents: true,
+      dailyRateNote: true,
+      billedToPartner: true,
+      serviceOrderNumber: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,
@@ -346,7 +349,16 @@ export function getBookingInspections(bookingId: string) {
         select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
         orderBy: { paidAt: "asc" },
       },
-      user: { select: { id: true, name: true, email: true, phone: true, licenseVerifiedAt: true } },
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          licenseNumber: true,
+          licenseVerifiedAt: true,
+        },
+      },
       vehicle: {
         select: {
           id: true,
@@ -354,7 +366,7 @@ export function getBookingInspections(bookingId: string) {
           model: true,
           plate: true,
           inService: true,
-          insuranceExpiresOn: true,
+          technicalInspectionDueOn: true,
         },
       },
       inspections: inspectionDetails,
@@ -382,7 +394,9 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
       status: true,
       startAt: true,
       endAt: true,
-      vehicle: { select: { brand: true, model: true, plate: true } },
+      vehicle: {
+        select: { brand: true, model: true, plate: true, technicalInspectionDueOn: true },
+      },
       inspections: inspectionDetails,
     },
   });

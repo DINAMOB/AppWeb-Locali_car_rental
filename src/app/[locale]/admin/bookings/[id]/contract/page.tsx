@@ -43,6 +43,7 @@ async function StaffContract({
   const t = await getTranslations("Contract.signature");
   return (
     <ContractDocument
+      signingFirst
       file={file}
       backHref={`/admin/bookings/${file.id}`}
       amending={

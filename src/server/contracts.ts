@@ -9,6 +9,7 @@ import { buildContractContent, formatContractNumber, parseContractContent } from
 import { parseAmendmentContent, type AmendmentContent } from "@/lib/contract-amendment";
 import { agencyYear } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
+import { rentalPlaces } from "@/lib/rental-places";
 import { logAudit } from "./audit";
 import { getCurrentTerms, getLegalInfo } from "./legal-documents";
 
@@ -345,4 +346,16 @@ export async function contractsToSign(userId: string, bookingIds: string[]): Pro
   return new Set(
     files.flatMap((f) => (f?.contract && f.canSign && !f.signatures.customer ? [f.id] : [])),
   );
+}
+
+/**
+ * Where the rental starts and ends (rentalPlaces): the agency, or the places set by the contract's
+ * amendments. Callers have checked who may see the booking (staff, or its customer).
+ */
+export async function getRentalPlaces(bookingId: string) {
+  const amendments = await prisma.contractAmendment.findMany({
+    where: { contract: { bookingId } },
+    select: { number: true, content: true },
+  });
+  return rentalPlaces(amendments, AGENCY.address);
 }

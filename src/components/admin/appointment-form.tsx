@@ -8,6 +8,7 @@ import {
 } from "@/app/[locale]/admin/vehicles/[id]/actions";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { APPOINTMENT_KINDS } from "@/lib/appointments";
+import { DateField } from "@/components/date-field";
 
 // New vehicle appointment (technical inspection, insurance, garage…). The Server Action
 // re-checks everything and refuses a slot already booked by a customer.
@@ -57,7 +58,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
       <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
         <legend className={`${LABEL} mb-2`}>{t("start")}</legend>
         <Field label={t("date")}>
-          <input type="date" name="startDate" required min={today} className={INPUT} />
+          <DateField name="startDate" required min={today} />
         </Field>
         <Field label={t("time")}>
           <input type="time" name="startTime" required defaultValue="08:00" className={INPUT} />
@@ -66,7 +67,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
       <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
         <legend className={`${LABEL} mb-2`}>{t("end")}</legend>
         <Field label={t("date")}>
-          <input type="date" name="endDate" required min={today} className={INPUT} />
+          <DateField name="endDate" required min={today} />
         </Field>
         <Field label={t("time")}>
           <input type="time" name="endTime" required defaultValue="18:00" className={INPUT} />

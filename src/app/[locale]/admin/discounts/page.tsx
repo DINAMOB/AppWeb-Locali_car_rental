@@ -10,7 +10,7 @@ import { pickTab, TabLinks } from "@/components/tab-links";
 import { AlertPill } from "@/components/admin/alert-pill";
 import { Tip } from "@/components/tip";
 import { Link } from "@/i18n/navigation";
-import { durationKind } from "@/lib/discount";
+import { calendarDayDate, durationKind, weekdayDate } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
 import { VEHICLE_CATEGORIES } from "@/lib/rental-search";
 import { requireAdmin } from "@/server/auth";
@@ -90,22 +90,38 @@ async function Discounts({
           ? g("summary.from", { min: d.minDays })
           : kind === "exact"
             ? g("summary.exact", { min: d.minDays })
-            : g("summary.between", { min: d.minDays, max: d.maxDays ?? d.minDays });
+            : kind === "upTo"
+              ? g("summary.upTo", { max: d.maxDays ?? d.minDays })
+              : g("summary.between", { min: d.minDays, max: d.maxDays ?? d.minDays });
     const until = d.endsAt && day(new Date(d.endsAt.getTime() - 1));
     const from = d.startsAt && day(d.startsAt);
     const when =
-      from && until
-        ? g("summary.datesBetween", { from, until })
-        : from
-          ? g("summary.datesFrom", { from })
-          : until
-            ? g("summary.datesUntil", { until })
-            : g("summary.always");
+      d.days.length > 0
+        ? g("summary.datesList", {
+            days: format.list(d.days.map((x) => day(calendarDayDate(x)))),
+          })
+        : from && until
+          ? g("summary.datesBetween", { from, until })
+          : from
+            ? g("summary.datesFrom", { from })
+            : until
+              ? g("summary.datesUntil", { until })
+              : g("summary.always");
     return [
       t("cardOn", { scope: on }),
       d.user ? g("summary.oneClient", { email: d.user.name }) : g("summary.allClients"),
       length,
       when,
+      ...(d.weekdays.length > 0
+        ? [
+            g("summary.weekdays", {
+              days: format.list(
+                d.weekdays.map((n) => format.dateTime(weekdayDate(n), { weekday: "long" })),
+                { type: "disjunction" },
+              ),
+            }),
+          ]
+        : []),
     ].join(", ");
   };
   const running = discounts.filter(isRunning);

@@ -263,6 +263,88 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** (non demandés) : prix libre repris du papier, e-mail facultatif pour une réservation
   à venir.
 
+### D29. Double authentification facultative pour un admin, sur décision du développeur — Pris (porteur, 26/11/2026)
+
+- **Besoin** : dispenser un membre de l'équipe de la double authentification imposée en production.
+- **Choix** : `User.twoFactorOptional`, posé ou retiré par le développeur seul (« Gérer le compte »
+  d'un membre, `/admin/users`). Champ de session en `input: false` : personne ne peut se l'attribuer
+  par l'API. Chaque changement va au journal d'audit (`user.twoFactorOptional`) et un badge
+  « Double authentification facultative » reste visible de toute l'équipe tant que le compte ne l'a
+  pas activée.
+- **Risque accepté** : ce compte ouvre l'administration avec son seul mot de passe. À réserver à un
+  cas précis et à retirer dès qu'il n'a plus lieu d'être.
+
+### D30. Tutoriel : visites guidées sur les vrais écrans, sans rien modifier — Pris (porteur, 26/11/2026)
+
+- **Besoin** : former un administrateur aux cas réels (journée au comptoir, réservations, incidents,
+  gestion).
+- **Choix** : `/admin/tutorial` lance une visite ; une bulle désigne la partie de l'écran concernée et
+  dit quoi faire et pourquoi. Quand l'étape porte sur « une réservation » ou « un véhicule », la
+  personne ouvre celle de son choix et la visite continue. Étapes filtrées selon les droits.
+- **Garde-fou** : la visite ne clique, ne tape et n'enregistre rien ; c'est la personne qui agit.
+- **Écarté** : _simulation avec données fictives sur le site réel_ (factures numérotées, e-mails,
+  planning bloqué) ; _site de formation séparé_ (non retenu pour l'instant).
+
+### D31. Remises par jour de départ, prix par jour convenu à l'agence — Pris (porteur, 26/11/2026)
+
+- **Besoin** : des remises sur des dates précises (jours fériés…), sur certains jours de la semaine
+  (départs du week-end), « jusqu'à N jours » ; un prix négocié pour une réservation au comptoir ; changer
+  vite le tarif d'une voiture.
+- **Choix** : `Discount.days` (jours de l'agence, 60 au plus) et `Discount.weekdays` (ISO 1 à 7,
+  contrainte `Discount_weekdays_iso`), lus par `bestDiscount` au jour de départ à La Réunion ; une liste
+  vide ne limite rien. Sur `/admin/bookings/new`, le prix se calcule dès que véhicule et dates sont choisis
+  (plus de bouton) ; un **prix par jour** propre à la réservation (`src/lib/agency-rate.ts`) exige un motif,
+  gardé sur `Booking.dailyRateNote` (équipe et export RGPD), journalisé sans le motif. Le tarif du véhicule ne
+  change pas. Sur la fiche véhicule, « Modifier le tarif » (droit Flotte) vaut pour les réservations à venir.
+- **Garde-fou** : un prix convenu remplace le tarif **et** les remises (pas de cumul) ; seul `createBooking`
+  le calcule, avec `quoteRental`, et seulement pour une réservation de l'agence.
+- **Écarté** : _modifier le tarif du véhicule pour une seule réservation_ (toucherait les autres clients).
+
+### D32. Tout au comptoir : réservation confirmée d'office, permis vu, assurance automatique — Pris (porteur, 26/11/2026)
+
+- **Besoin** : presque tout se fait au comptoir ; chaque clic et chaque e-mail en trop ralentit l'agence.
+- **Choix** :
+  - Réservation créée **confirmée**, caution `ON_SITE` (en ligne et à l'agence). Réservation sans compte :
+    en attente jusqu'à son lien, puis confirmée. Non-présentation : annulation à la main (motif `noShow`).
+  - **Permis** : bouton « Permis vu, conforme » dans la réservation (droit Réservations, journalisé
+    `license.verify`, scan effacé). La page Vérifications sort du menu (encore ouverte depuis une fiche client).
+    On ne garde que le numéro.
+  - **Assurance** automatique : plus d'alerte ni de blocage de la remise des clés ; champs facultatifs pour le
+    contrat.
+  - **E-mails gardés** : confirmation, rappel de la veille, facture, contrat à signer, et ceux du compte.
+    **Coupés** : annulation, permis refusé, réponse à une demande de remise.
+- **Conséquence** : un client n'est plus prévenu par écrit d'une annulation ; l'agence le fait elle-même.
+- **Écarté** : _annulation automatique d'une réservation confirmée sans état des lieux 1 h après le départ_ (une
+  saisie en retard annulerait une location en cours).
+
+### D33. Plus de documents numérisés — Pris (porteur, 26/11/2026)
+
+- **Besoin** : le scan (D26) ajoute des étapes au comptoir sans servir ; les papiers restent au classeur.
+- **Choix** : tout le système de scan est retiré (fiche réservation, véhicule, vérification du permis, route
+  `/api/scans`). Les scans déjà enregistrés sont effacés par la purge nocturne (fichiers puis lignes). La table
+  `ScannedDocument` reste le temps de cette purge, une migration la retirera ensuite. Le permis : numéro seulement.
+- **Remplace** : D26.
+
+### D34. SAV Citroën : véhicule de courtoisie payé par le concessionnaire, signature par lien — Pris (porteur, 26/11/2026)
+
+- **Besoin** : Citroën envoie ses clients en atelier ; Locali leur prête une voiture. Le client final signe le
+  contrat, Citroën reçoit la facture avec son bon de commande.
+- **Choix** :
+  - Un seul partenaire (`ServicePartner`, `/admin/partner`, droit Paiements) : raison sociale, adresse, TVA,
+    e-mail de facturation, **tarif SAV par jour** (le même pour toutes les voitures).
+  - `/admin/bookings/new`, case « Véhicule de courtoisie SAV » : prix au tarif SAV, sans remise ni caution,
+    n° de bon de commande obligatoire (`Booking.billedToPartner`, `serviceOrderNumber`, contrainte
+    `Booking_partner_has_order_number`). Le tarif est lu en base par `createBooking`, jamais reçu du navigateur.
+  - Facture au nom du partenaire émise à la création (schéma 4 : `order`, pas de ligne de paiement, « à régler
+    à réception ») ; prolongation facturée de même. **E-mail n°2** au partenaire avec un lien signé vers la facture
+    (`/documents/invoice/{id}?t=`).
+  - Pas de compte pour le client final. **E-mail n°1** : quand l'agence signe le contrat (signature en haut de la
+    page), le client reçoit « contrat à signer », bouton en haut, lien signé `/sign/{id}?t=` (toute réservation
+    dont le client a une vraie adresse, pas seulement le SAV).
+- **Garde-fou** : liens HMAC par objet et par usage (`src/lib/document-token.ts`) ; mauvais lien = 404 ; la
+  signature reste liée à l'empreinte du contrat affiché.
+- **Écarté** : _compte client pour le SAV_ ; _plusieurs garages_ (un seul pour l'instant).
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

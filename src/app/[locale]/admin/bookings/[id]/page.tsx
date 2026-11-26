@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
@@ -13,7 +13,6 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ScanSection } from "@/components/admin/scan-section";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
@@ -21,15 +20,15 @@ import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { PhaseBadge } from "@/components/status-badge";
 import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
-import { insuranceCovers } from "@/lib/maintenance";
+import { inspectionCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
 import { cancellationFeeCents } from "@/lib/cancellation-request";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
-import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { requireAdmin } from "@/server/auth";
 import { getPendingCancellation } from "@/server/cancellation-requests";
-import { getContract } from "@/server/contracts";
+import { getContract, getRentalPlaces } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import {
@@ -42,8 +41,10 @@ import {
   recordExtensionPaymentAction,
   recordPaymentAction,
   releaseDepositAction,
+  verifyBookingLicenseAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
+import { RentalPlaces } from "@/components/rental-places";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -64,14 +65,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tr, format, booking, access, ts] = await Promise.all([
+  const [t, ta, tr, format, booking, places] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Reasons"),
     getFormatter(),
     getBookingInspections(id),
-    getAdminAccess(),
-    getTranslations("Scans"),
+    getRentalPlaces(id),
   ]);
   if (!booking) notFound();
   const licenseVerified = booking.user.licenseVerifiedAt !== null;
@@ -110,21 +110,46 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const now = new Date();
   const phase = phaseOf(booking, now);
   const tphase = await getTranslations("BookingPhase");
-  const vehicleReady =
-    booking.vehicle.inService &&
-    insuranceCovers(booking.vehicle.insuranceExpiresOn, agencyToday(booking.endAt));
+  // Technical inspection valid until the planned return (inspectionCovers), else no keys.
+  const inspectionValid = inspectionCovers(
+    booking.vehicle.technicalInspectionDueOn,
+    agencyToday(booking.endAt),
+  );
+  const vehicleReady = booking.vehicle.inService && inspectionValid;
   // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
-  const steps: { key: string; label: string; done: boolean; href?: string }[] =
+  const steps: {
+    key: string;
+    label: string;
+    done: boolean;
+    href?: string;
+    /** A button doing the step right there, instead of a link. */
+    action?: ReactNode;
+  }[] =
     booking.status !== "CONFIRMED" && booking.status !== "PENDING"
       ? []
       : !pickedUp
         ? [
             {
               key: "license",
-              label: ta("bookingFile.stepLicense"),
+              label: booking.user.licenseNumber
+                ? ta("bookingFile.stepLicenseNumber", { number: booking.user.licenseNumber })
+                : ta("bookingFile.stepLicense"),
               done: licenseVerified,
-              // Straight to this customer's licence (relative: keeps the language).
-              href: `../verifications?user=${booking.user.id}`,
+              // Checked at the counter (D32): one button, against the original licence.
+              ...(booking.user.licenseNumber
+                ? {
+                    action: (
+                      <ActionButton
+                        variant="primary"
+                        label={ta("bookingFile.licenseSeen")}
+                        confirm={ta("bookingFile.licenseSeenConfirm", {
+                          number: booking.user.licenseNumber,
+                        })}
+                        action={verifyBookingLicenseAction.bind(null, booking.id)}
+                      />
+                    ),
+                  }
+                : { href: `../users/${booking.user.id}` }),
             },
             {
               key: "deposit",
@@ -203,6 +228,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>
             <dd className="font-medium">{when(booking.startAt)}</dd>
             <dd className="font-medium">→ {when(booking.endAt)}</dd>
+            <RentalPlaces places={places} as="dd" />
           </div>
           <div>
             <dt className="text-muted text-xs">{ta("bookingFile.vehicle")}</dt>
@@ -231,6 +257,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 deposit: formatCents(format, booking.depositCents),
               })}
             </dd>
+            {booking.dailyRateNote && (
+              <dd className="text-sm">
+                {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
+              </dd>
+            )}
             {booking.discountPercent !== null && (
               <dd className="text-sm">
                 {ta("bookingActions.discount", {
@@ -241,6 +272,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             )}
           </div>
         </dl>
+        {booking.billedToPartner && (
+          <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
+            {ta("bookingFile.partnerBooking", { order: booking.serviceOrderNumber ?? "" })}
+          </p>
+        )}
         {booking.createdByStaffName && (
           <p className="text-muted text-sm">
             {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
@@ -284,6 +320,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                     </span>
                     <span className="min-w-0">
                       <span className="block">{s.label}</span>
+                      {!s.done && s.action && (
+                        <span data-tour={`${s.key}-seen`} className="mt-1 block">
+                          {s.action}
+                        </span>
+                      )}
                       {isNext && s.href && (
                         <a href={s.href} className="text-link text-xs font-medium underline">
                           {ta("bookingFile.doIt")}
@@ -303,6 +344,26 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </ol>
           </section>
         )}
+
+        {/* Inspection out before the return: said at the top, the keys cannot go out. */}
+        {!pickedUp &&
+          !inspectionValid &&
+          booking.vehicle.technicalInspectionDueOn &&
+          (booking.status === "CONFIRMED" || booking.status === "PENDING") && (
+            <p
+              role="alert"
+              className="border-danger bg-surface rounded-card text-danger border-l-4 p-4 font-medium"
+            >
+              <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="underline">
+                {ta("bookingFile.inspectionBlocked", {
+                  date: format.dateTime(booking.vehicle.technicalInspectionDueOn, {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  }),
+                })}
+              </Link>
+            </p>
+          )}
 
         {/* The customer asked to cancel: first thing staff sees on the booking. */}
         {cancellationRequest && (
@@ -518,10 +579,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             paid,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
-            insuranceValid: insuranceCovers(
-              booking.vehicle.insuranceExpiresOn,
-              agencyToday(booking.endAt),
-            ),
+            inspectionValid,
           },
           kind,
         );
@@ -539,13 +597,6 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </section>
         );
       })}
-      <section aria-labelledby="scans" className="scroll-mt-24 space-y-6">
-        <h2 id="scans" className={SECTION_TITLE}>
-          {ts("sectionTitle")}
-        </h2>
-        <ScanSection kind="SIGNED_CONTRACT" targetId={booking.id} />
-        {access.can("PAYMENTS") && <ScanSection kind="CUSTOMER_INVOICE" targetId={booking.id} />}
-      </section>
       {can("CANCELLED") && (
         <section
           aria-labelledby="cancel"

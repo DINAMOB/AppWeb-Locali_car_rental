@@ -21,13 +21,16 @@ import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { canHoldDepositOnline, depositHoldOpensAt, needsDeposit } from "@/lib/deposit";
 import { requireUser } from "@/server/auth";
-import { getCustomerContract } from "@/server/contracts";
+import { getCustomerContract, getRentalPlaces } from "@/server/contracts";
+import { RentalPlaces } from "@/components/rental-places";
 import { listBookingExtensions } from "@/server/extensions";
 import { isStripeConfigured } from "@/server/stripe";
 import { getBookingOfferState } from "@/server/discount-requests";
 import { getCancellationState } from "@/server/cancellation-requests";
 import { CANCELLATION_MESSAGE_MAX, cancellationDeadline } from "@/lib/cancellation-request";
 import { getCustomerBookingFile } from "@/server/fleet-care";
+import { inspectionCovers } from "@/lib/maintenance";
+import { agencyToday } from "@/lib/fleet-care";
 import {
   holdDepositAction,
   payExtensionAction,
@@ -73,7 +76,12 @@ async function BookingReports({
     getCancellationState(user.id, id, new Date()),
   ]);
   if (!booking) notFound();
-  const [contract, locale] = await Promise.all([getCustomerContract(user.id, id), getLocale()]);
+  // After the ownership check above (getCustomerBookingFile): this customer's booking only.
+  const [contract, locale, places] = await Promise.all([
+    getCustomerContract(user.id, id),
+    getLocale(),
+    getRentalPlaces(id),
+  ]);
   const now = new Date();
   const tp = await getTranslations("BookingPhase");
   const depositAmount = formatCents(format, booking.depositCents);
@@ -82,6 +90,11 @@ async function BookingReports({
   const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  // The car's technical inspection runs out before the return: the agency has it done first.
+  const inspectionDue =
+    before &&
+    !booking.inspections.some((i) => i.kind === "PICKUP") &&
+    !inspectionCovers(booking.vehicle.technicalInspectionDueOn, agencyToday(booking.endAt));
   const canAskExtension =
     isExtendable({ status: booking.status, returned }) &&
     now < booking.endAt &&
@@ -134,6 +147,14 @@ async function BookingReports({
           <span>{format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}</span>
           <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
+        <div>
+          <RentalPlaces places={places} />
+        </div>
+        {inspectionDue && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
+            {ta("inspectionPending")}
+          </p>
+        )}
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
       </header>
 

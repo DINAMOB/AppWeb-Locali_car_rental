@@ -28,8 +28,6 @@ import {
 } from "@/lib/paper-booking";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
-import { sendEmailsAfterResponse, type Email } from "./email";
-import { bookingCancelledEmail, emailLocale } from "./email-templates";
 import { listVehicleDiscounts } from "./discounts";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
@@ -77,32 +75,17 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     orderBy: { startAt: "asc" },
     take: 50, // the rest goes on the next call
   });
-  const emails: Email[] = [];
+  let cancelled = 0;
   for (const { id } of lapsed) {
-    // Conditional update inside: two requests at once cancel (and email) only once.
+    // Conditional update inside: two requests at once cancel only once. No email (D32).
     const result = await cancelBooking(
       id,
       { reason: "lapsed" satisfies (typeof CANCEL_REASONS)[number], note: null },
       now,
     );
-    if (!result.ok) continue;
-    const { user, reference } = result.booking;
-    // Archived accounts have no address left (deleted-…@deleted.invalid).
-    if (!user.deletedAt) {
-      emails.push(
-        bookingCancelledEmail(
-          user.email,
-          emailLocale(user.locale),
-          user.name,
-          reference,
-          "lapsed",
-          null,
-        ),
-      );
-    }
+    if (result.ok) cancelled++;
   }
-  if (emails.length > 0) sendEmailsAfterResponse(emails);
-  return count + emails.length;
+  return count + cancelled;
 }
 
 const driverProfileFields = {
@@ -133,7 +116,8 @@ export type BookingError =
   | "priceChanged"
   | "tooManyPending"
   | PaperError
-  | DriverError;
+  | DriverError
+  | "partnerMissing";
 
 /** What the confirmation email and the redirect need. */
 const bookingReceipt = {
@@ -146,6 +130,7 @@ const bookingReceipt = {
   discountCents: true,
   discountPercent: true,
   termsVersion: true,
+  status: true,
   vehicle: { select: { brand: true, model: true } },
   user: { select: { email: true, name: true, locale: true } },
 } as const;
@@ -183,6 +168,17 @@ export async function createBooking(
      * was taken at the counter, the paper condition report gives the readings. Staff only.
      */
     paper?: { readings: PaperReadings; staffId: string };
+    /**
+     * Daily rate agreed by staff for this booking, with why (agency booking only). Replaces the
+     * vehicle's rate, and no discount applies on top: the agreed rate is the deal.
+     */
+    negotiatedRate?: { dailyRateCents: number; note: string };
+    /**
+     * Courtesy car for the after-sales partner (D34), staff only: priced at the partner's daily
+     * rate read here (never sent by the browser), no discount, no deposit, invoiced to the
+     * partner at once with its order number.
+     */
+    partner?: { orderNumber: string };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -223,12 +219,18 @@ export async function createBooking(
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, paper, ...bookingTerms } = terms;
-  const quote = quoteRental(
-    vehicle,
-    period,
-    await listVehicleDiscounts(vehicle, userId, now, promoCode),
-  );
+  const { promoCode = null, paper, negotiatedRate, partner, ...bookingTerms } = terms;
+  // Staff only: an online order never sets its own price nor bills someone else.
+  if ((negotiatedRate || partner) && !bookingTerms.createdByStaffName)
+    throw new Error("Rate set outside the agency");
+  const partnerRate = partner
+    ? (await prisma.servicePartner.findUnique({ where: { id: 1 } }))?.dailyRateCents
+    : undefined;
+  if (partner && !partnerRate) return { ok: false, error: "partnerMissing" };
+  const agreedRate = partnerRate ?? negotiatedRate?.dailyRateCents;
+  const quote = agreedRate
+    ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, period)
+    : quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now, promoCode));
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
   if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
@@ -238,13 +240,17 @@ export async function createBooking(
     userId,
     startAt: start,
     endAt: end,
-    // Paper: the keys were handed over against a deposit taken at the counter, so the booking is
-    // confirmed (a PENDING one would lapse an hour after its departure, expireStaleBookings).
-    status: paper ? ("CONFIRMED" as const) : ("PENDING" as const),
-    ...(paper && { depositStatus: "ON_SITE" as const }),
+    // Everything at the counter (D32): deposit and payment are taken there, so a booking is
+    // confirmed at once. Only a guest booking waits for its link (terms.expiresAt), PENDING.
+    status: bookingTerms.expiresAt ? ("PENDING" as const) : ("CONFIRMED" as const),
+    depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents,
-    dailyRateCents: vehicle.dailyRateCents,
-    depositCents: driverDepositCents(vehicle, driver, start),
+    dailyRateCents: quote.dailyRateCents,
+    dailyRateNote: partner ? null : (negotiatedRate?.note ?? null),
+    // The partner answers for the car (D34): no deposit from the end customer.
+    depositCents: partner ? 0 : driverDepositCents(vehicle, driver, start),
+    billedToPartner: !!partner,
+    serviceOrderNumber: partner?.orderNumber ?? null,
     youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,
     discountPercent: quote.discount?.percent ?? null,
@@ -279,6 +285,8 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale);
+        // The partner's invoice goes out with the booking (email n°2): issued now, paid later.
+        if (partner) await issueInvoice(tx, created.id, now);
         if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, period, paper, paperStage);
         }

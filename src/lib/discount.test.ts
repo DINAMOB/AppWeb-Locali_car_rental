@@ -4,6 +4,7 @@ import {
   discountAmountCents,
   discountsForVehicle,
   durationKind,
+  isoWeekday,
   parseDiscountForm,
   type DiscountRule,
 } from "./discount";
@@ -35,6 +36,45 @@ describe("discountsForVehicle", () => {
         (r) => r.id,
       ),
     ).toEqual(["fleet", "category", "vehicle"]);
+  });
+});
+
+describe("bestDiscount: departure days", () => {
+  // Friday 4 December 2026, 22:00 in La Réunion = 18:00 UTC; Saturday 5 at 02:00 = Friday 22:00 UTC.
+  const friday = new Date("2026-12-04T18:00:00Z");
+  const saturdayAtTwo = new Date("2026-12-04T22:00:00Z");
+  it("only on the chosen weekdays, read at the agency", () => {
+    const weekend = [rule({ weekdays: [6, 7] })];
+    expect(bestDiscount(weekend, { start: friday, days: 2 })).toBeNull();
+    // UTC still says Friday, the agency already says Saturday: the agency decides.
+    expect(bestDiscount(weekend, { start: saturdayAtTwo, days: 2 })).not.toBeNull();
+  });
+  it("only on the listed days", () => {
+    const christmas = [rule({ days: ["2026-12-24", "2026-12-25"] })];
+    expect(
+      bestDiscount(christmas, { start: new Date("2026-12-24T05:00:00Z"), days: 2 }),
+    ).not.toBeNull();
+    expect(
+      bestDiscount(christmas, { start: new Date("2026-12-26T05:00:00Z"), days: 2 }),
+    ).toBeNull();
+  });
+  it("an empty list sets no limit", () => {
+    expect(
+      bestDiscount([rule({ weekdays: [], days: [] })], { start: friday, days: 2 }),
+    ).not.toBeNull();
+  });
+  it("a maximum alone: up to that many days", () => {
+    const short = [rule({ minDays: 1, maxDays: 3 })];
+    expect(bestDiscount(short, { start: friday, days: 3 })).not.toBeNull();
+    expect(bestDiscount(short, { start: friday, days: 4 })).toBeNull();
+    expect(durationKind(1, 3)).toBe("upTo");
+  });
+});
+
+describe("isoWeekday", () => {
+  it("counts Monday as 1 and Sunday as 7", () => {
+    expect(isoWeekday("2026-11-30")).toBe(1);
+    expect(isoWeekday("2026-12-06")).toBe(7);
   });
 });
 
@@ -109,6 +149,8 @@ describe("parseDiscountForm", () => {
         category: null,
         startsAt: null,
         endsAt: null,
+        weekdays: [],
+        days: [],
       },
     });
   });

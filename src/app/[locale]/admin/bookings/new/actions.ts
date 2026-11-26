@@ -7,7 +7,11 @@ import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/
 import type { DriverFormState } from "@/app/[locale]/account/documents/actions";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
+import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
+import { ORDER_NUMBER_FIELD, PARTNER_PARAM, readOrderNumber } from "@/lib/service-partner";
+import { partnerInvoiceEmail } from "@/server/email-templates";
+import { getServicePartner } from "@/server/service-partner";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
 import {
@@ -129,6 +133,24 @@ export async function createAgencyBookingAction(
   if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
+  // A rate agreed for this booking only: compared with the car's rate read now.
+  const car = isId(vehicleId)
+    ? await prisma.vehicle.findUnique({
+        where: { id: vehicleId },
+        select: { dailyRateCents: true },
+      })
+    : null;
+  if (!car) return { error: "vehicleNotFound" };
+  const negotiated = readNegotiatedRate(
+    field(RATE_PARAM),
+    field(RATE_NOTE_FIELD),
+    car.dailyRateCents,
+  );
+  if (!negotiated.ok) return { error: negotiated.error };
+  // After-sales courtesy car (D34): the partner pays at its rate, its order number is required.
+  const sav = !paper && field(PARTNER_PARAM) === "1";
+  const orderNumber = sav ? readOrderNumber(field(ORDER_NUMBER_FIELD)) : null;
+  if (sav && !orderNumber) return { error: "orderNumberRequired" };
 
   const locale = emailLocale(client.locale);
   const result = await createBooking(
@@ -140,6 +162,9 @@ export async function createAgencyBookingAction(
       ...terms,
       createdByStaffName: admin.name,
       ...(readings && { paper: { readings, staffId: admin.id } }),
+      ...(orderNumber
+        ? { partner: { orderNumber } }
+        : negotiated.value && { negotiatedRate: negotiated.value }),
     },
     locale,
     now,
@@ -151,10 +176,39 @@ export async function createAgencyBookingAction(
     action: "booking.create",
     targetType: "booking",
     targetId: booking.id,
-    details: { reference: booking.reference, ...(readings && { paper: true }) },
+    details: {
+      reference: booking.reference,
+      ...(readings && { paper: true }),
+      ...(orderNumber && { partner: true }),
+      // The amounts, never the reason typed (free text stays on the booking).
+      ...(negotiated.value && {
+        negotiatedRateCents: negotiated.value.dailyRateCents,
+        vehicleRateCents: car.dailyRateCents,
+      }),
+    },
   });
+  // Courtesy car: the partner gets its invoice now (email n°2); the customer, the contract to
+  // sign once the agency has signed it (email n°1, signContractForAgencyAction).
+  if (orderNumber) {
+    const partner = await getServicePartner();
+    const invoice = await prisma.invoice.findFirst({
+      where: { bookingId: booking.id, kind: "INVOICE", extensionId: null },
+      select: { id: true, number: true, totalCents: true },
+    });
+    if (partner && invoice) {
+      sendEmailAfterResponse(
+        partnerInvoiceEmail(partner.billingEmail, toLocale(pageLocale), {
+          partner: partner.companyName,
+          invoice,
+          orderNumber,
+          reference: booking.reference,
+          driver: customer.name,
+        }),
+      );
+    }
+  }
   // A paper rental: the customer already has the signed contract; no order confirmation.
-  if (!readings) {
+  else if (!readings) {
     const seller = await getLegalInfo();
     sendEmailAfterResponse(
       bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),

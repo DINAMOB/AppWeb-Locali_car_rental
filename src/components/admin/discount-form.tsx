@@ -10,7 +10,8 @@ import {
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
-import { MAX_DISCOUNT_PERCENT } from "@/lib/discount";
+import { MAX_DISCOUNT_DAYS, MAX_DISCOUNT_PERCENT, weekdayDate } from "@/lib/discount";
+import { DateField } from "@/components/date-field";
 
 // New discount, as a few plain questions with a live summary. The form still posts the fields
 // parseDiscountForm reads (name, percent, scope, clientEmail, minDays, maxDays, from, to): the
@@ -26,8 +27,8 @@ const PRESSED =
 
 type Option = { value: string; label: string };
 type Who = "all" | "one";
-type Duration = "any" | "from" | "between" | "exact";
-type Period = "always" | "dates";
+type Duration = "any" | "from" | "upTo" | "between" | "exact";
+type Period = "always" | "dates" | "days";
 type Trigger = "auto" | "code";
 
 type Draft = {
@@ -41,6 +42,10 @@ type Draft = {
   period: Period;
   from: string;
   to: string;
+  /** Exact departure days (period "days"), YYYY-MM-DD. */
+  days: string[];
+  /** Departure weekdays, ISO 1 Monday … 7 Sunday; empty: every day. */
+  weekdays: number[];
   trigger: Trigger;
   code: string;
 };
@@ -56,6 +61,8 @@ const EMPTY: Draft = {
   period: "always",
   from: "",
   to: "",
+  days: [],
+  weekdays: [],
   trigger: "auto",
   code: "",
 };
@@ -195,6 +202,11 @@ function GuidedForm({
       ? g("summary.scopeAll")
       : ([...categories, ...vehicles].find((o) => o.value === draft.scope)?.label ?? "");
   const day = (iso: string) => format.dateTime(new Date(`${iso}T12:00:00`), { dateStyle: "long" });
+  const shortDay = (iso: string) =>
+    format.dateTime(new Date(`${iso}T12:00:00`), { day: "numeric", month: "short" });
+  const weekdayName = (n: number) => format.dateTime(weekdayDate(n), { weekday: "long" });
+  const weekdayShort = (n: number) => format.dateTime(weekdayDate(n), { weekday: "short" });
+  const [dayToAdd, setDayToAdd] = useState("");
   const min = Number(draft.min) || 1;
   const max = Number(draft.max) || min;
   const parts = [
@@ -208,14 +220,27 @@ function GuidedForm({
         ? g("summary.from", { min })
         : draft.duration === "exact"
           ? g("summary.exact", { min })
-          : g("summary.between", { min, max }),
-    draft.period === "always" || (!draft.from && !draft.to)
-      ? g("summary.always")
-      : draft.from && draft.to
-        ? g("summary.datesBetween", { from: day(draft.from), until: day(draft.to) })
-        : draft.from
-          ? g("summary.datesFrom", { from: day(draft.from) })
-          : g("summary.datesUntil", { until: day(draft.to) }),
+          : draft.duration === "upTo"
+            ? g("summary.upTo", { max: min })
+            : g("summary.between", { min, max }),
+    draft.period === "days"
+      ? draft.days.length > 0
+        ? g("summary.datesList", { days: format.list(draft.days.map(shortDay)) })
+        : g("summary.datesListEmpty")
+      : draft.period === "always" || (!draft.from && !draft.to)
+        ? g("summary.always")
+        : draft.from && draft.to
+          ? g("summary.datesBetween", { from: day(draft.from), until: day(draft.to) })
+          : draft.from
+            ? g("summary.datesFrom", { from: day(draft.from) })
+            : g("summary.datesUntil", { until: day(draft.to) }),
+    ...(draft.weekdays.length > 0
+      ? [
+          g("summary.weekdays", {
+            days: format.list(draft.weekdays.map(weekdayName), { type: "disjunction" }),
+          }),
+        ]
+      : []),
     draft.trigger === "code"
       ? g("summary.withCode", { code: draft.code.trim().toUpperCase() || "…" })
       : g("summary.automatic"),
@@ -238,9 +263,13 @@ function GuidedForm({
     percent: draft.percent,
     scope: draft.scope,
     clientEmail: draft.who === "one" ? draft.email : "",
-    minDays: draft.duration === "any" ? "1" : String(min),
+    minDays: draft.duration === "any" || draft.duration === "upTo" ? "1" : String(min),
     maxDays:
-      draft.duration === "exact" ? String(min) : draft.duration === "between" ? draft.max : "",
+      draft.duration === "exact" || draft.duration === "upTo"
+        ? String(min)
+        : draft.duration === "between"
+          ? draft.max
+          : "",
     from: draft.period === "dates" ? draft.from : "",
     to: draft.period === "dates" ? draft.to : "",
     code: draft.trigger === "code" ? draft.code : "",
@@ -252,6 +281,8 @@ function GuidedForm({
         e.preventDefault();
         const formData = new FormData();
         for (const [k, v] of Object.entries(fields)) formData.set(k, v);
+        if (draft.period === "days") for (const d of draft.days) formData.append("day", d);
+        for (const w of draft.weekdays) formData.append("weekday", String(w));
         startTransition(() => action(formData));
       }}
       className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8"
@@ -366,7 +397,7 @@ function GuidedForm({
 
         <Question step={4} title={g("durationQ")}>
           <div className="flex flex-wrap gap-2">
-            {(["any", "from", "between", "exact"] as const).map((d) => (
+            {(["any", "from", "upTo", "between", "exact"] as const).map((d) => (
               <Choice
                 key={d}
                 name="duration"
@@ -380,7 +411,13 @@ function GuidedForm({
           {draft.duration !== "any" && (
             <div className="flex flex-wrap gap-3">
               <NumberInput
-                label={g(draft.duration === "between" ? "daysMin" : "days")}
+                label={g(
+                  draft.duration === "between"
+                    ? "daysMin"
+                    : draft.duration === "upTo"
+                      ? "daysMax"
+                      : "days",
+                )}
                 value={draft.min}
                 onChange={(v) => set({ min: v })}
               />
@@ -397,7 +434,7 @@ function GuidedForm({
 
         <Question step={5} title={g("periodQ")}>
           <div className="flex flex-wrap gap-2">
-            {(["always", "dates"] as const).map((p) => (
+            {(["always", "dates", "days"] as const).map((p) => (
               <Choice
                 key={p}
                 name="period"
@@ -412,24 +449,80 @@ function GuidedForm({
             <div className="grid max-w-md gap-3 sm:grid-cols-2">
               <label className="block space-y-1">
                 <span className={INFO_TERM}>{t("from")}</span>
-                <input
-                  type="date"
-                  value={draft.from}
-                  onChange={(e) => set({ from: e.target.value })}
-                  className={INPUT}
-                />
+                <DateField value={draft.from} onChange={(from) => set({ from })} />
               </label>
               <label className="block space-y-1">
                 <span className={INFO_TERM}>{t("to")}</span>
-                <input
-                  type="date"
+                <DateField
                   value={draft.to}
-                  onChange={(e) => set({ to: e.target.value })}
-                  className={INPUT}
+                  min={draft.from || undefined}
+                  onChange={(to) => set({ to })}
                 />
               </label>
             </div>
           )}
+          {draft.period === "days" && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="block space-y-1">
+                  <span className={INFO_TERM}>{g("dayToAdd")}</span>
+                  <DateField value={dayToAdd} onChange={setDayToAdd} />
+                </label>
+                <button
+                  type="button"
+                  disabled={!dayToAdd || draft.days.includes(dayToAdd)}
+                  onClick={() => {
+                    set({ days: [...draft.days, dayToAdd].sort() });
+                    setDayToAdd("");
+                  }}
+                  className={CHOICE}
+                >
+                  {g("addDay")}
+                </button>
+              </div>
+              {draft.days.length > 0 && (
+                <ul className="flex flex-wrap gap-2" aria-label={g("period.days")}>
+                  {draft.days.map((d) => (
+                    <li key={d}>
+                      <button
+                        type="button"
+                        onClick={() => set({ days: draft.days.filter((x) => x !== d) })}
+                        aria-label={g("removeDay", { day: day(d) })}
+                        className={CHOICE}
+                      >
+                        {shortDay(d)} <span aria-hidden="true">×</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          <div className="space-y-2">
+            <p className={INFO_TERM}>{g("weekdaysLabel")}</p>
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={draft.weekdays.includes(n)}
+                  aria-label={weekdayName(n)}
+                  onClick={() =>
+                    set({
+                      weekdays: draft.weekdays.includes(n)
+                        ? draft.weekdays.filter((x) => x !== n)
+                        : [...draft.weekdays, n].sort((a, b) => a - b),
+                    })
+                  }
+                  className={`${CHOICE} ${PRESSED}`}
+                >
+                  {draft.weekdays.includes(n) && <span aria-hidden="true">✓</span>}
+                  {weekdayShort(n)}
+                </button>
+              ))}
+            </div>
+            <p className="text-muted text-sm">{g("weekdaysHint")}</p>
+          </div>
         </Question>
 
         <Question step={6} title={g("codeQ")}>
@@ -516,7 +609,9 @@ function GuidedForm({
         <p aria-live="polite" className="text-sm empty:hidden">
           {state.error ? (
             <span className="text-danger">
-              {t(`errors.${state.error}`, { max: MAX_DISCOUNT_PERCENT })}
+              {t(`errors.${state.error}`, {
+                max: state.error === "invalidDays" ? MAX_DISCOUNT_DAYS : MAX_DISCOUNT_PERCENT,
+              })}
             </span>
           ) : state.saved ? (
             t("saved")

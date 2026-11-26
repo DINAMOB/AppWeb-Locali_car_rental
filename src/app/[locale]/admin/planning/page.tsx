@@ -254,7 +254,11 @@ async function Planning({
       ) : (
         // Scrolls sideways inside this box only, with a scrollbar above and below; the vehicle
         // column stays in view.
-        <ScrollX className="rounded-card border" style={{ scrollPaddingLeft: "13.5rem" }}>
+        <ScrollX
+          data-tour="planning-grid"
+          className="rounded-card border"
+          style={{ scrollPaddingLeft: "13.5rem" }}
+        >
           <div className="grid text-sm" style={gridStyle}>
             <div
               className={`${LABEL} text-muted bg-background sticky left-0 z-20 border-r border-b px-3 py-2`}

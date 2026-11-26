@@ -1,7 +1,17 @@
 {
   "Common": {
     "appName": "Locali",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "datePicker": {
+      "choose": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "clear": "Clear",
+      "close": "Close"
+    }
   },
   "Nav": {
     "home": "Home",
@@ -300,7 +310,8 @@
     "bookingPageTitle": "My booking",
     "todayBooking": "Your pick-up today",
     "confirmEmailNotice": "Confirm your email address: click the link sent to {email} (check your spam folder too).",
-    "confirmEmailLink": "Resend the link"
+    "confirmEmailLink": "Resend the link",
+    "inspectionPending": "The booked vehicle needs its technical inspection before your departure. The agency is handling it and will contact you if the vehicle has to change."
   },
   "Admin": {
     "title": "Admin",
@@ -741,7 +752,13 @@
       "depositTitle": "Deposit",
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
-      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced."
+      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced.",
+      "negotiatedRate": "Agreed daily price: {note}",
+      "stepLicenseNumber": "Licence no. {number}",
+      "licenseSeen": "Licence seen, valid",
+      "licenseSeenConfirm": "Have you seen the driver’s original, valid licence, number {number}?",
+      "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
+      "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit."
     },
     "account": {
       "manage": "Manage the account",
@@ -783,6 +800,13 @@
       "restore": "Put back in the fleet",
       "restoreConfirm": "Put this vehicle back in the fleet? It stays hidden from the site until you tick “Visible to customers” in its form.",
       "retiredList": "{count, plural, one {# vehicle retired from the fleet} other {# vehicles retired from the fleet}}"
+    },
+    "dailyRateForm": {
+      "open": "Change the rate",
+      "label": "Daily rate (€)",
+      "hint": "Applies to new bookings. Those already taken keep their price.",
+      "save": "Save the rate",
+      "saved": "Rate saved."
     }
   },
   "NotFound": {
@@ -1110,7 +1134,7 @@
         "duration": "Driver's licence and identity document numbers and date of birth: 1 year after the end of the rental. The rest: as long as the account exists, then see “Account deletion”"
       },
       "contract": {
-        "data": "Rental contract: frozen copy of the booking, the driver (including their licence and identity document numbers), the prices, the accepted terms and the amendments; if it was signed on paper, its scanned copy",
+        "data": "Rental contract: frozen copy of the booking, the driver (including their licence and identity document numbers), the prices, the accepted terms and the amendments",
         "purpose": "Prove what was agreed; you can read it in your account",
         "basis": "Legal obligation (French Consumer Code, L213-1)",
         "duration": "10 years after the end of the rental"
@@ -1195,7 +1219,7 @@
         "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check). Its image is only kept for the time of the check (see below).",
         "p2": "They are used to name the driver if a traffic fine arrives after the rental. That is why they are erased from your account 1 year after the end of your last rental, if you have no other booking in progress or upcoming, and from each booking 1 year after it ends. If you have never rented yet, they stay on your account while it is active, for your next bookings.",
         "p3": "The rental contract, kept 10 years, contains a copy of the driver's licence number and date of birth. <todo>To be confirmed with the lawyer: keep these details in the contract for 10 years, or erase them after 1 year.</todo>",
-        "p4": "At the counter, the agency may scan your licence to compare it with the original. This copy is erased as soon as the licence is verified or rejected, and 7 days later at the latest."
+        "p4": "At the counter, the agency compares your original licence with the number you typed. No copy of your licence is kept."
       },
       "photos": {
         "title": "Condition report photos",
@@ -1274,20 +1298,6 @@
       "body": "Hello {name}, your Locali account has been deleted, as you asked.",
       "note": "If you have rented from us before, your past bookings are kept for the period required by law, then deleted. This is the last email you will receive from us."
     },
-    "reasonLine": "Reason: {reason}.",
-    "noteLine": "Note from the agency: {note}",
-    "bookingCancelled": {
-      "subject": "Your booking {reference} is cancelled",
-      "title": "Booking cancelled",
-      "body": "Hello {name}, your booking {reference} has been cancelled by the agency.",
-      "note": "If you made a payment, its refund follows the rental terms; the agency will contact you if needed. For any question, quote reference {reference}."
-    },
-    "licenseRejected": {
-      "subject": "Your driving licence could not be approved",
-      "title": "Licence not approved",
-      "body": "Hello {name}, the agency could not approve the driving licence saved on your account. It has been removed from your account.",
-      "note": "You can save it again from your account. Without an approved licence, the vehicle cannot be handed over to you."
-    },
     "bookingReceived": {
       "subject": "Booking {reference} received",
       "title": "Your booking is recorded",
@@ -1295,8 +1305,9 @@
       "vehicle": "Vehicle: {vehicle}.",
       "dates": "From {start} to {end} (Réunion time), {days, plural, one {# day billed} other {# days billed}}.",
       "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
-      "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, online from your account a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. It is released after the return.",
-      "status": "Status: waiting for the deposit. You will be told by email if it is cancelled.",
+      "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, taken at the counter when you collect the car. It is released after the return.",
+      "status": "Status: confirmed. The deposit and the payment are taken at the counter, when you collect the car.",
+      "statusToConfirm": "Status: to confirm, with the link in the other email. Without that click, the booking will be cancelled.",
       "terms": "You accepted the rental terms and conditions, version {version}. Your rental contract, which includes their full text, is in your account: {url}",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
@@ -1312,20 +1323,6 @@
       "title": "Booking confirmed",
       "body": "Hello {name}, your booking {reference} is confirmed, your deposit is recorded.",
       "note": "On the day of pick-up, come to the counter with your original driving licence: the total is paid when you collect the vehicle, your invoice will then be in your account.",
-      "button": "See my booking"
-    },
-    "discountRequestApproved": {
-      "subject": "Your discount is accepted for booking {reference}",
-      "title": "Discount accepted",
-      "body": "Hello {name}, the agency accepted your request for booking {reference}.",
-      "detail": "{percent}% discount: new total of {total} incl. taxes, to be paid at the agency counter.",
-      "button": "See my booking"
-    },
-    "discountRequestRejected": {
-      "subject": "Your discount request for booking {reference}",
-      "title": "Discount request not accepted",
-      "body": "Hello {name}, the agency did not accept your request for booking {reference}.",
-      "detail": "The {percent}% discount does not apply. Your booking stays valid, at its original price.",
       "button": "See my booking"
     },
     "discountOffer": {
@@ -1438,6 +1435,21 @@
       "title": "Account deleted",
       "body": "Hello {name}, as announced 48 hours ago, your Locali account has been deleted.",
       "note": "Your past rentals are kept for the period required by law, then deleted. This is the last email you will receive from us. You can create a new account at any time on locali.re."
+    },
+    "contractToSign": {
+      "subject": "Your rental contract {reference} to sign",
+      "title": "Your contract is ready",
+      "body": "Hello {name}, the agency has prepared and signed your rental contract {reference}. Only your signature is missing:",
+      "button": "Read and sign my contract",
+      "note": "This link is personal: it opens this contract only, with no account or password."
+    },
+    "partnerInvoice": {
+      "subject": "Courtesy car invoice — booking {reference}",
+      "title": "Courtesy car invoice",
+      "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
+      "button": "Open the invoice",
+      "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
+      "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
     }
   },
   "FleetCare": {
@@ -1505,14 +1517,12 @@
       "invalidPhoto": "One of the photos is not a JPEG, PNG or WebP image, or is over 8 MB.",
       "storageUnavailable": "Photo storage is not available (S3_BUCKET). Try again later or tell the technical administrator.",
       "licenseNotVerified": "The customer's licence is not verified yet: approve it before handing over the keys.",
-      "licenseNotChecked": "Tick the original licence check box before handing over the keys.",
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
-      "insuranceExpired": "The vehicle's insurance ends before the planned return: update its certificate on its page before handing over the keys."
+      "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys."
     },
-    "licenseChecked": "I checked the driver's original licence: same name as the booking, category B, currently valid.",
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
     "licenseCheckedNo": "Not checked (report made before this check existed)",
@@ -1546,7 +1556,8 @@
       "licenseInvalid": "Driving licence not valid",
       "other": "Other reason",
       "notConfirmed": "Booking without an account not confirmed in time",
-      "lapsed": "Booking lapsed: no deposit at pick-up time"
+      "lapsed": "Booking lapsed: no deposit at pick-up time",
+      "noShow": "Customer did not show up"
     },
     "license": {
       "unreadable": "Details unreadable or incomplete",
@@ -1680,7 +1691,11 @@
       "paperMileage": "Enter the mileage (whole number) from the paper condition report.",
       "paperFuel": "Enter the fuel level, from 0 to 8 eighths.",
       "paperReturnMileage": "The return mileage cannot be lower than the departure mileage.",
-      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover."
+      "paperLicenseNotChecked": "Confirm the driver's original licence was seen at the handover.",
+      "invalidRate": "The daily price is not valid: an amount in euros, for example 39.50.",
+      "rateNoteRequired": "Say why the daily price differs from the vehicle's rate.",
+      "partnerMissing": "Fill in the after-sales partner first (Management › After-sales partner): its rate and billing email.",
+      "orderNumberRequired": "Enter the after-sales partner's purchase-order number."
     },
     "booked": {
       "title": "Booking received",
@@ -1892,7 +1907,11 @@
       "ONLINE": "online bank card"
     },
     "paidOnline": "Paid online by bank card on {date}.",
-    "fieldLabel": "{label}:"
+    "fieldLabel": "{label}:",
+    "buyerVat": "VAT: {number}",
+    "orderNumber": "Purchase order: {number}",
+    "orderDriver": "Courtesy car lent to: {name}",
+    "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order."
   },
   "Contract": {
     "title": "Rental contract",
@@ -2138,6 +2157,9 @@
       },
       "email": {
         "update": "Email wording changed"
+      },
+      "partner": {
+        "update": "After-sales partner updated"
       }
     },
     "targets": {
@@ -2147,7 +2169,8 @@
       "terms": "Rental terms",
       "legal": "Legal notice",
       "site": "Site",
-      "staffRole": "Role"
+      "staffRole": "Role",
+      "partner": "After-sales partner"
     },
     "detail": {
       "plate": "Plate",
@@ -2421,7 +2444,8 @@
     "youngDriverDeposit": "Under {age} or licence held less than {years} years: {amount} deposit.",
     "unavailableShort": "already booked",
     "myDates": "My dates",
-    "otherDates": "Other dates"
+    "otherDates": "Other dates",
+    "offerOn": ", for a pick-up on {days}"
   },
   "Discounts": {
     "title": "Discounts",
@@ -2471,7 +2495,8 @@
       "invalidDuration": "The maximum length must be a whole number, at least equal to the minimum length.",
       "clientNotFound": "No customer account with this email. Check the address (the customer must have an account).",
       "invalidCode": "The code must be 3 to 30 characters: letters, digits or dashes, no space or accent.",
-      "codeTaken": "This code is already used by another discount (even deactivated). Choose another one."
+      "codeTaken": "This code is already used by another discount (even deactivated). Choose another one.",
+      "invalidDays": "Invalid days: choose at most {max} specific days and existing weekdays."
     },
     "minDays": "Minimum length (days)",
     "maxDays": "Maximum length (days)",
@@ -2538,6 +2563,7 @@
       "duration": {
         "any": "Any length",
         "from": "From… days",
+        "upTo": "Up to… days",
         "between": "Between… and… days",
         "exact": "Exactly… days"
       },
@@ -2547,7 +2573,8 @@
       "periodQ": "For which pick-ups?",
       "period": {
         "always": "All pick-ups",
-        "dates": "Pick-ups between two dates"
+        "dates": "Pick-ups between two dates",
+        "days": "Specific days"
       },
       "summaryTitle": "Summary",
       "summaryNote": "The pick-up date of the rental is what counts. When several discounts fit, the customer gets the best one: they do not add up.",
@@ -2565,7 +2592,11 @@
         "datesFrom": "for pick-ups from {from}",
         "datesUntil": "for pick-ups until {until}",
         "withCode": "with the code {code}",
-        "automatic": "applied automatically"
+        "automatic": "applied automatically",
+        "upTo": "for up to {max, plural, one {# day} other {# days}} of rental",
+        "datesList": "for pick-ups on these days: {days}",
+        "datesListEmpty": "no day chosen yet",
+        "weekdays": "on {days} only"
       },
       "codeQ": "How does the customer get the discount?",
       "trigger": {
@@ -2573,7 +2604,12 @@
         "code": "With a promo code"
       },
       "codeHint": "The customer types it on the booking page. Letters, digits and dashes, e.g. SUMMER2027.",
-      "generateCode": "Generate a code"
+      "generateCode": "Generate a code",
+      "dayToAdd": "Pick-up day",
+      "addDay": "Add this day",
+      "removeDay": "Remove {day}",
+      "weekdaysLabel": "Only some days of the week (optional)",
+      "weekdaysHint": "Pick-up day, agency time. No day ticked: every day."
     },
     "tabs": {
       "active": "Running discounts",
@@ -2638,7 +2674,7 @@
     "unavailable": "This vehicle is not available on these dates.",
     "termsAccepted": "The customer has read and accepted the rental terms (version {version}). This statement is recorded in your name.",
     "submit": "Create the booking",
-    "afterSubmit": "The booking is created as pending, the customer receives the summary by email. Allow the deposit on site, or let them hold it online.",
+    "afterSubmit": "The booking is created confirmed: deposit and payment at the counter. Sign the contract for the agency from the booking: the customer then gets the link to sign in turn.",
     "searchHint": "A customer without an email is found by name or phone.",
     "matches": "Customers found",
     "choose": "Choose",
@@ -2660,7 +2696,18 @@
     "fuelEighths": "{n}/8",
     "licenseSeen": "The driver's original licence was seen at the handover.",
     "submitPaper": "Record the paper rental",
-    "afterPaper": "Then scan the signed paper contract on the booking page (“Scanned documents”)."
+    "afterPaper": "Keep the signed paper contract in the agency's binder.",
+    "rate": "Daily price for this booking (€)",
+    "rateHint": "Empty: the vehicle's rate ({price}) and its discounts. Another price applies to this booking only, with no discount on top.",
+    "negotiatedRate": "{price} (vehicle rate: {usual})",
+    "rateNote": "Why this price?",
+    "rateNoteHint": "Kept on the booking, seen by staff only. E.g. regular customer, monthly rental.",
+    "sav": "After-sales courtesy car (Citroën)",
+    "savHint": "Paid by the after-sales partner at its rate, with no deposit or discount. The customer only signs the contract.",
+    "savRate": "{price} (after-sales rate, paid by {partner})",
+    "savNoDeposit": "None (courtesy car)",
+    "orderNumber": "Partner's purchase-order number",
+    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice."
   },
   "Agenda": {
     "late": "Overdue",
@@ -2968,7 +3015,7 @@
             },
             {
               "q": "Pick-up report",
-              "a": "Mileage, fuel, remarks and photos, then the “I checked the original licence” box. Damage already there goes in the remarks and photos. The customer finds the report in their account."
+              "a": "Mileage, fuel, remarks and photos (the licence was already validated on the booking). Damage already there goes in the remarks and photos. The customer finds the report in their account."
             }
           ]
         },
@@ -3326,77 +3373,17 @@
       "inactive": "Deactivated by the agency: no longer applied."
     }
   },
-  "Scans": {
-    "sectionTitle": "Scanned documents",
-    "start": "Scan a document",
-    "addPage": "Add a page",
-    "cornersHelp": "Place the four orange dots on the corners of the sheet (with a finger, the mouse, or the keyboard arrows; Shift to go faster). The page will be straightened.",
-    "corners": {
-      "topLeft": "Top left corner",
-      "topRight": "Top right corner",
-      "bottomRight": "Bottom right corner",
-      "bottomLeft": "Bottom left corner"
-    },
-    "enhance": "Improve readability (white background, sharper text)",
-    "confirmPage": "Use this page",
-    "cancelPage": "Take the photo again",
-    "processing": "Processing…",
-    "pagesLabel": "Pages of the document",
-    "pageN": "Page {n}",
-    "removePage": "Remove page {n}",
-    "labelField": "Supplier and invoice number",
-    "labelHint": "For example: Garage Payet, invoice 2026-114. Optional.",
-    "save": "Save the document ({count, plural, =1 {# page} other {# pages}})",
-    "saving": "Saving…",
-    "saved": "Document saved.",
-    "delete": "Delete",
-    "deleting": "Deleting…",
-    "deleteConfirm": "Delete this scanned document? The file will be erased for good.",
-    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
-    "kinds": {
-      "LICENSE": {
-        "title": "Copy of the licence",
-        "intro": "Front and back. The copy is erased automatically as soon as the licence is verified or rejected (7 days after the scan at the latest).",
-        "document": "Scanned licence"
-      },
-      "SIGNED_CONTRACT": {
-        "title": "Contract signed on paper",
-        "intro": "The contract printed and signed at the counter, every page.",
-        "document": "Signed contract"
-      },
-      "CUSTOMER_INVOICE": {
-        "title": "Customer's paper invoices",
-        "intro": "An invoice written by hand or before the site, attached to this booking.",
-        "document": "Paper invoice"
-      },
-      "SUPPLIER_INVOICE": {
-        "title": "Supplier invoices",
-        "intro": "Garage, parts, fuel, insurance… for this vehicle. Kept 10 years.",
-        "document": "Supplier invoice"
-      }
-    },
-    "errors": {
-      "invalidForm": "The form is incomplete. Reload the page and try again.",
-      "invalidFile": "The file is not a valid scanned document.",
-      "tooLarge": "The document is too heavy. Remove a page or untick the improvement.",
-      "tooManyPages": "Too many pages: 12 at most per document.",
-      "unknownTarget": "The customer, booking or vehicle no longer exists.",
-      "storageUnavailable": "Document storage is not answering. Try again in a moment.",
-      "notFound": "This document no longer exists.",
-      "imageUnreadable": "This photo could not be read. Take it again.",
-      "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
-    }
-  },
   "AdminEmails": {
     "nav": "Emails",
     "title": "Emails sent to customers",
-    "intro": "Change the wording of the automatic emails and see on the right what the customer receives. Values in braces ('{name}', '{reference}'…) are filled in when sending: you can move or remove them, not invent new ones. Emails already sent do not change.",
+    "intro": "Change the wording of the automatic emails and see beside it (below on a phone) what the customer receives. Values in braces ('{name}', '{reference}'…) are filled in when sending: you can move or remove them, not invent new ones. Emails already sent do not change.",
     "changed": "Changed",
     "groups": {
-      "account": "Account and security",
+      "account": "Account",
       "bookings": "Bookings",
       "offers": "Offers",
-      "common": "Shared"
+      "common": "Shared",
+      "partner": "After-sales partner"
     },
     "commonPage": "Shared sentences (footer, reason…)",
     "kinds": {
@@ -3422,7 +3409,9 @@
       "discountRequestApproved": "Discount approved",
       "discountRequestRejected": "Discount refused",
       "bookingCancelled": "Booking cancelled",
-      "discountOffer": "New offer (newsletter)"
+      "discountOffer": "New offer (newsletter)",
+      "contractToSign": "Contract to sign (link, no account)",
+      "partnerInvoice": "Invoice to the after-sales partner"
     },
     "fields": {
       "subject": "Subject",
@@ -3483,5 +3472,191 @@
       "sendFailed": "The test email was not sent. Check the server's email settings."
     },
     "language": "Email language"
+  },
+  "Tutorial": {
+    "nav": "Tutorial",
+    "title": "Tutorial: guided tours",
+    "intro": "Each tour takes you to the real screens and shows, step by step, what to do and why. The tour clicks nothing and changes nothing: you act yourself, if you wish.",
+    "steps": "{count, plural, =1 {# step} other {# steps}}",
+    "start": "Start the tour",
+    "noStep": "Your rights do not open any screen of this tour.",
+    "helpLink": "Read the full guide",
+    "guide": "Guided tour",
+    "counter": "Step {n} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish",
+    "quit": "Leave the tour",
+    "notOnScreen": "This part is not shown on this page right now (for example, no booking is concerned today).",
+    "pickBooking": "Open a booking of your choice to go on with the tour.",
+    "pickVehicle": "Open a vehicle of your choice to go on with the tour.",
+    "openBookings": "Go to bookings",
+    "openVehicles": "Go to vehicles",
+    "away": "You left the page of this step.",
+    "resume": "Resume here",
+    "tours": {
+      "day": {
+        "title": "A typical day at the counter",
+        "intro": "From the morning dashboard to the evening return: licence, deposit, payment, condition report, back in service.",
+        "steps": {
+          "dashboard": {
+            "title": "The dashboard",
+            "body": "Start each day here. The tabs split the overview, today's work, what needs handling and the state of the fleet."
+          },
+          "today": {
+            "title": "Today",
+            "body": "Today's departures and returns, by time. Open the next customer's booking: the tour goes on there."
+          },
+          "checklist": {
+            "title": "Today's checklist",
+            "body": "On the booking, these steps come in order: licence verified, deposit, payment, then the departure condition report. While one is missing, the handover is blocked and the page says why."
+          },
+          "licence": {
+            "title": "The licence",
+            "body": "Compare the original licence with the number shown, then click “Licence seen, valid”. Until then, the key handover stays blocked."
+          },
+          "deposit": {
+            "title": "The deposit",
+            "body": "The customer can place it online (a card hold, not charged). Otherwise, record it at the counter. A booking is \"confirmed\" only once the deposit is taken."
+          },
+          "payment": {
+            "title": "The payment",
+            "body": "Take the payment at the counter: the amount comes from the booking, never typed. The invoice is issued at the same time, its number in legal order."
+          },
+          "pickup": {
+            "title": "The departure condition report",
+            "body": "Mileage, fuel and photos (the licence is already validated on the booking). Saving it is the handover: the car is then out."
+          },
+          "return": {
+            "title": "The return",
+            "body": "At return: mileage (never below the departure), fuel, photos and any damage. The rental ends and the car goes \"to put back in service\"."
+          },
+          "backInService": {
+            "title": "Back in service",
+            "body": "After cleaning and checks, put the car back in service from its page. Until then, it is offered to nobody."
+          }
+        }
+      },
+      "bookings": {
+        "title": "Bookings",
+        "intro": "Taking a booking on the phone, recording a paper rental, reading the planning, handling requests, cancelling.",
+        "steps": {
+          "newBooking": {
+            "title": "New booking",
+            "body": "For a customer at the counter or on the phone. Same rules as online: site price, discounts, driver checks, availability."
+          },
+          "client": {
+            "title": "Finding the customer",
+            "body": "Search by email, name or phone. If they do not exist, create them: the email is optional. Without one, they have no online account and receive nothing."
+          },
+          "paper": {
+            "title": "A paper rental",
+            "body": "Once the customer is chosen, tick \"Rental on a paper contract\" to record a rental already started or finished: copy the readings from the paper condition report."
+          },
+          "planning": {
+            "title": "The planning",
+            "body": "Each row is a car, each bar a rental or an appointment (garage, technical inspection). Two bookings can never overlap: the database refuses it."
+          },
+          "requests": {
+            "title": "Customer requests",
+            "body": "Customers' cancellation and extension requests arrive here (discount requests, on the Discounts page). A cancellation within the terms' notice is a right: you record it, there is no \"refuse\" button."
+          },
+          "cancel": {
+            "title": "Cancelling",
+            "body": "Pick a reason; the customer gets an email. If the booking was paid, a credit note is issued for each invoice. No refund is automatic."
+          }
+        }
+      },
+      "incidents": {
+        "title": "Incidents",
+        "intro": "A late or absent customer, damage at return, a car at the garage, maintenance and insurance alerts.",
+        "steps": {
+          "late": {
+            "title": "Late returns",
+            "body": "A car not back on time shows here. Call the customer; until the return is done, the car is offered for no date."
+          },
+          "noShow": {
+            "title": "Absent customer",
+            "body": "With no deposit an hour after the planned departure, a pending booking is cancelled by itself (no-show, article 11 of the terms) and the customer is told."
+          },
+          "damage": {
+            "title": "Damage at return",
+            "body": "Note each damage with photos in the return report. Major damage grounds the car until it is repaired: it is no longer offered."
+          },
+          "fleetState": {
+            "title": "The state of the fleet",
+            "body": "The list shows each car: available, rented, to put back in service, grounded. Open a vehicle to go on."
+          },
+          "garage": {
+            "title": "Garage and technical inspection",
+            "body": "Add an appointment in the vehicle's calendar: it blocks the slot like a booking, nobody can book it then."
+          },
+          "repairs": {
+            "title": "Damage and repairs",
+            "body": "Open damage and repairs done. Record the repair to lift the grounding."
+          },
+          "alerts": {
+            "title": "Fleet alerts",
+            "body": "Technical inspection, servicing and insurance to watch. An insurance ending before the planned return blocks the handover."
+          }
+        }
+      },
+      "management": {
+        "title": "Management",
+        "intro": "Invoices and credit notes, discounts, licences, email wording, legal documents, team and log.",
+        "steps": {
+          "invoices": {
+            "title": "Invoices and credit notes",
+            "body": "Every invoice and credit note, numbered without gaps, with an export for the accountant. An issued invoice is never edited: a credit note cancels it."
+          },
+          "discounts": {
+            "title": "Discounts",
+            "body": "Create a discount (whole fleet, a category, a vehicle, a customer, or with a promo code). Discounts do not add up: the best one for the customer applies."
+          },
+          "emails": {
+            "title": "Email wording",
+            "body": "Change the wording of the automatic emails and see beside it what the customer receives. Emails already sent do not change."
+          },
+          "legal": {
+            "title": "Legal documents",
+            "body": "Legal notice and rental terms. A new version of the terms applies to the next bookings; contracts already signed keep theirs."
+          },
+          "team": {
+            "title": "The team",
+            "body": "Members and their rights by area. Only the owner names admins and ticks their rights."
+          },
+          "audit": {
+            "title": "The log",
+            "body": "Who did what and when: licence checks, payments, cancellations, rights changes. Kept one year."
+          }
+        }
+      }
+    }
+  },
+  "Places": {
+    "pickup": "Pick-up place: {place}",
+    "dropoff": "Return place: {place}",
+    "both": "Place: {place}",
+    "unknown": "to be confirmed"
+  },
+  "Partner": {
+    "nav": "After-sales partner",
+    "title": "After-sales partner (Citroën)",
+    "intro": "The dealer who sends you its customers: it pays for courtesy cars at a fixed rate, with no deposit. Its details are printed on every after-sales invoice.",
+    "fields": {
+      "companyName": "Company name",
+      "address": "Billing address",
+      "vatNumber": "EU VAT number",
+      "billingEmail": "Billing email",
+      "dailyRate": "After-sales daily rate (€ incl. VAT)"
+    },
+    "rateHint": "The same for every courtesy car. A change applies to the next after-sales bookings; invoices already issued do not change.",
+    "save": "Save",
+    "saved": "Partner saved.",
+    "errors": {
+      "invalidName": "Enter the company name.",
+      "invalidEmail": "The billing email is not valid.",
+      "invalidRate": "The rate must be an amount in euros, for example 25.00."
+    }
   }
 }

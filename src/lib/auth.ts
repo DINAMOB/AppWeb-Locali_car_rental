@@ -74,7 +74,7 @@ export const auth = betterAuth({
         prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } }),
         prisma.booking.updateMany({
           where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
-          data: { expiresAt: null },
+          data: { expiresAt: null, status: "CONFIRMED" },
         }),
       ]);
       sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));

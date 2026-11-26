@@ -54,7 +54,7 @@ const previewKind = (page: EmailPage, sample: unknown): EmailKind =>
     ? page
     : (EMAIL_KINDS as readonly unknown[]).includes(sample)
       ? (sample as EmailKind)
-      : "bookingCancelled";
+      : "extensionRejected";
 
 async function draftEmail(
   page: EmailPage,

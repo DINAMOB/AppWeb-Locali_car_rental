@@ -23,10 +23,10 @@ import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { listMaintenance } from "@/server/agenda";
-import { ScanSection } from "@/components/admin/scan-section";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllDiscounts } from "@/server/discounts";
 import { DiscountForm } from "@/components/admin/discount-form";
+import { DailyRateForm } from "@/components/admin/daily-rate-form";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile } from "@/server/fleet-care";
@@ -37,6 +37,7 @@ import {
   deleteVehicleAction,
   restoreVehicleAction,
   retireVehicleAction,
+  setDailyRateAction,
   setVehicleInServiceAction,
 } from "./actions";
 
@@ -178,6 +179,10 @@ async function VehicleFile({
             <p className="text-sm">
               {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
             </p>
+            <DailyRateForm
+              action={setDailyRateAction.bind(null, vehicle.id)}
+              current={(vehicle.dailyRateCents / 100).toFixed(2).replace(".", ",")}
+            />
           </Tile>
           <Tile title={tt("service")} warn={!maintenance.inService}>
             <p className="text-lg font-semibold">
@@ -203,10 +208,7 @@ async function VehicleFile({
               </p>
             )}
           </Tile>
-          <Tile
-            title={tt("maintenance")}
-            warn={maintenance.alerts.some((a) => a.kind !== "insurance" && a.overdue)}
-          >
+          <Tile title={tt("maintenance")} warn={maintenance.alerts.some((a) => a.overdue)}>
             <dl className="space-y-1 text-sm">
               {[
                 [
@@ -233,10 +235,7 @@ async function VehicleFile({
               ))}
             </dl>
           </Tile>
-          <Tile
-            title={tt("insurance")}
-            warn={maintenance.alerts.some((a) => a.kind === "insurance")}
-          >
+          <Tile title={tt("insurance")}>
             <dl className="space-y-1 text-sm">
               {[
                 [tt("insurer"), maintenance.insurance.insurerName ?? tag("notFilled")],
@@ -316,7 +315,7 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
+      <section data-tour="damages" className="rounded-card space-y-5 border p-4 sm:p-6">
         <h2 className={SECTION_TITLE}>
           {t("openDamages")}{" "}
           <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>
@@ -422,10 +421,6 @@ async function VehicleFile({
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
-        <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
       </section>
 
       {/* Last on the page, out of the daily work: taking the car out of the fleet for good. */}

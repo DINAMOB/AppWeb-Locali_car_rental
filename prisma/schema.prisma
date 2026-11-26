@@ -303,6 +303,9 @@ model Booking {
   /// Vehicle rate and deposit when the booking was made: editing the vehicle later must not
   /// change what the customer agreed to.
   dailyRateCents          Int
+  /// Why staff agreed another daily rate than the vehicle's for this booking (agency booking
+  /// only). Null: the vehicle's rate. Back office only; in the customer's data export (RGPD).
+  dailyRateNote           String?
   depositCents            Int
   /// The deposit was raised because the driver is young (RENTAL_POLICY).
   youngDriver             Boolean       @default(false)
@@ -342,6 +345,11 @@ model Booking {
   /// Staff member who took the booking (counter, phone) and recorded the customer's acceptance
   /// of the terms. Null: the customer ordered online. A copy, like licenseVerifiedByName.
   createdByStaffName      String?
+  /// Courtesy car lent for the after-sales partner (SAV Citroën, D34): billed to the partner at its
+  /// fixed rate, no deposit, the end customer only signs. Never changed after creation.
+  billedToPartner         Boolean       @default(false)
+  /// The partner's own purchase-order / repair-order number, printed on its invoice.
+  serviceOrderNumber      String?
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -659,6 +667,21 @@ model SiteSettings {
   updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
 }
 
+/// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied
+/// onto each partner invoice when issued: changing it never changes an invoice.
+model ServicePartner {
+  id             Int      @id @default(1)
+  companyName    String
+  address        String?
+  vatNumber      String?
+  /// Where invoices go (email n°2).
+  billingEmail   String
+  /// Price of a courtesy car per day, TTC, the same for every car.
+  dailyRateCents Int
+  updatedByName  String?
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+}
+
 model LegalSettings {
   id                  Int      @id @default(1)
   companyName         String?
@@ -740,6 +763,10 @@ model Discount {
   /// Pick-up must fall in [startsAt, endsAt). Null: no limit on that side.
   startsAt    DateTime?        @db.Timestamptz(3)
   endsAt      DateTime?        @db.Timestamptz(3)
+  /// Departure weekdays (agency time, ISO: 1 Monday … 7 Sunday). Empty: every day.
+  weekdays    Int[]            @default([])
+  /// Exact departure days (agency calendar days). Empty: no list, startsAt/endsAt apply.
+  days        DateTime[]       @default([]) @db.Date
   active      Boolean          @default(true)
   /// When staff emailed it to the newsletter subscribers: once per discount.
   announcedAt DateTime?        @db.Timestamptz(3)

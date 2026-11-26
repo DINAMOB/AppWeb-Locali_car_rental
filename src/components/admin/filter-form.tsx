@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { DateField } from "@/components/date-field";
 
 // Building blocks of the back office list filters. GET forms: the filters live in the URL, a
 // filtered list can be reloaded or bookmarked, and no JavaScript is needed.
@@ -107,10 +108,10 @@ export async function DayRangeFields({ from, to }: { from: string; to: string })
   return (
     <>
       <Field label={t("from")}>
-        <input type="date" name="from" defaultValue={from} className={INPUT} />
+        <DateField name="from" defaultValue={from} />
       </Field>
       <Field label={t("to")}>
-        <input type="date" name="to" defaultValue={to} className={INPUT} />
+        <DateField name="to" defaultValue={to} />
       </Field>
     </>
   );

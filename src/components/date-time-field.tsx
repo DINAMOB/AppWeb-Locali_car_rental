@@ -2,6 +2,16 @@
 
 import { useLocale } from "next-intl";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import {
+  addDays,
+  isDay,
+  monthOf,
+  monthWeeks,
+  sameDayIn,
+  shiftMonth,
+  toDate,
+  type Day,
+} from "@/lib/calendar";
 import { agencyDayAndTime, defaultSearchPeriod, TIME_SLOTS } from "@/lib/rental-search";
 
 // Date and time of a pick-up or a return, in the brand's colours: one button opens a panel
@@ -22,42 +32,10 @@ export type DateTimeFieldLabels = {
   close: string;
 };
 
-type Day = string; // "YYYY-MM-DD", agency calendar day
-
 /** Panel size and its distance to the window edges, in px (tablet and up). */
 const PANEL_WIDTH = 400;
 const PANEL_HEIGHT = 440;
 const PANEL_MARGIN = 12;
-
-const toDate = (day: Day) => new Date(`${day}T12:00:00Z`);
-const addDays = (day: Day, n: number): Day =>
-  new Date(toDate(day).getTime() + n * 86_400_000).toISOString().slice(0, 10);
-const monthOf = (day: Day) => day.slice(0, 7);
-const shiftMonth = (month: string, n: number) => {
-  const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7);
-};
-/** Same day of the month, clamped to the target month's length. */
-const sameDayIn = (day: Day, month: string): Day => {
-  const [y, m] = month.split("-").map(Number);
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return `${month}-${String(Math.min(Number(day.slice(8)), last)).padStart(2, "0")}`;
-};
-const isDay = (v: string | undefined): v is Day => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
-
-/** Weeks of the month, Monday first; null pads the first and last week. */
-function monthWeeks(month: string): (Day | null)[][] {
-  const [y, m] = month.split("-").map(Number);
-  const first = new Date(Date.UTC(y, m - 1, 1));
-  const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const lead = (first.getUTCDay() + 6) % 7;
-  const cells: (Day | null)[] = [
-    ...Array<null>(lead).fill(null),
-    ...Array.from({ length }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`),
-  ];
-  while (cells.length % 7) cells.push(null);
-  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
-}
 
 export function DateTimeField({
   name,
@@ -478,7 +456,7 @@ export function DateTimeField({
   );
 }
 
-function MonthButton({
+export function MonthButton({
   label,
   path,
   onClick,
@@ -514,7 +492,7 @@ function MonthButton({
   );
 }
 
-function CalendarIcon() {
+export function CalendarIcon() {
   return (
     <svg
       viewBox="0 0 24 24"

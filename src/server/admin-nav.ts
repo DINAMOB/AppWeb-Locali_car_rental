@@ -17,7 +17,9 @@ export type ConsoleIconName =
   | "emails"
   | "audit"
   | "help"
-  | "support";
+  | "tutorial"
+  | "support"
+  | "partner";
 
 export type AdminSection = { href: string; label: string; icon: ConsoleIconName };
 export type AdminSectionGroup = { label: string; items: AdminSection[] };
@@ -27,19 +29,33 @@ export type AdminSectionGroup = { label: string; items: AdminSection[] };
  * work first, management last). Empty groups are dropped. The pages check the right again.
  */
 export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
-  const [{ can }, t, tg, tantai, taudit, tplanning, tdiscounts, tlegal, thelp, temails] =
-    await Promise.all([
-      getAdminAccess(),
-      getTranslations("Admin"),
-      getTranslations("Admin.navGroups"),
-      getTranslations("Antai"),
-      getTranslations("Audit"),
-      getTranslations("Planning"),
-      getTranslations("Discounts"),
-      getTranslations("LegalAdmin"),
-      getTranslations("Help"),
-      getTranslations("AdminEmails"),
-    ]);
+  const [
+    { can },
+    t,
+    tg,
+    tantai,
+    taudit,
+    tplanning,
+    tdiscounts,
+    tlegal,
+    thelp,
+    ttuto,
+    temails,
+    tpartner,
+  ] = await Promise.all([
+    getAdminAccess(),
+    getTranslations("Admin"),
+    getTranslations("Admin.navGroups"),
+    getTranslations("Antai"),
+    getTranslations("Audit"),
+    getTranslations("Planning"),
+    getTranslations("Discounts"),
+    getTranslations("LegalAdmin"),
+    getTranslations("Help"),
+    getTranslations("Tutorial"),
+    getTranslations("AdminEmails"),
+    getTranslations("Partner"),
+  ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
   const groups: AdminSectionGroup[] = [
@@ -56,7 +72,6 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("customers"),
       items: [
         ...item(true, "/admin/users", t("users"), "users"),
-        ...item(can("CUSTOMERS"), "/admin/verifications", t("verifications"), "verifications"),
         ...item(can("CUSTOMERS"), "/admin/drivers", tantai("title"), "drivers"),
         ...item(can("MARKETING"), "/admin/discounts", tdiscounts("title"), "discounts"),
       ],
@@ -65,6 +80,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("management"),
       items: [
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
+        ...item(can("PAYMENTS"), "/admin/partner", tpartner("nav"), "partner"),
         ...item(can("LEGAL"), "/admin/legal", tlegal("nav"), "legal"),
         ...item(can("LEGAL"), "/admin/emails", temails("nav"), "emails"),
         ...item(can("AUDIT"), "/admin/audit", taudit("title"), "audit"),
@@ -74,6 +90,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("support"),
       items: [
         ...item(true, "/admin/help", thelp("navLabel"), "help"),
+        ...item(true, "/admin/tutorial", ttuto("nav"), "tutorial"),
         // Everyone reports problems to the developer.
         ...item(true, "/admin/support", t("supportNav"), "support"),
       ],

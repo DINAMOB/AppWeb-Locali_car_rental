@@ -63,7 +63,22 @@ export default function PrivacyPage() {
       <LegalSection title={t("sections.data.title")}>
         {p("data.p1")}
         {p("data.p2")}
-        <ScrollX className="rounded-card border">
+        {/* Phones: one card per kind of data; the long sentences do not fit narrow columns. */}
+        <ul className="rounded-card divide-y border sm:hidden">
+          {ROWS.map((r) => (
+            <li key={r} className="p-3">
+              <dl className="space-y-2 text-sm">
+                {COLUMNS.map((c) => (
+                  <div key={c}>
+                    <dt className="text-muted text-xs font-semibold">{t(`columns.${c}`)}</dt>
+                    <dd>{t(`rows.${r}.${c}`)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
+        <ScrollX className="rounded-card border max-sm:hidden">
           <table className="w-full text-left text-sm">
             <thead>
               <tr>
