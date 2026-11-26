@@ -1100,7 +1100,7 @@
         "duration": "Numéros de permis et de pièce d'identité, date de naissance du conducteur : 1 an après la fin de la location. Le reste : tant que le compte existe, puis voir « Suppression du compte »"
       },
       "contract": {
-        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants",
+        "data": "Contrat de location : copie figée de la réservation, du conducteur (dont ses numéros de permis et de pièce d'identité), des prix, des conditions acceptées et des avenants ; s'il a été signé sur papier, sa copie numérisée",
         "purpose": "Prouver ce qui a été convenu ; vous pouvez le consulter dans votre compte",
         "basis": "Obligation légale (Code de la consommation, L213-1)",
         "duration": "10 ans après la fin de la location"
@@ -1182,10 +1182,10 @@
       },
       "license": {
         "title": "Permis de conduire",
-        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification), pas son image.",
+        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification). Son image n'est gardée que le temps de la vérification (voir plus bas).",
         "p2": "Elles servent à désigner le conducteur si un avis de contravention arrive après la location. C'est pourquoi elles sont effacées de votre compte 1 an après la fin de votre dernière location, si vous n'avez pas d'autre réservation en cours ou à venir, et de chaque réservation 1 an après sa fin. Si vous n'avez encore jamais loué, elles restent sur votre compte tant qu'il est actif, pour vos prochaines réservations.",
         "p3": "Le contrat de location, conservé 10 ans, contient une copie du numéro de permis et de la date de naissance du conducteur. <todo>À valider avec le juriste : conserver ces informations dans le contrat pendant 10 ans, ou les effacer après 1 an.</todo>",
-        "p4": "<todo>À décider : envoi d'une photo du permis avant la location, et sa suppression dès la vérification faite.</todo>"
+        "p4": "Au comptoir, l'agence peut numériser votre permis pour le comparer à l'original. Cette copie est effacée dès que le permis est validé ou refusé, et au plus tard 7 jours après."
       },
       "photos": {
         "title": "Photos des états des lieux",
@@ -2114,6 +2114,10 @@
       },
       "cancellation": {
         "reject": "Demande d'annulation refusée"
+      },
+      "scan": {
+        "create": "Document numérisé",
+        "delete": "Document numérisé supprimé"
       }
     },
     "targets": {
@@ -3278,6 +3282,67 @@
       "active": "En vigueur pour les nouvelles réservations.",
       "ended": "Date de fin dépassée : plus appliquée.",
       "inactive": "Désactivée par l'agence : plus appliquée."
+    }
+  },
+  "Scans": {
+    "sectionTitle": "Documents numérisés",
+    "start": "Scanner un document",
+    "addPage": "Ajouter une page",
+    "cornersHelp": "Placez les quatre ronds orange aux coins de la feuille (au doigt, à la souris, ou avec les flèches du clavier ; Maj pour aller plus vite). La page sera redressée.",
+    "corners": {
+      "topLeft": "Coin haut gauche",
+      "topRight": "Coin haut droit",
+      "bottomRight": "Coin bas droit",
+      "bottomLeft": "Coin bas gauche"
+    },
+    "enhance": "Améliorer la lisibilité (fond blanc, texte plus net)",
+    "confirmPage": "Valider la page",
+    "cancelPage": "Reprendre la photo",
+    "processing": "Traitement…",
+    "pagesLabel": "Pages du document",
+    "pageN": "Page {n}",
+    "removePage": "Retirer la page {n}",
+    "labelField": "Fournisseur et numéro de facture",
+    "labelHint": "Par exemple : Garage Payet, facture 2026-114. Facultatif.",
+    "save": "Enregistrer le document ({count, plural, =1 {# page} other {# pages}})",
+    "saving": "Enregistrement…",
+    "saved": "Document enregistré.",
+    "delete": "Supprimer",
+    "deleting": "Suppression…",
+    "deleteConfirm": "Supprimer ce document numérisé ? Le fichier sera effacé définitivement.",
+    "meta": "{pages, plural, =1 {# page} other {# pages}} · {date} · {name}",
+    "kinds": {
+      "LICENSE": {
+        "title": "Copie du permis",
+        "intro": "Recto et verso. La copie est effacée automatiquement dès que le permis est validé ou refusé (au plus tard 7 jours après le scan).",
+        "document": "Permis numérisé"
+      },
+      "SIGNED_CONTRACT": {
+        "title": "Contrat signé sur papier",
+        "intro": "Le contrat imprimé et signé au comptoir, toutes les pages.",
+        "document": "Contrat signé"
+      },
+      "CUSTOMER_INVOICE": {
+        "title": "Factures papier du client",
+        "intro": "Une facture faite à la main ou avant le site, rattachée à cette réservation.",
+        "document": "Facture papier"
+      },
+      "SUPPLIER_INVOICE": {
+        "title": "Factures fournisseurs",
+        "intro": "Garage, pièces, carburant, assurance… pour ce véhicule. Conservées 10 ans.",
+        "document": "Facture fournisseur"
+      }
+    },
+    "errors": {
+      "invalidForm": "Le formulaire est incomplet. Rechargez la page et recommencez.",
+      "invalidFile": "Le fichier n'est pas un document numérisé valide.",
+      "tooLarge": "Le document est trop lourd. Retirez une page ou décochez l'amélioration.",
+      "tooManyPages": "Trop de pages : 12 au plus par document.",
+      "unknownTarget": "Le client, la réservation ou le véhicule n'existe plus.",
+      "storageUnavailable": "Le stockage des documents ne répond pas. Réessayez dans un instant.",
+      "notFound": "Ce document n'existe plus.",
+      "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
+      "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
     }
   }
 }
