@@ -17,6 +17,7 @@ export async function ScanSection({
   targetId,
   level = 3,
   subject,
+  collapsible = false,
 }: {
   kind: ScanKind;
   targetId: string;
@@ -24,6 +25,8 @@ export async function ScanSection({
   level?: 2 | 3 | 4;
   /** Whose documents, when several sections share a page (read by screen readers only). */
   subject?: string;
+  /** Folded until opened (open by itself when a scan exists): long lists stay short on phones. */
+  collapsible?: boolean;
 }) {
   const target = SCAN_TARGET[kind];
   const where =
@@ -41,12 +44,17 @@ export async function ScanSection({
   const titleId = `scans-${kind.toLowerCase()}-${targetId}`;
   const Heading = `h${level}` as const;
 
-  return (
-    <section aria-labelledby={titleId} className="space-y-3">
-      <Heading id={titleId} className={level === 2 ? SECTION_TITLE : SUBSECTION_TITLE}>
-        {t(`kinds.${kind}.title`)}
-        {subject && <span className="sr-only">, {subject}</span>}
-      </Heading>
+  const heading = (
+    <Heading
+      id={titleId}
+      className={collapsible ? SUBSECTION_TITLE : level === 2 ? SECTION_TITLE : SUBSECTION_TITLE}
+    >
+      {t(`kinds.${kind}.title`)}
+      {subject && <span className="sr-only">, {subject}</span>}
+    </Heading>
+  );
+  const body = (
+    <>
       <p className="text-muted max-w-prose text-sm">{t(`kinds.${kind}.intro`)}</p>
       {scans.length > 0 && (
         <ul className="rounded-card divide-y border">
@@ -85,6 +93,29 @@ export async function ScanSection({
           withLabel={kind === "SUPPLIER_INVOICE"}
         />
       </NextIntlClientProvider>
+    </>
+  );
+  return (
+    <section aria-labelledby={titleId} className="space-y-3">
+      {collapsible ? (
+        <details open={scans.length > 0} className="group space-y-3">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+            {heading}
+            <span
+              aria-hidden="true"
+              className="text-muted transition-transform group-open:rotate-180"
+            >
+              ▾
+            </span>
+          </summary>
+          {body}
+        </details>
+      ) : (
+        <>
+          {heading}
+          {body}
+        </>
+      )}
     </section>
   );
 }

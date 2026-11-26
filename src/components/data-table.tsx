@@ -42,7 +42,9 @@ export function DataTable({
       {...(label ? { role: "region", "aria-label": label, tabIndex: 0 } : {})}
     >
       {/* Links in cells get a 44 px tall hit area; the look is unchanged. */}
-      <table className="w-full text-left text-sm [&_td_a]:relative [&_td_a]:before:absolute [&_td_a]:before:-inset-x-1 [&_td_a]:before:-inset-y-3 [&_td_a]:before:content-['']">
+      {/* Phones: the table keeps its natural width and scrolls sideways in its box, each cell
+          at most ~14rem: a reference or a date stays on one line instead of four. */}
+      <table className="w-full text-left text-sm max-sm:w-max max-sm:min-w-full max-sm:[&_td]:max-w-56 [&_td_a]:relative [&_td_a]:before:absolute [&_td_a]:before:-inset-x-1 [&_td_a]:before:-inset-y-3 [&_td_a]:before:content-[''] max-sm:[&_th]:max-w-56">
         <thead>
           <tr className="border-b">
             {columns.map((c, j) => (

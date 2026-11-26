@@ -251,7 +251,7 @@ async function PendingList({
               </div>
 
               {/* Copy compared with the original, erased when the licence is verified or rejected. */}
-              <ScanSection kind="LICENSE" targetId={u.id} level={2} subject={u.name} />
+              <ScanSection kind="LICENSE" targetId={u.id} level={2} subject={u.name} collapsible />
 
               <div className="flex flex-wrap items-start gap-3 border-t pt-4">
                 <ActionButton

@@ -152,7 +152,8 @@ async function Team() {
             <li key={u.id} className="space-y-3 py-4">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <Initials name={u.name} />
-                <div className="min-w-0 flex-1">
+                {/* Phones: name and email beside the initials, badges and buttons underneath. */}
+                <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
                   <p className="font-semibold">
                     {u.name}
                     {u.id === me.id && (
@@ -162,7 +163,7 @@ async function Team() {
                       </span>
                     )}
                   </p>
-                  <p className="text-muted text-sm break-all">{u.email}</p>
+                  <p className="text-muted text-sm wrap-anywhere">{u.email}</p>
                 </div>
                 {/* Visible to the whole team: who is excused from the second factor (D29). */}
                 {u.twoFactorOptional && !u.twoFactorEnabled && (
@@ -430,34 +431,37 @@ async function Customers({
       ) : (
         <ul className="rounded-card divide-y border">
           {users.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-              <Initials name={u.name} />
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={`/admin/users/${u.id}`}
-                  className="text-link font-semibold underline-offset-2 hover:underline"
-                >
-                  {u.name}
-                </Link>
-                <p className="text-muted text-sm break-all">
-                  <ClientEmail email={u.email} />
-                </p>
-                {(!u.emailVerified || u.deletionScheduledAt) && (
-                  <p className="mt-1 flex flex-wrap gap-2 text-xs">
-                    {!u.emailVerified && (
-                      <span className="text-muted rounded-full border px-2 py-0.5">
-                        {t("customers.unverified")}
-                      </span>
-                    )}
-                    {u.deletionScheduledAt && (
-                      <span className="border-danger text-danger rounded-full border px-2 py-0.5 font-medium">
-                        {t("customers.deletionOn", {
-                          date: format.dateTime(u.deletionScheduledAt, DATE_TIME_FORMAT),
-                        })}
-                      </span>
-                    )}
+            <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+              {/* Phones: the customer on the whole width, the buttons underneath. */}
+              <div className="flex min-w-0 basis-full items-center gap-3 sm:flex-1 sm:basis-0">
+                <Initials name={u.name} />
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/admin/users/${u.id}`}
+                    className="text-link font-semibold underline-offset-2 hover:underline"
+                  >
+                    {u.name}
+                  </Link>
+                  <p className="text-muted text-sm wrap-anywhere">
+                    <ClientEmail email={u.email} />
                   </p>
-                )}
+                  {(!u.emailVerified || u.deletionScheduledAt) && (
+                    <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                      {!u.emailVerified && (
+                        <span className="text-muted rounded-full border px-2 py-0.5">
+                          {t("customers.unverified")}
+                        </span>
+                      )}
+                      {u.deletionScheduledAt && (
+                        <span className="border-danger text-danger rounded-full border px-2 py-0.5 font-medium">
+                          {t("customers.deletionOn", {
+                            date: format.dateTime(u.deletionScheduledAt, DATE_TIME_FORMAT),
+                          })}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </div>
               </div>
               {owner && !u.deletionScheduledAt && (
                 <ActionButton
