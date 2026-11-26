@@ -3,6 +3,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
 import { PageTracker } from "@/components/admin/page-tracker";
+import { TourGuide } from "@/components/admin/tour-guide";
 import { ConsoleBreadcrumb, ConsoleNav } from "@/components/admin/console-nav";
 import { listAdminSectionGroups } from "@/server/admin-nav";
 import { getMaintenance } from "@/server/site-settings";
@@ -25,13 +26,24 @@ async function AdminShell({ children }: { children: ReactNode }) {
     getMaintenance(),
     listAdminSectionGroups(),
   ]);
-  const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support } = messages;
+  const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support, Tutorial } =
+    messages;
   return (
     // Back office Client Components (menu, forms, action buttons) need these namespaces; kept
     // out of the root layout so public pages do not ship admin texts. A nested provider replaces
     // the parent messages, hence FleetCare and Common again.
     <NextIntlClientProvider
-      messages={{ Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support }}
+      messages={{
+        Admin,
+        Appointments,
+        Cars,
+        Common,
+        Discounts,
+        FleetCare,
+        LegalAdmin,
+        Support,
+        Tutorial,
+      }}
     >
       {/* data-console: globals.css hides the public footer and tab bar and widens the page. */}
       <div data-console className="flex flex-col gap-6 md:flex-row md:gap-8">
@@ -49,6 +61,10 @@ async function AdminShell({ children }: { children: ReactNode }) {
             </p>
           )}
           <div>{children}</div>
+          {/* Guided tour in progress, if any (sessionStorage): reads the URL, hence Suspense. */}
+          <Suspense fallback={null}>
+            <TourGuide />
+          </Suspense>
         </div>
       </div>
     </NextIntlClientProvider>

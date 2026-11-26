@@ -3444,5 +3444,173 @@
       "sendFailed": "The test email was not sent. Check the server's email settings."
     },
     "language": "Email language"
+  },
+  "Tutorial": {
+    "nav": "Tutorial",
+    "title": "Tutorial: guided tours",
+    "intro": "Each tour takes you to the real screens and shows, step by step, what to do and why. The tour clicks nothing and changes nothing: you act yourself, if you wish.",
+    "steps": "{count, plural, =1 {# step} other {# steps}}",
+    "start": "Start the tour",
+    "noStep": "Your rights do not open any screen of this tour.",
+    "helpLink": "Read the full guide",
+    "guide": "Guided tour",
+    "counter": "Step {n} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish",
+    "quit": "Leave the tour",
+    "notOnScreen": "This part is not shown on this page right now (for example, no booking is concerned today).",
+    "pickBooking": "Open a booking of your choice to go on with the tour.",
+    "pickVehicle": "Open a vehicle of your choice to go on with the tour.",
+    "openBookings": "Go to bookings",
+    "openVehicles": "Go to vehicles",
+    "away": "You left the page of this step.",
+    "resume": "Resume here",
+    "tours": {
+      "day": {
+        "title": "A typical day at the counter",
+        "intro": "From the morning dashboard to the evening return: licence, deposit, payment, condition report, back in service.",
+        "steps": {
+          "dashboard": {
+            "title": "The dashboard",
+            "body": "Start each day here. The tabs split the overview, today's work, what needs handling and the state of the fleet."
+          },
+          "today": {
+            "title": "Today",
+            "body": "Today's departures and returns, by time. Open the next customer's booking: the tour goes on there."
+          },
+          "checklist": {
+            "title": "Today's checklist",
+            "body": "On the booking, these steps come in order: licence verified, deposit, payment, then the departure condition report. While one is missing, the handover is blocked and the page says why."
+          },
+          "licence": {
+            "title": "The licence",
+            "body": "This link opens this customer's licence directly. Compare with the original, scan it if needed (the copy is erased as soon as you decide), then verify or reject with a reason."
+          },
+          "deposit": {
+            "title": "The deposit",
+            "body": "The customer can place it online (a card hold, not charged). Otherwise, record it at the counter. A booking is \"confirmed\" only once the deposit is taken."
+          },
+          "payment": {
+            "title": "The payment",
+            "body": "Take the payment at the counter: the amount comes from the booking, never typed. The invoice is issued at the same time, its number in legal order."
+          },
+          "pickup": {
+            "title": "The departure condition report",
+            "body": "Mileage, fuel, photos, and the \"original licence seen\" box. Saving it is the handover: the car is then out."
+          },
+          "return": {
+            "title": "The return",
+            "body": "At return: mileage (never below the departure), fuel, photos and any damage. The rental ends and the car goes \"to put back in service\"."
+          },
+          "scans": {
+            "title": "Paper documents",
+            "body": "A contract signed on paper or a paper invoice: scan them here with the phone. Place the 4 corners of the sheet; the page is straightened and kept as a PDF."
+          },
+          "backInService": {
+            "title": "Back in service",
+            "body": "After cleaning and checks, put the car back in service from its page. Until then, it is offered to nobody."
+          }
+        }
+      },
+      "bookings": {
+        "title": "Bookings",
+        "intro": "Taking a booking on the phone, recording a paper rental, reading the planning, handling requests, cancelling.",
+        "steps": {
+          "newBooking": {
+            "title": "New booking",
+            "body": "For a customer at the counter or on the phone. Same rules as online: site price, discounts, driver checks, availability."
+          },
+          "client": {
+            "title": "Finding the customer",
+            "body": "Search by email, name or phone. If they do not exist, create them: the email is optional. Without one, they have no online account and receive nothing."
+          },
+          "paper": {
+            "title": "A paper rental",
+            "body": "Once the customer is chosen, tick \"Rental on a paper contract\" to record a rental already started or finished: copy the readings from the paper condition report, then scan the contract."
+          },
+          "planning": {
+            "title": "The planning",
+            "body": "Each row is a car, each bar a rental or an appointment (garage, technical inspection). Two bookings can never overlap: the database refuses it."
+          },
+          "requests": {
+            "title": "Customer requests",
+            "body": "Customers' cancellation and extension requests arrive here (discount requests, on the Discounts page). A cancellation within the terms' notice is a right: you record it, there is no \"refuse\" button."
+          },
+          "cancel": {
+            "title": "Cancelling",
+            "body": "Pick a reason; the customer gets an email. If the booking was paid, a credit note is issued for each invoice. No refund is automatic."
+          }
+        }
+      },
+      "incidents": {
+        "title": "Incidents",
+        "intro": "A late or absent customer, damage at return, a car at the garage, maintenance and insurance alerts.",
+        "steps": {
+          "late": {
+            "title": "Late returns",
+            "body": "A car not back on time shows here. Call the customer; until the return is done, the car is offered for no date."
+          },
+          "noShow": {
+            "title": "Absent customer",
+            "body": "With no deposit an hour after the planned departure, a pending booking is cancelled by itself (no-show, article 11 of the terms) and the customer is told."
+          },
+          "damage": {
+            "title": "Damage at return",
+            "body": "Note each damage with photos in the return report. Major damage grounds the car until it is repaired: it is no longer offered."
+          },
+          "fleetState": {
+            "title": "The state of the fleet",
+            "body": "The list shows each car: available, rented, to put back in service, grounded. Open a vehicle to go on."
+          },
+          "garage": {
+            "title": "Garage and technical inspection",
+            "body": "Add an appointment in the vehicle's calendar: it blocks the slot like a booking, nobody can book it then."
+          },
+          "repairs": {
+            "title": "Damage and repairs",
+            "body": "Open damage and repairs done. Record the repair to lift the grounding."
+          },
+          "alerts": {
+            "title": "Fleet alerts",
+            "body": "Technical inspection, servicing and insurance to watch. An insurance ending before the planned return blocks the handover."
+          }
+        }
+      },
+      "management": {
+        "title": "Management",
+        "intro": "Invoices and credit notes, discounts, licences, email wording, legal documents, team and log.",
+        "steps": {
+          "invoices": {
+            "title": "Invoices and credit notes",
+            "body": "Every invoice and credit note, numbered without gaps, with an export for the accountant. An issued invoice is never edited: a credit note cancels it."
+          },
+          "discounts": {
+            "title": "Discounts",
+            "body": "Create a discount (whole fleet, a category, a vehicle, a customer, or with a promo code). Discounts do not add up: the best one for the customer applies."
+          },
+          "verifications": {
+            "title": "Licences to check",
+            "body": "Licences typed by customers and not verified yet, those leaving soonest first."
+          },
+          "emails": {
+            "title": "Email wording",
+            "body": "Change the wording of the automatic emails and see beside it what the customer receives. Emails already sent do not change."
+          },
+          "legal": {
+            "title": "Legal documents",
+            "body": "Legal notice and rental terms. A new version of the terms applies to the next bookings; contracts already signed keep theirs."
+          },
+          "team": {
+            "title": "The team",
+            "body": "Members and their rights by area. Only the owner names admins and ticks their rights."
+          },
+          "audit": {
+            "title": "The log",
+            "body": "Who did what and when: licence checks, payments, cancellations, rights changes. Kept one year."
+          }
+        }
+      }
+    }
   }
 }

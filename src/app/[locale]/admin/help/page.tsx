@@ -23,12 +23,20 @@ export default function AdminHelpPage() {
 
 async function Guide() {
   await requireAdmin();
-  const [t, { HelpSearch }] = await Promise.all([getTranslations("Help"), getMessages()]);
+  const [t, tt, { HelpSearch }] = await Promise.all([
+    getTranslations("Help"),
+    getTranslations("Tutorial"),
+    getMessages(),
+  ]);
   return (
     <article className="max-w-4xl space-y-8">
       <div className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("admin.title")}</h1>
         <p className="text-muted">{t("admin.intro")}</p>
+        <Link href="/admin/tutorial" className={ACTION_LINK}>
+          {tt("title")}
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
       {/* The search runs in the browser: it needs only its few texts. */}
       <NextIntlClientProvider messages={{ HelpSearch }}>
