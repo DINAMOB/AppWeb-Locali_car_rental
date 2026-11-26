@@ -58,39 +58,40 @@ export function LiveUpdates() {
     };
   }, []);
 
-  if (!notice) return null;
+  // The live region is always there, only its content changes: screen readers announce it.
   return (
-    <div
-      role="status"
-      className="bg-inverse text-inverse-foreground rounded-card shadow-raised fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-wrap items-center gap-3 p-3 text-sm sm:right-6 sm:left-auto sm:max-w-md md:bottom-6 print:hidden"
-    >
-      <p className="min-w-0 flex-1">{t(notice)}</p>
-      <button
-        type="button"
-        onClick={() => {
-          if (notice === "newVersion") {
-            window.location.reload();
-            return;
-          }
-          // Picks up the new server data in place: what was typed in forms stays.
-          seen.current.version = null;
-          setNotice(null);
-          router.refresh();
-        }}
-        className={BUTTON_PRIMARY_SMALL}
-      >
-        {t(notice === "newVersion" ? "reload" : "refresh")}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          seen.current.version = latest.current;
-          setNotice(null);
-        }}
-        className="text-inverse-muted hover:text-inverse-foreground min-h-10 px-2 underline"
-      >
-        {t("later")}
-      </button>
+    <div role="status">
+      {notice && (
+        <div className="bg-inverse text-inverse-foreground rounded-card shadow-raised fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-wrap items-center gap-3 p-3 text-sm sm:right-6 sm:left-auto sm:max-w-md md:bottom-6 print:hidden">
+          <p className="min-w-0 flex-1">{t(notice)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              if (notice === "newVersion") {
+                window.location.reload();
+                return;
+              }
+              // Picks up the new server data in place: what was typed in forms stays.
+              seen.current.version = null;
+              setNotice(null);
+              router.refresh();
+            }}
+            className={BUTTON_PRIMARY_SMALL}
+          >
+            {t(notice === "newVersion" ? "reload" : "refresh")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              seen.current.version = latest.current;
+              setNotice(null);
+            }}
+            className="text-inverse-muted hover:text-inverse-foreground min-h-10 px-2 underline"
+          >
+            {t("later")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

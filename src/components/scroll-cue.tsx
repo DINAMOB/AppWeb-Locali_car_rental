@@ -28,7 +28,7 @@ export function ScrollCue({ label, target }: { label: string; target: string }) 
       }}
       aria-hidden={scrolled}
       tabIndex={scrolled ? -1 : undefined}
-      className={`text-inverse-foreground hover:text-inverse-accent bg-inverse/70 shadow-raised motion-safe:animate-cue-in fixed bottom-6 left-1/2 z-20 flex min-h-11 -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase backdrop-blur-sm transition-[opacity,translate,color] duration-300 max-md:hidden print:hidden ${
+      className={`text-inverse-foreground hover:text-inverse-accent bg-inverse/70 shadow-raised focus-visible:outline-inverse-foreground focus-visible:ring-accent motion-safe:animate-cue-in fixed bottom-6 left-1/2 z-20 flex min-h-11 -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase backdrop-blur-sm transition-[opacity,translate,color] duration-300 focus-visible:shadow-none focus-visible:ring-4 max-md:hidden print:hidden ${
         scrolled ? "pointer-events-none translate-y-4 opacity-0" : "opacity-100"
       }`}
     >
