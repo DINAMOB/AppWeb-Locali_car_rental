@@ -53,7 +53,7 @@ export function TermsEditor({ action, current, initial }: Props) {
             name="draft"
             checked={values.draft}
             onChange={(e) => setValues((v) => ({ ...v, draft: e.target.checked }))}
-            className="accent-link size-5"
+            className="accent-link size-6 shrink-0"
           />
           {t("draft")}
         </label>

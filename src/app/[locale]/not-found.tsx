@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <div className="space-y-4">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <Link href="/" className="text-link underline">
+      <Link href="/" className="text-link inline-block py-1 underline">
         {t("back")}
       </Link>
     </div>

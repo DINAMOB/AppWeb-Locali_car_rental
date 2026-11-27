@@ -381,7 +381,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 value="1"
                 defaultChecked={sav}
                 aria-describedby="sav-hint"
-                className="accent-link mt-1 size-5 shrink-0"
+                className="accent-link mt-0.5 size-6 shrink-0"
               />
               <span>
                 {t("sav")}
@@ -397,7 +397,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 value="1"
                 defaultChecked={paper}
                 aria-describedby="paper-hint"
-                className="accent-link mt-1 size-5 shrink-0"
+                className="accent-link mt-0.5 size-6 shrink-0"
               />
               <span>
                 {t("paper")}
@@ -693,7 +693,7 @@ async function AgencySummary({
               name={TERMS_FIELD}
               value={terms.version}
               required
-              className="accent-link mt-1 size-5 shrink-0"
+              className="accent-link mt-0.5 size-6 shrink-0"
             />
             <span>{t("termsAccepted", { version: terms.version })}</span>
           </label>

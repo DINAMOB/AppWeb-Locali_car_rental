@@ -550,7 +550,7 @@ async function VehicleDiscounts({
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-4">
-        <Link href="/admin/discounts" className="text-link text-sm underline">
+        <Link href="/admin/discounts" className="text-link inline-block py-1 text-sm underline">
           {t("allDiscounts")}
         </Link>
       </div>

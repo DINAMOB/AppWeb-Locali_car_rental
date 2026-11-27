@@ -342,7 +342,7 @@ export function VehicleForm({
         </Field>
         {values?.imageUrl && (
           <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" name="removePhoto" className="accent-link size-5" />
+            <input type="checkbox" name="removePhoto" className="accent-link size-6 shrink-0" />
             {t("removePhoto")}
           </label>
         )}
@@ -352,7 +352,7 @@ export function VehicleForm({
           type="checkbox"
           name="active"
           defaultChecked={values?.active ?? true}
-          className="accent-link mt-0.5 size-5"
+          className="accent-link mt-0.5 size-6 shrink-0"
         />
         <span>
           {t("active")}

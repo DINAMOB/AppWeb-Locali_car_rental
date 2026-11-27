@@ -297,7 +297,7 @@ async function Planning({
                   >
                     <Link
                       href={`/admin/vehicles/${v.id}`}
-                      className={`block truncate underline-offset-2 hover:underline ${v.active ? "" : "text-muted"}`}
+                      className={`block truncate py-0.5 underline-offset-2 hover:underline ${v.active ? "" : "text-muted"}`}
                     >
                       {v.brand} {v.model}
                     </Link>

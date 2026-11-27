@@ -57,7 +57,7 @@ export function StaffRoleForm({
                 name="permission"
                 value={p}
                 defaultChecked={role?.permissions.includes(p)}
-                className="size-4"
+                className="accent-link size-6 shrink-0"
               />
               {tp(p)}
             </label>

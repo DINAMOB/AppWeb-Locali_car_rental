@@ -243,7 +243,7 @@ export function RepairForm({
                 type="checkbox"
                 name="damageIds"
                 value={d.id}
-                className="accent-link mt-0.5 size-5"
+                className="accent-link mt-0.5 size-6 shrink-0"
               />
               <span>{d.label}</span>
             </label>
