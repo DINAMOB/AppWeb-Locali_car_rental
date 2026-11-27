@@ -10,7 +10,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { legalTags } from "@/components/legal-page";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { authClient, homePath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
+import { authClient, landingPath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
 import { isPlainPersonName } from "@/lib/person-name";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
@@ -95,7 +95,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     // hold a cached "go to sign-in" redirect that a client navigation would replay.
     // Same-site paths only (safeRedirectPath, homePath). Staff land in the back office.
     window.location.assign(
-      requested || homePath(locale, data && "user" in data ? data.user : null),
+      landingPath(requested, locale, data && "user" in data ? data.user : null),
     );
   }
 
@@ -110,7 +110,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     // Cancelling the device prompt also lands here: a calm message, not an alarm.
     if (!result || result.error) return setServerError(t("passkeyFailed"));
     const user = (result.data as { user?: unknown } | null | undefined)?.user;
-    window.location.assign(requested || homePath(locale, user));
+    window.location.assign(landingPath(requested, locale, user));
   }
 
   async function signInWithGoogle() {

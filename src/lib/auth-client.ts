@@ -2,7 +2,6 @@ import { passkeyClient } from "@better-auth/passkey/client";
 import { inferAdditionalFields, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import type { auth } from "@/lib/auth"; // type-only: no server code reaches the browser
-import { isAdmin, isDeveloper } from "@/server/roles"; // pure helpers, no server code
 
 export const authClient = createAuthClient({
   // No onTwoFactorRedirect: each sign-in button opens the code page itself with
@@ -10,16 +9,7 @@ export const authClient = createAuthClient({
   plugins: [inferAdditionalFields<typeof auth>(), twoFactorClient(), passkeyClient()],
 });
 
-/**
- * Where a sign-in without ?next= lands: the back office for staff, the developer space for the
- * developer, the customer area for everyone else. `user` is the sign-in answer's user, if any.
- */
-export function homePath(locale: string, user: unknown): string {
-  const role = (user as { role?: unknown } | null | undefined)?.role;
-  const who = { role: typeof role === "string" ? role : null };
-  if (isDeveloper(who)) return `/${locale}/developer`;
-  return `/${locale}${isAdmin(who) ? "/admin" : "/account"}`;
-}
+export { homePath, landingPath } from "./landing";
 
 /** True when signIn.email accepted the password but still waits for the 2FA code. */
 export function needsSecondFactor(data: unknown): boolean {
