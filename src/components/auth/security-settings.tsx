@@ -278,7 +278,7 @@ export function SecuritySettings({
               <p className="text-muted text-sm">{t("appsHint")}</p>
               {/* On the phone itself a QR code cannot be scanned: the otpauth link opens the
                   code app directly (iPhone: Passwords app). */}
-              <a href={step.totpURI} className="text-link block text-sm underline">
+              <a href={step.totpURI} className="text-link block w-fit py-1 text-sm underline">
                 {t("openInApp")}
               </a>
               <p className="text-sm">{t("manualKey")}</p>

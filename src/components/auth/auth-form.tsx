@@ -229,7 +229,10 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
               )}
               {fieldError(ids.password, errors.password?.message)}
               {!isSignUp && (
-                <Link href="/forgot-password" className="text-link block text-sm underline">
+                <Link
+                  href="/forgot-password"
+                  className="text-link block w-fit py-1 text-sm underline"
+                >
                   {t("forgotPassword")}
                 </Link>
               )}
