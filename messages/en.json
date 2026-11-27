@@ -463,8 +463,7 @@
         "invalidServiceKm": "The last servicing mileage must be a positive whole number.",
         "invalidYoungDeposit": "The young driver deposit must be at least the normal deposit.",
         "invalidInsurance": "Insurer (80 characters) or policy number (40 characters) too long.",
-        "invalidExcess": "Invalid excess: an amount in euros, for example 800 or 800.00.",
-        "invalidInsuranceDate": "Invalid insurance end date."
+        "invalidExcess": "Invalid excess: an amount in euros, for example 800 or 800.00."
       },
       "removePhoto": "Remove the current photo",
       "suggestedRate": "Suggested price: {price} ({category}, {age, plural, =0 {new} one {# year old} other {# years old}}). A guide only: you decide.",
@@ -480,9 +479,7 @@
       "insurerName": "Insurer",
       "insurancePolicyNumber": "Policy number",
       "insuranceExcess": "Excess (€)",
-      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract.",
-      "insuranceExpiresOn": "Covered until",
-      "insuranceExpiresHint": "Last day of the certificate. No handover if it ends before the planned return."
+      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract."
     },
     "reasonForm": {
       "reason": "Reason",

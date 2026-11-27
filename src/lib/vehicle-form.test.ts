@@ -59,7 +59,6 @@ describe("parseVehicleForm", () => {
         insurerName: null,
         insurancePolicyNumber: null,
         insuranceExcessCents: null,
-        insuranceExpiresOn: null,
       },
     });
   });
@@ -95,7 +94,6 @@ describe("parseVehicleForm", () => {
         insurerName: " Assureur Réunion ",
         insurancePolicyNumber: "FLT-2026-42",
         insuranceExcess: "1 000,00",
-        insuranceExpiresOn: "2027-06-30",
       }),
       2026,
     );
@@ -103,7 +101,6 @@ describe("parseVehicleForm", () => {
       insurerName: "Assureur Réunion",
       insurancePolicyNumber: "FLT-2026-42",
       insuranceExcessCents: 100_000,
-      insuranceExpiresOn: new Date("2027-06-30T00:00:00Z"),
     });
   });
   it("refuses wrong insurance values", () => {
@@ -112,7 +109,6 @@ describe("parseVehicleForm", () => {
       return r.ok ? null : r.error;
     };
     expect(error({ insuranceExcess: "abc" })).toBe("invalidExcess");
-    expect(error({ insuranceExpiresOn: "2027-02-30" })).toBe("invalidInsuranceDate");
     expect(error({ insurancePolicyNumber: "X".repeat(41) })).toBe("invalidInsurance");
   });
   it("takes a young driver deposit only if higher than the normal one", () => {

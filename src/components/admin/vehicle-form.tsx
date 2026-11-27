@@ -54,7 +54,6 @@ export type VehicleFormValues = {
   insurerName: string | null;
   insurancePolicyNumber: string | null;
   insuranceExcessCents: number | null;
-  insuranceExpiresOn: Date | null;
 };
 
 export function VehicleForm({
@@ -305,12 +304,6 @@ export function VehicleForm({
               values?.insuranceExcessCents != null ? euros(values.insuranceExcessCents) : ""
             }
             className={`${INPUT} tabular-nums`}
-          />
-        </Field>
-        <Field label={t("insuranceExpiresOn")} hint={t("insuranceExpiresHint")}>
-          <DateField
-            name="insuranceExpiresOn"
-            defaultValue={values?.insuranceExpiresOn?.toISOString().slice(0, 10)}
           />
         </Field>
       </fieldset>

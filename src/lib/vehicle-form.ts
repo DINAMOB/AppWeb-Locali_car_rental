@@ -21,7 +21,6 @@ export type VehicleFormError =
   | "invalidServiceKm"
   | "invalidInsurance"
   | "invalidExcess"
-  | "invalidInsuranceDate"
   | "photoUnavailable"
   | "plateTaken";
 
@@ -45,7 +44,6 @@ export type VehicleInput = {
   insurerName: string | null;
   insurancePolicyNumber: string | null;
   insuranceExcessCents: number | null;
-  insuranceExpiresOn: Date | null;
 };
 
 /** Oldest model year accepted: anything before is a typo. */
@@ -156,9 +154,6 @@ export function parseVehicleForm(
   const excessText = field(formData, "insuranceExcess").trim();
   const insuranceExcessCents = excessText ? parseEurosToCents(excessText) : null;
   if (excessText && insuranceExcessCents === null) return { ok: false, error: "invalidExcess" };
-  const insuranceText = field(formData, "insuranceExpiresOn").trim();
-  const insuranceExpiresOn = insuranceText ? parseCalendarDay(insuranceText) : null;
-  if (insuranceText && !insuranceExpiresOn) return { ok: false, error: "invalidInsuranceDate" };
 
   return {
     ok: true,
@@ -170,7 +165,6 @@ export function parseVehicleForm(
       insurerName: insurerName || null,
       insurancePolicyNumber: insurancePolicyNumber || null,
       insuranceExcessCents,
-      insuranceExpiresOn,
       year,
       plate,
       seats,
