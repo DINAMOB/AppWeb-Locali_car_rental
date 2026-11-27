@@ -1,5 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { FleetCarousel } from "@/components/fleet-carousel";
@@ -12,12 +12,27 @@ import { StickySearchBar } from "@/components/sticky-search-bar";
 import { SectionHead } from "@/components/section-head";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
-import { Link } from "@/i18n/navigation";
+import { Link, redirect } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { agencyDayAndTime, defaultSearchPeriod } from "@/lib/rental-search";
+import { getSession } from "@/server/auth";
 import { getRatingSummaries } from "@/server/ratings";
+import { isAdmin, isDeveloper } from "@/server/roles";
 import { listShowcase } from "@/server/vehicles";
+
+/**
+ * Staff opening the site land in their space (owner request): the back office, or the developer
+ * space. The public pages stay reachable from the header ("Voitures"). Customers see the home.
+ */
+async function StaffToBackOffice() {
+  const session = await getSession();
+  if (!session) return null;
+  const who = session.user as { role?: string };
+  const target = isDeveloper(who) ? "/developer" : isAdmin(who) ? "/admin" : null;
+  if (!target) return null;
+  return redirect({ href: target, locale: await getLocale() });
+}
 
 /** Home search pre-filled: pick-up in two hours, back the next day; no past day offered. */
 async function ExpressSearch() {
@@ -39,6 +54,9 @@ export default function HomePage() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <StaffToBackOffice />
+      </Suspense>
       {/* Full width, right under the header: out of <main>'s column and its top padding.
           Desktop: one screen tall, the booking panel at its centre. Phones: it hugs its
           content, so the search button shows without scrolling. */}

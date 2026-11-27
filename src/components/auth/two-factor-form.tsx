@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { authClient, homePath } from "@/lib/auth-client";
+import { authClient, landingPath } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
 
 type Method = "totp" | "email" | "backup";
@@ -96,7 +96,7 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
     // hold a cached "go to sign-in" redirect that a client navigation would replay.
     // Same-site paths only (safeRedirectPath, homePath). Staff land in the back office.
     const user = (data as { user?: unknown } | null)?.user;
-    window.location.assign(requested || homePath(locale, user));
+    window.location.assign(landingPath(requested, locale, user));
   }
 
   const restart = error === "challengeExpired" || error === "accountLocked";
