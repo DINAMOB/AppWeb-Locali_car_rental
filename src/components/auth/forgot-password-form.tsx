@@ -78,7 +78,7 @@ export function ForgotPasswordForm() {
       >
         {state === "sending" ? t("submitting") : t("forgotSubmit")}
       </button>
-      <Link href="/sign-in" className="text-link block text-sm underline">
+      <Link href="/sign-in" className="text-link block w-fit py-1 text-sm underline">
         {t("backToSignIn")}
       </Link>
     </form>
