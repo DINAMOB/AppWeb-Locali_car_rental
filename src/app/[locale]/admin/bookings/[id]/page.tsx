@@ -25,10 +25,12 @@ import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-
 import { inspectionCovers } from "@/lib/maintenance";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
 import { agencyParts, isExtendable } from "@/lib/extension";
+import { earlyReturnEnd } from "@/lib/booking-change";
 import { formatCents } from "@/lib/money";
 import { cancellationFeeCents } from "@/lib/cancellation-request";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
-import { requireAdmin } from "@/server/auth";
+import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { RescheduleForm } from "@/components/admin/reschedule-form";
 import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract, getRentalPlaces } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
@@ -44,6 +46,8 @@ import {
   recordPaymentAction,
   releaseDepositAction,
   verifyBookingLicenseAction,
+  correctInvoiceAction,
+  rescheduleBookingAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
 import { RentalPlaces } from "@/components/rental-places";
@@ -67,7 +71,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [t, ta, tr, format, booking, places] = await Promise.all([
+  const [{ can: allowed }, t, ta, tr, format, booking, places] = await Promise.all([
+    getAdminAccess(),
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Reasons"),
@@ -93,6 +98,15 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
     isExtendable({ status: booking.status, returned }) &&
     !extensions.some((e) => e.status === "REQUESTED");
   const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  // Rental payments only (an extension billed apart has its own), against the current total.
+  const paidCents = booking.payments
+    .filter((p) => p.extensionId === null)
+    .reduce((sum, p) => sum + p.amountCents, 0);
+  // New dates until the keys go out, on a booking never extended (D36).
+  const reschedulable =
+    (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
+    !pickedUp &&
+    extensions.length === 0;
   const extensionErrors = Object.fromEntries(
     (
       [
@@ -241,6 +255,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               <span className="text-muted text-sm font-normal">{ta("bookingFile.return")}</span>
               <span>{when(booking.endAt)}</span>
             </dd>
+            {booking.plannedEndAt && (
+              <dd className="text-muted text-sm">
+                {ta("bookingFile.plannedEnd", { date: when(booking.plannedEndAt) })}
+              </dd>
+            )}
             <RentalPlaces places={places} as="dd" />
           </div>
           <div>
@@ -565,7 +584,72 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 })}
           </p>
         ))}
+        {paid && paidCents !== booking.totalCents && paidCents > 0 && (
+          // Dates or price changed after payment: what the counter still has to settle.
+          <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
+            {ta(
+              paidCents < booking.totalCents
+                ? "bookingFile.balanceDue"
+                : "bookingFile.balanceRefund",
+              {
+                paid: formatCents(format, paidCents),
+                total: formatCents(format, booking.totalCents),
+                diff: formatCents(format, Math.abs(booking.totalCents - paidCents)),
+              },
+            )}
+          </p>
+        )}
         <InvoiceLinks bookingId={booking.id} />
+        {paid && allowed("PAYMENTS") && (
+          <details className="space-y-3 border-t pt-3 text-sm">
+            <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
+              {ta("bookingFile.correctInvoice")}
+            </summary>
+            <p className="text-muted">{ta("bookingFile.correctInvoiceHint")}</p>
+            <ActionButton
+              label={ta("bookingFile.correctInvoice")}
+              confirm={ta("bookingFile.correctInvoiceConfirm")}
+              action={correctInvoiceAction.bind(null, booking.id)}
+            />
+          </details>
+        )}
+        {reschedulable && (
+          <details id="reschedule" className="scroll-mt-24 space-y-3 border-t pt-3 text-sm">
+            <summary className="cursor-pointer text-base font-semibold">
+              {ta("bookingFile.rescheduleTitle")}
+            </summary>
+            <p className="text-muted">
+              {ta("bookingFile.rescheduleHint", {
+                rate: formatCents(format, booking.dailyRateCents),
+              })}
+            </p>
+            <RescheduleForm
+              action={rescheduleBookingAction.bind(null, booking.id)}
+              defaults={{ start: agencyParts(booking.startAt), end: agencyParts(booking.endAt) }}
+              labels={{
+                departure: ta("bookingFile.departure"),
+                return: ta("bookingFile.return"),
+                date: ta("extension.date"),
+                time: ta("extension.time"),
+                submit: ta("bookingFile.rescheduleSubmit"),
+                confirm: ta("bookingFile.rescheduleConfirm"),
+                done: ta("bookingFile.rescheduleDone"),
+                errors: Object.fromEntries(
+                  (
+                    [
+                      "rescheduleInvalid",
+                      "rescheduleSame",
+                      "rescheduleClosed",
+                      "rescheduleExtended",
+                      "rescheduleUnavailable",
+                      "statusChanged",
+                    ] as const
+                  ).map((k) => [k, ta(`errors.${k}`)]),
+                ),
+              }}
+            />
+          </details>
+        )}
       </header>
 
       {/* Who has signed the current version, and the agency's own signature one click away. */}
@@ -611,7 +695,16 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 {t(`errors.${blocked}`)}
               </p>
             ) : (
-              <InspectionForm bookingId={booking.id} kind={kind} />
+              <InspectionForm
+                bookingId={booking.id}
+                kind={kind}
+                // Back before the planned end: said on the form, with the repricing option.
+                plannedEnd={
+                  kind === "RETURN" && earlyReturnEnd(booking, now)
+                    ? when(booking.endAt)
+                    : undefined
+                }
+              />
             )}
           </section>
         );

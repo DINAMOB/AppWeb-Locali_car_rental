@@ -1,7 +1,7 @@
 export const VEHICLE_CATEGORIES = ["CITY", "COMPACT", "SUV", "MINIVAN", "VAN"] as const;
 export type VehicleCategory = (typeof VEHICLE_CATEGORIES)[number];
 
-export const FUEL_TYPES = ["ELECTRIC", "PETROL", "DIESEL"] as const;
+export const FUEL_TYPES = ["ELECTRIC", "HYBRID", "PETROL", "DIESEL"] as const;
 export type FuelType = (typeof FUEL_TYPES)[number];
 
 export const TRANSMISSIONS = ["MANUAL", "AUTOMATIC"] as const;

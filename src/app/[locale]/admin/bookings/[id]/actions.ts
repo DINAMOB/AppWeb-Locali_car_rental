@@ -21,8 +21,19 @@ import {
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import { customerInvoiceEmail, emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import {
+  customerInvoiceEmail,
+  emailLocale,
+  extensionDecidedEmail,
+  partnerInvoiceEmail,
+} from "@/server/email-templates";
+import { getServicePartner } from "@/server/service-partner";
+import { toLocale } from "@/i18n/routing";
+import { getLocale } from "next-intl/server";
 import { hasRealEmail } from "@/lib/client-email";
+import type { RescheduleFormState } from "@/components/admin/reschedule-form";
+import { agencyDateTime } from "@/lib/rental-search";
+import { correctInvoice, rescheduleBooking } from "@/server/booking-changes";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -64,7 +75,7 @@ async function sendInvoiceToCustomer(bookingId: string) {
       billedToPartner: true,
       user: { select: { email: true, name: true, locale: true, deletedAt: true } },
       invoices: {
-        where: { kind: "INVOICE", extensionId: null },
+        where: { kind: "INVOICE", extensionId: null, voidedAt: null },
         select: { id: true, number: true, totalCents: true },
       },
     },
@@ -285,6 +296,101 @@ export async function verifyBookingLicenseAction(bookingId: string): Promise<Adm
     action: "license.verify",
     targetType: "user",
     targetId: booking.userId,
+  });
+  refresh();
+  return {};
+}
+
+/** Bound in the page: new dates before the keys go out (customer mistake, flight moved, D36). */
+export async function rescheduleBookingAction(
+  bookingId: string,
+  _prev: RescheduleFormState,
+  formData: FormData,
+): Promise<RescheduleFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  const value = (name: string) => {
+    const v = formData.get(name);
+    return typeof v === "string" ? v : "";
+  };
+  const start = agencyDateTime(value("startDate"), value("startTime"));
+  const end = agencyDateTime(value("endDate"), value("endTime"));
+  if (!isId(bookingId) || !start || !end) return { error: "rescheduleInvalid" };
+  const result = await rescheduleBooking(
+    bookingId,
+    { start, end },
+    { id: admin.id, name: admin.name },
+    new Date(),
+  );
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "booking.reschedule",
+    targetType: "booking",
+    targetId: bookingId,
+    details: {
+      reference: result.reference,
+      startAt: start.toISOString(),
+      endAt: end.toISOString(),
+      previousTotalCents: result.previousTotalCents,
+      totalCents: result.totalCents,
+    },
+  });
+  if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId);
+  refresh();
+  return { done: true };
+}
+
+/** A courtesy car's invoice was corrected: the partner gets the new one (email n°2 again). */
+async function sendPartnerInvoice(bookingId: string) {
+  const [partner, booking, locale] = await Promise.all([
+    getServicePartner(),
+    prisma.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        reference: true,
+        serviceOrderNumber: true,
+        driverName: true,
+        user: { select: { name: true } },
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { id: true, number: true, totalCents: true },
+        },
+      },
+    }),
+    getLocale(),
+  ]);
+  const invoice = booking?.invoices[0];
+  if (!partner || !booking || !invoice) return;
+  sendEmailAfterResponse(
+    partnerInvoiceEmail(partner.billingEmail, toLocale(locale), {
+      partner: partner.companyName,
+      invoice,
+      orderNumber: booking.serviceOrderNumber ?? "",
+      reference: booking.reference,
+      driver: booking.driverName ?? booking.user.name,
+    }),
+  );
+}
+
+/** Bound in the page: credit note for the invoice, then a new one from the booking as it is. */
+export async function correctInvoiceAction(bookingId: string): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("PAYMENTS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  const result = await correctInvoice(bookingId, new Date());
+  if (!result) return { error: "statusChanged" };
+  const partnerBooking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { billedToPartner: true },
+  });
+  if (partnerBooking?.billedToPartner) await sendPartnerInvoice(bookingId);
+  await logAudit(admin, {
+    action: "invoice.correct",
+    targetType: "booking",
+    targetId: bookingId,
+    details: {
+      cancelled: result.previous.number,
+      creditNote: result.creditNote.number,
+      invoice: result.invoice.number,
+    },
   });
   refresh();
   return {};

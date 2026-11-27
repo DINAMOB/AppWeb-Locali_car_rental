@@ -35,7 +35,14 @@ describe("parseInspectionForm", () => {
       parseInspectionForm(form({ mileageKm: "45210", fuelEighths: "8", notes: " " }), "RETURN"),
     ).toEqual({
       ok: true,
-      value: { mileageKm: 45210, fuelEighths: 8, notes: undefined, licenseChecked: false },
+      value: {
+        mileageKm: 45210,
+        fuelEighths: 8,
+        notes: undefined,
+        licenseChecked: false,
+        pickupMileageWrong: false,
+        repriceEarly: false,
+      },
     });
   });
   it("rejects a missing or impossible mileage", () => {
@@ -83,6 +90,41 @@ describe("parseDamageForm", () => {
     expect(parseDamageForm(form({ location: "a", description: "x", severity: "HUGE" })).ok).toBe(
       false,
     );
+  });
+});
+
+describe("parseDamageForm with the plan", () => {
+  it("accepts a part without words, keeps the spot clicked", () => {
+    const r = parseDamageForm(
+      form({ part: "HOOD", markX: "150", markY: "90", description: "Rayure", severity: "MINOR" }),
+    );
+    expect(r.ok && r.value).toMatchObject({ part: "HOOD", markX: 150, markY: 90, location: "" });
+  });
+  it("refuses a damage with neither part nor words", () => {
+    const r = parseDamageForm(
+      form({ part: "", location: " ", description: "x", severity: "MINOR" }),
+    );
+    expect(r).toEqual({ ok: false, error: "damagePlaceMissing" });
+  });
+  it("refuses an unknown part or a spot outside the plan", () => {
+    expect(parseDamageForm(form({ part: "SPOILER", description: "x", severity: "MINOR" })).ok).toBe(
+      false,
+    );
+    expect(
+      parseDamageForm(
+        form({ part: "ROOF", markX: "999", markY: "10", description: "x", severity: "MINOR" }),
+      ).ok,
+    ).toBe(false);
+  });
+  it("drops a half spot and a spot on the interior", () => {
+    const half = parseDamageForm(
+      form({ part: "ROOF", markX: "10", description: "x", severity: "MINOR" }),
+    );
+    expect(half.ok && [half.value.markX, half.value.markY]).toEqual([null, null]);
+    const inside = parseDamageForm(
+      form({ part: "INTERIOR", markX: "10", markY: "10", description: "x", severity: "MINOR" }),
+    );
+    expect(inside.ok && inside.value.markX).toBe(null);
   });
 });
 
@@ -251,6 +293,9 @@ describe("checkReturnMileage", () => {
     expect(checkReturnMileage(45000, 45320)).toBeNull();
     expect(checkReturnMileage(45000, 45000)).toBeNull();
     expect(checkReturnMileage(45000, 44999)).toBe("mileageBelowPickup");
+  });
+  it("goes on when staff confirms the handover reading was wrong", () => {
+    expect(checkReturnMileage(280000, 28080, true)).toBeNull();
   });
 });
 

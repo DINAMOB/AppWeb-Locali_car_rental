@@ -78,7 +78,7 @@ async function apply(
   }
   const price = extensionPrice(extendable(b), newEnd);
   const invoiced = await tx.invoice.count({
-    where: { bookingId: b.id, kind: "INVOICE", extensionId: null },
+    where: { bookingId: b.id, kind: "INVOICE", extensionId: null, voidedAt: null },
   });
   const { count } = await tx.booking.updateMany({
     where: {

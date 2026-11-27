@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { checkReschedule, earlyReturnEnd, repriceBooking } from "./booking-change";
+
+const d = (iso: string) => new Date(iso);
+const open = {
+  status: "CONFIRMED",
+  pickedUp: false,
+  extended: false,
+  startAt: d("2026-12-04T05:00:00Z"),
+  endAt: d("2026-12-07T05:00:00Z"),
+};
+
+describe("repriceBooking", () => {
+  it("keeps the agreed rate and discount percent on the new period", () => {
+    const price = repriceBooking(
+      { dailyRateCents: 4000, depositCents: 80000, discountPercent: 10 },
+      { start: d("2026-12-01T09:00:00Z"), end: d("2026-12-04T09:00:00Z") },
+    );
+    expect(price).toEqual({ days: 3, totalCents: 10800, discountCents: 1200 });
+  });
+  it("counts every started day, like a booking", () => {
+    const price = repriceBooking(
+      { dailyRateCents: 4000, depositCents: 0, discountPercent: null },
+      { start: d("2026-12-01T09:00:00Z"), end: d("2026-12-02T10:00:00Z") },
+    );
+    expect(price).toEqual({ days: 2, totalCents: 8000, discountCents: 0 });
+  });
+});
+
+describe("checkReschedule", () => {
+  const period = { start: d("2026-12-05T09:00:00Z"), end: d("2026-12-08T09:00:00Z") };
+  it("allows new dates until the keys go out", () => {
+    expect(checkReschedule(open, period)).toBeNull();
+    expect(checkReschedule({ ...open, status: "PENDING" }, period)).toBeNull();
+  });
+  it("refuses once out, closed, extended, or with the return before the departure", () => {
+    expect(checkReschedule({ ...open, pickedUp: true }, period)).toBe("rescheduleClosed");
+    expect(checkReschedule({ ...open, status: "CANCELLED" }, period)).toBe("rescheduleClosed");
+    expect(checkReschedule({ ...open, extended: true }, period)).toBe("rescheduleExtended");
+    expect(checkReschedule(open, { start: open.startAt, end: open.endAt })).toBe("rescheduleSame");
+    expect(checkReschedule(open, { start: period.end, end: period.start })).toBe(
+      "rescheduleInvalid",
+    );
+  });
+});
+
+describe("earlyReturnEnd", () => {
+  const booking = { startAt: d("2026-01-01T09:00:00Z"), endAt: d("2027-01-01T09:00:00Z") };
+  it("ends a rental brought back before its planned end now", () => {
+    const now = d("2026-03-10T15:00:00Z");
+    expect(earlyReturnEnd(booking, now)).toEqual(now);
+  });
+  it("keeps the planned dates when back on time, late, or before the start", () => {
+    expect(earlyReturnEnd(booking, d("2027-01-02T09:00:00Z"))).toBeNull();
+    expect(earlyReturnEnd(booking, d("2025-12-31T09:00:00Z"))).toBeNull();
+  });
+});

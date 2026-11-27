@@ -26,6 +26,8 @@ export const AUDIT_ACTIONS = [
   "driver.update",
   "booking.confirm",
   "booking.payment",
+  "booking.reschedule",
+  "invoice.correct",
   "booking.depositOnSite",
   "booking.depositRelease",
   "booking.depositCapture",

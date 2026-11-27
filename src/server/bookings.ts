@@ -449,7 +449,10 @@ export async function recordCounterPayment(
         status: true,
         reference: true,
         totalCents: true,
-        invoices: { where: { kind: "INVOICE", extensionId: null }, select: { id: true } },
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { id: true },
+        },
         discountRequests: { where: { status: "PENDING" }, select: { id: true } },
       },
     });

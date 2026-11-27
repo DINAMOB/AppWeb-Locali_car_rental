@@ -456,7 +456,9 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
   await prisma.damage.create({
     data: {
       vehicleId: done.vehicleId,
-      location: "Pare-chocs arrière",
+      part: "REAR_BUMPER",
+      markX: 140,
+      markY: 410,
       description: "Rayure de 5 cm",
       severity: "MINOR",
       inspectionId: doneReturn.id,
@@ -491,7 +493,8 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
   await prisma.damage.create({
     data: {
       vehicleId: crashed.vehicleId,
-      location: "Avant droit",
+      part: "FRONT_RIGHT_LIGHT",
+      location: "Aile avant droite aussi",
       description: "Choc sur le phare et l'aile, phare cassé",
       severity: "MAJOR",
       inspectionId: crashedReturn.id,

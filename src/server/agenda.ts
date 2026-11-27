@@ -92,7 +92,8 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
         where: { inspections: { some: {} } },
         orderBy: { startAt: "desc" },
         take: 3,
-        select: { inspections: { select: { mileageKm: true } } },
+        // A handover reading found wrong at return is not the car's mileage.
+        select: { inspections: { where: { mileageWrong: false }, select: { mileageKm: true } } },
       },
     },
     orderBy: [{ brand: "asc" }, { model: "asc" }],

@@ -114,6 +114,7 @@
     },
     "fuel": {
       "ELECTRIC": "Electric",
+      "HYBRID": "Hybrid",
       "PETROL": "Petrol",
       "DIESEL": "Diesel"
     },
@@ -385,7 +386,12 @@
       "hasHistory": "This vehicle has damage or repairs on file: retire it from the fleet instead of deleting it.",
       "hasDiscounts": "A discount targets this vehicle: delete or change it first (Discounts).",
       "openBookings": "This vehicle has a pending, upcoming or current booking: cancel it or wait for its return.",
-      "upcomingAppointments": "This vehicle has an upcoming appointment (garage, inspection): delete it first."
+      "upcomingAppointments": "This vehicle has an upcoming appointment (garage, inspection): delete it first.",
+      "rescheduleInvalid": "Invalid dates: the return must be after the departure.",
+      "rescheduleClosed": "Dates can be changed only before the keys are handed over. After that: extension or early return.",
+      "rescheduleExtended": "This booking was already extended: its dates are no longer changed here.",
+      "rescheduleUnavailable": "The vehicle is not free on these dates (another booking or appointment).",
+      "rescheduleSame": "These are already the booking's dates."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -760,7 +766,18 @@
       "licenseOk": "Licence: OK",
       "stepContract": "Contract signed (agency, then customer)",
       "departure": "Pick-up",
-      "return": "Return"
+      "return": "Return",
+      "plannedEnd": "Planned end: {date} (early return)",
+      "rescheduleTitle": "Change the dates",
+      "rescheduleHint": "Typo, flight moved… Possible until the keys are handed over. The price is recalculated at the agreed rate ({rate} per day, same discount); an amendment is added to the contract and the customer signs again.",
+      "rescheduleConfirm": "Save these new dates? The price will be recalculated and an amendment added to the contract.",
+      "rescheduleSubmit": "Save the new dates",
+      "rescheduleDone": "Dates changed.",
+      "correctInvoice": "Correct the invoice",
+      "correctInvoiceConfirm": "Cancel the invoice with a credit note and issue a new one from the booking as it is now (dates, price, driver)? An issued invoice is never edited: that is the accounting rule.",
+      "correctInvoiceHint": "An invoice is never edited: a credit note cancels it and a new invoice replaces it, from the booking as it is now. Change the booking first if needed.",
+      "balanceDue": "Paid: {paid}. Current total: {total}. Still to collect: {diff}.",
+      "balanceRefund": "Paid: {paid}. Current total: {total}. To refund the customer: {diff}."
     },
     "account": {
       "manage": "Manage the account",
@@ -1483,7 +1500,7 @@
     "photos": "Photos (up to {max})",
     "photoAlt": "Photo {n}",
     "location": "Location",
-    "locationExample": "Rear bumper, left",
+    "locationExample": "Near the handle",
     "description": "Description",
     "performedOn": "Date of work",
     "cost": "Cost (€)",
@@ -1519,7 +1536,7 @@
     "errors": {
       "invalidForm": "Check the form fields.",
       "invalidMileage": "Enter the mileage in digits, without spaces.",
-      "mileageBelowPickup": "The return mileage is lower than at handover.",
+      "mileageBelowPickup": "The return mileage is lower than at handover. Check the odometer; if the handover reading was the mistake, tick the box and save.",
       "invalidCost": "Invalid amount: for example 120 or 89.90.",
       "notInspectable": "Only possible for a confirmed booking.",
       "alreadyDone": "This condition report is already recorded.",
@@ -1532,7 +1549,8 @@
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
-      "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys."
+      "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys.",
+      "damagePlaceMissing": "Say where the damage is: on the plan, in the list or in a few words."
     },
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
@@ -1557,7 +1575,45 @@
       "rented": "Rented out",
       "rentedBy": "With {name}, due back {date}"
     },
-    "pageTitle": "Vehicle file"
+    "pageTitle": "Vehicle file",
+    "part": "Part of the car",
+    "partNone": "Choose…",
+    "planLabel": "Car seen from above, sides unfolded, front at the top, driver side on the left",
+    "planCaption": "Front at the top · driver side on the left",
+    "planHint": "Tap where the damage is on the plan, or pick the part in the list.",
+    "locationDetail": "Detail (optional)",
+    "parts": {
+      "FRONT_BUMPER": "Front bumper",
+      "HOOD": "Bonnet",
+      "WINDSHIELD": "Windscreen",
+      "ROOF": "Roof",
+      "REAR_WINDOW": "Rear window",
+      "TRUNK": "Boot / tailgate",
+      "REAR_BUMPER": "Rear bumper",
+      "FRONT_LEFT_FENDER": "Front left wing",
+      "FRONT_LEFT_DOOR": "Front left door",
+      "REAR_LEFT_DOOR": "Rear left door",
+      "REAR_LEFT_QUARTER": "Rear left wing",
+      "FRONT_RIGHT_FENDER": "Front right wing",
+      "FRONT_RIGHT_DOOR": "Front right door",
+      "REAR_RIGHT_DOOR": "Rear right door",
+      "REAR_RIGHT_QUARTER": "Rear right wing",
+      "LEFT_MIRROR": "Left mirror",
+      "RIGHT_MIRROR": "Right mirror",
+      "FRONT_LEFT_WHEEL": "Front left wheel",
+      "FRONT_RIGHT_WHEEL": "Front right wheel",
+      "REAR_LEFT_WHEEL": "Rear left wheel",
+      "REAR_RIGHT_WHEEL": "Rear right wheel",
+      "FRONT_LEFT_LIGHT": "Front left headlight",
+      "FRONT_RIGHT_LIGHT": "Front right headlight",
+      "REAR_LEFT_LIGHT": "Rear left light",
+      "REAR_RIGHT_LIGHT": "Rear right light",
+      "INTERIOR": "Interior"
+    },
+    "pickupMileageWrong": "The handover mileage was wrong (typo): save the return anyway. The handover reading stays visible, marked as wrong.",
+    "mileageWrong": "Wrong reading (found at return)",
+    "earlyReturn": "Early return: the rental ends now instead of {date}.",
+    "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due."
   },
   "Reasons": {
     "cancel": {
@@ -2054,7 +2110,11 @@
       "pickupPlace": "Pick-up place",
       "returnPlace": "Return place",
       "clause": "Agreed clause",
-      "unreadable": "Amendment content unreadable: contact the agency."
+      "unreadable": "Amendment content unreadable: contact the agency.",
+      "schedule": "New dates",
+      "scheduleLine": "from {start} to {end} ({days, plural, one {# day} other {# days}})",
+      "scheduleTotal": "New total incl. VAT",
+      "scheduleTotalLine": "{total}, instead of {previous}"
     }
   },
   "Audit": {
@@ -2096,7 +2156,8 @@
         "payment": "Payment taken",
         "depositOnSite": "Deposit on site allowed",
         "depositRelease": "Deposit released",
-        "depositCapture": "Deposit kept"
+        "depositCapture": "Deposit kept",
+        "reschedule": "Dates changed"
       },
       "license": {
         "verify": "Licence verified",
@@ -2128,7 +2189,8 @@
       },
       "invoice": {
         "view": "Invoice viewed",
-        "export": "Invoice export (CSV)"
+        "export": "Invoice export (CSV)",
+        "correct": "Invoice corrected (credit note + new invoice)"
       },
       "appointment": {
         "create": "Vehicle appointment added",

@@ -196,7 +196,7 @@ export async function createAgencyBookingAction(
   if (orderNumber) {
     const partner = await getServicePartner();
     const invoice = await prisma.invoice.findFirst({
-      where: { bookingId: booking.id, kind: "INVOICE", extensionId: null },
+      where: { bookingId: booking.id, kind: "INVOICE", extensionId: null, voidedAt: null },
       select: { id: true, number: true, totalCents: true },
     });
     if (partner && invoice) {

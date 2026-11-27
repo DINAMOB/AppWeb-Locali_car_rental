@@ -3,6 +3,7 @@
 // (messages/*.json, FleetCare.errors).
 
 import { z } from "zod";
+import { CAR_PARTS, DAMAGE_PLAN_HEIGHT, DAMAGE_PLAN_WIDTH, type CarPart } from "./damage-plan";
 import { agencyDateTime } from "./rental-search";
 
 /** Fuel gauge in eighths: 0 = empty, 8 = full. Same scale for an electric car's battery. */
@@ -18,6 +19,7 @@ export type InspectionKind = "PICKUP" | "RETURN";
 
 export type FleetCareError =
   | "invalidForm"
+  | "damagePlaceMissing"
   | "invalidMileage"
   | "mileageBelowPickup"
   | "invalidCost"
@@ -72,6 +74,10 @@ export type InspectionInput = {
   notes?: string;
   /** Staff saw the original licence of the driver: required at handover. */
   licenseChecked: boolean;
+  /** Return only: staff confirmed the handover reading was wrong (return lower than it). */
+  pickupMileageWrong: boolean;
+  /** Early return only: price the real days and correct the invoice (D36). */
+  repriceEarly: boolean;
 };
 
 /**
@@ -94,22 +100,68 @@ export function parseInspectionForm(
   // At handover the licence was seen already: "Verify" on the booking is required
   // before the keys go out (checkInspectable, D32). The report records it, no box to tick again.
   const licenseChecked = kind === "PICKUP";
-  return { ok: true, value: { mileageKm: mileageKm.data, ...rest.data, licenseChecked } };
+  const pickupMileageWrong = kind === "RETURN" && formData.get("pickupMileageWrong") === "on";
+  const repriceEarly = kind === "RETURN" && formData.get("repriceEarly") === "on";
+  return {
+    ok: true,
+    value: {
+      mileageKm: mileageKm.data,
+      ...rest.data,
+      licenseChecked,
+      pickupMileageWrong,
+      repriceEarly,
+    },
+  };
 }
 
-export type DamageInput = { location: string; description: string; severity: DamageSeverity };
+export type DamageInput = {
+  part: CarPart | null;
+  markX: number | null;
+  markY: number | null;
+  /** Detail in words; required only when no part is picked. */
+  location: string;
+  description: string;
+  severity: DamageSeverity;
+};
 
+const planCoordinate = (max: number) =>
+  z.preprocess(
+    (v) => (v === "" || v === undefined ? null : v),
+    z.coerce.number().int().min(0).max(max).nullable(),
+  );
+
+/**
+ * A part of the car (picked on the plan or in the list) or a place in words, or both. A spot
+ * on the plan needs a part, and both coordinates: a half point is dropped.
+ */
 export function parseDamageForm(
   formData: FormData,
 ): { ok: true; value: DamageInput } | { ok: false; error: FleetCareError } {
   const parsed = z
-    .object({ location: text(120), description: text(2000), severity: z.enum(DAMAGE_SEVERITIES) })
+    .object({
+      part: z.preprocess((v) => (v === "" ? null : v), z.enum(CAR_PARTS).nullable()),
+      markX: planCoordinate(DAMAGE_PLAN_WIDTH),
+      markY: planCoordinate(DAMAGE_PLAN_HEIGHT),
+      location: z.string().trim().max(120),
+      description: text(2000),
+      severity: z.enum(DAMAGE_SEVERITIES),
+    })
     .safeParse({
-      location: field(formData, "location"),
+      part: field(formData, "part") ?? null,
+      markX: field(formData, "markX"),
+      markY: field(formData, "markY"),
+      location: field(formData, "location") ?? "",
       description: field(formData, "description"),
       severity: field(formData, "severity"),
     });
-  return parsed.success ? { ok: true, value: parsed.data } : { ok: false, error: "invalidForm" };
+  if (!parsed.success) return { ok: false, error: "invalidForm" };
+  const v = parsed.data;
+  if (!v.part && !v.location) return { ok: false, error: "damagePlaceMissing" };
+  const marked = v.part !== null && v.part !== "INTERIOR" && v.markX !== null && v.markY !== null;
+  return {
+    ok: true,
+    value: { ...v, markX: marked ? v.markX : null, markY: marked ? v.markY : null },
+  };
 }
 
 export type RepairInput = {
@@ -195,7 +247,14 @@ export function agencyToday(now: Date): string {
   return new Date(now.getTime() + 4 * 3_600_000).toISOString().slice(0, 10);
 }
 
-/** The odometer cannot go backwards during a rental. */
-export function checkReturnMileage(pickupKm: number, returnKm: number): FleetCareError | null {
-  return returnKm < pickupKm ? "mileageBelowPickup" : null;
+/**
+ * The odometer cannot go backwards during a rental: a lower return reading is a typo, at
+ * return or at handover. Staff confirms which one (handover wrong) to go on; never a dead end.
+ */
+export function checkReturnMileage(
+  pickupKm: number,
+  returnKm: number,
+  pickupWrong = false,
+): FleetCareError | null {
+  return returnKm < pickupKm && !pickupWrong ? "mileageBelowPickup" : null;
 }

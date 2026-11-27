@@ -9,9 +9,10 @@ import {
   type InvoiceContent,
 } from "@/lib/invoice";
 import { getLegalInfo } from "./legal-documents";
-import type { CounterPaymentMethod, PaymentMethod } from "@/lib/payment";
+import type { PaymentMethod } from "@/lib/payment";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
+import { repriceBooking } from "@/lib/booking-change";
 
 type Tx = Prisma.TransactionClient;
 
@@ -58,10 +59,10 @@ export async function issueInvoice(
   tx: Tx,
   bookingId: string,
   now: Date,
-  paymentMethod?: CounterPaymentMethod,
+  paymentMethod?: PaymentMethod,
 ) {
   const existing = await tx.invoice.findFirst({
-    where: { bookingId, kind: "INVOICE", extensionId: null },
+    where: { bookingId, kind: "INVOICE", extensionId: null, voidedAt: null },
   });
   if (existing) return existing;
 
@@ -71,8 +72,10 @@ export async function issueInvoice(
       reference: true,
       startAt: true,
       endAt: true,
+      plannedEndAt: true,
       totalCents: true,
       dailyRateCents: true,
+      depositCents: true,
       discountCents: true,
       discountPercent: true,
       driverName: true,
@@ -84,6 +87,14 @@ export async function issueInvoice(
     },
   });
   const driver = booking.driverName ?? booking.user.name;
+  // Early return (D36): the real dates when the price was recalculated on them, else the
+  // period the total was agreed for.
+  const billedEnd =
+    booking.plannedEndAt &&
+    repriceBooking(booking, { start: booking.startAt, end: booking.endAt }).totalCents !==
+      booking.totalCents
+      ? booking.plannedEndAt
+      : booking.endAt;
   // Courtesy car (D34): the partner pays, its details as they are today are frozen on the invoice.
   const partner = booking.billedToPartner
     ? await tx.servicePartner.findUniqueOrThrow({ where: { id: 1 } })
@@ -103,9 +114,9 @@ export async function issueInvoice(
         }
       : { name: driver, email: booking.user.email, address: booking.driverAddress },
     order: partner && { number: booking.serviceOrderNumber ?? "", driver },
-    booking: { reference: booking.reference, startAt: booking.startAt, endAt: booking.endAt },
+    booking: { reference: booking.reference, startAt: booking.startAt, endAt: billedEnd },
     vehicle: booking.vehicle,
-    days: rentalDays(booking.startAt, booking.endAt),
+    days: rentalDays(booking.startAt, billedEnd),
     dailyRateCents: booking.dailyRateCents,
     discount:
       booking.discountPercent === null
@@ -140,6 +151,22 @@ export async function issueCreditNote(tx: Tx, bookingId: string, now: Date) {
   return main;
 }
 
+/**
+ * Corrects the booking's rental invoice (D36): a credit note cancels it, and a new invoice is
+ * issued from the booking as it is now (dates, price, driver), with the same payment method.
+ * Inside the caller's transaction. Null when the booking has no current invoice.
+ */
+export async function reissueInvoice(tx: Tx, bookingId: string, now: Date) {
+  const current = await tx.invoice.findFirst({
+    where: { bookingId, kind: "INVOICE", extensionId: null, voidedAt: null },
+  });
+  if (!current) return null;
+  const { payment } = parseInvoiceContent(current.content);
+  const creditNote = await creditInvoice(tx, current, now);
+  const invoice = await issueInvoice(tx, bookingId, now, payment?.instrument);
+  return { creditNote, invoice, previous: current };
+}
+
 async function creditInvoice(
   tx: Tx,
   invoice: { id: string; bookingId: string; content: Prisma.JsonValue },
@@ -147,6 +174,8 @@ async function creditInvoice(
 ) {
   const number = await nextInvoiceNumber(tx, now);
   const content = buildCreditNoteContent(parseInvoiceContent(invoice.content), number, now);
+  // Not the booking's invoice any more; its document stays exactly as issued.
+  await tx.invoice.update({ where: { id: invoice.id }, data: { voidedAt: now } });
   return tx.invoice.create({
     data: {
       number,
