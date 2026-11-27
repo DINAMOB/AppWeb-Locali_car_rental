@@ -14,6 +14,8 @@ import {
   type InspectionKind,
   type RepairInput,
 } from "@/lib/fleet-care";
+import { earlyReturnEnd, repriceBooking } from "@/lib/booking-change";
+import { reissueInvoice } from "./invoices";
 import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads";
 import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 
@@ -33,6 +35,7 @@ const inspectionDetails = {
     id: true,
     kind: true,
     mileageKm: true,
+    mileageWrong: true,
     fuelEighths: true,
     notes: true,
     licenseChecked: true,
@@ -40,7 +43,16 @@ const inspectionDetails = {
     photos: photoIds,
     damages: {
       orderBy: { reportedAt: "asc" },
-      select: { id: true, location: true, description: true, severity: true, photos: photoIds },
+      select: {
+        id: true,
+        part: true,
+        markX: true,
+        markY: true,
+        location: true,
+        description: true,
+        severity: true,
+        photos: photoIds,
+      },
     },
   },
 } as const;
@@ -130,7 +142,7 @@ export async function recordInspection(
         status: true,
         endAt: true,
         depositStatus: true,
-        invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+        invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true } },
         extensions: {
           where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
           select: { id: true },
@@ -145,7 +157,7 @@ export async function recordInspection(
   // transaction against a concurrent save.
   const check = async (
     booking: Awaited<ReturnType<typeof load>>,
-  ): Promise<Result & { vehicleId?: string }> => {
+  ): Promise<Result & { vehicleId?: string; pickupKm?: number }> => {
     if (!booking) return { ok: false, error: "notInspectable" };
     const licenseVerified = booking.user.licenseVerifiedAt !== null;
     const error = checkInspectable(
@@ -166,10 +178,14 @@ export async function recordInspection(
     if (error) return { ok: false, error };
     const pickup = booking.inspections.find((i) => i.kind === "PICKUP");
     if (kind === "RETURN" && pickup) {
-      const mileageError = checkReturnMileage(pickup.mileageKm, input.mileageKm);
+      const mileageError = checkReturnMileage(
+        pickup.mileageKm,
+        input.mileageKm,
+        input.pickupMileageWrong,
+      );
       if (mileageError) return { ok: false, error: mileageError };
     }
-    return { ok: true, vehicleId: booking.vehicle.id };
+    return { ok: true, vehicleId: booking.vehicle.id, pickupKm: pickup?.mileageKm };
   };
   const first = await check(await load());
   if (!first.ok) return first;
@@ -179,17 +195,54 @@ export async function recordInspection(
       prisma.$transaction(async (tx) => {
         const again = await check(await load(tx));
         if (!again.ok) return again;
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
+        const { pickupMileageWrong, repriceEarly, ...report } = input;
+        if (kind === "RETURN" && pickupMileageWrong && again.pickupKm! > input.mileageKm) {
+          // The handover reading stays as written, flagged: no longer the car's mileage.
+          await tx.inspection.update({
+            where: { bookingId_kind: { bookingId, kind: "PICKUP" } },
+            data: { mileageWrong: true },
+          });
+        }
         await tx.inspection.create({
           data: {
             bookingId,
             kind,
-            ...input,
+            ...report,
             createdById: adminId,
             photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
           },
         });
         if (kind === "RETURN") {
-          await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED" } });
+          const terms = await tx.booking.findUniqueOrThrow({
+            where: { id: bookingId },
+            select: {
+              startAt: true,
+              endAt: true,
+              dailyRateCents: true,
+              depositCents: true,
+              discountPercent: true,
+              _count: { select: { extensions: { where: { status: "APPROVED" } } } },
+            },
+          });
+          // Back before the planned end (D36): the rental ends now, the planned end is kept.
+          // Repriced on the real days only when staff asks and nothing was extended (an
+          // extension has its own invoice); the invoice is then corrected.
+          const now = new Date();
+          const end = earlyReturnEnd(terms, now);
+          const price =
+            end && input.repriceEarly && terms._count.extensions === 0
+              ? repriceBooking(terms, { start: terms.startAt, end })
+              : null;
+          await tx.booking.update({
+            where: { id: bookingId },
+            data: {
+              status: "COMPLETED",
+              ...(end && { endAt: end, plannedEndAt: terms.endAt }),
+              ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
+            },
+          });
+          if (price) await reissueInvoice(tx, bookingId, now);
           // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
@@ -293,7 +346,7 @@ export function getVehicleFile(vehicleId: string) {
         include: {
           photos: photoIds,
           createdBy: { select: { name: true } },
-          damages: { select: { id: true, location: true, description: true } },
+          damages: { select: { id: true, part: true, location: true, description: true } },
         },
       },
       bookings: {
@@ -324,6 +377,7 @@ export function getBookingInspections(bookingId: string) {
       status: true,
       startAt: true,
       endAt: true,
+      plannedEndAt: true,
       totalCents: true,
       dailyRateCents: true,
       dailyRateNote: true,
@@ -344,9 +398,16 @@ export function getBookingInspections(bookingId: string) {
       depositStatus: true,
       depositHeldUntil: true,
       depositCapturedCents: true,
-      invoices: { where: { kind: "INVOICE" }, select: { id: true } },
+      invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true } },
       payments: {
-        select: { id: true, method: true, amountCents: true, paidAt: true, recordedByName: true },
+        select: {
+          id: true,
+          method: true,
+          amountCents: true,
+          paidAt: true,
+          recordedByName: true,
+          extensionId: true,
+        },
         orderBy: { paidAt: "asc" },
       },
       user: {

@@ -17,6 +17,8 @@ import {
 } from "@/app/[locale]/admin/vehicles/[id]/actions";
 import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { DAMAGE_SEVERITIES, FUEL_EIGHTHS_MAX, type InspectionKind } from "@/lib/fleet-care";
+import { CAR_PARTS, type CarPart } from "@/lib/damage-plan";
+import { DamagePlan } from "./damage-plan";
 import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
 import { PhotoPicker } from "./photo-picker";
 import { DateField } from "@/components/date-field";
@@ -99,7 +101,16 @@ function FleetCareForm({
 }
 
 /** Handover or return report of one booking. */
-export function InspectionForm({ bookingId, kind }: { bookingId: string; kind: InspectionKind }) {
+export function InspectionForm({
+  bookingId,
+  kind,
+  plannedEnd,
+}: {
+  bookingId: string;
+  kind: InspectionKind;
+  /** Return before the planned end (D36): that end, formatted. */
+  plannedEnd?: string;
+}) {
   const t = useTranslations("FleetCare");
   const [state, action, pending] = useActionState<FleetCareState, FormData>(
     recordInspectionAction.bind(null, bookingId, kind),
@@ -140,8 +151,87 @@ export function InspectionForm({ bookingId, kind }: { bookingId: string; kind: I
       <Field label={t("notes")}>
         <textarea name="notes" rows={3} maxLength={2000} className={INPUT} />
       </Field>
+      {/* A typo at handover must never stop the car from coming back: staff says so. */}
+      {kind === "RETURN" && state.error === "mileageBelowPickup" && (
+        <label className="border-danger flex items-start gap-3 border-l-4 py-2 pl-4 text-sm">
+          <input type="checkbox" name="pickupMileageWrong" className="mt-0.5 size-5 shrink-0" />
+          <span>{t("pickupMileageWrong")}</span>
+        </label>
+      )}
+      {plannedEnd && (
+        <div className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
+          <p className="font-medium">{t("earlyReturn", { date: plannedEnd })}</p>
+          <label className="flex items-start gap-3">
+            <input type="checkbox" name="repriceEarly" className="mt-0.5 size-5 shrink-0" />
+            <span>{t("repriceEarly")}</span>
+          </label>
+        </div>
+      )}
       {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
     </FleetCareForm>
+  );
+}
+
+/**
+ * Part of the car: a tap on the plan picks the part and the spot, the list does the same
+ * without a spot (keyboard, screen readers, the interior). Emptied with the form once saved.
+ */
+function PartPicker() {
+  const t = useTranslations("FleetCare");
+  const [part, setPart] = useState<CarPart | "">("");
+  const [spot, setSpot] = useState<[number, number] | null>(null);
+  const anchor = useRef<HTMLSelectElement>(null);
+
+  useEffect(() => {
+    const form = anchor.current?.form;
+    if (!form) return;
+    const clear = () => {
+      setPart("");
+      setSpot(null);
+    };
+    form.addEventListener("reset", clear);
+    return () => form.removeEventListener("reset", clear);
+  }, []);
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-start">
+      <figure className="mx-auto w-full max-w-56 space-y-2">
+        <DamagePlan
+          label={t("planLabel")}
+          active={part || null}
+          marks={spot ? [{ x: spot[0], y: spot[1] }] : []}
+          onPick={(p, x, y) => {
+            setPart(p);
+            setSpot([x, y]);
+          }}
+        />
+        <figcaption className="text-muted text-center text-xs">{t("planCaption")}</figcaption>
+      </figure>
+      <div className="space-y-2">
+        <p className="text-sm">{t("planHint")}</p>
+        <Field label={t("part")}>
+          <select
+            ref={anchor}
+            name="part"
+            value={part}
+            onChange={(e) => {
+              setPart(e.target.value as CarPart | "");
+              setSpot(null);
+            }}
+            className={INPUT}
+          >
+            <option value="">{t("partNone")}</option>
+            {CAR_PARTS.map((p) => (
+              <option key={p} value={p}>
+                {t(`parts.${p}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <input type="hidden" name="markX" value={spot?.[0] ?? ""} />
+        <input type="hidden" name="markY" value={spot?.[1] ?? ""} />
+      </div>
+    </div>
   );
 }
 
@@ -160,11 +250,11 @@ export function DamageForm({
   );
   return (
     <FleetCareForm action={action} state={state} pending={pending} submit={t("saveDamage")}>
+      <PartPicker />
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
-        <Field label={t("location")}>
+        <Field label={t("locationDetail")}>
           <input
             name="location"
-            required
             maxLength={120}
             placeholder={t("locationExample")}
             className={INPUT}

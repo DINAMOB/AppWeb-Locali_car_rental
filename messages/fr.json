@@ -114,6 +114,7 @@
     },
     "fuel": {
       "ELECTRIC": "Électrique",
+      "HYBRID": "Hybride",
       "PETROL": "Essence",
       "DIESEL": "Diesel"
     },
@@ -385,7 +386,12 @@
       "hasHistory": "Ce véhicule a des dégâts ou des réparations enregistrés : retirez-le de la flotte au lieu de le supprimer.",
       "hasDiscounts": "Une remise vise ce véhicule : supprimez-la ou changez-la d'abord (onglet Remises).",
       "openBookings": "Ce véhicule a une réservation en attente, à venir ou en cours : annulez-la ou attendez son retour.",
-      "upcomingAppointments": "Ce véhicule a un rendez-vous à venir (garage, contrôle) : supprimez-le d'abord."
+      "upcomingAppointments": "Ce véhicule a un rendez-vous à venir (garage, contrôle) : supprimez-le d'abord.",
+      "rescheduleInvalid": "Dates invalides : le retour doit être après le départ.",
+      "rescheduleClosed": "Dates modifiables seulement avant la remise des clés. Ensuite : prolongation ou retour anticipé.",
+      "rescheduleExtended": "Cette réservation a déjà été prolongée : ses dates ne se modifient plus ici.",
+      "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
+      "rescheduleSame": "Ce sont déjà les dates de la réservation."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -760,7 +766,18 @@
       "licenseOk": "Permis : OK",
       "stepContract": "Contrat signé (agence puis client)",
       "departure": "Départ",
-      "return": "Retour"
+      "return": "Retour",
+      "plannedEnd": "Fin prévue : {date} (retour anticipé)",
+      "rescheduleTitle": "Modifier les dates",
+      "rescheduleHint": "Erreur de saisie, vol décalé… Possible tant que les clés ne sont pas remises. Le prix est recalculé au tarif convenu ({rate} par jour, même remise) ; un avenant est ajouté au contrat et le client le signe à nouveau.",
+      "rescheduleConfirm": "Enregistrer ces nouvelles dates ? Le prix sera recalculé et un avenant ajouté au contrat.",
+      "rescheduleSubmit": "Enregistrer les nouvelles dates",
+      "rescheduleDone": "Dates modifiées.",
+      "correctInvoice": "Corriger la facture",
+      "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle avec les informations actuelles de la réservation (dates, prix, conducteur) ? Une facture émise ne se modifie jamais : c'est la règle comptable.",
+      "correctInvoiceHint": "Une facture ne se modifie pas : un avoir l'annule et une nouvelle facture la remplace, avec les informations actuelles de la réservation. Modifiez d'abord la réservation si besoin.",
+      "balanceDue": "Encaissé : {paid}. Total actuel : {total}. Reste à encaisser : {diff}.",
+      "balanceRefund": "Encaissé : {paid}. Total actuel : {total}. À rembourser au client : {diff}."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1483,7 +1500,7 @@
     "photos": "Photos (jusqu'à {max})",
     "photoAlt": "Photo {n}",
     "location": "Emplacement",
-    "locationExample": "Pare-choc arrière gauche",
+    "locationExample": "Près de la poignée",
     "description": "Description",
     "performedOn": "Date des travaux",
     "cost": "Coût (€)",
@@ -1519,7 +1536,7 @@
     "errors": {
       "invalidForm": "Vérifiez les champs du formulaire.",
       "invalidMileage": "Indiquez le kilométrage en chiffres, sans espace.",
-      "mileageBelowPickup": "Le kilométrage de retour est inférieur à celui du départ.",
+      "mileageBelowPickup": "Le kilométrage de retour est inférieur à celui du départ. Vérifiez le compteur ; si c'est le départ qui avait été mal relevé, cochez la case et enregistrez.",
       "invalidCost": "Montant invalide : par exemple 120 ou 89,90.",
       "notInspectable": "Possible uniquement pour une réservation confirmée.",
       "alreadyDone": "Cet état des lieux est déjà enregistré.",
@@ -1532,7 +1549,8 @@
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
       "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
-      "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés."
+      "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés.",
+      "damagePlaceMissing": "Indiquez où est le dégât : sur le plan, dans la liste ou en quelques mots."
     },
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
@@ -1557,7 +1575,45 @@
       "rented": "En location",
       "rentedBy": "Chez {name}, retour prévu le {date}"
     },
-    "pageTitle": "Fiche véhicule"
+    "pageTitle": "Fiche véhicule",
+    "part": "Partie du véhicule",
+    "partNone": "Choisir…",
+    "planLabel": "Plan du véhicule vu du dessus, flancs dépliés, avant en haut, côté conducteur à gauche",
+    "planCaption": "Avant en haut · côté conducteur à gauche",
+    "planHint": "Touchez l’endroit du dégât sur le plan, ou choisissez la partie dans la liste.",
+    "locationDetail": "Précision (facultatif)",
+    "parts": {
+      "FRONT_BUMPER": "Pare-chocs avant",
+      "HOOD": "Capot",
+      "WINDSHIELD": "Pare-brise",
+      "ROOF": "Toit",
+      "REAR_WINDOW": "Lunette arrière",
+      "TRUNK": "Coffre / hayon",
+      "REAR_BUMPER": "Pare-chocs arrière",
+      "FRONT_LEFT_FENDER": "Aile avant gauche",
+      "FRONT_LEFT_DOOR": "Porte avant gauche",
+      "REAR_LEFT_DOOR": "Porte arrière gauche",
+      "REAR_LEFT_QUARTER": "Aile arrière gauche",
+      "FRONT_RIGHT_FENDER": "Aile avant droite",
+      "FRONT_RIGHT_DOOR": "Porte avant droite",
+      "REAR_RIGHT_DOOR": "Porte arrière droite",
+      "REAR_RIGHT_QUARTER": "Aile arrière droite",
+      "LEFT_MIRROR": "Rétroviseur gauche",
+      "RIGHT_MIRROR": "Rétroviseur droit",
+      "FRONT_LEFT_WHEEL": "Roue avant gauche",
+      "FRONT_RIGHT_WHEEL": "Roue avant droite",
+      "REAR_LEFT_WHEEL": "Roue arrière gauche",
+      "REAR_RIGHT_WHEEL": "Roue arrière droite",
+      "FRONT_LEFT_LIGHT": "Phare avant gauche",
+      "FRONT_RIGHT_LIGHT": "Phare avant droit",
+      "REAR_LEFT_LIGHT": "Feu arrière gauche",
+      "REAR_RIGHT_LIGHT": "Feu arrière droit",
+      "INTERIOR": "Intérieur (habitacle)"
+    },
+    "pickupMileageWrong": "Le kilométrage relevé au départ était faux (erreur de saisie) : enregistrer le retour quand même. Le relevé du départ reste visible, marqué comme erroné.",
+    "mileageWrong": "Relevé erroné (constaté au retour)",
+    "earlyReturn": "Retour anticipé : la location se termine maintenant, au lieu du {date}.",
+    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû."
   },
   "Reasons": {
     "cancel": {
@@ -2054,7 +2110,11 @@
       "pickupPlace": "Lieu de départ",
       "returnPlace": "Lieu de retour",
       "clause": "Clause convenue",
-      "unreadable": "Contenu de l'avenant illisible : contactez l'agence."
+      "unreadable": "Contenu de l'avenant illisible : contactez l'agence.",
+      "schedule": "Nouvelles dates",
+      "scheduleLine": "du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
+      "scheduleTotal": "Nouveau total TTC",
+      "scheduleTotalLine": "{total}, au lieu de {previous}"
     }
   },
   "Audit": {
@@ -2096,7 +2156,8 @@
         "payment": "Paiement encaissé",
         "depositOnSite": "Caution sur place autorisée",
         "depositRelease": "Caution libérée",
-        "depositCapture": "Caution retenue"
+        "depositCapture": "Caution retenue",
+        "reschedule": "Dates modifiées"
       },
       "license": {
         "verify": "Permis vérifié",
@@ -2128,7 +2189,8 @@
       },
       "invoice": {
         "view": "Facture consultée",
-        "export": "Export des factures (CSV)"
+        "export": "Export des factures (CSV)",
+        "correct": "Facture corrigée (avoir + nouvelle facture)"
       },
       "appointment": {
         "create": "Rendez-vous véhicule ajouté",

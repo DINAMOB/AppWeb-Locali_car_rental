@@ -46,6 +46,7 @@ enum VehicleCategory {
 // Labels live in messages/*.json (Cars.fuel).
 enum FuelType {
   PETROL
+  HYBRID
   DIESEL
   ELECTRIC
 }
@@ -57,6 +58,38 @@ enum InspectionKind {
 }
 
 // Labels live in messages/*.json (FleetCare.severity).
+// Part of the car on the damage plan (src/lib/damage-plan.ts). LEFT/RIGHT = driver seated
+// facing forward (left = driver side). INTERIOR has no place on the plan. Labels live in
+// messages/*.json (FleetCare.parts).
+enum CarPart {
+  FRONT_BUMPER
+  HOOD
+  WINDSHIELD
+  ROOF
+  REAR_WINDOW
+  TRUNK
+  REAR_BUMPER
+  FRONT_LEFT_FENDER
+  FRONT_LEFT_DOOR
+  REAR_LEFT_DOOR
+  REAR_LEFT_QUARTER
+  FRONT_RIGHT_FENDER
+  FRONT_RIGHT_DOOR
+  REAR_RIGHT_DOOR
+  REAR_RIGHT_QUARTER
+  LEFT_MIRROR
+  RIGHT_MIRROR
+  FRONT_LEFT_WHEEL
+  FRONT_RIGHT_WHEEL
+  REAR_LEFT_WHEEL
+  REAR_RIGHT_WHEEL
+  FRONT_LEFT_LIGHT
+  FRONT_RIGHT_LIGHT
+  REAR_LEFT_LIGHT
+  REAR_RIGHT_LIGHT
+  INTERIOR
+}
+
 enum DamageSeverity {
   MINOR // scratch, small dent: cosmetic
   MODERATE // to repair, the car can still be rented
@@ -298,6 +331,8 @@ model Booking {
   userId                  String        @db.Uuid
   startAt                 DateTime      @db.Timestamptz(3)
   endAt                   DateTime      @db.Timestamptz(3)
+  /// Planned return when the car came back early: endAt then holds the real return (D36).
+  plannedEndAt            DateTime?     @db.Timestamptz(3)
   status                  BookingStatus @default(PENDING)
   totalCents              Int
   /// Vehicle rate and deposit when the booking was made: editing the vehicle later must not
@@ -396,6 +431,9 @@ model Inspection {
   kind           InspectionKind
   /// Odometer reading, whole kilometres.
   mileageKm      Int
+  /// Handover only: the return showed this reading was a typo (return lower, staff confirmed).
+  /// The value stays as recorded; it is no longer used as the car's mileage.
+  mileageWrong   Boolean        @default(false)
   /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full.
   fuelEighths    Int
   /// Handover only: staff saw the original licence of the driver (docs/legal.md section 5).
@@ -418,8 +456,13 @@ model Inspection {
 model Damage {
   id           String         @id @default(uuid()) @db.Uuid
   vehicleId    String         @db.Uuid
-  /// Where on the car ("rear bumper, left"): free text, staff wording.
-  location     String
+  /// Part of the car picked on the plan; null for damage recorded before the plan existed.
+  part         CarPart?
+  /// Spot clicked on the plan, in plan units (DAMAGE_PLAN_WIDTH x DAMAGE_PLAN_HEIGHT). Both or neither.
+  markX        Int?
+  markY        Int?
+  /// Free-text detail ("near the handle"); the only place for damage recorded before the plan.
+  location     String         @default("")
   description  String
   severity     DamageSeverity
   /// Inspection where it was noticed; null when reported outside a rental (garage, washing…).
@@ -541,6 +584,9 @@ model Invoice {
   bookingId         String      @db.Uuid
   /// For a credit note: the invoice it cancels.
   creditedInvoiceId String?     @unique @db.Uuid
+  /// Set on an invoice when its credit note is issued: no longer the booking's invoice, a
+  /// corrected one may follow (Invoice_main_per_booking). The document itself never changes.
+  voidedAt          DateTime?   @db.Timestamptz(3)
   issuedAt          DateTime    @db.Timestamptz(3)
   /// Amounts in cents, negative on a credit note. total = net + vat.
   totalCents        Int

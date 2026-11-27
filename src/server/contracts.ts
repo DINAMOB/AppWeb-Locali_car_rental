@@ -285,56 +285,62 @@ export async function amendContract(
 ): Promise<AmendContractResult> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return await prisma.$transaction(async (tx) => {
-        const booking = await tx.booking.findUnique({
-          where: { id: bookingId },
-          select: {
-            status: true,
-            contract: {
-              select: {
-                id: true,
-                amendments: { select: { number: true }, orderBy: { number: "desc" }, take: 1 },
-              },
-            },
-          },
-        });
-        const contract = booking?.contract;
-        if (!contract || (booking.status !== "PENDING" && booking.status !== "CONFIRMED")) {
-          return "unavailable";
-        }
-        const number = (contract.amendments[0]?.number ?? 0) + 1;
-        await tx.contractAmendment.create({
-          data: {
-            contractId: contract.id,
-            number,
-            content,
-            createdById: actor.id,
-            createdByName: actor.name,
-          },
-        });
-        await logAudit(
-          actor,
-          {
-            action: "contract.amend",
-            targetType: "booking",
-            targetId: bookingId,
-            // Which parts changed, never the driver's documents (AuditLog.details rule).
-            details: {
-              number,
-              fields: (Object.keys(content) as (keyof AmendmentContent)[]).filter(
-                (k) => content[k],
-              ),
-            },
-          },
-          tx,
-        );
-        return "amended" as const;
-      });
+      return await prisma.$transaction((tx) => addAmendment(tx, bookingId, actor, content));
     } catch (e) {
       if ((e as { code?: string }).code !== "P2002" || attempt === 1) throw e;
     }
   }
   return "unavailable";
+}
+
+/** The amendment itself, inside the caller's transaction (also used by rescheduleBooking). */
+export async function addAmendment(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+  actor: { id: string; name: string },
+  content: AmendmentContent,
+): Promise<AmendContractResult> {
+  const booking = await tx.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      status: true,
+      contract: {
+        select: {
+          id: true,
+          amendments: { select: { number: true }, orderBy: { number: "desc" }, take: 1 },
+        },
+      },
+    },
+  });
+  const contract = booking?.contract;
+  if (!contract || (booking.status !== "PENDING" && booking.status !== "CONFIRMED")) {
+    return "unavailable";
+  }
+  const number = (contract.amendments[0]?.number ?? 0) + 1;
+  await tx.contractAmendment.create({
+    data: {
+      contractId: contract.id,
+      number,
+      content,
+      createdById: actor.id,
+      createdByName: actor.name,
+    },
+  });
+  await logAudit(
+    actor,
+    {
+      action: "contract.amend",
+      targetType: "booking",
+      targetId: bookingId,
+      // Which parts changed, never the driver's documents (AuditLog.details rule).
+      details: {
+        number,
+        fields: (Object.keys(content) as (keyof AmendmentContent)[]).filter((k) => content[k]),
+      },
+    },
+    tx,
+  );
+  return "amended" as const;
 }
 
 /** A booking with its contract, as the contract pages render it. */

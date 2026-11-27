@@ -119,6 +119,32 @@ export async function ContractDocument({
                   <dd className={INFO_VALUE}>{a.content.returnPlace}</dd>
                 </div>
               )}
+              {a.content.schedule && (
+                <>
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.schedule")}</dt>
+                    <dd className={`${INFO_VALUE} tabular-nums`}>
+                      {t("change.scheduleLine", {
+                        start: format.dateTime(
+                          new Date(a.content.schedule.startAt),
+                          DATE_TIME_FORMAT,
+                        ),
+                        end: format.dateTime(new Date(a.content.schedule.endAt), DATE_TIME_FORMAT),
+                        days: a.content.schedule.days,
+                      })}
+                    </dd>
+                  </div>
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
+                    <dd className={`${INFO_VALUE} tabular-nums`}>
+                      {t("change.scheduleTotalLine", {
+                        total: formatCents(format, a.content.schedule.totalCents),
+                        previous: formatCents(format, a.content.schedule.previousTotalCents),
+                      })}
+                    </dd>
+                  </div>
+                </>
+              )}
               {a.content.clause && (
                 <div className="contents">
                   <dt className={INFO_TERM}>{t("change.clause")}</dt>

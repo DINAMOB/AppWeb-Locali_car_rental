@@ -8,7 +8,7 @@ import { ActionButton } from "@/components/admin/action-button";
 import { AppointmentForm } from "@/components/admin/appointment-form";
 import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
-import { DamageItem, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
+import { DamageItem, DamageList, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
 import {
   ACTION_LINK,
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
+import type { CarPart } from "@/lib/damage-plan";
 import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { listMaintenance } from "@/server/agenda";
@@ -97,6 +98,8 @@ async function VehicleFile({
   );
   const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
 
+  const place = (d: { part: CarPart | null; location: string }) =>
+    [d.part && t(`parts.${d.part}`), d.location].filter(Boolean).join(" · ");
   const open = vehicle.damages.filter((d) => !d.repair);
   const fixed = vehicle.damages.filter((d) => d.repair);
   const source = (d: (typeof vehicle.damages)[number]) =>
@@ -317,7 +320,7 @@ async function VehicleFile({
         {open.length === 0 ? (
           <p className="text-muted">{t("noOpenDamage")}</p>
         ) : (
-          open.map((d) => <DamageItem key={d.id} damage={d} meta={source(d)} />)
+          <DamageList damages={open} meta={source} />
         )}
         <details className="group">
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addDamage")}</summary>
@@ -337,7 +340,7 @@ async function VehicleFile({
               today={today}
               openDamages={open.map((d) => ({
                 id: d.id,
-                label: `${d.location} — ${d.description}`,
+                label: `${place(d)} — ${d.description}`,
               }))}
             />
           </div>
@@ -361,7 +364,7 @@ async function VehicleFile({
                 <p className="whitespace-pre-line">{r.description}</p>
                 {r.damages.length > 0 && (
                   <p className="text-sm">
-                    {t("fixed")} {r.damages.map((d) => d.location).join(", ")}
+                    {t("fixed")} {r.damages.map(place).join(", ")}
                   </p>
                 )}
                 {r.createdBy && (

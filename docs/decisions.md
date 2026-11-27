@@ -359,6 +359,24 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   fiche conducteur ; adresse inconnue signalée, jamais refusée. Seule l'adresse tapée part chez l'IGN.
 - **Facture** : envoyée au client après l'encaissement, avec le lien vers son contrat (liens signés, sans compte).
 
+### D36. Retours du porteur : dates, retour anticipé, facture corrigée, kilométrage, plan des dégâts — Pris (porteur, 27/11/2026)
+
+- **Modifier les dates** (erreur du client, vol décalé) : sur la réservation, tant que les clés ne sont pas remises et
+  sans prolongation. Prix recalculé au tarif et au pourcentage de remise convenus (`repriceBooking`), même verrou et
+  même contrainte qu'une réservation ; un avenant « nouvelles dates » est ajouté au contrat (le client signe de
+  nouveau) ; facture déjà émise (SAV) corrigée dans la foulée.
+- **Retour anticipé** : l'état des lieux de retour avant la fin prévue termine la location à l'instant du retour
+  (`endAt`), la fin prévue est gardée (`plannedEndAt`). Le prix ne change que si l'agence coche « Recalculer »
+  (jours réellement utilisés, sans prolongation), et la facture est alors corrigée.
+- **Corriger / annuler une facture** : une facture émise ne se modifie jamais. « Corriger la facture » émet un avoir
+  puis une nouvelle facture d'après la réservation actuelle (`reissueInvoice`). La facture annulée porte `voidedAt` ;
+  l'index `Invoice_main_per_booking` ne vise que la facture en cours. L'écart avec ce qui a été encaissé est affiché
+  (reste à encaisser / à rembourser), l'argent se règle au comptoir. Annuler sans remplacer = annuler la réservation.
+- **Kilométrage** : un retour inférieur au départ n'est plus bloquant : l'agence confirme que le relevé du départ était
+  faux. Ce relevé reste tel quel, marqué `mileageWrong`, et ne compte plus pour l'entretien.
+- **Plan des dégâts** : vue du dessus, flancs dépliés ; chaque dégât garde sa partie (`CarPart`) et le point touché.
+- **Énergie** : « Hybride » ajouté.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

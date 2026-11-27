@@ -2,6 +2,8 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { INFO_TERM, INFO_VALUE, LABEL, SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { damageMark, type CarPart } from "@/lib/damage-plan";
+import { DamagePlan } from "./damage-plan";
 import { FUEL_EIGHTHS_MAX, type DamageSeverity, type InspectionKind } from "@/lib/fleet-care";
 
 // Read-only parts of the vehicle file, shared by the admin pages and the customer's booking
@@ -68,23 +70,90 @@ export function SeverityBadge({ severity }: { severity: DamageSeverity }) {
 
 type DamageView = {
   id: string;
+  part: CarPart | null;
+  markX: number | null;
+  markY: number | null;
   location: string;
   description: string;
   severity: DamageSeverity;
   photos: { id: string }[];
 };
 
-export function DamageItem({ damage, meta }: { damage: DamageView; meta?: ReactNode }) {
+/** Where the damage is, in words: the part of the car, then the detail typed by staff. */
+export function DamagePlace({ damage }: { damage: Pick<DamageView, "part" | "location"> }) {
+  const t = useTranslations("FleetCare.parts");
+  return [damage.part && t(damage.part), damage.location].filter(Boolean).join(" · ");
+}
+
+export function DamageItem({
+  damage,
+  n,
+  meta,
+}: {
+  damage: DamageView;
+  /** Number of its mark on the plan beside the list. */
+  n?: number;
+  meta?: ReactNode;
+}) {
   return (
     <article className="space-y-3 border-t pt-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h3 className={SUBSECTION_TITLE}>{damage.location}</h3>
+        <h3 className={`${SUBSECTION_TITLE} flex items-center gap-2`}>
+          {n !== undefined && (
+            <span
+              aria-hidden="true"
+              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${damage.severity === "MAJOR" ? "bg-danger text-danger-foreground" : "bg-selected text-selected-foreground"}`}
+            >
+              {n}
+            </span>
+          )}
+          <DamagePlace damage={damage} />
+        </h3>
         <SeverityBadge severity={damage.severity} />
       </div>
       <p className="text-sm whitespace-pre-line">{damage.description}</p>
       {meta && <p className="text-muted text-xs">{meta}</p>}
       <PhotoGrid photos={damage.photos} />
     </article>
+  );
+}
+
+/** The plan with a numbered mark per damage, and the damage listed with the same numbers. */
+export function DamageList<D extends DamageView>({
+  damages,
+  meta,
+}: {
+  damages: D[];
+  meta?: (damage: D) => ReactNode;
+}) {
+  const t = useTranslations("FleetCare");
+  const marks = damages.flatMap((d, i) => {
+    const at = damageMark(d);
+    return at ? [{ x: at[0], y: at[1], n: i + 1, severity: d.severity }] : [];
+  });
+  return (
+    <div className="grid gap-5 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-start">
+      {marks.length > 0 && (
+        <figure className="mx-auto w-full max-w-56 space-y-2">
+          <DamagePlan
+            label={t("planLabel")}
+            marks={marks}
+            damaged={damages.flatMap((d) => (d.part ? [d.part] : []))}
+          />
+          <figcaption className="text-muted text-center text-xs">{t("planCaption")}</figcaption>
+        </figure>
+      )}
+      <div className={`space-y-4 ${marks.length > 0 ? "" : "sm:col-span-2"}`}>
+        {damages.map((d, i) => (
+          <DamageItem
+            key={d.id}
+            damage={d}
+            n={marks.length > 0 ? i + 1 : undefined}
+            meta={meta?.(d)}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -96,6 +165,8 @@ export function InspectionView({
   inspection: {
     kind: InspectionKind;
     mileageKm: number;
+    /** Handover reading found wrong at return. */
+    mileageWrong?: boolean;
     fuelEighths: number;
     notes: string | null;
     licenseChecked: boolean;
@@ -121,6 +192,9 @@ export function InspectionView({
           <dt className={INFO_TERM}>{t("mileage")}</dt>
           <dd className={`${INFO_VALUE} tabular-nums`}>
             {t("km", { km: format.number(inspection.mileageKm) })}
+            {inspection.mileageWrong && (
+              <span className="text-danger block text-sm font-normal">{t("mileageWrong")}</span>
+            )}
           </dd>
         </div>
         <div className="flex justify-between gap-5 border-b py-3">
@@ -143,9 +217,7 @@ export function InspectionView({
       {inspection.damages.length > 0 && (
         <div className="space-y-4">
           <h3 className={`${SUBSECTION_TITLE} text-danger`}>{t("damagesFound")}</h3>
-          {inspection.damages.map((d) => (
-            <DamageItem key={d.id} damage={d} />
-          ))}
+          <DamageList damages={inspection.damages} />
         </div>
       )}
       {children}

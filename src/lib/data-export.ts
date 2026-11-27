@@ -97,7 +97,7 @@ export type DataExportSource = {
       notes: string | null;
       createdAt: Date;
       _count: { photos: number };
-      damages: { location: string; description: string; severity: string }[];
+      damages: { part: string | null; location: string; description: string; severity: string }[];
     }[];
     contract: {
       number: string;

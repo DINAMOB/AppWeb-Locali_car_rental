@@ -100,7 +100,9 @@ export async function exportUserData(userId: string, now: Date) {
               notes: true,
               createdAt: true,
               _count: { select: { photos: true } },
-              damages: { select: { location: true, description: true, severity: true } },
+              damages: {
+                select: { part: true, location: true, description: true, severity: true },
+              },
             },
             orderBy: { createdAt: "asc" },
           },
