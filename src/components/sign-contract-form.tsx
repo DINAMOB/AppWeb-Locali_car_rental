@@ -24,7 +24,12 @@ export function SignContractForm({
         <input name="name" required minLength={2} maxLength={120} className={INPUT} />
       </label>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" name="consent" required className="accent-link mt-0.5 size-5" />
+        <input
+          type="checkbox"
+          name="consent"
+          required
+          className="accent-link mt-0.5 size-6 shrink-0"
+        />
         <span>{labels.consent}</span>
       </label>
       <div className="flex flex-wrap items-center gap-3">

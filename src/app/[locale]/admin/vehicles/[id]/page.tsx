@@ -247,15 +247,6 @@ async function VehicleFile({
                     ? tag("notFilled")
                     : formatCents(format, maintenance.insurance.excessCents),
                 ],
-                [
-                  tt("until"),
-                  maintenance.insurance.expiresOn
-                    ? format.dateTime(maintenance.insurance.expiresOn, {
-                        dateStyle: "medium",
-                        timeZone: "UTC",
-                      })
-                    : tag("notFilled"),
-                ],
               ].map(([term, value]) => (
                 <div key={term} className="flex justify-between gap-3">
                   <dt className="text-muted">{term}</dt>
@@ -550,7 +541,7 @@ async function VehicleDiscounts({
         </ul>
       )}
       <div className="flex flex-wrap items-center gap-4">
-        <Link href="/admin/discounts" className="text-link text-sm underline">
+        <Link href="/admin/discounts" className="text-link inline-block py-1 text-sm underline">
           {t("allDiscounts")}
         </Link>
       </div>

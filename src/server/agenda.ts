@@ -76,7 +76,6 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
       insurerName: true,
       insurancePolicyNumber: true,
       insuranceExcessCents: true,
-      insuranceExpiresOn: true,
       inService: true,
       outOfServiceSince: true,
       // A major damage not repaired yet keeps the car in (operationalVehicle).
@@ -112,7 +111,6 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
         insurerName: v.insurerName,
         policyNumber: v.insurancePolicyNumber,
         excessCents: v.insuranceExcessCents,
-        expiresOn: v.insuranceExpiresOn,
       },
       inService: v.inService,
       outOfServiceSince: v.outOfServiceSince,

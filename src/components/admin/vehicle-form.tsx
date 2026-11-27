@@ -54,7 +54,6 @@ export type VehicleFormValues = {
   insurerName: string | null;
   insurancePolicyNumber: string | null;
   insuranceExcessCents: number | null;
-  insuranceExpiresOn: Date | null;
 };
 
 export function VehicleForm({
@@ -307,12 +306,6 @@ export function VehicleForm({
             className={`${INPUT} tabular-nums`}
           />
         </Field>
-        <Field label={t("insuranceExpiresOn")} hint={t("insuranceExpiresHint")}>
-          <DateField
-            name="insuranceExpiresOn"
-            defaultValue={values?.insuranceExpiresOn?.toISOString().slice(0, 10)}
-          />
-        </Field>
       </fieldset>
       <div className="space-y-3">
         {/* The current photo stays unless a new file or the box below says otherwise. */}
@@ -342,7 +335,7 @@ export function VehicleForm({
         </Field>
         {values?.imageUrl && (
           <label className="flex items-center gap-3 text-sm">
-            <input type="checkbox" name="removePhoto" className="accent-link size-5" />
+            <input type="checkbox" name="removePhoto" className="accent-link size-6 shrink-0" />
             {t("removePhoto")}
           </label>
         )}
@@ -352,7 +345,7 @@ export function VehicleForm({
           type="checkbox"
           name="active"
           defaultChecked={values?.active ?? true}
-          className="accent-link mt-0.5 size-5"
+          className="accent-link mt-0.5 size-6 shrink-0"
         />
         <span>
           {t("active")}

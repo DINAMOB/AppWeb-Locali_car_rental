@@ -214,7 +214,6 @@ export function DateField({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={aria["aria-label"]}
         aria-describedby={aria["aria-describedby"]}
         onClick={() => (open ? close() : openPanel())}
         className={
@@ -222,6 +221,8 @@ export function DateField({
           "rounded-control border-field bg-field-background hover:border-foreground flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-left tabular-nums transition-colors"
         }
       >
+        {/* Named by its visible text, the field's label first (said, not shown). */}
+        {aria["aria-label"] && <span className="sr-only">{aria["aria-label"]}, </span>}
         <span className={`truncate ${shown ? "" : "text-muted"}`}>{shown ?? t("choose")}</span>
         <CalendarIcon />
       </button>

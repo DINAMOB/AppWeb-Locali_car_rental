@@ -314,7 +314,7 @@ export function DocumentScanner({
               type="checkbox"
               checked={enhance}
               onChange={(e) => setEnhance(e.target.checked)}
-              className="size-5"
+              className="size-6 shrink-0"
             />
             {t("enhance")}
           </label>

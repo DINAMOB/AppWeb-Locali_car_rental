@@ -322,7 +322,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 </p>
               )}
               <p>
-                <Link href="/legal" className="text-link underline">
+                <Link href="/legal" className="text-link inline-block py-1 underline">
                   {t("legalNotice")}
                 </Link>
               </p>

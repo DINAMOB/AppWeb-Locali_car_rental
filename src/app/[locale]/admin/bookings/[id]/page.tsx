@@ -213,7 +213,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <dd className="font-medium">
               <Link
                 href={`/admin/users/${booking.user.id}`}
-                className="text-link underline-offset-2 hover:underline"
+                className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
               >
                 {booking.user.name}
               </Link>
@@ -222,7 +222,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               <dd>
                 <a
                   href={`tel:${booking.user.phone.replace(/\s+/g, "")}`}
-                  className="text-link text-sm underline"
+                  className="text-link inline-block py-1 text-sm underline"
                 >
                   {booking.user.phone}
                 </a>
@@ -248,7 +248,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <dd className="font-medium">
               <Link
                 href={`/admin/vehicles/${booking.vehicle.id}`}
-                className="text-link underline-offset-2 hover:underline"
+                className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
               >
                 {booking.vehicle.brand} {booking.vehicle.model}
               </Link>

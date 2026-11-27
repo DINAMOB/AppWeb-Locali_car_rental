@@ -200,7 +200,7 @@ async function Team() {
               </div>
               {editable && (
                 <details className="pl-14">
-                  <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                  <summary className="text-link cursor-pointer py-1 text-sm font-medium underline underline-offset-2">
                     {t("team.customize")}
                   </summary>
                   <form
@@ -236,7 +236,7 @@ async function Team() {
                               name="permission"
                               value={p}
                               defaultChecked={u.adminPermissions.includes(p)}
-                              className="size-4"
+                              className="accent-link size-6 shrink-0"
                             />
                             {t(`permission.${p}`)}
                           </label>
@@ -251,7 +251,7 @@ async function Team() {
               )}
               {manageable && (
                 <details className="pl-14">
-                  <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                  <summary className="text-link cursor-pointer py-1 text-sm font-medium underline underline-offset-2">
                     {t("account.manage")}
                   </summary>
                   <div className="bg-surface rounded-card mt-3 max-w-3xl space-y-5 p-4">
@@ -367,7 +367,7 @@ async function StaffRoles() {
                 )}
               </div>
               <details>
-                <summary className="text-link cursor-pointer text-sm font-medium underline underline-offset-2">
+                <summary className="text-link cursor-pointer py-1 text-sm font-medium underline underline-offset-2">
                   {t("staffRoles.edit")}
                 </summary>
                 <div className="bg-surface rounded-card mt-3 space-y-4 p-4">

@@ -91,7 +91,7 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
             key={item.href}
             href={item.href}
             aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
-            className="text-muted aria-[current=page]:border-accent aria-[current=page]:text-link flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-center text-[0.7rem] leading-tight font-medium aria-[current=page]:font-semibold"
+            className="text-muted aria-[current=page]:border-accent aria-[current=page]:text-link flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-center text-xs leading-tight font-medium aria-[current=page]:font-semibold"
           >
             <ConsoleIcon name={item.icon} className="size-6" />
             <span className="line-clamp-1">
@@ -103,7 +103,7 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
           type="button"
           onClick={() => dialog.current?.showModal()}
           aria-haspopup="dialog"
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 text-[0.7rem] font-medium ${inMenu ? "border-accent text-link font-semibold" : "text-muted border-transparent"}`}
+          className={`flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 text-xs font-medium ${inMenu ? "border-accent text-link font-semibold" : "text-muted border-transparent"}`}
         >
           <MenuIcon className="size-6" />
           {t("menu")}
@@ -152,7 +152,7 @@ export function ConsoleBreadcrumb({
     <nav aria-label={t("breadcrumb")} className="text-muted text-sm print:hidden">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <li>
-          <Link href="/admin" className="hover:text-link">
+          <Link href="/admin" className="hover:text-link inline-block py-1">
             {title}
           </Link>
         </li>
@@ -163,7 +163,7 @@ export function ConsoleBreadcrumb({
             <li aria-hidden="true">›</li>
             <li>
               {deeper ? (
-                <Link href={item.href} className="hover:text-link">
+                <Link href={item.href} className="hover:text-link inline-block py-1">
                   {item.label}
                 </Link>
               ) : (

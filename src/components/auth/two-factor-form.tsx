@@ -161,7 +161,7 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
             />
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" name="trustDevice" className="size-4" />
+            <input type="checkbox" name="trustDevice" className="accent-link size-6 shrink-0" />
             <span>{t("trustDevice")}</span>
           </label>
           <p className="text-muted text-sm">{t("trustDeviceHint")}</p>
