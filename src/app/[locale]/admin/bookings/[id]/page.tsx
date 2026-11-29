@@ -294,6 +294,18 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
               </dd>
             )}
+            {booking.deliveryFeeCents > 0 && (
+              <dd className="text-sm">
+                {ta("bookingFile.delivery", {
+                  amount: formatCents(format, booking.deliveryFeeCents),
+                })}
+                {booking.deliveryUnverified && (
+                  <span className="text-muted block text-xs">
+                    {ta("bookingFile.deliveryUnverified")}
+                  </span>
+                )}
+              </dd>
+            )}
             {booking.discountPercent !== null && (
               <dd className="text-sm">
                 {ta("bookingActions.discount", {
@@ -308,6 +320,22 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
             {ta("bookingFile.partnerBooking", { order: booking.serviceOrderNumber ?? "" })}
           </p>
+        )}
+        {(booking.flightNumber || booking.customerNote) && (
+          <dl className="bg-surface rounded-card space-y-2 p-3 text-sm">
+            {booking.flightNumber && (
+              <div className="flex flex-wrap gap-x-2">
+                <dt className="text-muted">{ta("bookingFile.flightNumber")}</dt>
+                <dd className="font-mono font-semibold">{booking.flightNumber}</dd>
+              </div>
+            )}
+            {booking.customerNote && (
+              <div>
+                <dt className="text-muted">{ta("bookingFile.customerNote")}</dt>
+                <dd className="whitespace-pre-line">{booking.customerNote}</dd>
+              </div>
+            )}
+          </dl>
         )}
         {booking.createdByStaffName && (
           <p className="text-muted text-sm">

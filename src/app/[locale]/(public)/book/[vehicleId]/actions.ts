@@ -15,8 +15,10 @@ import type { AgencyRateError } from "@/lib/agency-rate";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
+import { parseBookingExtras } from "@/lib/booking-extras";
 import { createGuestBooking, type GuestBookingError } from "@/server/guest-booking";
 import { allowAttempt, clientIp } from "@/server/rate-limit";
+import { alertStaff } from "@/server/staff-alerts";
 
 /** Translation keys under Booking.errors (and Driver.errors for the driver fields). */
 export type BookingFormError =
@@ -28,12 +30,20 @@ export type BookingFormError =
   | "tooManyAttempts"
   | "emailNotVerified"
   | AgencyRateError
-  | "orderNumberRequired";
+  | "orderNumberRequired"
+  | "invalidExtras"
+  | "invalidDeliveryFee";
 export type BookingFormState = { error?: BookingFormError };
 
 type Order = {
   period: { start: Date; end: Date };
-  terms: { termsVersion: string; termsAcceptedAt: Date; promoCode: string | null };
+  terms: {
+    termsVersion: string;
+    termsAcceptedAt: Date;
+    promoCode: string | null;
+    flightNumber: string | null;
+    customerNote: string | null;
+  };
   expectedTotalCents: number;
 };
 
@@ -62,9 +72,11 @@ function readOrder(
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
   // The promo code the summary was priced with (hidden field): createBooking prices the same way.
   const promoCode = normalizeDiscountCode(field("code"));
+  const extras = parseBookingExtras(formData);
+  if ("error" in extras) return extras;
   return {
     period: { start: search.start, end: search.end },
-    terms: { ...terms, promoCode },
+    terms: { ...terms, promoCode, ...extras },
     expectedTotalCents,
   };
 }
@@ -115,6 +127,8 @@ export async function createBookingAction(
       seller,
     ),
   );
+  // The agency signs first (D34): staff who take bookings are told at once (D39).
+  alertStaff("newBooking", booking.id);
   return redirect({
     href: { pathname: `/account/bookings/${booking.id}`, query: { booked: "1" } },
     locale,
@@ -162,8 +176,9 @@ export async function createGuestBookingAction(
   if (!allowAttempt(`guest-email:${email}`, GUEST_EMAIL_ATTEMPTS, GUEST_EMAIL_WINDOW_MS)) {
     return { error: "tooManyAttempts" };
   }
+  const createAccount = formData.get("createAccount") === "on";
   const result = await createGuestBooking(
-    { name: text("name"), email, driver: driver.value, vehicleId, ...order },
+    { name: text("name"), email, createAccount, driver: driver.value, vehicleId, ...order },
     locale,
     now,
   );
@@ -174,8 +189,12 @@ export async function createGuestBookingAction(
   sendEmailAfterResponse(
     bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
   );
+  // Staff are told when the link is clicked (confirmBookingByLink, onPasswordReset), not before.
   return redirect({
-    href: { pathname: "/book/received", query: { reference: booking.reference } },
+    href: {
+      pathname: "/book/received",
+      query: { reference: booking.reference, ...(createAccount && { account: "1" }) },
+    },
     locale,
   });
 }

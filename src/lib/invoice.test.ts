@@ -164,6 +164,25 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
     expect(credit.totalCents).toBe(-12_150);
     expect(credit.lines.map((l) => l.totalCents)).toEqual([-13_500, 1_350]);
   });
+  it("bills the delivery on its own line, never discounted, lines adding up", () => {
+    // 135.00 - 10 % = 121.50, plus 48.60 of delivery.
+    for (const discount of [{ percent: 10, amountCents: 1_350 }, null]) {
+      const rental = 13_500 - (discount?.amountCents ?? 0);
+      const c = buildInvoiceContent({
+        ...source,
+        discount,
+        delivery: { feeCents: 4_860, km: 56 },
+        totalCents: rental + 4_860,
+      });
+      expect(c.schema).toBe(5);
+      expect(c.lines.at(-1)).toMatchObject({ kind: "DELIVERY", km: 56, totalCents: 4_860 });
+      expect(c.lines[0].totalCents).toBe(13_500);
+      for (const key of ["totalCents", "netCents", "vatCents"] as const) {
+        expect(c.lines.reduce((sum, l) => sum + l[key], 0)).toBe(c[key]);
+      }
+      expect(parseInvoiceContent(c).schema).toBe(5);
+    }
+  });
   it("still reads invoices issued before discounts existed", () => {
     expect(parseInvoiceContent({ schema: 1, number: "F-1" }).number).toBe("F-1");
   });

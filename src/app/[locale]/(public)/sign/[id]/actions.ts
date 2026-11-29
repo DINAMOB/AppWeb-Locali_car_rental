@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import type { SignContractState } from "@/components/sign-contract-form";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
@@ -50,6 +52,12 @@ export async function signContractByLinkAction(
     new Date(),
   );
   if (result === "unavailable") return { error: "invalid" };
-  refresh();
-  return result === "changed" ? { error: "changed" } : {};
+  if (result === "changed") {
+    refresh();
+    return { error: "changed" };
+  }
+  return redirect({
+    href: `/sign/${bookingId}?t=${encodeURIComponent(token)}&signed=1`,
+    locale: await getLocale(),
+  });
 }

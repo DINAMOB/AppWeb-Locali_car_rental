@@ -18,6 +18,7 @@ export async function getBookingOfferState(userId: string, bookingId: string, no
       dailyRateCents: true,
       depositCents: true,
       totalCents: true,
+      deliveryFeeCents: true,
       vehicle: { select: { id: true, category: true } },
       discountRequests: {
         select: {

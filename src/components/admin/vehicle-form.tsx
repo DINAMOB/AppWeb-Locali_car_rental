@@ -38,6 +38,7 @@ export type VehicleFormValues = {
   brand: string;
   model: string;
   year: number;
+  showYear?: boolean;
   plate: string;
   category: string;
   fuel: string;
@@ -143,6 +144,15 @@ export function VehicleForm({
             onChange={(e) => setYear(e.currentTarget.value)}
             className={`${INPUT} tabular-nums`}
           />
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              name="showYear"
+              defaultChecked={values?.showYear ?? true}
+              className="accent-link size-6 shrink-0"
+            />
+            {t("showYear")}
+          </label>
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">

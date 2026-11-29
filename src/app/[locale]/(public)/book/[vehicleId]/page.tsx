@@ -11,6 +11,7 @@ import { DriverFields } from "@/components/driver-form";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
 import { ResendVerification } from "@/components/resend-verification";
+import { BookingExtrasFields } from "@/components/booking-extras-fields";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import {
   ACTION_LINK,
@@ -67,6 +68,7 @@ export default function BookPage({ params, searchParams }: Props) {
 const BOOKING_FORM_ERRORS = [
   "invalidForm",
   "termsRequired",
+  "invalidExtras",
   "vehicleNotFound",
   "invalidDates",
   "startInPast",
@@ -85,6 +87,7 @@ const GUEST_FORM_ERRORS = [
   ...BOOKING_FORM_ERRORS,
   "invalidContact",
   "emailTaken",
+  "signInToBook",
   "tooManyAttempts",
   "invalidPhone",
   "invalidBirthDate",
@@ -396,6 +399,18 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                       years: RENTAL_POLICY.minLicenseYears,
                     })}
                   </p>
+                  <BookingExtrasFields />
+                  <label className="flex items-start gap-3 text-sm">
+                    <input
+                      type="checkbox"
+                      name="createAccount"
+                      className="accent-link mt-0.5 size-6 shrink-0"
+                    />
+                    <span>
+                      <span className="font-medium">{t("guest.createAccount")}</span>
+                      <span className="text-muted block">{t("guest.createAccountHint")}</span>
+                    </span>
+                  </label>
                   <TermsCheckbox version={terms.version} />
                   <p className="border-accent border-l-4 pl-4 text-sm">{t("guest.confirmNote")}</p>
                 </BookingForm>
@@ -454,6 +469,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     >
                   }
                 >
+                  <BookingExtrasFields />
                   <TermsCheckbox version={terms.version} />
                 </BookingForm>
                 <p className="text-muted text-xs">{t("afterSubmit")}</p>

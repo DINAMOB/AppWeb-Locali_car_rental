@@ -24,9 +24,9 @@ import { stripTags, type TermsSection } from "./terms";
 export type ContractContent = {
   /**
    * 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance, 6 customer.phone,
-   * driver.idNumber and places (first page of the agency's CGL).
+   * driver.idNumber and places (first page of the agency's CGL), 7 price.delivery (D38).
    */
-  schema: 1 | 2 | 3 | 4 | 5 | 6;
+  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -58,6 +58,8 @@ export type ContractContent = {
     dailyRateCents: number;
     /** Already taken off totalCents. Absent from schema 1 contracts; null without a discount. */
     discount?: { percent: number; amountCents: number } | null;
+    /** Delivery and collection, already in totalCents (D38). Absent before schema 7. */
+    delivery?: { feeCents: number; km: number | null } | null;
     totalCents: number;
     /** The total is paid at the agency counter (no online payment yet). */
     payment: "AT_COUNTER";
@@ -165,6 +167,8 @@ export type ContractInput = {
     dailyRateCents: number;
     discountCents: number;
     discountPercent: number | null;
+    deliveryFeeCents?: number;
+    deliveryKm?: number | null;
     totalCents: number;
     depositCents: number;
     youngDriver?: boolean;
@@ -209,7 +213,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 6,
+    schema: 7,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -239,6 +243,9 @@ export function buildContractContent(input: ContractInput): ContractContent {
         booking.discountPercent === null
           ? null
           : { percent: booking.discountPercent, amountCents: booking.discountCents },
+      delivery: booking.deliveryFeeCents
+        ? { feeCents: booking.deliveryFeeCents, km: booking.deliveryKm ?? null }
+        : null,
       totalCents: booking.totalCents,
       payment: "AT_COUNTER",
       depositCents: booking.depositCents,
@@ -293,7 +300,8 @@ export function parseContractContent(json: unknown): ContractContent | null {
     schema === 3 ||
     schema === 4 ||
     schema === 5 ||
-    schema === 6
+    schema === 6 ||
+    schema === 7
     ? (json as ContractContent)
     : null;
 }

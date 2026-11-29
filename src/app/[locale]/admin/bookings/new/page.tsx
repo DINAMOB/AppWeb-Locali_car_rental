@@ -25,7 +25,9 @@ import {
 } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { AGENCY } from "@/lib/agency";
-import { MAX_PLACE_LENGTH, PLACE_FIELDS } from "@/lib/rental-places";
+import { MAX_PLACE_LENGTH, PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
+import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { resolveDelivery } from "@/server/delivery";
 import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
 import { getServicePartner } from "@/server/service-partner";
 import { hasRealEmail } from "@/lib/client-email";
@@ -67,6 +69,7 @@ type Client = NonNullable<Awaited<ReturnType<typeof getClient>>>;
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 const BOOKING_FORM_ERRORS = [
+  "invalidDeliveryFee",
   "invalidForm",
   "termsRequired",
   "vehicleNotFound",
@@ -161,6 +164,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
   const rate = vehicle ? readAgencyRate(sav ? "" : rateRaw, vehicle.dailyRateCents) : null;
   const partner = sav ? await getServicePartner() : null;
+  // Delivery / collection places and their price (D38), read with the rest of the rental.
+  const places = client
+    ? readPlaces(first(query[PLACE_FIELDS.pickup]), first(query[PLACE_FIELDS.dropoff]))
+    : null;
+  const feeRaw = first(query[DELIVERY_FEE_FIELD]) ?? "";
+  const delivery = places ? await resolveDelivery(places, feeRaw) : null;
   const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   const clientLink = (id: string) => `/admin/bookings/new?client=${id}`;
 
@@ -249,12 +258,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           </section>
         )}
 
-        {q && !client && (
+        {/* Open from the start (no search needed first): a new customer is typed in at once. */}
+        {!client && (
           <form
             action={createClientAction.bind(null, locale)}
             className="bg-surface rounded-card space-y-4 p-4"
           >
-            <p>{byEmail ? t("noAccount", { email: q }) : t("noMatch", { query: q })}</p>
+            {q && <p>{byEmail ? t("noAccount", { email: q }) : t("noMatch", { query: q })}</p>}
             <h3 className="font-medium">{t("newClient")}</h3>
             <input type="hidden" name="q" value={q} />
             <label className="block">
@@ -406,6 +416,40 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 </span>
               </span>
             </label>
+            {/* Delivery and collection (owner request): empty = at the agency. Priced (D38). */}
+            <fieldset className="grid gap-4 sm:grid-cols-2">
+              <legend className={`${LABEL} text-muted mb-2`}>{t("placesTitle")}</legend>
+              {(["pickup", "dropoff"] as const).map((side) => (
+                <label key={side} className="block">
+                  <span className="mb-1 block text-sm">{t(`places.${side}`)}</span>
+                  <input
+                    name={PLACE_FIELDS[side]}
+                    maxLength={MAX_PLACE_LENGTH}
+                    autoComplete="off"
+                    defaultValue={first(query[PLACE_FIELDS[side]]) ?? ""}
+                    placeholder={AGENCY.address ?? t("places.agency")}
+                    className={INPUT}
+                  />
+                </label>
+              ))}
+              <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
+              {places && (
+                <label className="block sm:col-span-2">
+                  <span className={`${LABEL} text-muted mb-1 block`}>{t("delivery.fee")}</span>
+                  <input
+                    name={DELIVERY_FEE_FIELD}
+                    inputMode="decimal"
+                    defaultValue={feeRaw}
+                    placeholder={delivery?.ok ? euros(delivery.quotedCents) : ""}
+                    aria-describedby="delivery-fee-hint"
+                    className={`${INPUT} max-w-40 tabular-nums`}
+                  />
+                  <span id="delivery-fee-hint" className="text-muted mt-1 block text-xs">
+                    {t("delivery.feeHint")}
+                  </span>
+                </label>
+              )}
+            </fieldset>
             {vehicle && !sav && (
               <label className="block">
                 <span className={`${LABEL} text-muted mb-1 block`}>{t("rate")}</span>
@@ -423,6 +467,11 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               </label>
             )}
           </AutoSubmitForm>
+          {delivery && !delivery.ok && (
+            <p role="alert" className="text-danger text-sm">
+              {errorText("invalidDeliveryFee")}
+            </p>
+          )}
           {rate && !rate.ok && (
             <p role="alert" className="text-danger text-sm">
               {errorText("invalidRate")}
@@ -452,6 +501,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         vehicle &&
         search?.kind === "valid" &&
         rate?.ok &&
+        (!delivery || delivery.ok) &&
         (!sav || partner) &&
         (!paper || (paperPeriod?.ok ?? false)) && (
           <Step title={t("summaryStep")}>
@@ -461,8 +511,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               search={search}
               negotiatedRateCents={rate.cents}
               partner={partner}
+              delivery={delivery?.ok ? delivery : null}
               period={{
                 ...periodQuery(query),
+                ...(places?.pickup && { [PLACE_FIELDS.pickup]: places.pickup }),
+                ...(places?.dropoff && { [PLACE_FIELDS.dropoff]: places.dropoff }),
+                ...(places && feeRaw && { [DELIVERY_FEE_FIELD]: feeRaw }),
                 ...(paper && { [PAPER_PARAM]: "1" }),
                 ...(partner && { [PARTNER_PARAM]: "1" }),
                 ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),
@@ -483,11 +537,17 @@ async function AgencySummary({
   search,
   negotiatedRateCents,
   partner,
+  delivery,
   period,
   paperStage,
   locale,
   errorText,
 }: {
+  /** Delivery and collection (D38): the fee, and each place with its distance (null: not checked). */
+  delivery: {
+    delivery: { feeCents: number; km: number | null; unverified: boolean } | null;
+    checks: { place: string; km: number | null }[];
+  } | null;
   client: Client;
   vehicle: NonNullable<Awaited<ReturnType<typeof getActiveVehicle>>>;
   search: { start: Date; end: Date; days: number };
@@ -516,6 +576,8 @@ async function AgencySummary({
       ? quoteRental(vehicle, search, discounts)
       : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, search);
   const driverError = checkDriverEligibility(client, search, vehicle);
+  // The delivery is on top of the rental, never discounted (createBooking adds it the same way).
+  const total = quote.totalCents + (delivery?.delivery?.feeCents ?? 0);
   const rows = [
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
     {
@@ -542,6 +604,14 @@ async function AgencySummary({
           {
             term: tb("discount", { percent: quote.discount.percent }),
             value: formatCents(format, -quote.discount.amountCents),
+          },
+        ]
+      : []),
+    ...(delivery?.delivery
+      ? [
+          {
+            term: t("delivery.row"),
+            value: formatCents(format, delivery.delivery.feeCents),
           },
         ]
       : []),
@@ -589,11 +659,23 @@ async function AgencySummary({
         ))}
         <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
           <dt className={LABEL}>{tb("total")}</dt>
-          <dd className="text-3xl tracking-tight tabular-nums">
-            {formatCents(format, quote.totalCents)}
-          </dd>
+          <dd className="text-3xl tracking-tight tabular-nums">{formatCents(format, total)}</dd>
         </div>
       </dl>
+      {delivery && delivery.checks.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {delivery.checks.map((c) => (
+            <li key={c.place} className={c.km === null ? "text-danger" : "text-muted"}>
+              {c.km === null
+                ? t("delivery.unverified", { place: c.place })
+                : t("delivery.distance", {
+                    place: c.place,
+                    km: format.number(Math.round(c.km * 10) / 10),
+                  })}
+            </li>
+          ))}
+        </ul>
+      )}
       {!free && (
         <p role="alert" className="text-danger font-medium">
           {t("unavailable")}
@@ -608,7 +690,7 @@ async function AgencySummary({
         <BookingForm
           action={createAgencyBookingAction.bind(null, client.id, vehicle.id, locale)}
           period={period}
-          expectedTotalCents={quote.totalCents}
+          expectedTotalCents={total}
           labels={{
             submit: paperStage ? t("submitPaper") : t("submit"),
             submitting: tb("submitting"),
@@ -638,23 +720,6 @@ async function AgencySummary({
               </div>
             </fieldset>
           )}
-          {/* Delivery and collection (owner request): empty = at the agency. */}
-          <fieldset className="grid gap-4 sm:grid-cols-2">
-            <legend className={`${LABEL} text-muted mb-2`}>{t("placesTitle")}</legend>
-            {(["pickup", "dropoff"] as const).map((side) => (
-              <label key={side} className="block">
-                <span className="mb-1 block text-sm">{t(`places.${side}`)}</span>
-                <input
-                  name={PLACE_FIELDS[side]}
-                  maxLength={MAX_PLACE_LENGTH}
-                  autoComplete="off"
-                  placeholder={AGENCY.address ?? t("places.agency")}
-                  className={INPUT}
-                />
-              </label>
-            ))}
-            <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
-          </fieldset>
           {partner && (
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("orderNumber")}</span>

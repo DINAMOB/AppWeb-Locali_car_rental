@@ -16,10 +16,11 @@ export async function generateMetadata() {
 
 export default function AccountContractPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/account/bookings/[id]/contract">) {
   return (
     <Suspense fallback={<Loading />}>
-      <CustomerContract params={params} />
+      <CustomerContract params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -27,9 +28,10 @@ export default function AccountContractPage({
 /** The customer's rental contract, as frozen when they booked (printable). */
 async function CustomerContract({
   params,
-}: Pick<PageProps<"/[locale]/account/bookings/[id]/contract">, "params">) {
+  searchParams,
+}: PageProps<"/[locale]/account/bookings/[id]/contract">) {
   const { user } = await requireUser();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   // Filtered by the session's user id: someone else's booking is a 404.
   const file = await getCustomerContract(user.id, id);
@@ -38,6 +40,9 @@ async function CustomerContract({
   return (
     <ContractDocument
       file={file}
+      signedNotice={
+        query.signed === "1" && file.signatures.customer ? t("signedByCustomer") : undefined
+      }
       backHref={`/account/bookings/${file.id}`}
       signing={
         file.canSign && !file.signatures.customer ? (

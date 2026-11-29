@@ -187,6 +187,8 @@ model User {
   createdAt             DateTime          @default(now()) @db.Timestamptz(3)
   updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
 
+  /// Phones and computers of a staff member that receive booking alerts (D39).
+  pushSubscriptions  PushSubscription[]
   sessions           Session[]
   twoFactors         TwoFactor[]
   passkeys           Passkey[]
@@ -271,6 +273,8 @@ model Vehicle {
   brand                    String
   model                    String
   year                     Int
+  /// Shown on the public pages (the agency may prefer not to say a car's age). Staff always see it.
+  showYear                 Boolean         @default(true)
   plate                    String          @unique
   category                 VehicleCategory
   fuel                     FuelType
@@ -385,6 +389,17 @@ model Booking {
   billedToPartner         Boolean       @default(false)
   /// The partner's own purchase-order / repair-order number, printed on its invoice.
   serviceOrderNumber      String?
+  /// Optional, typed by the customer when booking: arrival flight, and a free note for the agency.
+  flightNumber            String?
+  /// Delivery and collection by the agency (D38), already in totalCents: distance fee (IK) plus a
+  /// flat fee per trip, or the amount staff agreed. 0: at the agency. deliveryKm: kilometres billed
+  /// (null when an address could not be checked by the address API). Frozen like the rate.
+  deliveryFeeCents        Int           @default(0)
+  deliveryKm              Int?
+  deliveryUnverified      Boolean       @default(false)
+  /// Staff reminded that the contract still waits for a signature (D39): once per booking.
+  signReminderSentAt      DateTime?     @db.Timestamptz(3)
+  customerNote            String?
   createdAt               DateTime      @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime      @updatedAt @db.Timestamptz(3)
 
@@ -706,11 +721,14 @@ model ProblemReport {
 /// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
 /// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
 model SiteSettings {
-  id               Int       @id @default(1)
-  maintenance      Boolean   @default(false)
-  maintenanceSince DateTime? @db.Timestamptz(3)
-  updatedByName    String?
-  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+  id                     Int       @id @default(1)
+  maintenance            Boolean   @default(false)
+  maintenanceSince       DateTime? @db.Timestamptz(3)
+  /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
+  deliveryRatePerKmCents Int       @default(60)
+  deliveryFlatFeeCents   Int       @default(1500)
+  updatedByName          String?
+  updatedAt              DateTime  @updatedAt @db.Timestamptz(3)
 }
 
 /// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied
@@ -1051,4 +1069,19 @@ model EmailText {
   updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   @@unique([locale, key])
+}
+
+/// A browser that accepted booking alerts (Web Push, D39): staff with the BOOKINGS right only.
+/// Removed when the push service says it is gone, or when the staff member turns alerts off.
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

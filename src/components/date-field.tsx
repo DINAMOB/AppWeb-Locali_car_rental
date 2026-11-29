@@ -8,10 +8,13 @@ import {
   isDay,
   monthOf,
   monthWeeks,
+  resolveDay,
   sameDayIn,
   shiftMonth,
   toDate,
+  yearList,
   type Day,
+  type DayBound,
 } from "@/lib/calendar";
 import { agencyDayAndTime } from "@/lib/rental-search";
 
@@ -45,10 +48,13 @@ export function DateField({
   defaultValue?: string;
   onChange?: (day: string) => void;
   required?: boolean;
-  /** First and last day that can be picked, "YYYY-MM-DD". */
-  min?: string;
-  max?: string;
-  /** First and last day: "today" is read in the browser, at the agency. */
+  /**
+   * First and last day that can be picked: "YYYY-MM-DD", or relative to today, read in the
+   * browser at the agency ("today", "today-16y", "today+20y"). Without them the year list
+   * spans 100 years back and 30 ahead (a licence or an inspection runs for years).
+   */
+  min?: DayBound;
+  max?: DayBound;
   /** Month shown while empty. Today by default. */
   openAt?: string;
   /** While empty, open this many years back (a birth date: 18). */
@@ -78,8 +84,8 @@ export function DateField({
     new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
   // Read when the panel opens, never while rendering (the page may be prerendered).
   const [today, setToday] = useState("");
-  const minDay = min === "today" ? today : min;
-  const maxDay = max === "today" ? today : max;
+  const minDay = resolveDay(min, today);
+  const maxDay = resolveDay(max, today);
   const allowed = (day: Day) => (!minDay || day >= minDay) && (!maxDay || day <= maxDay);
 
   // Tell the form once the new value is in the DOM (AutoSubmitForm, the return following…).
@@ -98,11 +104,9 @@ export function DateField({
   function openPanel() {
     const today = agencyDayAndTime(new Date()).day;
     setToday(today);
-    const minDay = min === "today" ? today : min;
-    const maxDay = max === "today" ? today : max;
-    const back = openYearsBack
-      ? `${Number(today.slice(0, 4)) - openYearsBack}${today.slice(4)}`
-      : null;
+    const minDay = resolveDay(min, today);
+    const maxDay = resolveDay(max, today);
+    const back = openYearsBack ? resolveDay(`today-${openYearsBack}y`, today) : undefined;
     let target = isDay(date) ? date : isDay(openAt) ? openAt : (back ?? today);
     if (minDay && target < minDay) target = minDay;
     if (maxDay && target > maxDay) target = maxDay;
@@ -186,15 +190,7 @@ export function DateField({
     if (monthOf(next) !== month) setMonth(monthOf(next));
   }
 
-  // Years offered in the list: around the shown month, bounded by min and max.
-  const thisYear = Number(today.slice(0, 4)) || Number(month.slice(0, 4));
-  const firstYear = minDay
-    ? Number(minDay.slice(0, 4))
-    : Math.min(thisYear - 100, Number(month.slice(0, 4)) || thisYear);
-  const lastYear = maxDay
-    ? Number(maxDay.slice(0, 4))
-    : Math.max(thisYear + 10, Number(month.slice(0, 4)) || thisYear);
-  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i);
+  const years = yearList(today, month, minDay, maxDay);
   const monthNames = Array.from({ length: 12 }, (_, i) =>
     fmt({ month: "long" }).format(new Date(Date.UTC(2026, i, 15))),
   );

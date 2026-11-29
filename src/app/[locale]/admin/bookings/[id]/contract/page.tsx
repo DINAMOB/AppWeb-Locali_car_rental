@@ -18,10 +18,11 @@ export async function generateMetadata() {
 
 export default function AdminContractPage({
   params,
+  searchParams,
 }: PageProps<"/[locale]/admin/bookings/[id]/contract">) {
   return (
     <Suspense fallback={<Loading />}>
-      <StaffContract params={params} />
+      <StaffContract params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -29,9 +30,10 @@ export default function AdminContractPage({
 /** Staff copy of a booking's rental contract (printable). */
 async function StaffContract({
   params,
-}: Pick<PageProps<"/[locale]/admin/bookings/[id]/contract">, "params">) {
+  searchParams,
+}: PageProps<"/[locale]/admin/bookings/[id]/contract">) {
   const { user } = await requireAdmin("BOOKINGS");
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const file = await getContract(id);
   if (!file) notFound();
@@ -45,6 +47,11 @@ async function StaffContract({
     <ContractDocument
       signingFirst
       file={file}
+      signedNotice={
+        query.signed === "1" && file.signatures.agency
+          ? t(file.signatures.customer ? "signedByAgencyDone" : "signedByAgency")
+          : undefined
+      }
       backHref={`/admin/bookings/${file.id}`}
       amending={
         file.canSign ? (

@@ -43,6 +43,7 @@ describe("parseVehicleForm", () => {
         brand: "Renault",
         model: "Clio",
         year: 2024,
+        showYear: false,
         plate: "AB-123-CD",
         category: "CITY",
         fuel: "PETROL",

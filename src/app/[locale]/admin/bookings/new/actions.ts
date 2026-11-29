@@ -10,6 +10,8 @@ import { toLocale } from "@/i18n/routing";
 import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
+import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { resolveDelivery } from "@/server/delivery";
 import { ORDER_NUMBER_FIELD, PARTNER_PARAM, readOrderNumber } from "@/lib/service-partner";
 import { partnerInvoiceEmail } from "@/server/email-templates";
 import { getServicePartner } from "@/server/service-partner";
@@ -154,6 +156,9 @@ export async function createAgencyBookingAction(
   if (sav && !orderNumber) return { error: "orderNumberRequired" };
   // Delivery or collection elsewhere than the agency, frozen on the contract.
   const places = readPlaces(field(PLACE_FIELDS.pickup), field(PLACE_FIELDS.dropoff));
+  // Their price (D38): road distance and flat fee, or the amount staff typed.
+  const delivery = await resolveDelivery(places, field(DELIVERY_FEE_FIELD));
+  if (!delivery.ok) return { error: "invalidDeliveryFee" };
 
   const locale = emailLocale(client.locale);
   const result = await createBooking(
@@ -166,6 +171,7 @@ export async function createAgencyBookingAction(
       createdByStaffName: admin.name,
       ...(readings && { paper: { readings, staffId: admin.id } }),
       ...(places && { places }),
+      ...(delivery.delivery && { delivery: delivery.delivery }),
       ...(orderNumber
         ? { partner: { orderNumber } }
         : negotiated.value && { negotiatedRate: negotiated.value }),

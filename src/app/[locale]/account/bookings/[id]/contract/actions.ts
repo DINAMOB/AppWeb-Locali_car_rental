@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import type { SignContractState } from "@/components/sign-contract-form";
 import { requireUser } from "@/server/auth";
 import { signContract, signatureContext } from "@/server/contracts";
@@ -36,6 +38,13 @@ export async function signContractAction(
     new Date(),
   );
   if (result === "unavailable") return { error: "invalid" };
-  refresh(); // "changed": shows the amended contract, to be read before signing
-  return result === "changed" ? { error: "changed" } : {};
+  if (result === "changed") {
+    refresh(); // shows the amended contract, to be read before signing
+    return { error: "changed" };
+  }
+  // Back to the top of the contract, with "signed" said there (the form is gone).
+  return redirect({
+    href: `/account/bookings/${bookingId}/contract?signed=1`,
+    locale: await getLocale(),
+  });
 }
