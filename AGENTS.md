@@ -204,6 +204,15 @@ Conséquences :
   le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
 - Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
 
+## Réservation sans compte, livraison, alertes (D37 à D39)
+
+- Réserver ne demande plus de se connecter (D37) : `createGuestBooking`, en attente jusqu'au lien (`/book/confirm/[id]`,
+  jeton `booking-confirm`). Un visiteur n'écrase jamais les données d'un compte existant ; compte de l'équipe refusé.
+- Frais de livraison (D38) : `quoteDelivery` (pur) et `src/server/delivery.ts` (IGN). Dans `totalCents`, jamais
+  remisés ; tout recalcul du total (`repriceBooking`, offres) les rajoute. Adresse introuvable : acceptée, forfait seul.
+- Alertes à l'équipe (D39) : `alertStaff` après une réservation en ligne, `sendSignReminders` par la tâche planifiée.
+  Jamais de nom ni de téléphone du client dans une alerte.
+
 ## Newsletter des offres
 
 - E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,

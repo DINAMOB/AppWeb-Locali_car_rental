@@ -3,6 +3,7 @@ import { checkCronAuthorization } from "@/lib/retention";
 import { expireStaleBookings } from "@/server/bookings";
 import { runScheduledDeletions } from "@/server/account-deletion";
 import { sendDepositReminders } from "@/server/deposits";
+import { sendSignReminders } from "@/server/staff-alerts";
 
 /**
  * Releases unconfirmed and lapsed bookings (src/lib/booking-lapse.ts) and sends the deposit
@@ -17,10 +18,12 @@ export async function POST(request: Request) {
   const now = new Date();
   const released = await expireStaleBookings(now);
   const reminded = await sendDepositReminders(now);
+  // Contracts still not signed two hours after the booking: staff reminded once (D39).
+  const signReminders = await sendSignReminders(now);
   // Accounts whose 48 h warning is over (src/server/account-deletion.ts).
   const accounts = await runScheduledDeletions(now);
   return Response.json(
-    { released, reminded, accounts },
+    { released, reminded, signReminders, accounts },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

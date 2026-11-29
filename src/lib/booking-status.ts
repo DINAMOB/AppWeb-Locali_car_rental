@@ -77,3 +77,36 @@ export function phaseOf(
     agencyDay,
   );
 }
+
+/** Desk order: what waits for the agency first, then what is to come, then the archive. */
+const DESK_RANK: Record<BookingPhase, number> = {
+  pending: 0,
+  overdue: 1,
+  noShow: 2,
+  pickupToday: 3,
+  returnToday: 4,
+  upcoming: 5,
+  ongoing: 6,
+  completed: 7,
+  cancelled: 7,
+};
+
+/**
+ * The back office list in desk order: bookings waiting (to confirm, late, due today) on top,
+ * the coming ones from the nearest, the ongoing ones from the nearest return, then the
+ * finished and cancelled ones from the newest. Pure; `now` from the caller.
+ */
+export function sortForDesk<
+  T extends { status: BookingStatus; startAt: Date; endAt: Date; inspections: { kind: string }[] },
+>(bookings: T[], now: Date): T[] {
+  const keyed = bookings.map((b) => ({ b, rank: DESK_RANK[phaseOf(b, now)] }));
+  const time = (x: { b: T; rank: number }) =>
+    x.rank >= DESK_RANK.completed
+      ? -x.b.startAt.getTime()
+      : x.rank === DESK_RANK.ongoing ||
+          x.rank === DESK_RANK.returnToday ||
+          x.rank === DESK_RANK.overdue
+        ? x.b.endAt.getTime()
+        : x.b.startAt.getTime();
+  return keyed.sort((x, y) => x.rank - y.rank || time(x) - time(y)).map((x) => x.b);
+}

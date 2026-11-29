@@ -43,6 +43,9 @@ async function SignByLink({ params, searchParams }: PageProps<"/[locale]/sign/[i
   return (
     <ContractDocument
       file={file}
+      signedNotice={
+        query.signed === "1" && file.signatures.customer ? t("signedByCustomer") : undefined
+      }
       signingFirst
       signing={
         file.canSign && !file.signatures.customer ? (

@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { getLocale } from "next-intl/server";
+import { redirect } from "@/i18n/navigation";
 import type { AdminActionState } from "@/lib/admin-action";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -48,8 +50,10 @@ export async function signContractForAgencyAction(
       }),
     );
   }
-  refresh();
-  return {};
+  return redirect({
+    href: `/admin/bookings/${bookingId}/contract?signed=1`,
+    locale: await getLocale(),
+  });
 }
 
 export type AmendContractState = { error?: AmendmentFormError | "unavailable"; done?: boolean };

@@ -109,7 +109,8 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
             <DateField
               name="birthDate"
               required
-              max="today"
+              min="today-110y"
+              max="today-16y"
               openYearsBack={18}
               defaultValue={values.birthDate ?? ""}
             />

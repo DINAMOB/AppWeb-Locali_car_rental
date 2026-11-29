@@ -35,6 +35,9 @@ type Kind =
   | "twoFactorCode"
   | "accountSetup"
   | "guestBookingConfirm"
+  | "bookingLinkConfirm"
+  | "staffNewBooking"
+  | "staffSignReminder"
   | "accountDeleted"
   | "problemReported"
   | "problemFixed"
@@ -106,6 +109,26 @@ function build(
 
 export const testEmail = (to: string, locale: Locale) => build("test", to, locale);
 
+/**
+ * Internal alert to a staff member (D39, src/server/staff-alerts.ts): a new booking whose contract
+ * waits for signatures, or the reminder. Reference, dates and car only, never the customer.
+ */
+export function staffAlertEmail(
+  to: string,
+  locale: Locale,
+  kind: "newBooking" | "signReminder",
+  booking: { reference: string; dates: string; car: string; url: string },
+) {
+  return build(
+    kind === "newBooking" ? "staffNewBooking" : "staffSignReminder",
+    to,
+    locale,
+    { reference: booking.reference, date: booking.dates, url: booking.url },
+    [booking.car],
+    true,
+  );
+}
+
 export const verifyEmail = (to: string, locale: Locale, name: string, url: string) =>
   build("verifyEmail", to, locale, { name, url });
 
@@ -127,6 +150,29 @@ export const accountSetupEmail = (
   reference?: string,
 ) =>
   build(reference ? "guestBookingConfirm" : "accountSetup", to, locale, { name, url, reference });
+
+/**
+ * A booking made without signing in, no password wanted or an account already there (D37): one
+ * click confirms it. The link only works for this booking (documentToken), and the page asks for
+ * a click on a button (a mail scanner opening links confirms nothing).
+ */
+export function bookingLinkConfirmEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string },
+) {
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("booking-confirm", booking.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "bookingLinkConfirm",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/book/confirm/${booking.id}?t=${token}` },
+    [],
+    true,
+  );
+}
 
 /** Sign-in code (second factor), and the code that turns this method on. */
 export const twoFactorCodeEmail = (to: string, locale: Locale, name: string, code: string) =>

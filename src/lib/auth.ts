@@ -70,6 +70,16 @@ export const auth = betterAuth({
     // The link reached the address: it is verified, and a booking made without an account
     // waiting for this click is confirmed (no more expiry).
     onPasswordReset: async ({ user }) => {
+      // Bookings this click confirms: staff are told now that the address is proven (D39).
+      const confirmed = await prisma.booking.findMany({
+        where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
+        select: { id: true },
+      });
+      if (confirmed.length > 0) {
+        // Loaded here: the alerts module reads contracts and emails, not needed by every auth call.
+        const { alertStaff } = await import("@/server/staff-alerts");
+        for (const { id } of confirmed) alertStaff("newBooking", id);
+      }
       await prisma.$transaction([
         prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } }),
         prisma.booking.updateMany({

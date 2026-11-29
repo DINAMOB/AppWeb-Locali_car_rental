@@ -377,6 +377,44 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Plan des dégâts** : vue du dessus, flancs dépliés ; chaque dégât garde sa partie (`CarPart`) et le point touché.
 - **Énergie** : « Hybride » ajouté.
 
+### D37. Réserver sans se connecter, compte facultatif — Pris (porteur, 29/11/2026)
+
+- Sur le modèle des grands loueurs : la réservation en ligne ne demande plus de se connecter, même si l'adresse a
+  déjà un compte client. La case « Créer mon compte client » est facultative.
+- Toujours **en attente** jusqu'au clic sur le lien reçu par e-mail (`guestBookingExpiry`) : il faut prouver
+  l'adresse avant que la réservation compte. Avec compte : lien « choisir mon mot de passe » (comme avant). Sans
+  compte, ou compte existant : lien `booking-confirm` (`documentToken`) vers `/book/confirm/[id]`, où un bouton
+  confirme (ouvrir le lien ne confirme rien : les antivirus de messagerie ouvrent les liens).
+- Un visiteur n'écrit jamais dans un compte existant : les informations de conducteur qu'il tape sont figées sur la
+  réservation seulement (`terms.driver`), le profil ne change pas. Compte jamais confirmé mais avec un mot de passe :
+  refusé (« connectez-vous »), car celui qui a choisi ce mot de passe n'est peut-être pas le titulaire de l'adresse ;
+  le clic sur le lien ne confirme l'adresse que d'un compte sans mot de passe. Adresse d'un compte de l'équipe : refusée.
+- L'équipe n'est prévenue qu'au clic sur le lien (adresse prouvée), jamais pour une réservation encore en attente.
+- Champs facultatifs à la réservation : **n° de vol** (`Booking.flightNumber`) et **remarques**
+  (`Booking.customerNote`), affichés sur la fiche réservation et dans l'export RGPD.
+- **Année du véhicule** masquable sur le site (`Vehicle.showYear`) ; l'équipe et le contrat la gardent.
+
+### D38. Prix de livraison à la distance — Pris (porteur, 29/11/2026)
+
+- Livraison et reprise par l'agence : kilomètres de route **aller-retour** depuis l'agence × prix au km (indemnités
+  kilométriques) + **forfait par trajet** (`quoteDelivery`). Prix réglés dans `/admin/delivery` (droit Paiements).
+- Distance : API de géocodage et d'itinéraire de l'IGN (Géoplateforme, gratuite, sans clé ; seule l'adresse part).
+  Adresse introuvable : **acceptée**, marquée « non vérifiable par l'API » (`deliveryUnverified`), seul le forfait
+  compte et l'agence ajuste le montant.
+- L'agence peut taper un autre montant. Les frais sont dans `totalCents`, jamais remisés, gardés tels quels quand
+  les dates changent (`repriceBooking`), et figés sur le contrat (schéma 7) et la facture (ligne DELIVERY, schéma 5).
+
+### D39. Alertes à l'équipe : nouvelle réservation, contrat à signer — Pris (porteur, 29/11/2026)
+
+- Destinataires : le propriétaire et les admins qui ont le droit Réservations. Par **e-mail** toujours, et en
+  **notification sur le téléphone** (Web Push, `web-push`) là où la personne a cliqué « Activer les alertes » sur
+  le tableau de bord. Sur iPhone, le site doit être ajouté à l'écran d'accueil.
+- Quand : à chaque réservation en ligne (`alertStaff`), puis un **rappel** unique si le contrat n'est pas signé par
+  les deux parties deux heures après la réservation, avant le départ (`sendSignReminders`, tâche
+  `/api/cron/bookings`).
+- Contenu : référence, véhicule et dates seulement, jamais le nom ni le téléphone du client.
+- Clés VAPID (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) : sans elles, les alertes partent par e-mail seulement.
+
 ## Organisation du travail (12 novembre 2026)
 
 ### D16. Une branche par lot — Pris

@@ -18,6 +18,8 @@ type Agreed = {
   dailyRateCents: number;
   depositCents: number;
   discountPercent: number | null;
+  /** Delivery agreed (D38): kept as is, new dates do not move the customer's address. */
+  deliveryFeeCents?: number;
 };
 
 /** Total and discount for a new period, at the booking's agreed rate and discount percent. */
@@ -27,7 +29,11 @@ export function repriceBooking(booking: Agreed, period: { start: Date; end: Date
     booking.discountPercent === null
       ? 0
       : discountAmountCents(quote.grossCents, booking.discountPercent);
-  return { days: quote.days, totalCents: quote.grossCents - discountCents, discountCents };
+  return {
+    days: quote.days,
+    totalCents: quote.grossCents - discountCents + (booking.deliveryFeeCents ?? 0),
+    discountCents,
+  };
 }
 
 /**

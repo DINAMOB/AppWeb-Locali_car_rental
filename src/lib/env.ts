@@ -65,6 +65,16 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Phone alerts to staff (Web Push, D39): a VAPID key pair, made once with
+    // `npx web-push generate-vapid-keys`. Not set: the alerts go by email only.
+    VAPID_PUBLIC_KEY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(40).optional(),
+    ),
+    VAPID_PRIVATE_KEY: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.string().min(20).optional(),
+    ),
     // Shared with Caddy, which adds it (header x-locali-vpn) to requests coming through the
     // developer VPN only (deploy/Caddyfile). Not set: no VPN sign-in, developer accounts locked
     // in production (src/server/vpn.ts).

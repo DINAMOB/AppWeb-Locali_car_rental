@@ -16,6 +16,7 @@ type RequestableBooking = {
   dailyRateCents: number;
   depositCents: number;
   totalCents: number;
+  deliveryFeeCents?: number;
 };
 
 /** The window closes RENTAL_POLICY.offerRequestDaysBeforeStart before pick-up. */
@@ -34,6 +35,7 @@ export function offerForBooking(booking: RequestableBooking, rules: DiscountRule
   const deadline = offerRequestDeadline(booking);
   if (now >= deadline) return null;
   const quote = quoteRental(booking, { start: booking.startAt, end: booking.endAt }, rules);
-  if (!quote.discount || quote.totalCents >= booking.totalCents) return null;
-  return { discount: quote.discount, totalCents: quote.totalCents, deadline };
+  const totalCents = quote.totalCents + (booking.deliveryFeeCents ?? 0);
+  if (!quote.discount || totalCents >= booking.totalCents) return null;
+  return { discount: quote.discount, totalCents, deadline };
 }

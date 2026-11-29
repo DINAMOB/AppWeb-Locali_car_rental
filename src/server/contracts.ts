@@ -37,6 +37,8 @@ export async function createContract(
       startAt: true,
       endAt: true,
       dailyRateCents: true,
+      deliveryFeeCents: true,
+      deliveryKm: true,
       discountCents: true,
       discountPercent: true,
       totalCents: true,

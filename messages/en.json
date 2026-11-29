@@ -451,6 +451,7 @@
       "imageUrlHint": "JPG, PNG or WebP. The photo is shrunk automatically before upload.",
       "active": "Active vehicle",
       "activeHint": "Untick to take the vehicle out of rental. Its existing bookings are not cancelled.",
+      "showYear": "Show the year on the site",
       "saving": "Saving…",
       "save": "Save",
       "create": "Add vehicle",
@@ -777,7 +778,11 @@
       "correctInvoiceConfirm": "Cancel the invoice with a credit note and issue a new one from the booking as it is now (dates, price, driver)? An issued invoice is never edited: that is the accounting rule.",
       "correctInvoiceHint": "An invoice is never edited: a credit note cancels it and a new invoice replaces it, from the booking as it is now. Change the booking first if needed.",
       "balanceDue": "Paid: {paid}. Current total: {total}. Still to collect: {diff}.",
-      "balanceRefund": "Paid: {paid}. Current total: {total}. To refund the customer: {diff}."
+      "balanceRefund": "Paid: {paid}. Current total: {total}. To refund the customer: {diff}.",
+      "flightNumber": "Flight number",
+      "customerNote": "Customer notes",
+      "delivery": "Delivery and collection: {amount}",
+      "deliveryUnverified": "An address could not be checked by the API: flat fee or typed amount."
     },
     "account": {
       "manage": "Manage the account",
@@ -1478,6 +1483,27 @@
       "details": "Invoice {number}, total incl. VAT: {total}.",
       "contract": "Your rental contract: {url}",
       "note": "These links are personal: they open these documents only, with no account."
+    },
+    "bookingLinkConfirm": {
+      "subject": "Confirm your booking {reference}",
+      "title": "Confirm your booking",
+      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within the hour.",
+      "note": "Without confirmation within the hour, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
+      "button": "Confirm my booking"
+    },
+    "staffNewBooking": {
+      "subject": "New booking {reference}: contract to sign",
+      "title": "New booking",
+      "body": "Booking {reference}, {date}. The contract waits for the agency's signature, then the customer's.",
+      "button": "Open the booking",
+      "push": "New booking {reference}: contract to sign"
+    },
+    "staffSignReminder": {
+      "subject": "Reminder: contract {reference} not signed yet",
+      "title": "Contract waiting for signatures",
+      "body": "The contract of booking {reference} ({date}) is not signed yet by both the agency and the customer.",
+      "button": "Open the booking",
+      "push": "Contract {reference} still waiting for signatures"
     }
   },
   "FleetCare": {
@@ -1751,7 +1777,7 @@
       "invalidIssueDate": "Invalid licence date.",
       "invalidExpiryDate": "The expiry date must be after the date obtained.",
       "invalidContact": "Enter your name and a valid email address.",
-      "emailTaken": "This email address already has an account: sign in to book (your car and dates are kept).",
+      "emailTaken": "This email address belongs to a staff account: sign in to book.",
       "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
       "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
@@ -1764,7 +1790,10 @@
       "invalidRate": "The daily price is not valid: an amount in euros, for example 39.50.",
       "rateNoteRequired": "Say why the daily price differs from the vehicle's rate.",
       "partnerMissing": "Fill in the after-sales partner first (Management › After-sales partner): its rate and billing email.",
-      "orderNumberRequired": "Enter the after-sales partner's purchase-order number."
+      "orderNumberRequired": "Enter the after-sales partner's purchase-order number.",
+      "invalidExtras": "Invalid flight number (letters and digits, e.g. AF652) or note too long (500 characters at most).",
+      "invalidDeliveryFee": "Invalid delivery amount (in euros, e.g. 48.60).",
+      "signInToBook": "This email address already has an account: sign in to book (your car and dates are kept)."
     },
     "booked": {
       "title": "Booking received",
@@ -1829,7 +1858,7 @@
     "conditions": "Conditions",
     "guest": {
       "title": "Book without an account",
-      "intro": "Enter your details and your driving licence: we create your account for you. You will get an email to confirm the booking and choose your password.",
+      "intro": "Enter your details and licence. You will receive an email to confirm the booking. Creating an account is optional.",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
       "name": "Full name",
@@ -1837,7 +1866,9 @@
       "emailHint": "The confirmation link is sent there: check it carefully.",
       "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
       "youngDriverNote": "Young driver (under {age} or licence held under {years} years): only some cars accept it, with a higher deposit.",
-      "help": "How does it work?"
+      "help": "How does it work?",
+      "createAccount": "Create my customer account",
+      "createAccountHint": "Optional. With an account you follow your bookings and find your invoices. Without one, a simple link by email confirms the booking."
     },
     "received": {
       "title": "Booking received",
@@ -1846,7 +1877,11 @@
       "step2": "Click the button within the hour and choose your password: the booking is confirmed.",
       "step3": "Then sign in to follow the booking and sign your rental contract.",
       "spam": "Nothing received? Check your spam folder. Otherwise, use “Forgot password” on the sign-in page with the same address: that link confirms the booking too.",
-      "signIn": "Go to sign-in"
+      "signIn": "Go to sign-in",
+      "linkStep2": "Click “Confirm my booking” within the hour: the car is held for you.",
+      "linkStep3": "The contract to sign will be emailed to you. Payment and deposit at the counter.",
+      "linkSpam": "Nothing received? Check your spam folder, or call the agency with your reference.",
+      "cars": "See the cars"
     },
     "cancelRequest": {
       "title": "Cancel my booking",
@@ -1865,6 +1900,21 @@
       "notBest": "Valid code, but a better offer already applies (discounts are not cumulated).",
       "invalid": "This code does not exist, has expired or does not apply to this rental (vehicle, length or dates).",
       "tooManyTries": "Too many codes tried. Try again in an hour."
+    },
+    "extras": {
+      "flightNumber": "Flight number (optional)",
+      "flightNumberHint": "If you arrive by plane: the agency sees any delay.",
+      "customerNote": "Notes for the agency (optional)",
+      "customerNoteHint": "Baby seat, arrival time, special request…"
+    },
+    "linkConfirm": {
+      "title": "Confirm my booking",
+      "intro": "One click to confirm: the car is held for you. Payment and deposit at the counter.",
+      "button": "Confirm my booking",
+      "confirmed": "Confirmed, thank you! The contract to sign will be emailed to you. Payment and deposit at the counter, at the handover.",
+      "already": "This booking is already confirmed. Nothing else to do.",
+      "expired": "This booking is no longer waiting: the time to confirm has passed or it was cancelled. You can book again.",
+      "cars": "See the cars"
     }
   },
   "Antai": {
@@ -1980,7 +2030,9 @@
     "buyerVat": "VAT: {number}",
     "orderNumber": "Purchase order: {number}",
     "orderDriver": "Courtesy car lent to: {name}",
-    "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order."
+    "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order.",
+    "deliveryLine": "Delivery and collection",
+    "deliveryLineKm": "Delivery and collection ({km} km)"
   },
   "Contract": {
     "title": "Rental contract",
@@ -2041,7 +2093,9 @@
       "deposit": "Deposit",
       "cancellation": "Cancellation",
       "discount": "{percent}% discount",
-      "youngDriver": "Raised deposit: young driver."
+      "youngDriver": "Raised deposit: young driver.",
+      "delivery": "Delivery and collection",
+      "deliveryKm": "Delivery and collection ({km} km)"
     },
     "driver": {
       "title": "Driver",
@@ -2074,7 +2128,10 @@
       "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
       "readThenSign": "Read the contract and the terms, then sign at the bottom",
       "signTitle": "Sign the contract",
-      "changed": "The contract was amended while you were reading it. Read the new version above before signing."
+      "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
+      "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
+      "signedByAgency": "Signed for the agency. The customer's turn: if they have an email address, they received the link to sign.",
+      "signedByAgencyDone": "Signed for the agency. Both parties have signed the contract."
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
@@ -2216,7 +2273,8 @@
         "update": "Legal notice changed"
       },
       "site": {
-        "maintenance": "Maintenance mode"
+        "maintenance": "Maintenance mode",
+        "delivery": "Delivery prices"
       },
       "staffRole": {
         "create": "Role created",
@@ -2788,6 +2846,13 @@
       "dropoff": "Vehicle collection (return place)",
       "agency": "At the agency",
       "hint": "Empty: at the agency. The place is printed on the contract; a later change goes through an amendment."
+    },
+    "delivery": {
+      "fee": "Delivery and collection fee (€)",
+      "feeHint": "Empty: the computed price (kilometres there and back × rate + flat fee per trip, set in “Delivery”). Type another amount if you agree on one with the customer.",
+      "row": "Delivery and collection",
+      "distance": "{place}: {km} km from the agency (by road).",
+      "unverified": "{place}: address the address API cannot check. Kept as typed; only the flat fee is counted, adjust the amount if needed."
     }
   },
   "Agenda": {
@@ -3480,6 +3545,7 @@
       "accountDeletedByAgency": "Account deleted by the agency",
       "accountDeleted": "Account deleted at the customer's request",
       "guestBookingConfirm": "Booking without an account: confirmation",
+      "bookingLinkConfirm": "Booking without an account: confirmation by link",
       "bookingReceived": "Booking received (order confirmation)",
       "bookingConfirmed": "Booking confirmed",
       "depositReminder": "Deposit reminder",
@@ -3806,5 +3872,125 @@
     "signContract": "Sign the contract for the agency",
     "openFile": "Open the booking file",
     "print": "Print"
+  },
+  "Changelog": {
+    "nav": "What's new",
+    "title": "What's new on the site",
+    "intro": "What the developer changed on the site, newest first. Nothing to do on your side unless stated.",
+    "published": "Released on {date}",
+    "entries": [
+      {
+        "date": "2026-11-29",
+        "title": "Booking without an account, delivery by the kilometre, alerts",
+        "items": [
+          "Customers book without signing in, even if they already have an account. Creating an account is now an optional box. The booking is confirmed when they click the link received by email.",
+          "New optional fields when booking: flight number and notes for the agency. They show on the booking page.",
+          "Vehicle page: “Show the year on the site” box to hide a car's year from customers.",
+          "New agency booking: the “New customer” form is open at once under the search.",
+          "Delivery and collection: the price is worked out from the address (kilometres there and back × price per km + flat fee per trip). An address that cannot be found is still accepted, flagged “not checked”, with the flat fee only; you can always type another amount. Prices set in the “Delivery” menu. The fee shows on the contract and the invoice.",
+          "Alerts: an email for each new online booking, then a reminder if the contract is not signed 2 hours later. On the dashboard, “Turn alerts on” also sends a notification to your phone (on iPhone, first add the site to the home screen)."
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "title": "Dates and signing: calendar fixed, “Sign” button under the thumb",
+        "items": [
+          "Licence expiry date: any year up to 30 years ahead can now be picked. The calendar used to stop 10 years from today (2036), so a licence valid for 15 years could not be entered.",
+          "Birth date: the calendar no longer offers future years or impossible ages, only 16 to 110 years old.",
+          "Every other date (technical inspection, invoices, filters…) offers 100 years back and 30 years ahead.",
+          "Customer signing the contract on a phone: the “Sign” button stays at the bottom of the screen, under the thumb, wherever they are in the contract.",
+          "After signing (customer or agency), a message at the top of the contract confirms it is signed.",
+          "Bookings list: those waiting for the agency come first (to confirm, late, pickup or return today), then the coming ones from the nearest, then finished and cancelled ones.",
+          "New “What's new” page (this one) to follow the site's changes."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Damage, new dates, early return, corrected invoice",
+        "items": [
+          "Damage plan: the car seen from above, sides unfolded; each damage sits where it was tapped and is numbered.",
+          "New “Hybrid” fuel type.",
+          "A return mileage lower than at handover no longer blocks: you confirm the handover reading was wrong.",
+          "New dates before the handover: price worked out again, contract amendment, invoice corrected if already issued.",
+          "Early return: the rental ends at the real return, repriced if you wish.",
+          "Invoice correction: a credit note cancels the old one and a new invoice is issued."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Automatic insurance",
+        "items": [
+          "The insurance end date is gone from the vehicle page: every car on the site is insured."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "“+” button and phone comfort",
+        "items": [
+          "The “+” new booking button is on every page for staff who take bookings.",
+          "After signing in, staff land straight in the back office.",
+          "On phones: larger menu labels, checkboxes and links easier to tap."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Bookings taken by the agency",
+        "items": [
+          "Delivery and collection places typed when booking and copied to the contract.",
+          "After “Create”, a recap page with the next step (sign the contract) and printing.",
+          "“Add a driver” on the booking (an amendment, everyone signs again).",
+          "Customer address suggested from the national address base; an unknown address is flagged, never refused.",
+          "The invoice is emailed to the customer after the counter payment."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Licence and vehicle papers",
+        "items": [
+          "Licence: one “Verify” button on the booking.",
+          "Vehicle papers scanned on its page: supplier invoices, registration, inspection report, insurance."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "title": "Citroën after-sales",
+        "items": [
+          "Courtesy car billed to the partner (fixed rate, no discount or deposit, order number required).",
+          "The customer signs the contract through a link received by email, no account needed."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "title": "Calendar in the site's colours",
+        "items": [
+          "One calendar for every date on the site, readable in dark mode and on phones.",
+          "Technical inspection running out before the planned end: the handover is refused."
+        ]
+      }
+    ]
+  },
+  "Delivery": {
+    "nav": "Delivery",
+    "title": "Delivery prices",
+    "intro": "Delivery and collection of the car at the customer's address. The price is worked out at booking: road kilometres there and back from the agency × price per kilometre (mileage allowance), plus a flat fee per trip. An address the address API cannot find is still accepted: only the flat fee is counted and the agency adjusts the amount. Bookings already taken do not change.",
+    "ratePerKm": "Price per kilometre (€)",
+    "ratePerKmHint": "Mileage allowance scale, e.g. 0.60.",
+    "flatFee": "Flat fee per trip (€)",
+    "flatFeeHint": "Added to each delivery and each collection, e.g. 15.00.",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": "Invalid amounts (in euros, at most €5 per km and a €200 flat fee).",
+    "example": "Example with these prices: Saint-Denis → Saint-Paul, about {km} km there and back: {price}."
+  },
+  "StaffAlerts": {
+    "title": "Alerts on this phone",
+    "intro": "Get a notification for each new booking and when a contract still waits for a signature. On iPhone: first add the site to the home screen (Share → Add to Home Screen), then open it from the icon.",
+    "enable": "Turn alerts on",
+    "disable": "Turn alerts off on this device",
+    "enabled": "Alerts are on for this device.",
+    "denied": "Notifications blocked by the browser: allow them in its settings.",
+    "unsupported": "This browser cannot receive notifications (on iPhone, open the site from the home screen).",
+    "failed": "Could not turn alerts on. Try again.",
+    "emailNote": "The same alerts are also sent by email."
   }
 }

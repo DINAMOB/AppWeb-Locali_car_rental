@@ -65,6 +65,8 @@ export type DataExportSource = {
     driverBirthDate: Date | null;
     driverAddress: string | null;
     driverLicenseNumber: string | null;
+    flightNumber?: string | null;
+    customerNote?: string | null;
     termsVersion: string | null;
     termsAcceptedAt: Date | null;
     cancelledAt: Date | null;
@@ -189,6 +191,8 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         address: b.driverAddress,
         licenceNumber: b.driverLicenseNumber,
       },
+      flightNumber: b.flightNumber ?? null,
+      customerNote: b.customerNote ?? null,
       terms: { version: b.termsVersion, acceptedAt: instant(b.termsAcceptedAt) },
       cancellation: b.cancelledAt
         ? { at: instant(b.cancelledAt), reason: b.cancelReason, note: b.cancelNote }

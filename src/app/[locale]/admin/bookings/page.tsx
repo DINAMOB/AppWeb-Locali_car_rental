@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { PhaseBadge } from "@/components/status-badge";
-import { phaseOf } from "@/lib/booking-status";
+import { phaseOf, sortForDesk } from "@/lib/booking-status";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import {
@@ -65,7 +65,7 @@ async function BookingTable({
     getTranslations("Account"),
     getTranslations("FleetCare"),
     getFormatter(),
-    listAllBookings(filter),
+    listAllBookings(filter).then((list) => sortForDesk(list, now)),
   ]);
   const tp = await getTranslations("BookingPhase");
   // Start and end on their own lines: a range wraps unevenly in a narrow column.

@@ -33,6 +33,11 @@ async function Received({
     typeof query.reference === "string" && /^LOC-[A-Z0-9]{6}$/.test(query.reference)
       ? query.reference
       : null;
+  // With an account: the link also sets the password. Without: a plain confirmation link (D37).
+  const account = query.account === "1";
+  const steps = account
+    ? (["step1", "step2", "step3"] as const)
+    : (["step1", "linkStep2", "linkStep3"] as const);
   return (
     <article className="max-w-2xl space-y-6">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
@@ -42,7 +47,7 @@ async function Received({
         </p>
       )}
       <ol className="space-y-3">
-        {(["step1", "step2", "step3"] as const).map((step, i) => (
+        {steps.map((step, i) => (
           <li key={step} className="flex gap-4">
             <span
               aria-hidden="true"
@@ -54,9 +59,9 @@ async function Received({
           </li>
         ))}
       </ol>
-      <p className="text-muted text-sm">{t("spam")}</p>
-      <Link href="/sign-in" className={BUTTON_PRIMARY}>
-        {t("signIn")}
+      <p className="text-muted text-sm">{t(account ? "spam" : "linkSpam")}</p>
+      <Link href={account ? "/sign-in" : "/cars"} className={BUTTON_PRIMARY}>
+        {t(account ? "signIn" : "cars")}
       </Link>
     </article>
   );

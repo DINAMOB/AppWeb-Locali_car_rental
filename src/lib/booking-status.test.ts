@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingPhase, checkAdminTransition } from "./booking-status";
+import { bookingPhase, checkAdminTransition, sortForDesk } from "./booking-status";
 
 describe("checkAdminTransition", () => {
   it("confirms pending bookings only", () => {
@@ -52,5 +52,40 @@ describe("bookingPhase", () => {
     );
     expect(bookingPhase({ ...base, status: "PENDING" }, now, dayOf)).toBe("pending");
     expect(bookingPhase({ ...out, returned: true }, now, dayOf)).toBe("completed");
+  });
+});
+
+describe("sortForDesk", () => {
+  const now = new Date("2026-11-29T10:00:00Z"); // 14:00 at the agency
+  const b = (
+    id: string,
+    status: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED",
+    start: string,
+    end: string,
+    kinds: string[] = [],
+  ) => ({
+    id,
+    status,
+    startAt: new Date(start),
+    endAt: new Date(end),
+    inspections: kinds.map((kind) => ({ kind })),
+  });
+  it("puts what waits first and the archive last", () => {
+    const list = [
+      b("cancelled", "CANCELLED", "2026-12-18T05:00:00Z", "2026-12-20T05:00:00Z"),
+      b("far", "CONFIRMED", "2026-12-18T05:00:00Z", "2026-12-20T05:00:00Z"),
+      b("near", "CONFIRMED", "2026-12-02T05:00:00Z", "2026-12-03T05:00:00Z"),
+      b("out", "CONFIRMED", "2026-11-28T05:00:00Z", "2026-12-05T05:00:00Z", ["PICKUP"]),
+      b("pending", "PENDING", "2026-12-24T05:00:00Z", "2026-12-26T05:00:00Z"),
+      b("done", "COMPLETED", "2026-11-01T05:00:00Z", "2026-11-03T05:00:00Z"),
+    ];
+    expect(sortForDesk(list, now).map((x) => x.id)).toEqual([
+      "pending",
+      "near",
+      "far",
+      "out",
+      "cancelled",
+      "done",
+    ]);
   });
 });

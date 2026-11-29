@@ -58,6 +58,8 @@ export async function exportUserData(userId: string, now: Date) {
           driverBirthDate: true,
           driverAddress: true,
           driverLicenseNumber: true,
+          flightNumber: true,
+          customerNote: true,
           termsVersion: true,
           termsAcceptedAt: true,
           cancelledAt: true,

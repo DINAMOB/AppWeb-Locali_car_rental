@@ -62,6 +62,7 @@ async function reschedule(
           endAt: true,
           vehicleId: true,
           dailyRateCents: true,
+          deliveryFeeCents: true,
           depositCents: true,
           discountPercent: true,
           totalCents: true,

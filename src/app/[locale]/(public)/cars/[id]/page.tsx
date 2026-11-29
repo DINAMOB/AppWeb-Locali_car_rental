@@ -55,7 +55,8 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
 
   // Characteristics as a definition list: that is what they are.
   const specs = [
-    { term: t("spec.year"), value: vehicle.year },
+    // The agency may keep a car's age to itself (Vehicle.showYear, D37).
+    ...(vehicle.showYear ? [{ term: t("spec.year"), value: vehicle.year }] : []),
     { term: t("spec.seats"), value: vehicle.seats },
     { term: t("spec.transmission"), value: t(`transmission.${vehicle.transmission}`) },
     { term: t("spec.fuel"), value: t(`fuel.${vehicle.fuel}`) },

@@ -75,6 +75,8 @@ export async function issueInvoice(
       plannedEndAt: true,
       totalCents: true,
       dailyRateCents: true,
+      deliveryFeeCents: true,
+      deliveryKm: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,
@@ -122,6 +124,7 @@ export async function issueInvoice(
       booking.discountPercent === null
         ? null
         : { percent: booking.discountPercent, amountCents: booking.discountCents },
+    delivery: { feeCents: booking.deliveryFeeCents, km: booking.deliveryKm },
     totalCents: booking.totalCents,
     paymentMethod,
   });

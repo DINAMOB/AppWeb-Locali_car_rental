@@ -451,6 +451,7 @@
       "imageUrlHint": "JPG, PNG ou WebP. La photo est réduite automatiquement avant l'envoi.",
       "active": "Véhicule actif",
       "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
+      "showYear": "Afficher l'année sur le site",
       "saving": "Enregistrement…",
       "save": "Enregistrer",
       "create": "Ajouter le véhicule",
@@ -777,7 +778,11 @@
       "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle avec les informations actuelles de la réservation (dates, prix, conducteur) ? Une facture émise ne se modifie jamais : c'est la règle comptable.",
       "correctInvoiceHint": "Une facture ne se modifie pas : un avoir l'annule et une nouvelle facture la remplace, avec les informations actuelles de la réservation. Modifiez d'abord la réservation si besoin.",
       "balanceDue": "Encaissé : {paid}. Total actuel : {total}. Reste à encaisser : {diff}.",
-      "balanceRefund": "Encaissé : {paid}. Total actuel : {total}. À rembourser au client : {diff}."
+      "balanceRefund": "Encaissé : {paid}. Total actuel : {total}. À rembourser au client : {diff}.",
+      "flightNumber": "N° de vol",
+      "customerNote": "Remarques du client",
+      "delivery": "Livraison et reprise : {amount}",
+      "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1478,6 +1483,27 @@
       "details": "Facture {number}, total TTC : {total}.",
       "contract": "Votre contrat de location : {url}",
       "note": "Ces liens vous sont personnels : ils ouvrent ces documents seulement, sans compte."
+    },
+    "bookingLinkConfirm": {
+      "subject": "Confirmez votre réservation {reference}",
+      "title": "Confirmez votre réservation",
+      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans l'heure.",
+      "note": "Sans confirmation dans l'heure, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
+      "button": "Confirmer ma réservation"
+    },
+    "staffNewBooking": {
+      "subject": "Nouvelle réservation {reference} : contrat à signer",
+      "title": "Nouvelle réservation",
+      "body": "Réservation {reference}, du {date}. Le contrat attend la signature de l'agence, puis celle du client.",
+      "button": "Ouvrir la réservation",
+      "push": "Nouvelle réservation {reference} : contrat à signer"
+    },
+    "staffSignReminder": {
+      "subject": "Rappel : contrat {reference} pas encore signé",
+      "title": "Contrat en attente de signature",
+      "body": "Le contrat de la réservation {reference} ({date}) n'est pas encore signé par l'agence et le client.",
+      "button": "Ouvrir la réservation",
+      "push": "Contrat {reference} toujours en attente de signature"
     }
   },
   "FleetCare": {
@@ -1751,7 +1777,7 @@
       "invalidIssueDate": "Date d'obtention du permis invalide.",
       "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
       "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
-      "emailTaken": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
+      "emailTaken": "Cette adresse e-mail est celle d'un compte de l'équipe : connectez-vous pour réserver.",
       "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
       "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
@@ -1764,7 +1790,10 @@
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
       "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
       "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
-      "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV."
+      "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV.",
+      "invalidExtras": "Numéro de vol non valide (lettres et chiffres, ex. : AF652) ou remarque trop longue (500 caractères au plus).",
+      "invalidDeliveryFee": "Montant de livraison non valide (en euros, ex. : 48,60).",
+      "signInToBook": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées)."
     },
     "booked": {
       "title": "Réservation reçue",
@@ -1829,7 +1858,7 @@
     "conditions": "Conditions",
     "guest": {
       "title": "Réserver sans compte",
-      "intro": "Indiquez vos coordonnées et votre permis : nous créons votre compte pour vous. Vous recevrez un e-mail pour confirmer la réservation et choisir votre mot de passe.",
+      "intro": "Indiquez vos coordonnées et votre permis. Vous recevrez un e-mail pour confirmer la réservation. Créer un compte est facultatif.",
       "haveAccount": "Vous avez déjà un compte ?",
       "signIn": "Se connecter",
       "name": "Nom et prénom",
@@ -1837,7 +1866,9 @@
       "emailHint": "Le lien de confirmation y est envoyé : vérifiez-la bien.",
       "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
       "youngDriverNote": "Jeune conducteur (moins de {age} ans ou moins de {years} ans de permis) : seuls certains véhicules l'acceptent, avec une caution plus élevée.",
-      "help": "Comment ça marche ?"
+      "help": "Comment ça marche ?",
+      "createAccount": "Créer mon compte client",
+      "createAccountHint": "Facultatif. Avec un compte, vous suivez vos réservations et retrouvez vos factures. Sans compte, un simple lien par e-mail confirme la réservation."
     },
     "received": {
       "title": "Réservation enregistrée",
@@ -1846,7 +1877,11 @@
       "step2": "Cliquez sur le bouton dans l'heure et choisissez votre mot de passe : la réservation est confirmée.",
       "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
       "spam": "Rien reçu ? Regardez dans les indésirables. Sinon, utilisez « Mot de passe oublié » sur la page de connexion avec la même adresse : le lien reçu confirme aussi la réservation.",
-      "signIn": "Aller à la connexion"
+      "signIn": "Aller à la connexion",
+      "linkStep2": "Cliquez sur « Confirmer ma réservation » dans l'heure : le véhicule vous est réservé.",
+      "linkStep3": "Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir.",
+      "linkSpam": "Rien reçu ? Regardez dans les indésirables, ou appelez l'agence avec votre référence.",
+      "cars": "Voir les véhicules"
     },
     "cancelRequest": {
       "title": "Annuler ma réservation",
@@ -1865,6 +1900,21 @@
       "notBest": "Code valable, mais une autre offre plus avantageuse s'applique déjà (les remises ne se cumulent pas).",
       "invalid": "Ce code n'existe pas, a expiré ou ne s'applique pas à cette location (véhicule, durée ou dates).",
       "tooManyTries": "Trop de codes essayés. Réessayez dans une heure."
+    },
+    "extras": {
+      "flightNumber": "N° de vol (facultatif)",
+      "flightNumberHint": "Si vous arrivez en avion : l'agence voit un éventuel retard.",
+      "customerNote": "Remarques pour l'agence (facultatif)",
+      "customerNoteHint": "Siège bébé, heure d'arrivée, demande particulière…"
+    },
+    "linkConfirm": {
+      "title": "Confirmer ma réservation",
+      "intro": "Un clic pour confirmer : le véhicule vous est réservé. Paiement et caution au comptoir.",
+      "button": "Confirmer ma réservation",
+      "confirmed": "C'est confirmé, merci ! Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir, à la remise des clés.",
+      "already": "Cette réservation est déjà confirmée. Rien d'autre à faire.",
+      "expired": "Cette réservation n'est plus en attente : le délai de confirmation est passé ou elle a été annulée. Vous pouvez réserver à nouveau.",
+      "cars": "Voir les véhicules"
     }
   },
   "Antai": {
@@ -1980,7 +2030,9 @@
     "buyerVat": "TVA : {number}",
     "orderNumber": "Bon de commande : {number}",
     "orderDriver": "Véhicule de courtoisie prêté à : {name}",
-    "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande."
+    "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande.",
+    "deliveryLine": "Livraison et reprise",
+    "deliveryLineKm": "Livraison et reprise ({km} km)"
   },
   "Contract": {
     "title": "Contrat de location",
@@ -2041,7 +2093,9 @@
       "deposit": "Caution",
       "cancellation": "Annulation",
       "discount": "Remise {percent} %",
-      "youngDriver": "Caution majorée : jeune conducteur."
+      "youngDriver": "Caution majorée : jeune conducteur.",
+      "delivery": "Livraison et reprise",
+      "deliveryKm": "Livraison et reprise ({km} km)"
     },
     "driver": {
       "title": "Conducteur",
@@ -2074,7 +2128,10 @@
       "signForAgencyConfirm": "Signer ce contrat au nom de l'agence ? La signature et l'empreinte du document seront enregistrées.",
       "readThenSign": "Lire le contrat et les conditions, puis signer en bas de page",
       "signTitle": "Signer le contrat",
-      "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer."
+      "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
+      "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",
+      "signedByAgency": "Signé pour l'agence. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
+      "signedByAgencyDone": "Signé pour l'agence. Le contrat est signé par les deux parties."
     },
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
@@ -2216,7 +2273,8 @@
         "update": "Mentions légales modifiées"
       },
       "site": {
-        "maintenance": "Mode maintenance"
+        "maintenance": "Mode maintenance",
+        "delivery": "Prix de livraison"
       },
       "staffRole": {
         "create": "Rôle créé",
@@ -2788,6 +2846,13 @@
       "dropoff": "Récupération du véhicule (lieu de retour)",
       "agency": "À l'agence",
       "hint": "Vide : à l'agence. Le lieu figure sur le contrat ; un changement plus tard passe par un avenant."
+    },
+    "delivery": {
+      "fee": "Frais de livraison et reprise (€)",
+      "feeHint": "Vide : le prix calculé (kilomètres aller-retour × tarif + forfait par trajet, réglés dans « Livraison »). Tapez un autre montant si vous en convenez avec le client.",
+      "row": "Livraison et reprise",
+      "distance": "{place} : {km} km depuis l'agence (route).",
+      "unverified": "{place} : adresse non vérifiable par l'API des adresses. Gardée telle quelle ; seul le forfait est compté, ajustez le montant si besoin."
     }
   },
   "Agenda": {
@@ -3480,6 +3545,7 @@
       "accountDeletedByAgency": "Compte supprimé par l'agence",
       "accountDeleted": "Compte supprimé à la demande du client",
       "guestBookingConfirm": "Réservation sans compte : confirmation",
+      "bookingLinkConfirm": "Réservation sans compte : confirmation par lien",
       "bookingReceived": "Réservation reçue (confirmation de commande)",
       "bookingConfirmed": "Réservation confirmée",
       "depositReminder": "Rappel de caution",
@@ -3806,5 +3872,125 @@
     "signContract": "Signer le contrat pour l’agence",
     "openFile": "Ouvrir la fiche de la réservation",
     "print": "Imprimer"
+  },
+  "Changelog": {
+    "nav": "Nouveautés",
+    "title": "Nouveautés du site",
+    "intro": "Ce qui a été changé sur le site par le développeur, du plus récent au plus ancien. Rien à faire de votre côté, sauf si c'est indiqué.",
+    "published": "Mis en ligne le {date}",
+    "entries": [
+      {
+        "date": "2026-11-29",
+        "title": "Réservation sans compte, livraison au kilomètre, alertes",
+        "items": [
+          "Le client réserve sans se connecter, même s'il a déjà un compte. Créer un compte devient une case facultative. La réservation est confirmée quand il clique sur le lien reçu par e-mail.",
+          "Nouveaux champs facultatifs à la réservation : n° de vol et remarques pour l'agence. Ils s'affichent sur la fiche réservation.",
+          "Fiche véhicule : case « Afficher l'année sur le site » pour cacher l'année d'une voiture aux clients.",
+          "Nouvelle réservation agence : le formulaire « Nouveau client » est ouvert tout de suite sous la recherche.",
+          "Livraison et reprise : le prix est calculé tout seul d'après l'adresse (kilomètres aller-retour × prix au km + forfait par trajet). Une adresse introuvable reste acceptée, signalée « non vérifiable », avec le forfait seul ; vous pouvez toujours taper un autre montant. Prix réglables dans le menu « Livraison ». Les frais apparaissent sur le contrat et la facture.",
+          "Alertes : un e-mail à chaque nouvelle réservation en ligne, puis un rappel si le contrat n'est pas signé 2 heures après. Sur le tableau de bord, « Activer les alertes » envoie aussi une notification sur votre téléphone (sur iPhone, ajoutez d'abord le site à l'écran d'accueil)."
+        ]
+      },
+      {
+        "date": "2026-11-29",
+        "title": "Dates et signature : calendrier corrigé, bouton « Signer » au pouce",
+        "items": [
+          "Date d'expiration du permis : on peut maintenant choisir une année jusqu'à 30 ans plus tard. Avant, le calendrier s'arrêtait 10 ans après aujourd'hui (2036), et un permis valable 15 ans ne pouvait pas être saisi.",
+          "Date de naissance : le calendrier ne propose plus d'années dans le futur ni d'âges impossibles, seulement de 16 à 110 ans.",
+          "Toutes les autres dates (contrôle technique, factures, filtres…) proposent 100 ans en arrière et 30 ans en avant.",
+          "Signature du contrat par le client sur téléphone : le bouton « Signer » est fixé en bas de l'écran, à portée de pouce, où qu'il en soit dans sa lecture.",
+          "Après une signature (client ou agence), un message confirme que c'est signé, en haut du contrat.",
+          "Liste des réservations : celles qui attendent l'agence passent en tête (à confirmer, en retard, départ ou retour du jour), puis les prochaines de la plus proche à la plus lointaine, puis les terminées et annulées.",
+          "Nouvelle page « Nouveautés » (celle-ci) pour suivre les changements du site."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Dégâts, changement de dates, retour anticipé, facture corrigée",
+        "items": [
+          "Plan des dégâts : la voiture vue du dessus, côtés dépliés ; chaque dégât est placé à l'endroit touché et numéroté.",
+          "Nouveau carburant « Hybride ».",
+          "Un kilométrage de retour plus bas qu'au départ ne bloque plus : vous confirmez que le relevé de départ était faux.",
+          "Nouvelles dates avant la remise des clés : prix recalculé, avenant au contrat, facture corrigée si elle était déjà émise.",
+          "Retour anticipé : la location se termine au retour réel, avec recalcul du prix si vous le souhaitez.",
+          "Correction de facture : un avoir annule l'ancienne et une nouvelle facture est émise."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Assurance automatique",
+        "items": [
+          "La date de fin d'assurance a disparu de la fiche véhicule : toute voiture du site est assurée."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Bouton « + » et confort sur téléphone",
+        "items": [
+          "Le bouton « + » nouvelle réservation est sur toutes les pages pour l'équipe qui prend des réservations.",
+          "Après connexion, l'équipe arrive directement dans l'espace agence.",
+          "Sur téléphone : textes du menu plus grands, cases et liens plus faciles à toucher."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Réservation par l'agence",
+        "items": [
+          "Lieux de livraison et de reprise saisis à la réservation et repris sur le contrat.",
+          "Après « Créer », une page récapitulative avec l'étape suivante (signer le contrat) et l'impression.",
+          "« Ajouter un conducteur » sur la réservation (avenant, chacun signe à nouveau).",
+          "Adresse du client proposée à partir de la base nationale des adresses ; une adresse inconnue est signalée, jamais refusée.",
+          "La facture est envoyée par e-mail au client après le paiement au comptoir."
+        ]
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Permis et papiers du véhicule",
+        "items": [
+          "Permis : un seul bouton « Vérifier » sur la réservation.",
+          "Papiers du véhicule numérisés sur sa fiche : factures fournisseur, carte grise, contrôle technique, assurance."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "title": "SAV Citroën",
+        "items": [
+          "Véhicule de courtoisie facturé au partenaire (tarif fixe, sans remise ni caution, numéro d'ordre obligatoire).",
+          "Le client signe son contrat par un lien reçu par e-mail, sans compte."
+        ]
+      },
+      {
+        "date": "2026-11-26",
+        "title": "Calendrier aux couleurs du site",
+        "items": [
+          "Un même calendrier pour toutes les dates du site, lisible en mode sombre et sur téléphone.",
+          "Contrôle technique dépassé avant la fin prévue : la remise des clés est refusée."
+        ]
+      }
+    ]
+  },
+  "Delivery": {
+    "nav": "Livraison",
+    "title": "Prix de livraison",
+    "intro": "Livraison et reprise du véhicule à l'adresse du client. Le prix est calculé tout seul à la réservation : kilomètres de route aller-retour depuis l'agence × prix au kilomètre (indemnités kilométriques), plus un forfait par trajet. Une adresse que l'API des adresses ne trouve pas reste acceptée : seul le forfait est compté et l'agence ajuste le montant. Les réservations déjà prises ne changent pas.",
+    "ratePerKm": "Prix au kilomètre (€)",
+    "ratePerKmHint": "Barème des indemnités kilométriques, ex. : 0,60.",
+    "flatFee": "Forfait par trajet (€)",
+    "flatFeeHint": "Ajouté à chaque livraison et à chaque reprise, ex. : 15,00.",
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "invalid": "Montants non valides (en euros, au plus 5 € le km et 200 € de forfait).",
+    "example": "Exemple avec ces prix : Saint-Denis → Saint-Paul, environ {km} km aller-retour : {price}."
+  },
+  "StaffAlerts": {
+    "title": "Alertes sur ce téléphone",
+    "intro": "Recevez une notification à chaque nouvelle réservation et quand un contrat attend encore une signature. Sur iPhone : ajoutez d'abord le site à l'écran d'accueil (Partager → Sur l'écran d'accueil) puis ouvrez-le depuis l'icône.",
+    "enable": "Activer les alertes",
+    "disable": "Couper les alertes sur cet appareil",
+    "enabled": "Alertes activées sur cet appareil.",
+    "denied": "Notifications refusées par le navigateur : autorisez-les dans ses réglages.",
+    "unsupported": "Ce navigateur ne reçoit pas de notifications (sur iPhone, ouvrez le site depuis l'écran d'accueil).",
+    "failed": "Impossible d'activer les alertes. Réessayez.",
+    "emailNote": "Les mêmes alertes partent aussi par e-mail."
   }
 }

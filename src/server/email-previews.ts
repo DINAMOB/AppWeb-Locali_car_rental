@@ -12,6 +12,7 @@ import {
   accountDeletedEmail,
   accountDeletionScheduledEmail,
   accountSetupEmail,
+  bookingLinkConfirmEmail,
   bookingConfirmedEmail,
   bookingReceivedEmail,
   changeEmailConfirmationEmail,
@@ -62,6 +63,8 @@ export function buildEmailPreview(
       return accountSetupEmail(TO, locale, NAME, link);
     case "guestBookingConfirm":
       return accountSetupEmail(TO, locale, NAME, link, REFERENCE);
+    case "bookingLinkConfirm":
+      return bookingLinkConfirmEmail(TO, locale, NAME, booking);
     case "resetPassword":
       return resetPasswordEmail(TO, locale, NAME, link);
     case "passwordChanged":

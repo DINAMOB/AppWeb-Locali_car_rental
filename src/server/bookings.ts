@@ -163,6 +163,9 @@ export async function createBooking(
     expiresAt?: Date;
     /** Promo code typed on the booking page (normalizeDiscountCode), to price like the summary. */
     promoCode?: string | null;
+    /** Optional, typed by the customer (parseBookingExtras): arrival flight, note for the agency. */
+    flightNumber?: string | null;
+    customerNote?: string | null;
     /**
      * Rental agreed on paper, typed in afterwards by staff (D28): it started already, the deposit
      * was taken at the counter, the paper condition report gives the readings. Staff only.
@@ -181,6 +184,14 @@ export async function createBooking(
     partner?: { orderNumber: string };
     /** Delivery / collection place typed by staff (null: the agency). Frozen on the contract. */
     places?: { pickup: string | null; dropoff: string | null };
+    /**
+     * Guest booking on an existing account (D37): the driver details the visitor typed, used and
+     * frozen on this booking instead of the account's profile, which a visitor never changes.
+     * Only with expiresAt (the booking waits for the emailed link).
+     */
+    driver?: DriverProfile;
+    /** Staff only (D38): delivery fee for those places (quotePlaces, or the amount agreed). */
+    delivery?: { feeCents: number; km: number | null; unverified: boolean };
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -215,13 +226,28 @@ export async function createBooking(
         youngDriverDepositCents: true,
       },
     }),
-    getDriverProfile(userId),
+    terms.driver && terms.expiresAt ? terms.driver : getDriverProfile(userId),
   ]);
   if (!vehicle) return { ok: false, error: "vehicleNotFound" };
   const driverError = checkDriverEligibility(driver, period, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
-  const { promoCode = null, paper, negotiatedRate, partner, places, ...bookingTerms } = terms;
+  const {
+    promoCode = null,
+    paper,
+    negotiatedRate,
+    partner,
+    places,
+    delivery,
+    driver: typedDriver,
+    ...bookingTerms
+  } = terms;
+  if (delivery && !bookingTerms.createdByStaffName)
+    throw new Error("Delivery set outside the agency");
+  const deliveryFeeCents = delivery?.feeCents ?? 0;
+  // Typed driver details only replace the profile on a booking still waiting for its link (D37).
+  if (typedDriver && !bookingTerms.expiresAt)
+    throw new Error("Driver typed outside a guest booking");
   if (places && !bookingTerms.createdByStaffName) throw new Error("Places set outside the agency");
   // Staff only: an online order never sets its own price nor bills someone else.
   if ((negotiatedRate || partner) && !bookingTerms.createdByStaffName)
@@ -236,7 +262,10 @@ export async function createBooking(
     : quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now, promoCode));
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
-  if (quote.totalCents !== expectedTotalCents) return { ok: false, error: "priceChanged" };
+  // The delivery (D38) is on top of the rental, never discounted.
+  if (quote.totalCents + deliveryFeeCents !== expectedTotalCents) {
+    return { ok: false, error: "priceChanged" };
+  }
 
   const data = {
     vehicleId: vehicle.id,
@@ -247,7 +276,10 @@ export async function createBooking(
     // confirmed at once. Only a guest booking waits for its link (terms.expiresAt), PENDING.
     status: bookingTerms.expiresAt ? ("PENDING" as const) : ("CONFIRMED" as const),
     depositStatus: "ON_SITE" as const,
-    totalCents: quote.totalCents,
+    totalCents: quote.totalCents + deliveryFeeCents,
+    deliveryFeeCents,
+    deliveryKm: delivery?.km ?? null,
+    deliveryUnverified: delivery?.unverified ?? false,
     dailyRateCents: quote.dailyRateCents,
     dailyRateNote: partner ? null : (negotiatedRate?.note ?? null),
     // The partner answers for the car (D34): no deposit from the end customer.

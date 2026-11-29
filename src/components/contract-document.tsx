@@ -30,8 +30,11 @@ export async function ContractDocument({
   signing,
   signingFirst = false,
   amending,
+  signedNotice,
 }: {
   file: ContractFile;
+  /** Said at the top right after this side signed (the form is gone, the page back on top). */
+  signedNotice?: string;
   /** Where "back" goes; none on a page opened from an email link (no account). */
   backHref?: string;
   /**
@@ -58,6 +61,14 @@ export async function ContractDocument({
         )}
         <p className={`${LABEL} text-muted font-mono`}>{file.reference}</p>
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
+        {signedNotice && (
+          <p
+            role="status"
+            className="border-accent bg-surface rounded-control border-l-4 px-4 py-3 font-medium print:hidden"
+          >
+            {signedNotice}
+          </p>
+        )}
         {contract && <p className="font-mono">{t("number", { number: contract.number })}</p>}
       </header>
       {file.discountRequests.map((a, i) => (
@@ -398,6 +409,16 @@ async function ContractBody({
                   [
                     t("price.discount", { percent: c.price.discount.percent }),
                     formatCents(format, -c.price.discount.amountCents),
+                  ],
+                ] as [string, ReactNode][])
+              : []),
+            ...(c.price.delivery
+              ? ([
+                  [
+                    c.price.delivery.km === null
+                      ? t("price.delivery")
+                      : t("price.deliveryKm", { km: c.price.delivery.km }),
+                    formatCents(format, c.price.delivery.feeCents),
                   ],
                 ] as [string, ReactNode][])
               : []),

@@ -19,7 +19,9 @@ export type ConsoleIconName =
   | "help"
   | "tutorial"
   | "support"
-  | "partner";
+  | "partner"
+  | "updates"
+  | "delivery";
 
 export type AdminSection = { href: string; label: string; icon: ConsoleIconName };
 export type AdminSectionGroup = { label: string; items: AdminSection[] };
@@ -42,6 +44,8 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     ttuto,
     temails,
     tpartner,
+    tchangelog,
+    tdelivery,
   ] = await Promise.all([
     getAdminAccess(),
     getTranslations("Admin"),
@@ -55,6 +59,8 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     getTranslations("Tutorial"),
     getTranslations("AdminEmails"),
     getTranslations("Partner"),
+    getTranslations("Changelog"),
+    getTranslations("Delivery"),
   ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
@@ -81,6 +87,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       items: [
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
         ...item(can("PAYMENTS"), "/admin/partner", tpartner("nav"), "partner"),
+        ...item(can("PAYMENTS"), "/admin/delivery", tdelivery("nav"), "delivery"),
         ...item(can("LEGAL"), "/admin/legal", tlegal("nav"), "legal"),
         ...item(can("LEGAL"), "/admin/emails", temails("nav"), "emails"),
         ...item(can("AUDIT"), "/admin/audit", taudit("title"), "audit"),
@@ -91,6 +98,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       items: [
         ...item(true, "/admin/help", thelp("navLabel"), "help"),
         ...item(true, "/admin/tutorial", ttuto("nav"), "tutorial"),
+        ...item(true, "/admin/updates", tchangelog("nav"), "updates"),
         // Everyone reports problems to the developer.
         ...item(true, "/admin/support", t("supportNav"), "support"),
       ],

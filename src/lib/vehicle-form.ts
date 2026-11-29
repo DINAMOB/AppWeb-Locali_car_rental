@@ -28,6 +28,8 @@ export type VehicleInput = {
   brand: string;
   model: string;
   year: number;
+  /** Year shown on the public pages (D37); staff and the contract always show it. */
+  showYear: boolean;
   plate: string;
   category: (typeof VEHICLE_CATEGORIES)[number];
   fuel: (typeof FUEL_TYPES)[number];
@@ -166,6 +168,7 @@ export function parseVehicleForm(
       insurancePolicyNumber: insurancePolicyNumber || null,
       insuranceExcessCents,
       year,
+      showYear: formData.get("showYear") === "on",
       plate,
       seats,
       dailyRateCents,
