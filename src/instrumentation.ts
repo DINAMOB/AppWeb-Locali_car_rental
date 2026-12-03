@@ -11,4 +11,11 @@ export async function register() {
   } catch (e) {
     console.error("[email-texts] not loaded at start:", e instanceof Error ? e.message : e);
   }
+  // Fleet calendar written into Google Calendar a few seconds after each change (when set up).
+  try {
+    const { startGoogleCalendarSync } = await import("@/server/google-calendar");
+    startGoogleCalendarSync();
+  } catch (e) {
+    console.error("[google-calendar] not started:", e instanceof Error ? e.message : e);
+  }
 }

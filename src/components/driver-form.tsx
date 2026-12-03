@@ -158,7 +158,6 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
         <Field label={t("licenseNumber")} hint={t("licenseNumberHint")}>
           <input
             name="licenseNumber"
-            required
             maxLength={30}
             autoComplete="off"
             defaultValue={values.licenseNumber ?? ""}
@@ -186,7 +185,6 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
         <Field label={t("idDocumentNumber")} hint={t("idDocumentNumberHint")}>
           <input
             name="idDocumentNumber"
-            required
             maxLength={30}
             autoComplete="off"
             spellCheck={false}

@@ -45,7 +45,9 @@ export function fullYears(from: string, to: string): number {
 }
 
 /** Groups of driver details, as the customer sees them on the form. */
-export const PROFILE_PARTS = ["phone", "birthDate", "address", "license", "idDocument"] as const;
+// The licence and identity numbers are optional when booking: the agency reads them off the
+// originals at the counter, where the licence check needs its number (verifyLicense).
+export const PROFILE_PARTS = ["phone", "birthDate", "address", "license"] as const;
 export type ProfilePart = (typeof PROFILE_PARTS)[number];
 
 /** Which parts are still empty, so the booking page can say exactly what to fill in. */
@@ -54,25 +56,14 @@ export function missingProfileParts(p: DriverProfile): ProfilePart[] {
     phone: !p.phone,
     birthDate: !p.birthDate,
     address: !p.addressLine || !p.postalCode || !p.city || !p.country,
-    license: !p.licenseNumber || !p.licenseIssuedOn,
-    idDocument: !p.idDocumentNumber,
+    license: !p.licenseIssuedOn,
   };
   return PROFILE_PARTS.filter((part) => empty[part]);
 }
 
-/** Everything needed to rent and to designate the driver (ANTAI) is filled in. */
+/** Everything needed to book (age and licence seniority rules) is filled in. */
 export function isProfileComplete(p: DriverProfile): boolean {
-  return Boolean(
-    p.phone &&
-    p.birthDate &&
-    p.addressLine &&
-    p.postalCode &&
-    p.city &&
-    p.country &&
-    p.licenseNumber &&
-    p.idDocumentNumber &&
-    p.licenseIssuedOn,
-  );
+  return missingProfileParts(p).length === 0;
 }
 
 type YoungDriverVehicle = { youngDriverDepositCents: number | null };

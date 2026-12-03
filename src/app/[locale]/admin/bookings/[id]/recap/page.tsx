@@ -2,18 +2,12 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ActionButton } from "@/components/admin/action-button";
 import { ClientEmail } from "@/components/admin/client-email";
 import { Loading } from "@/components/loading";
 import { PrintButton } from "@/components/print-button";
 import { RentalPlaces } from "@/components/rental-places";
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  INFO_TERM,
-  INFO_VALUE,
-  LABEL,
-  PAGE_TITLE,
-} from "@/components/ui";
+import { BUTTON_SECONDARY, INFO_TERM, INFO_VALUE, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
@@ -21,6 +15,7 @@ import { rentalDays } from "@/lib/rental-search";
 import { requireAdmin } from "@/server/auth";
 import { getContract, getRentalPlaces } from "@/server/contracts";
 import { getBookingInspections } from "@/server/fleet-care";
+import { signContractForAgencyAction } from "../contract/actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("BookingRecap");
@@ -43,9 +38,10 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [t, tb, format, booking, places, contract] = await Promise.all([
+  const [t, tb, tSign, format, booking, places, contract] = await Promise.all([
     getTranslations("BookingRecap"),
     getTranslations("Booking"),
+    getTranslations("Contract.signature"),
     getFormatter(),
     getBookingInspections(id),
     getRentalPlaces(id),
@@ -122,10 +118,14 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
         <h2 className="font-semibold">{t("next")}</h2>
         <p className="text-sm">{signed?.agency ? t("nextAgencySigned") : t("nextSign")}</p>
         <div className="flex flex-wrap gap-3">
-          {!signed?.agency && (
-            <Link href={`/admin/bookings/${booking.id}/contract`} className={BUTTON_PRIMARY}>
-              {t("signContract")}
-            </Link>
+          {/* Signs here, on the contract as it stands: no second "sign" button on the contract page. */}
+          {contract?.canSign && !signed?.agency && (
+            <ActionButton
+              variant="primary"
+              label={t("signContract")}
+              confirm={tSign("signForAgencyConfirm")}
+              action={signContractForAgencyAction.bind(null, booking.id, contract.digest ?? "")}
+            />
           )}
           <Link href={`/admin/bookings/${booking.id}`} className={BUTTON_SECONDARY}>
             {t("openFile")}

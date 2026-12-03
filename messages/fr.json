@@ -11,7 +11,8 @@
       "today": "Aujourd’hui",
       "clear": "Effacer",
       "close": "Fermer"
-    }
+    },
+    "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers »."
   },
   "Nav": {
     "home": "Accueil",
@@ -1674,8 +1675,8 @@
     "city": "Ville",
     "country": "Pays",
     "license": "Permis de conduire",
-    "licenseNumber": "Numéro de permis",
-    "licenseNumberHint": "Tel qu'il est écrit sur le permis (case 5).",
+    "licenseNumber": "Numéro de permis (facultatif)",
+    "licenseNumberHint": "Tel qu'il est écrit sur le permis (case 5). Laissé vide, l'agence le relève au comptoir.",
     "licenseIssuedOn": "Date d'obtention",
     "licenseIssuedOnHint": "Date d'obtention du permis B (case 10).",
     "licenseExpiresOn": "Date d'expiration",
@@ -1707,15 +1708,14 @@
       "noExpiry": "Sans expiration"
     },
     "idDocument": "Pièce d'identité",
-    "idDocumentNumber": "N° de carte d'identité ou de passeport",
-    "idDocumentNumberHint": "Demandé par les conditions générales (article 1) : la pièce originale est contrôlée au comptoir.",
+    "idDocumentNumber": "N° de carte d'identité ou de passeport (facultatif)",
+    "idDocumentNumberHint": "Laissé vide, l'agence le relève au comptoir, où la pièce originale est contrôlée (conditions générales, article 1).",
     "missing": "À compléter : {parts}.",
     "parts": {
       "phone": "téléphone",
       "birthDate": "date de naissance",
       "address": "adresse",
-      "license": "permis de conduire",
-      "idDocument": "pièce d'identité"
+      "license": "permis de conduire"
     },
     "addressSuggestions": "Adresses trouvées",
     "addressFound": "✓ Adresse trouvée dans la base nationale des adresses.",
@@ -2785,12 +2785,12 @@
     "intro": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix, remises, contrôle du conducteur et disponibilité.",
     "back": "Réservations",
     "clientStep": "1. Le client",
+    "searchClient": "Rechercher un client",
     "rentalStep": "2. La location",
     "summaryStep": "3. Récapitulatif",
     "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
     "invalidClient": "Vérifiez le nom et l'adresse e-mail.",
-    "noAccount": "Aucun compte pour {email}. Créez-le pour continuer.",
     "name": "Nom complet",
     "noAccountNote": "Le client recevra un e-mail pour choisir son mot de passe : l'agence ne le connaît jamais. Vérifiez l'adresse avec lui avant de valider.",
     "createClient": "Créer le compte client",
@@ -2811,7 +2811,6 @@
     "searchHint": "Un client sans e-mail se retrouve par son nom ou son téléphone.",
     "matches": "Clients trouvés",
     "choose": "Choisir",
-    "noMatch": "Aucun client ne correspond à « {query} ».",
     "newClient": "Nouveau client",
     "emailOptional": "E-mail (facultatif)",
     "phoneOptional": "Téléphone (facultatif)",
@@ -2881,6 +2880,9 @@
     "calendarTitle": "Google Agenda",
     "calendarHelp": "Dans Google Agenda : Autres agendas, +, À partir de l'URL, puis collez cette adresse. Les départs, retours, rendez-vous, contrôles et révisions s'y afficheront. Google met plusieurs heures à prendre en compte un changement : pour le temps réel, utilisez cette page.",
     "calendarSecret": "Cette adresse donne accès au calendrier sans connexion : ne la partagez qu'avec l'équipe. Il n'y figure ni nom ni téléphone de client.",
+    "calendarSynced": "Les départs, retours, rendez-vous, contrôles et révisions s’écrivent directement dans l’agenda Google de l’agence, environ 10 secondes après chaque changement : réservation, signature, annulation, nouvelles dates. Sur téléphone, l’appli Google Agenda les affiche à sa prochaine synchronisation, en général en moins d’une minute. Il n’y figure ni nom ni téléphone de client.",
+    "calendarLastSync": "Dernière mise à jour de l’agenda : {when}.",
+    "calendarSyncFailing": "La dernière mise à jour de l’agenda Google a échoué, nouvel essai dans 5 minutes. Si cela dure, vérifiez que l’agenda est toujours partagé avec le compte de service.",
     "calendarOff": "Le flux n'est pas activé : renseignez la variable CALENDAR_FEED_SECRET.",
     "openPlanning": "Voir le planning",
     "feed": {
@@ -3879,6 +3881,17 @@
     "intro": "Ce qui a été changé sur le site par le développeur, du plus récent au plus ancien. Rien à faire de votre côté, sauf si c'est indiqué.",
     "published": "Mis en ligne le {date}",
     "entries": [
+      {
+        "date": "2026-12-03",
+        "title": "Nouvelle réservation plus simple, signature en un geste, Google Agenda en direct",
+        "items": [
+          "Nouvelle réservation agence : la page s'ouvre directement sur deux parties, « Rechercher un client » puis « Nouveau client ». Le message « Aucun client ne correspond » a disparu : il s'affichait même quand un client était trouvé.",
+          "Récapitulatif après une réservation : « Signer le contrat pour l'agence » signe tout de suite (après confirmation) et envoie au client le lien pour signer. Il n'y a plus de second bouton « Signer » sur le contrat.",
+          "Numéro de permis et numéro de pièce d'identité facultatifs au remplissage : laissés vides, l'agence les relève au comptoir (le permis ne peut être vérifié qu'une fois son numéro saisi). La date d'expiration du permis reste facultative.",
+          "Google Agenda en direct : les départs, retours, rendez-vous, contrôles et révisions s'écrivent dans l'agenda Google de l'agence environ 10 secondes après chaque changement (réservation, signature, annulation, nouvelles dates), et en moins d'une minute sur l'appli du téléphone. Avant, Google mettait plusieurs heures. Mise en route par le développeur ; si vous étiez abonné à l'agenda par son adresse, retirez cet abonnement pour éviter les doublons.",
+          "Imprimer / Enregistrer en PDF sur iPhone avec Safari : si l'impression ne s'ouvre pas, le bouton explique quoi faire (Partager, puis « Imprimer » ; pour un PDF : « Options », « PDF », « Enregistrer dans Fichiers »). Vaut pour la facture, le contrat et le récapitulatif."
+        ]
+      },
       {
         "date": "2026-11-29",
         "title": "Réservation sans compte, livraison au kilomètre, alertes",

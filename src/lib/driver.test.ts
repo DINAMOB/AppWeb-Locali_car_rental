@@ -3,6 +3,7 @@ import {
   agencyDay,
   checkDriverEligibility as eligibility,
   driverDepositCents,
+  isProfileComplete,
   isYoungDriver,
   fullYears,
   missingProfileParts,
@@ -127,9 +128,15 @@ describe("young drivers", () => {
 describe("missingProfileParts", () => {
   it("names what is still empty", () => {
     expect(missingProfileParts(driver)).toEqual([]);
-    expect(missingProfileParts({ ...driver, idDocumentNumber: null, city: null })).toEqual([
+    expect(missingProfileParts({ ...driver, licenseIssuedOn: null, city: null })).toEqual([
       "address",
-      "idDocument",
+      "license",
     ]);
+  });
+
+  it("does not ask for the licence and identity numbers (read at the counter)", () => {
+    const noNumbers = { ...driver, licenseNumber: null, idDocumentNumber: null };
+    expect(missingProfileParts(noNumbers)).toEqual([]);
+    expect(isProfileComplete(noNumbers)).toBe(true);
   });
 });

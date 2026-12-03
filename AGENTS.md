@@ -224,7 +224,8 @@ Conséquences :
 - `src/lib/maintenance.ts` : alertes de contrôle technique et de révision. `src/lib/agenda.ts` : à-faire du
   tableau de bord ; une tâche est faite quand l'état des lieux existe. Journées coupées à minuit à La Réunion.
 - Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
-  dedans, le texte part chez Google.
+  dedans, le texte part chez Google. Même texte écrit par l'API (`src/server/google-calendar.ts`, `fleetCalendarEvents`),
+  relancée par la séquence `live_version` : ne touche qu'aux événements marqués `locali`.
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
   du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
 - « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans
