@@ -166,6 +166,11 @@ dc up -d              # remplace l'app ; quelques secondes d'interruption
 docker image prune -f
 ```
 
+Pendant une mise à jour, personne n'a rien à faire : la page suivante ouverte charge la nouvelle
+version, et un formulaire en cours de saisie s'envoie normalement après le déploiement, à condition
+que `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` soit rempli dans `.env.production` (une fois pour toutes,
+`openssl rand -base64 32`, ne plus le changer).
+
 Revenir en arrière : `git checkout <commit précédent>`, puis les mêmes commandes. Une migration
 déjà appliquée ne s'annule pas toute seule : restaurer la sauvegarde de la nuit si elle a abîmé
 des données.

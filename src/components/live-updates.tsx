@@ -8,22 +8,20 @@ import { BUTTON_PRIMARY_SMALL } from "./ui";
 /** How often an open, visible page asks whether something changed. */
 const POLL_MS = 10_000;
 
-type Notice = "changed" | "newVersion" | null;
-
 /**
- * Tells the person when the page is out of date (src/app/api/live/route.ts): data changed on
- * the server, or a new version of the site was deployed. Never refreshes or reloads on its own,
- * which could cut what someone is typing or move a button under their finger: a small notice
- * offers it, and they choose when. Hidden tabs do not ask.
+ * Tells the person when data changed on the server (src/app/api/live/route.ts). Never refreshes
+ * on its own, which could cut what someone is typing or move a button under their finger: a
+ * small notice offers it, and they choose when. Hidden tabs do not ask.
+ *
+ * A new version of the site needs no notice: the next link followed loads it in full (Next
+ * compares build ids), and forms opened before the deployment still send, their Server Action
+ * ids being kept by NEXT_SERVER_ACTIONS_ENCRYPTION_KEY (Dockerfile).
  */
 export function LiveUpdates() {
   const t = useTranslations("Live");
   const router = useRouter();
-  const [notice, setNotice] = useState<Notice>(null);
-  const seen = useRef<{ version: string | null; build: string | null }>({
-    version: null,
-    build: null,
-  });
+  const [changed, setChanged] = useState(false);
+  const seen = useRef<string | null>(null);
   /** Last version the server reported: "later" waits for a change after it. */
   const latest = useRef<string | null>(null);
 
@@ -35,14 +33,10 @@ export function LiveUpdates() {
       try {
         const response = await fetch("/api/live", { cache: "no-store" });
         if (!response.ok) return;
-        const live = (await response.json()) as { v: string; build: string | null };
+        const live = (await response.json()) as { v: string };
         latest.current = live.v;
-        const { version, build } = seen.current;
-        if (build && live.build && live.build !== build) setNotice("newVersion");
-        else if (version !== null && live.v !== version) {
-          setNotice((n) => (n === "newVersion" ? n : "changed"));
-        }
-        seen.current = { version: version ?? live.v, build: build ?? live.build };
+        if (seen.current !== null && live.v !== seen.current) setChanged(true);
+        seen.current ??= live.v;
       } catch {
         // Offline or server restarting: the next check tries again.
       } finally {
@@ -61,30 +55,26 @@ export function LiveUpdates() {
   // The live region is always there, only its content changes: screen readers announce it.
   return (
     <div role="status">
-      {notice && (
+      {changed && (
         <div className="bg-inverse text-inverse-foreground rounded-card shadow-raised fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-wrap items-center gap-3 p-3 text-sm sm:right-6 sm:left-auto sm:max-w-md md:bottom-6 print:hidden">
-          <p className="min-w-0 flex-1">{t(notice)}</p>
+          <p className="min-w-0 flex-1">{t("changed")}</p>
           <button
             type="button"
             onClick={() => {
-              if (notice === "newVersion") {
-                window.location.reload();
-                return;
-              }
               // Picks up the new server data in place: what was typed in forms stays.
-              seen.current.version = null;
-              setNotice(null);
+              seen.current = null;
+              setChanged(false);
               router.refresh();
             }}
             className={BUTTON_PRIMARY_SMALL}
           >
-            {t(notice === "newVersion" ? "reload" : "refresh")}
+            {t("refresh")}
           </button>
           <button
             type="button"
             onClick={() => {
-              seen.current.version = latest.current;
-              setNotice(null);
+              seen.current = latest.current;
+              setChanged(false);
             }}
             className="text-inverse-muted hover:text-inverse-foreground min-h-10 px-2 underline"
           >

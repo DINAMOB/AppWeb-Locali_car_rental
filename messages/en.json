@@ -396,7 +396,7 @@
     },
     "bookingActions": {
       "cancel": "Cancel booking",
-      "cancelSubmit": "Cancel and notify the customer",
+      "cancelSubmit": "Cancel the booking",
       "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
       "cancelledOn": "Cancelled on {date}: {reason}.",
       "discount": "{percent}% discount ({amount})",
@@ -410,7 +410,7 @@
       "verifyConfirm": "Confirm that you have checked {name}'s licence?",
       "reject": "Refuse",
       "recent": "Latest checks",
-      "rejectSubmit": "Refuse and notify the customer",
+      "rejectSubmit": "Refuse the licence",
       "tabPending": "To check",
       "recentEmpty": "No recent check.",
       "autoChecks": "Automatic checks",
@@ -668,7 +668,7 @@
       "asked": "{name} asks to cancel this booking (on {date}).",
       "refundNote": "Asked within the time set by the rental terms (article 11), the cancellation is a right: it cannot be refused. Recording it cancels the booking (reason “Cancellation requested by the customer”, email to the customer, credit note if invoiced, deposit released). The fee and the refund of the balance are handled on your side.",
       "accept": "Record the cancellation",
-      "acceptConfirm": "Record the cancellation the customer asked for? The booking is cancelled and the customer told by email.",
+      "acceptConfirm": "Record the cancellation the customer asked for? The booking is cancelled. No email is sent: tell the customer if needed.",
       "fee": "Fee under the rental terms (article 11): {percent}% of the total, that is {fee}."
     },
     "supportNav": "Report a problem",
@@ -759,7 +759,7 @@
       "depositTitle": "Deposit",
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
-      "cancelHint": "The customer is told by email with the reason chosen; the deposit is released and a credit note is issued if the rental was invoiced.",
+      "cancelHint": "No email is sent to the customer: tell them yourself. A credit note is issued if the rental was invoiced; no refund is automatic.",
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "Licence no. {number}",
       "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
@@ -1888,7 +1888,7 @@
       "intro": "Made within this time, the cancellation is your right: the agency records it, confirms it by email and refunds any balance.",
       "message": "Message for the agency (optional)",
       "submit": "Ask to cancel",
-      "pending": "Cancellation request sent on {date}: the agency records it and confirms the cancellation by email.",
+      "pending": "Cancellation request sent on {date}: the agency records it, then the booking shows as cancelled.",
       "rejected": "Your cancellation request of {date} was not recorded: your booking stands. To talk about it, call the agency.",
       "fee": "Under article 11 of the rental terms, you can cancel until {deadline} (24 hours before the pick-up), with a fee of {percent}% of the total, that is {fee}.",
       "tooLate": "The pick-up is less than 24 hours away: cancelling online is no longer possible. Call the agency. Without news 1 hour after the planned time, the booking is cancelled and the fee of the rental terms is due."
@@ -2478,7 +2478,7 @@
       "all": "All",
       "busy": "Busy",
       "free": "Free",
-      "pending": "Waiting for deposit",
+      "pending": "Awaiting confirmation",
       "garage": "At the garage"
     },
     "showDiscounts": "Show discounts",
@@ -2645,7 +2645,7 @@
     },
     "requests": {
       "title": "Customer requests",
-      "intro": "These customers have already booked and ask for an offer that came out since. Answer before confirming the booking: the customer gets the answer by email.",
+      "intro": "These customers have already booked and ask for an offer published since. Answer before taking payment. No email is sent: the customer sees the answer on their booking.",
       "booking": "Booking",
       "vehicle": "Vehicle",
       "price": "Requested price",
@@ -2653,7 +2653,7 @@
       "approve": "Accept",
       "reject": "Refuse",
       "rejectConfirm": "Refuse this request? The customer will not be able to ask for this offer again.",
-      "approveConfirm": "Approve the request? The booking total goes down and the customer is told by e-mail."
+      "approveConfirm": "Accept the request? The booking total goes down."
     },
     "announce": "Announce ({count})",
     "announceConfirm": "Email this offer to {count, plural, one {# subscriber} other {# subscribers}}? This can only be sent once.",
@@ -2999,11 +2999,11 @@
           },
           {
             "q": "Can I book without an account?",
-            "a": "Yes. On the booking page, fill in your details and your driving licence: your account is created for you. You get a “Confirm your booking” email: click the button within the hour and choose your password. Without that click, the booking is cancelled and the car released."
+            "a": "Yes. On the booking page, fill in your details and your licence; creating an account is an optional box. You receive a “Confirm your booking” email: click its button within the hour. Without that click, the booking is cancelled and the car released."
           },
           {
             "q": "I already have an account with this address",
-            "a": "Sign in before booking: your car and dates are kept. Lost password? Use “Forgot password” on the sign-in page."
+            "a": "You can book without signing in: the booking is confirmed by the link sent to that address. To find it in your account, sign in with that address. Forgot your password? Use “Forgot password” on the sign-in page."
           },
           {
             "q": "At what time are pick-up and return?",
@@ -3011,11 +3011,11 @@
           },
           {
             "q": "What does the price include?",
-            "a": "The total shown includes all taxes, no booking fee, unlimited mileage. A current discount is applied automatically: the pick-up date is what counts."
+            "a": "The total shown includes all taxes, with no booking fee and unlimited mileage. A current discount is applied automatically: the departure date is what counts. Delivery or collection at your address is added to the total, worked out from the distance."
           },
           {
             "q": "How do payment and the deposit work?",
-            "a": "The rental is paid at the counter when you collect the car. The deposit is not charged: it is a hold on your bank card, made online from your booking a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. It is released after the return."
+            "a": "The rental is paid at the counter when you pick up the car. The deposit is not charged: it is a hold on your bank card, taken at the counter when the car is handed over. It is released after the return."
           },
           {
             "q": "What age and licence do I need?",
@@ -3057,7 +3057,7 @@
         "items": [
           {
             "q": "Where is my contract?",
-            "a": "In My account → My bookings: the booking shows a “Rental contract” card with a button to read and sign it."
+            "a": "The agency emails you a “contract to sign” link, which opens without an account. With an account, it is also in My account → My bookings, on the “Rental contract” card."
           },
           {
             "q": "How do I sign it?",
@@ -3069,7 +3069,7 @@
           },
           {
             "q": "Can I print it?",
-            "a": "Yes: “Print” button on the contract page, or “Save as PDF” in the print window."
+            "a": "Yes: the “Print” button on the contract page, or “Save as PDF” in the print window. On iPhone with Safari, if nothing opens: Share, then “Print”."
           }
         ]
       },
@@ -3107,8 +3107,8 @@
               "a": "In production, an admin signs in with a passkey, or has two-step verification turned on (app or email code). Otherwise they are sent to My account → Security."
             },
             {
-              "q": "Making someone an admin",
-              "a": "Users → on the account's row, “Make administrator”. They must then protect their account. The change is written to the audit log."
+              "q": "Adding someone to the team",
+              "a": "Owner only. Their account must exist: Customers page → “Add to team”, then the Team page to choose their role or tick their rights. They then have to secure their account. The change is written to the audit log."
             }
           ]
         },
@@ -3117,19 +3117,19 @@
           "items": [
             {
               "q": "A booking comes in",
-              "a": "It is “Pending” and holds the car. Bookings made without an account expire after one hour if the customer does not click the emailed link: they are then cancelled (“not confirmed in time”)."
+              "a": "It is “Confirmed” as soon as it is made and blocks the car; the deposit is taken at the counter. Only an online booking stays “Pending” until the customer clicks the link in their email: without that click within the hour, it is cancelled (“not confirmed in time”). An alert (email, notification) tells the team."
             },
             {
               "q": "Booking at the counter or by phone",
-              "a": "Bookings → New booking. Find the customer by email or create them: they get an email to choose their password, which the agency never sees. Same rules as online (price, licence, availability)."
+              "a": "Bookings → New booking. Search the customer by email, name or phone, or fill in “New customer” just below. The email is optional: with an address, the customer gets an email to choose their password, which the agency never sees; without one, everything is on paper. Same rules as online (price, licence, availability)."
             },
             {
               "q": "Confirming",
-              "a": "There is no “Confirm” button: the booking becomes “Confirmed” when the deposit is held, online by the customer, or at the counter with “Allow the deposit on site” on the booking page."
+              "a": "There is nothing to confirm: a booking taken by the agency, or confirmed by the customer with their link, is “Confirmed”. The deposit is taken at the counter when the car is handed over."
             },
             {
               "q": "Cancelling",
-              "a": "From the booking page, with a reason. The customer is told by email; a credit note is issued if there was an invoice. A customer's cancellation request always comes at least 24 hours before pick-up: it is a right (article 11 of the rental terms), record it with “Record the cancellation”; it cannot be refused."
+              "a": "From the booking page, with a reason (“Customer did not show up” for an absent customer: never cancelled automatically). No email is sent to the customer. A credit note is issued if there was an invoice. A customer's cancellation request always arrives at least 24 h before departure: it is a right (article 11 of the rental terms), record it with “Record the cancellation”, it cannot be refused."
             }
           ]
         },
@@ -3138,11 +3138,11 @@
           "items": [
             {
               "q": "Getting the contract signed",
-              "a": "The booking page shows a “Rental contract” card: who has signed, and a button to sign for the agency. The customer signs from their account."
+              "a": "Sign for the agency first: “Sign the contract for the agency” on the summary right after a booking, or on the contract from the booking page. The customer then gets an email link to sign, no account needed. The booking's “Rental contract” card shows who has signed."
             },
             {
               "q": "Amendments",
-              "a": "An extension or a discount granted afterwards changes the contract: both sides sign the new version again."
+              "a": "An extension, new dates, a discount granted afterwards, an additional driver or a change of place adds an amendment to the contract: both parties sign the new version again."
             },
             {
               "q": "Before the first real rental",
@@ -3155,7 +3155,7 @@
           "items": [
             {
               "q": "What is checked",
-              "a": "The site refuses the pick-up report until everything is in order: booking confirmed, licence checked, deposit held, rental paid, car in service and insured until the planned return. The contract signature is not checked: look at the “Rental contract” card."
+              "a": "The site refuses the pick-up inspection until everything is in order: booking confirmed, licence verified, deposit taken, rental paid, car in service and technical inspection valid until the planned return. The contract signature is not checked: look at the “Rental contract” card."
             },
             {
               "q": "Taking the payment",
@@ -3201,7 +3201,11 @@
             },
             {
               "q": "Maintenance",
-              "a": "Technical inspection, service and insurance alerts show on the dashboard and on each car's page."
+              "a": "Technical inspection and servicing alerts show on the dashboard and on each car's page. Insurance is automatic: no alert."
+            },
+            {
+              "q": "Google Calendar",
+              "a": "Pick-ups, returns, appointments, inspections and servicing show in Google Calendar, with no customer name or phone. With the direct sync (set up by the developer), a change shows in about 10 seconds, under a minute on the phone. With the subscription address (dashboard, Today tab), Google takes several hours."
             }
           ]
         }
@@ -3338,9 +3342,7 @@
   },
   "Live": {
     "changed": "Some information on this page has changed.",
-    "newVersion": "A new version of the site is available.",
     "refresh": "Update",
-    "reload": "Reload",
     "later": "Later"
   },
   "CustomerAdmin": {
@@ -3451,7 +3453,7 @@
     "noResult": "No answer for this search. Try another word."
   },
   "BookingPhase": {
-    "pending": "Waiting for deposit",
+    "pending": "Awaiting confirmation",
     "upcoming": "Upcoming",
     "pickupToday": "Pick-up today",
     "ongoing": "Ongoing",
@@ -3475,7 +3477,7 @@
   },
   "Hints": {
     "phase": {
-      "pending": "Booked, but the deposit is not taken yet: without it, the booking lapses 1 h after the pick-up time.",
+      "pending": "Booked online, waiting for the customer to click the link in their email: without that click within the hour, the booking is cancelled and the car released.",
       "upcoming": "Deposit taken, the pick-up is another day.",
       "pickupToday": "The customer collects the vehicle today.",
       "ongoing": "Keys handed over, the vehicle is with the customer.",
@@ -3510,7 +3512,7 @@
       "all": "Every vehicle.",
       "busy": "At least one booking or appointment in the period shown.",
       "free": "No booking or appointment in the period: to offer.",
-      "pending": "A booking waits for its deposit in the period: to chase.",
+      "pending": "An online booking awaits the customer's confirmation over the period (link sent by email).",
       "garage": "An appointment (garage, inspection) in the period."
     },
     "discount": {
@@ -3663,11 +3665,11 @@
           },
           "licence": {
             "title": "The licence",
-            "body": "Compare the original licence with the number shown, then click “Verify”: the step turns OK. Until then, the key handover stays blocked."
+            "body": "Compare the original licence with the number shown, then click “Verify”: the step turns OK. If the customer left the number empty, copy it from the original first. Without this click, key handover stays blocked."
           },
           "deposit": {
             "title": "The deposit",
-            "body": "The customer can place it online (a card hold, not charged). Otherwise, record it at the counter. A booking is \"confirmed\" only once the deposit is taken."
+            "body": "The deposit is taken at the counter when the car is handed over: a hold on the customer's bank card, not charged. The booking is already confirmed from the moment it is made: nothing to wait for online."
           },
           "payment": {
             "title": "The payment",
@@ -3697,7 +3699,7 @@
           },
           "client": {
             "title": "Finding the customer",
-            "body": "Search by email, name or phone. If they do not exist, create them: the email is optional. Without one, they have no online account and receive nothing."
+            "body": "Search by email, name or phone. The “New customer” form is just below: the email is optional. Without one, the customer has no online account and receives nothing: contract and documents on paper."
           },
           "paper": {
             "title": "A paper rental",
@@ -3709,11 +3711,11 @@
           },
           "requests": {
             "title": "Customer requests",
-            "body": "Customers' cancellation and extension requests arrive here (discount requests, on the Discounts page). A cancellation within the terms' notice is a right: you record it, there is no \"refuse\" button."
+            "body": "Customers' cancellation requests arrive here (discount requests on the Discounts page; an extension is accepted on its own when the car is free). A cancellation within the rental terms' deadline is a right: you record it, there is no “refuse” button."
           },
           "cancel": {
             "title": "Cancelling",
-            "body": "Pick a reason; the customer gets an email. If the booking was paid, a credit note is issued for each invoice. No refund is automatic."
+            "body": "Pick a reason (for example “Customer did not show up”). No email is sent to the customer: tell them yourself if needed. If the booking was paid, a credit note is issued for each invoice. No refund is automatic."
           }
         }
       },
@@ -3727,7 +3729,7 @@
           },
           "noShow": {
             "title": "Absent customer",
-            "body": "With no deposit an hour after the planned departure, a pending booking is cancelled by itself (no-show, article 11 of the terms) and the customer is told."
+            "body": "An absent customer is never cancelled automatically: call them, then cancel the booking yourself with the reason “Customer did not show up” (article 11 of the rental terms). Only an online booking whose email link was never clicked expires on its own, after an hour."
           },
           "damage": {
             "title": "Damage at return",
@@ -3747,7 +3749,7 @@
           },
           "alerts": {
             "title": "Fleet alerts",
-            "body": "Technical inspection, servicing and insurance to watch. An insurance ending before the planned return blocks the handover."
+            "body": "Technical inspection and servicing to watch. A technical inspection ending before the planned return blocks key handover. Insurance is automatic: no alert, no blocking."
           }
         }
       },
@@ -3773,7 +3775,7 @@
           },
           "team": {
             "title": "The team",
-            "body": "Members and their rights by area. Only the owner names admins and ticks their rights."
+            "body": "Members and their role, or rights ticked one by one. Only the owner adds someone (Customers page, “Add to team”) and chooses their rights."
           },
           "audit": {
             "title": "The log",

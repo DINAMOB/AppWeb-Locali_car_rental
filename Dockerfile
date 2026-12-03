@@ -9,6 +9,11 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+# Fixed key from .env.production (docker-compose.prod.yml): Server Action ids keep the same value
+# from one release to the next, so a form opened before a deployment still sends after it.
+# Empty: Next draws a new key at each build (forms left open fail after a release).
+ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=""
+ENV NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 # Placeholders for this command only: src/lib/env.ts validates on import, and the build imports
 # every route. No page reads them while prerendering; the real values are injected at run time.
 RUN npx prisma generate && \

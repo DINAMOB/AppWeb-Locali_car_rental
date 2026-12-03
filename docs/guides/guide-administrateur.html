@@ -430,7 +430,7 @@
       <div class="meta">
         <div><b>Site</b>https://locali.re</div>
         <div><b>Back-office</b>https://locali.re/fr/admin</div>
-        <div><b>Version du guide</b>Novembre 2026</div>
+        <div><b>Version du guide</b>Décembre 2026</div>
         <div><b>Public</b>Personnel de l'agence ayant un compte administrateur</div>
       </div>
     </section>
@@ -447,12 +447,12 @@
         <li><span>6</span>La vie d'une réservation</li>
         <li><span>7</span>Prendre une réservation au comptoir</li>
         <li><span>8</span>Vérifier un permis de conduire</li>
-        <li><span>9</span>La caution : confirmer une réservation</li>
+        <li><span>9</span>La caution</li>
         <li><span>10</span>Le contrat de location</li>
         <li><span>11</span>Le jour du départ</li>
-        <li><span>12</span>Pendant la location : prolongations</li>
+        <li><span>12</span>Pendant la location : prolongations et changements</li>
         <li><span>13</span>Le retour du véhicule</li>
-        <li><span>14</span>Annuler une réservation</li>
+        <li><span>14</span>Annuler une réservation, non-présentation</li>
         <li><span>15</span>Remises, demandes de remise et newsletter</li>
         <li><span>16</span>Planning et Google Agenda</li>
         <li><span>17</span>Utilisateurs et administrateurs</li>
@@ -609,7 +609,9 @@
             <td><span class="menu">Réservations</span></td>
             <td>
               Toutes les réservations, la fiche de chacune (caution, paiement, contrat, états des
-              lieux), la création au comptoir.
+              lieux), la création au comptoir. Le bouton <span class="btn">+</span> « Nouvelle
+              réservation » est présent sur toutes les pages. Les réservations qui attendent
+              l'agence (départ ou retour du jour, en retard) passent en tête de liste.
             </td>
           </tr>
           <tr>
@@ -628,10 +630,6 @@
             <td>Les comptes, et qui est administrateur.</td>
           </tr>
           <tr>
-            <td><span class="menu">Vérifications</span></td>
-            <td>Les permis de conduire à valider.</td>
-          </tr>
-          <tr>
             <td><span class="menu">Conducteurs (ANTAI)</span></td>
             <td>
               Retrouver le conducteur d'un véhicule à une date donnée, après une contravention.
@@ -642,6 +640,33 @@
             <td>Factures et avoirs, et l'export CSV pour l'expert-comptable.</td>
           </tr>
           <tr>
+            <td><span class="menu">Partenaire SAV</span></td>
+            <td>
+              Les coordonnées et le tarif par jour du concessionnaire Citroën dont les véhicules de
+              courtoisie sont facturés (chapitre 7).
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Livraison</span></td>
+            <td>
+              Le prix au kilomètre et le forfait par trajet qui servent à calculer les frais de
+              livraison et de reprise (chapitre 7).
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Documents juridiques</span></td>
+            <td>
+              Les mentions légales de la société et les conditions générales de location. Un
+              changement ne vaut que pour les contrats suivants.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">E-mails</span></td>
+            <td>
+              Le texte des e-mails envoyés aux clients, avec un aperçu de ce que le client reçoit.
+            </td>
+          </tr>
+          <tr>
             <td><span class="menu">Journal d'audit</span></td>
             <td>Qui a fait quoi, et qui a consulté des données personnelles.</td>
           </tr>
@@ -649,8 +674,32 @@
             <td><span class="menu">Aide</span></td>
             <td>Un résumé de ce guide, directement sur le site.</td>
           </tr>
+          <tr>
+            <td><span class="menu">Tutoriel</span></td>
+            <td>
+              Des visites guidées sur les vrais écrans : une journée type au comptoir, les
+              réservations, les incidents, la gestion. Une visite montre les boutons, elle ne clique
+              et ne modifie jamais rien.
+            </td>
+          </tr>
+          <tr>
+            <td><span class="menu">Nouveautés</span></td>
+            <td>La liste des changements du site, la plus récente en premier.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">Signaler un problème</span></td>
+            <td>
+              Un formulaire pour prévenir la personne qui gère le site d'un souci ou d'un oubli.
+            </td>
+          </tr>
         </tbody>
       </table>
+      <p class="small">
+        Vous ne voyez que les entrées correspondant à vos droits : le propriétaire de l'agence
+        décide ce que chaque administrateur peut ouvrir. Le permis de conduire se vérifie
+        directement depuis la réservation (chapitre 8) : il n'y a plus d'entrée « Vérifications »
+        dans le menu.
+      </p>
       <div class="tip">
         <b>Astuce</b>Les listes (véhicules, réservations, utilisateurs, factures) ont toutes un
         champ de recherche et des filtres en haut. Cliquez sur
@@ -718,7 +767,7 @@
           </tr>
           <tr>
             <td><b>Entretien à prévoir</b></td>
-            <td>Contrôle technique, assurance, révision (détail ci-dessous).</td>
+            <td>Contrôle technique et révision (détail ci-dessous).</td>
             <td>Cliquer sur l'alerte : elle ouvre la fiche de modification du véhicule.</td>
           </tr>
           <tr>
@@ -728,8 +777,14 @@
           </tr>
           <tr>
             <td><b>Google Agenda</b></td>
-            <td>L'adresse du flux de calendrier (chapitre 16).</td>
-            <td>À ajouter une fois dans Google Agenda.</td>
+            <td>
+              L'adresse d'abonnement au calendrier, ou l'état de la synchronisation directe
+              (chapitre 16).
+            </td>
+            <td>
+              À ajouter une fois dans Google Agenda, si la synchronisation directe n'est pas en
+              place.
+            </td>
           </tr>
         </tbody>
       </table>
@@ -741,16 +796,25 @@
           pas louer sans le refaire ».
         </li>
         <li>
-          <b>Assurance</b> : alerte 30 jours avant la fin. Une fois terminée : « à ne pas louer sans
-          nouvelle attestation ». Sans numéro de contrat ou sans date de fin : « Assurance non
-          renseignée ».
-        </li>
-        <li>
           <b>Révision</b> : alerte 1 000 km avant l'échéance. L'intervalle est de 10 000 km par
           défaut et se règle par véhicule. Le compteur pris en compte est le plus haut relevé connu
           (états des lieux, réparations, dernière révision).
         </li>
       </ul>
+      <p class="small">
+        Il n'y a plus d'alerte d'assurance : toute voiture du site est assurée automatiquement.
+      </p>
+
+      <h3>Les alertes sur votre téléphone</h3>
+      <p>
+        À chaque nouvelle réservation en ligne, l'équipe reçoit un e-mail, puis un rappel si le
+        contrat n'est pas signé 2 heures après. Pour recevoir aussi une notification sur votre
+        téléphone, cliquez sur <span class="btn2">Activer les alertes</span> sur le tableau de bord
+        (<span class="btn2">Couper les alertes sur cet appareil</span> pour les arrêter). Sur
+        iPhone, ajoutez d'abord le site à l'écran d'accueil (Partager → Sur l'écran d'accueil), puis
+        ouvrez-le depuis l'icône. Les alertes ne contiennent jamais le nom ni le téléphone du
+        client.
+      </p>
     </section>
 
     <!-- ============ 4 ============ -->
@@ -793,12 +857,15 @@
           <b>Entretien</b> : date du <span class="ui">Prochain contrôle technique</span> (reprise du
           dernier procès-verbal), <span class="ui">Révision tous les (km)</span>,
           <span class="ui">Dernière révision à (km)</span> (vide s'il n'y en a pas encore eu).
+          <b
+            >Les clés ne pourront pas être remises si le contrôle technique expire avant le retour
+            prévu.</b
+          >
         </li>
         <li>
-          <b>Assurance</b> : Assureur, N° de contrat, Franchise (€),
-          <span class="ui">Couvert jusqu'au</span>. Ces informations sont recopiées sur chaque
-          contrat.
-          <b>Les clés ne pourront pas être remises si l'assurance finit avant le retour prévu.</b>
+          <b>Assurance</b> (facultatif) : Assureur, N° de contrat, Franchise (€). Ces informations
+          sont recopiées sur chaque contrat. Toute voiture du site est assurée automatiquement :
+          rien n'est vérifié ni bloqué.
         </li>
         <li>
           <b>Photo</b> (facultative) : JPG, PNG ou WebP, 8 Mo au plus. Elle est réduite
@@ -806,13 +873,14 @@
         </li>
         <li>
           Laissez <span class="ui">Véhicule actif</span> coché, puis cliquez sur
-          <span class="btn">Ajouter le véhicule</span>.
+          <span class="btn">Ajouter le véhicule</span>. La case
+          <span class="ui">Afficher l'année sur le site</span> permet de cacher l'année du véhicule
+          aux clients.
         </li>
       </ol>
-      <div class="warn">
-        <b>Assurance non renseignée</b>Elle ne bloque pas la remise des clés, mais une alerte reste
-        sur le tableau de bord, et le contrat indique « non renseignée ». Renseignez-la avant la
-        première location.
+      <div class="note">
+        <b>Assurance non renseignée</b>Ce n'est pas un problème : elle ne bloque pas la remise des
+        clés et ne déclenche aucune alerte. Le contrat reprend simplement ce qui est renseigné.
       </div>
 
       <h3>Modifier un véhicule</h3>
@@ -900,8 +968,11 @@
           <span class="btn2">Signaler un dégât</span>.
         </li>
         <li>
-          Indiquez l'<span class="ui">Emplacement</span> (par exemple « Pare-choc arrière gauche »),
-          la <span class="ui">Gravité</span> et une <span class="ui">Description</span>, puis
+          Indiquez où est le dégât : touchez l'endroit sur le <b>plan du véhicule</b> (la voiture
+          vue du dessus, côtés dépliés, avant en haut, côté conducteur à gauche), ou choisissez la
+          partie dans la liste, ou décrivez-la en quelques mots (par exemple « Pare-choc arrière
+          gauche »). Un des trois est obligatoire ; chaque dégât est numéroté sur le plan. Puis
+          indiquez la <span class="ui">Gravité</span> et une <span class="ui">Description</span>, et
           ajoutez jusqu'à 8 photos.
         </li>
         <li>Cliquez sur <span class="btn">Enregistrer le dégât</span>.</li>
@@ -952,6 +1023,18 @@
         </li>
         <li>Cliquez sur <span class="btn">Enregistrer la réparation</span>.</li>
       </ol>
+
+      <h3>Numériser les papiers du véhicule</h3>
+      <p>
+        Sur la fiche du véhicule, section <span class="ui">Documents numérisés</span> : cliquez sur
+        <span class="btn2">Scanner un document</span>, photographiez chaque page (<span class="btn2"
+          >Ajouter une page</span
+        >
+        pour un document de plusieurs pages), puis enregistrez. Cela sert aux
+        <b>factures de fournisseurs</b> (garage, pièces…) et aux <b>papiers du véhicule</b> (carte
+        grise, contrôle technique, assurance). Ces documents ne se numérisent plus pour les clients
+        : ni permis, ni contrat, ni facture client. Du permis, le site ne garde que le numéro.
+      </p>
     </section>
 
     <!-- ============ 6 ============ -->
@@ -964,29 +1047,29 @@
 
       <div class="flow">
         <div class="st">
-          <b>En attente</b>Commande en ligne, sans compte, ou au comptoir. Le véhicule est bloqué.
+          <b>En attente</b>Seulement pour une commande en ligne faite sans se connecter : jusqu'au
+          clic sur le lien reçu par e-mail.
         </div>
         <div class="ar">→</div>
         <div class="st">
-          <b>Confirmée</b>La caution est déposée : en ligne par le client, ou au comptoir.
+          <b>Confirmée</b>Tout de suite à la création, au comptoir comme en ligne. Caution et
+          paiement se font au comptoir.
         </div>
         <div class="ar">→</div>
-        <div class="st"><b>Départ</b>Encaissement, facture, état des lieux de départ, clés.</div>
+        <div class="st">
+          <b>Départ</b>Permis vérifié, encaissement, facture, état des lieux de départ, clés.
+        </div>
         <div class="ar">→</div>
         <div class="st"><b>Terminée</b>Donnée automatiquement par l'état des lieux de retour.</div>
       </div>
 
       <div class="warn">
-        <b>Il n'y a pas de bouton « Confirmer »</b>« Confirmée » veut dire <b>caution déposée</b>,
-        pas « payée ». Une réservation passe à <span class="pill ok">Confirmée</span> de l'une de
-        ces deux façons :
-        <ul style="margin: 1mm 0 0">
-          <li>le client bloque l'empreinte de caution en ligne ;</li>
-          <li>
-            vous cliquez sur <span class="btn2">Autoriser la caution sur place</span> (chapitre 9).
-          </li>
-        </ul>
-        La preuve du paiement, c'est la facture, émise à l'encaissement le jour du départ.
+        <b>Il n'y a pas de bouton « Confirmer »</b>Une réservation prise par l'agence ou par un
+        client connecté est créée directement <span class="pill ok">Confirmée</span>, avec la
+        caution prévue <b>au comptoir</b>. Seule la commande en ligne d'un visiteur non connecté
+        reste <span class="pill">En attente</span> : le client a <b>60 minutes</b> pour cliquer sur
+        le lien reçu par e-mail, sinon elle expire seule. « Confirmée » ne veut pas dire « payée » :
+        la preuve du paiement, c'est la facture, émise à l'encaissement le jour du départ.
       </div>
 
       <h3>D'où viennent les réservations</h3>
@@ -999,23 +1082,28 @@
         </thead>
         <tbody>
           <tr>
-            <td>Client avec compte</td>
+            <td>Client connecté (adresse e-mail confirmée)</td>
             <td>
-              Il réserve en ligne. Il reçoit l'e-mail récapitulatif et signe son contrat depuis son
-              compte.
+              Il réserve en ligne. La réservation est confirmée d'office. Il reçoit l'e-mail
+              récapitulatif, puis le contrat à signer.
             </td>
           </tr>
           <tr>
-            <td>Visiteur sans compte</td>
+            <td>Visiteur sans connexion</td>
             <td>
-              Son compte est créé automatiquement. Il doit cliquer sur le lien reçu par e-mail
-              <b>dans l'heure</b>. Sinon, la réservation est annulée seule, motif « Réservation sans
-              compte non confirmée à temps ».
+              Il réserve sans se connecter, même s'il a déjà un compte. Créer un compte est
+              facultatif. Il doit cliquer sur le lien reçu par e-mail <b>dans l'heure</b>. Sinon, la
+              réservation est annulée seule, motif « Réservation sans compte non confirmée à temps
+              ». Il peut ajouter son numéro de vol et des remarques pour l'agence : ils s'affichent
+              sur la fiche.
             </td>
           </tr>
           <tr>
             <td>Agence (comptoir, téléphone)</td>
-            <td>La fiche indique « Réservation prise par l'agence : {nom} » (chapitre 7).</td>
+            <td>
+              Confirmée d'office, caution au comptoir. La fiche indique « Réservation prise par
+              l'agence : {nom} » (chapitre 7).
+            </td>
           </tr>
         </tbody>
       </table>
@@ -1032,9 +1120,10 @@
         <li>Cliquez sur la référence pour ouvrir la fiche.</li>
       </ol>
       <p>
-        La fiche réunit tout : montants figés à la commande (tarif, caution, remise, total), permis
-        vérifié ou non, caution, encaissement, prolongations, factures, contrat, et les états des
-        lieux de départ et de retour.
+        La fiche réunit tout : montants figés à la commande (tarif, caution, remise, livraison,
+        total), permis vérifié ou non, caution, encaissement, prolongations, factures, contrat, et
+        les états des lieux de départ et de retour. En haut, une liste d'étapes montre ce qui est
+        fait et la prochaine à faire avant de remettre les clés.
       </p>
     </section>
 
@@ -1052,25 +1141,36 @@
           <span class="menu">Réservations</span> → <span class="btn">Nouvelle réservation</span>.
         </li>
         <li>
-          Saisissez l'<span class="ui">E-mail du client</span>, puis cliquez sur
-          <span class="btn2">Rechercher</span>.
+          La page s'ouvre sur deux parties. Dans <span class="ui">Rechercher un client</span>,
+          saisissez l'<span class="ui">e-mail, le nom ou le téléphone</span> du client, puis cliquez
+          sur <span class="btn2">Rechercher</span>. Les clients trouvés s'affichent : cliquez sur
+          <span class="btn2">Choisir</span> pour celui qui convient.
         </li>
         <li>
-          <b>Si le client n'a pas de compte</b> (« Aucun compte pour … ») : saisissez son
-          <span class="ui">Nom complet</span>, puis cliquez sur
-          <span class="btn2">Créer le compte client</span>. Il reçoit un e-mail pour choisir son mot
-          de passe. <b>L'agence ne connaît jamais ce mot de passe.</b>
+          <b>Si le client n'existe pas</b> : le formulaire <span class="ui">Nouveau client</span>
+          est affiché tout de suite, sous la recherche. Saisissez son
+          <span class="ui">Nom complet</span>, son <span class="ui">E-mail</span> et son
+          <span class="ui">Téléphone</span> (facultatifs), puis cliquez sur
+          <span class="btn2">Créer le compte client</span>. S'il a une adresse e-mail, il reçoit un
+          message pour choisir son mot de passe. <b>L'agence ne connaît jamais ce mot de passe.</b>
+        </li>
+        <li>
+          <b>Client sans e-mail</b> : laissez l'e-mail vide. Le client n'a alors pas de compte en
+          ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier. On
+          le retrouve ensuite par son nom ou son téléphone.
         </li>
         <li>
           <b>Fiche conducteur</b> : si elle est incomplète, elle s'ouvre d'elle-même. Remplissez
-          téléphone, date de naissance, adresse, numéro de permis (6 à 20 caractères), date
-          d'obtention et date d'expiration (vide pour un permis sans expiration), puis cliquez sur
-          <span class="btn">Enregistrer</span>.
+          téléphone, date de naissance, adresse, date d'obtention du permis et, si vous les avez, le
+          numéro de permis (6 à 20 caractères) et le numéro de pièce d'identité. Ces deux numéros
+          sont <b>facultatifs</b> à ce stade : laissés vides, vous les relevez au comptoir. La date
+          d'expiration du permis reste facultative (vide pour un permis sans expiration). Cliquez
+          sur <span class="btn">Enregistrer</span>.
         </li>
       </ol>
       <p class="small">
-        Changer le numéro ou les dates du permis remet sa vérification à zéro : il faudra le
-        revalider (chapitre 8).
+        Le permis ne peut être vérifié qu'une fois son numéro saisi. Changer le numéro ou les dates
+        du permis remet sa vérification à zéro : il faudra le revalider (chapitre 8).
       </p>
 
       <h3>Étape 2 : la location</h3>
@@ -1083,7 +1183,54 @@
           Cliquez sur <span class="btn2">Voir le prix</span>. Si le véhicule est pris : « Ce
           véhicule n'est pas disponible sur ces dates ».
         </li>
+        <li>
+          Si le véhicule est livré ou repris ailleurs qu'à l'agence, remplissez
+          <span class="ui">Lieux de départ et de retour</span> (voir ci-dessous). Vide = à l'agence.
+          Les lieux figurent sur le contrat ; un changement plus tard passe par un avenant.
+        </li>
       </ol>
+
+      <h4>Livraison et reprise : frais calculés selon la distance</h4>
+      <p>
+        Quand un lieu de livraison ou de reprise est saisi, le site calcule seul les
+        <span class="ui">Frais de livraison et reprise</span> : kilomètres aller-retour × prix au
+        kilomètre, plus un forfait par trajet. Ces prix se règlent dans le menu
+        <span class="menu">Livraison</span>. Si l'adresse est introuvable, elle est quand même
+        acceptée, signalée « non vérifiable », et seul le forfait est compté : vous pouvez taper un
+        autre montant si vous en convenez avec le client. Les frais ne sont jamais remisés ; ils
+        figurent sur le contrat et la facture.
+      </p>
+
+      <h4>Prix par jour convenu au comptoir</h4>
+      <p>
+        Pour accorder un prix particulier (client fidèle, location au mois…), remplissez
+        <span class="ui">Prix par jour pour cette réservation (€)</span>, puis expliquez
+        <span class="ui">Pourquoi ce prix ?</span> : <b>le motif est obligatoire</b>. Ce prix
+        remplace le tarif du véhicule <b>et</b> ses remises, pour cette réservation seulement ; le
+        tarif du véhicule ne change pas. Le motif n'est visible que de l'équipe. Laissez vide pour
+        appliquer le tarif normal.
+      </p>
+
+      <h4>Véhicule de courtoisie pour le SAV Citroën</h4>
+      <p>
+        Cochez <span class="ui">Véhicule de courtoisie SAV (Citroën)</span> pour un client envoyé
+        par le concessionnaire. Le tarif est celui du menu <span class="menu">Partenaire SAV</span>,
+        sans remise ni caution, et la facture part tout de suite au concessionnaire. Le
+        <span class="ui">N° de bon de commande du partenaire</span> est obligatoire : il figure sur
+        la facture. Le client signe seulement le contrat.
+      </p>
+
+      <h4>Location sur contrat papier</h4>
+      <p>
+        Pour reprendre dans le site une location déjà signée sur papier, cochez
+        <span class="ui">Location sur contrat papier (déjà commencée ou terminée)</span>. Le départ
+        peut être dans le passé, jusqu'à un an. Recopiez les relevés du papier (kilométrage et
+        carburant au départ, et au retour si la location est finie), puis cliquez sur
+        <span class="btn">Enregistrer la location papier</span>. La réservation est confirmée,
+        caution prise au comptoir, véhicule sorti ; si la location est déjà rendue, elle est
+        enregistrée comme terminée sans changer l'état actuel du véhicule. <b>Aucun e-mail</b>
+        n'est envoyé. Gardez le contrat papier signé dans le classeur de l'agence.
+      </p>
 
       <h3>Étape 3 : le récapitulatif</h3>
       <ol class="steps">
@@ -1099,9 +1246,13 @@
         <li>Cliquez sur <span class="btn">Créer la réservation</span>.</li>
       </ol>
       <p>
-        La réservation est créée <span class="pill">En attente</span>. Le client reçoit le
-        récapitulatif par e-mail, dans sa langue. Ensuite :
-        <b>autorisez la caution sur place</b> (chapitre 9), ou laissez-le la bloquer en ligne.
+        La réservation est créée <span class="pill ok">Confirmée</span>, caution et paiement au
+        comptoir. Le client (s'il a une adresse e-mail) reçoit le récapitulatif, dans sa langue. Une
+        page <b>Récapitulatif de la réservation</b> s'ouvre, avec l'étape suivante : cliquez sur
+        <span class="btn">Signer le contrat pour l'agence</span> et confirmez. La signature est
+        enregistrée à votre nom et le client reçoit par e-mail le lien pour signer à son tour, sans
+        compte. Cette page propose aussi <span class="btn2">Imprimer</span> et
+        <span class="btn2">Ouvrir la fiche de la réservation</span>.
       </p>
 
       <h3>Pourquoi une réservation peut être refusée</h3>
@@ -1131,40 +1282,36 @@
       </header>
       <ol class="steps">
         <li>
-          <span class="menu">Vérifications</span>. Chaque permis en attente montre le nom, l'e-mail,
-          le numéro, la date de naissance et les dates d'obtention et d'expiration.
+          Ouvrez la fiche de la réservation. L'étape <b>Permis vérifié</b> propose le bouton
+          <span class="btn2">Vérifier</span>. Il n'apparaît que lorsque le numéro de permis est
+          saisi : sinon, complétez d'abord la fiche conducteur du client (chapitre 7).
         </li>
         <li>
-          Comparez avec l'original : même nom que le compte, catégorie B, en cours de validité,
-          ancienneté suffisante.
+          Comparez avec l'original, devant le client : même nom que la réservation, numéro,
+          catégorie B, en cours de validité, ancienneté suffisante.
         </li>
         <li>
-          <b>Tout est bon</b> : cliquez sur <span class="btn">Valider</span>, puis confirmez. Votre
-          nom et la date sont enregistrés. Le client ne reçoit pas d'e-mail.
+          <b>Tout est bon</b> : cliquez sur <span class="btn2">Vérifier</span>. Il n'y a pas de
+          confirmation à donner ; la fiche affiche « Permis : OK ». Votre nom et la date sont
+          enregistrés. Le client ne reçoit pas d'e-mail.
         </li>
         <li>
-          <b>Un problème</b> : cliquez sur <span class="btn2">Refuser</span> et choisissez un motif
-          :
-          <ul>
-            <li>Informations illisibles ou incomplètes</li>
-            <li>Permis expiré</li>
-            <li>Catégorie de permis insuffisante (B requis)</li>
-            <li>Ancienneté du permis insuffisante</li>
-            <li>Le nom ne correspond pas au compte</li>
-            <li>Autre motif : précision obligatoire</li>
-          </ul>
-          Puis cliquez sur <span class="btn2">Refuser et prévenir le client</span>.
+          <b>Un problème</b> (permis expiré, catégorie ou ancienneté insuffisante, nom qui ne
+          correspond pas) : ne cliquez pas sur <span class="btn2">Vérifier</span>. Corrigez la fiche
+          si c'est une erreur de saisie, sinon annulez la réservation avec le motif « Permis de
+          conduire non valable » (chapitre 14) et prévenez le client vous-même.
         </li>
       </ol>
       <div class="note">
-        <b>Ce qui se passe après un refus</b>Le numéro de permis est <b>effacé</b>, et le client
-        reçoit un e-mail avec le motif et votre précision. Il doit ressaisir son permis depuis son
-        compte.
+        <b>Plus de numérisation du permis</b>Ce bouton est la seule vérification du permis. Le site
+        ne garde ni photo ni scan du permis, seulement son numéro. La vérification se fait sur
+        l'original, au comptoir, jamais à distance.
       </div>
       <p class="small">
-        Le lien <span class="ui">Vérifications</span> figure aussi sur la fiche d'une réservation
-        dont le permis n'est pas vérifié. Chaque ouverture de cette page est inscrite au journal
-        d'audit : ce sont des données personnelles.
+        Un ancien permis en attente peut encore s'ouvrir depuis la fiche du client (<span class="ui"
+          >Vérifier le permis</span
+        >) : la validation ou le refus s'y font sans e-mail au client. Chaque vérification est
+        inscrite au journal d'audit : ce sont des données personnelles.
       </p>
     </section>
 
@@ -1172,23 +1319,38 @@
     <section class="chapter">
       <header>
         <p class="num">Chapitre 9</p>
-        <h2>La caution : confirmer une réservation</h2>
+        <h2>La caution</h2>
         <p>
-          La caution n'est jamais débitée d'office. Elle est bloquée (empreinte bancaire), puis
-          libérée, ou retenue en partie en cas de problème.
+          La caution n'est jamais débitée d'office. Elle se prend au comptoir, à la remise des clés.
+          Une empreinte bancaire bloquée en ligne est ensuite libérée, ou retenue en partie en cas
+          de problème.
         </p>
       </header>
+
+      <div class="note">
+        <b>Plus d'attente de caution</b>Toute réservation est créée
+        <span class="pill ok">Confirmée</span>, avec la caution « au comptoir, à la récupération ».
+        Il n'y a plus de confirmation à faire, ni d'attente d'une caution en ligne : la caution
+        déposée au comptoir compte comme caution déposée pour la remise des clés. Le client qui le
+        souhaite peut encore bloquer une empreinte en ligne ; cela ne change rien pour vous.
+      </div>
 
       <h3>Les états de la caution (fiche de réservation)</h3>
       <table>
         <tbody>
           <tr>
             <td style="width: 42%">« pas encore déposée »</td>
-            <td>Rien n'est fait : la réservation reste en attente.</td>
+            <td>
+              Cas rare (ancienne réservation). Cliquez sur
+              <span class="btn2">Autoriser la caution sur place</span>.
+            </td>
           </tr>
           <tr>
             <td>« au comptoir, à la récupération »</td>
-            <td>Vous avez autorisé la caution sur place.</td>
+            <td>
+              Cas normal : la caution se prend au comptoir, le jour du départ. Le site n'enregistre
+              pas ce que vous encaissez ni ne le libère : rendez-la au client vous-même au retour.
+            </td>
           </tr>
           <tr>
             <td>« bloquée en ligne sur la carte du client »</td>
@@ -1208,25 +1370,21 @@
         </tbody>
       </table>
 
-      <h3>Cas 1 : le client bloque sa caution en ligne</h3>
+      <h3>Si le client bloque une empreinte en ligne</h3>
       <p>
         À partir de <b>5 jours avant le départ</b>, le client peut bloquer l'empreinte depuis sa
-        réservation. La réservation passe alors seule à <span class="pill ok">Confirmée</span>, et
-        il reçoit l'e-mail « réservation confirmée ». Vous n'avez rien à faire. Cette option exige
-        que Stripe soit configuré.
+        réservation. Vous n'avez rien à faire. Cette option exige que Stripe soit configuré.
       </p>
 
-      <h3>Cas 2 : la caution se fait au comptoir</h3>
+      <h3>Autoriser la caution sur place (cas rare)</h3>
       <ol class="steps">
-        <li>Ouvrez la fiche de la réservation.</li>
-        <li>Cliquez sur <span class="btn2">Autoriser la caution sur place</span>.</li>
+        <li>
+          Sur la fiche d'une réservation dont la caution est « pas encore déposée », cliquez sur
+          <span class="btn2">Autoriser la caution sur place</span>.
+        </li>
         <li>
           Confirmez : « Le client déposera sa caution au comptoir, et la réservation passe en
           confirmée ».
-        </li>
-        <li>
-          La réservation passe à <span class="pill ok">Confirmée</span>, et le client reçoit
-          l'e-mail « réservation confirmée ».
         </li>
       </ol>
 
@@ -1237,9 +1395,9 @@
         </li>
       </ol>
       <p class="small">
-        Possible avant la remise des clés (annulation, changement) ou après le retour. Impossible
-        pendant la location : « Le véhicule est sorti : la caution reste bloquée jusqu'à son retour
-        ».
+        Ces boutons ne concernent qu'une empreinte bloquée en ligne. Possible avant la remise des
+        clés (annulation, changement) ou après le retour. Impossible pendant la location : « Le
+        véhicule est sorti : la caution reste bloquée jusqu'à son retour ».
       </p>
 
       <h3>Retenir un montant (dégât, carburant, retard)</h3>
@@ -1277,6 +1435,12 @@
       </p>
 
       <h3>Signer pour l'agence</h3>
+      <p>
+        Le plus simple : juste après avoir créé une réservation, sur la page
+        <b>Récapitulatif de la réservation</b>, cliquez sur
+        <span class="btn">Signer le contrat pour l'agence</span> et confirmez. Plus tard, le même
+        geste existe sur la page du contrat :
+      </p>
       <ol class="steps">
         <li>Sur la carte, cliquez sur <span class="btn">Ouvrir et signer pour l'agence</span>.</li>
         <li>Relisez le contrat, et notamment ses avenants (remise accordée, prolongation).</li>
@@ -1286,6 +1450,11 @@
           document.
         </li>
       </ol>
+      <p>
+        Signer pour l'agence <b>envoie aussitôt au client</b> un e-mail avec le lien pour signer à
+        son tour, sans avoir besoin de compte. Ce lien ne sert qu'une fois. Le signataire est
+        toujours le client de la réservation.
+      </p>
       <p class="small">
         Si le contrat a changé pendant que vous le lisiez (une prolongation acceptée entre-temps,
         par exemple), la signature est refusée : rechargez la page et relisez.
@@ -1293,9 +1462,16 @@
 
       <h3>La signature du client</h3>
       <p>
-        Le client signe depuis son compte : <span class="menu">Mes réservations</span>, la
-        réservation, puis <span class="ui">Lire et signer mon contrat</span>. Un rappel « Signer mon
-        contrat » s'affiche tant qu'il n'a pas signé.
+        Le client signe par le lien reçu par e-mail, sans compte, ou depuis son compte :
+        <span class="menu">Mes réservations</span>, la réservation, puis
+        <span class="ui">Lire et signer mon contrat</span>. Un rappel « Signer mon contrat »
+        s'affiche tant qu'il n'a pas signé. Sans e-mail, le contrat se signe sur papier. Sur
+        téléphone, le bouton « Signer » reste fixé en bas de l'écran. L'équipe reçoit aussi un
+        rappel si le contrat n'est pas signé 2 heures après la réservation en ligne.
+      </p>
+      <p>
+        Pour ajouter un <b>conducteur additionnel</b>, des lieux ou une clause libre après coup,
+        utilisez l'avenant de la réservation : chacun signe à nouveau.
       </p>
       <div class="note">
         <b>Avenants</b>Une prolongation ou une remise accordée après la commande ajoute un avenant
@@ -1303,15 +1479,21 @@
         Les anciennes signatures restent conservées.
       </div>
       <div class="warn">
-        <b>À savoir</b>La signature du contrat n'empêche pas techniquement la remise des clés.
-        Vérifiez-la vous-même sur la carte avant le départ, et faites signer le client au comptoir
-        si besoin (sur son téléphone ou sur le poste de l'agence, connecté à <b>son</b> compte).
+        <b>À savoir</b>La signature du contrat n'empêche pas techniquement la remise des clés : le
+        site ne la contrôle pas. Vérifiez-la vous-même sur la carte avant le départ, et faites
+        signer le client au comptoir si besoin (sur son téléphone, avec le lien reçu par e-mail).
       </div>
 
       <h3>Imprimer</h3>
       <p>
         Page du contrat → <span class="btn2">Imprimer / Enregistrer en PDF</span>. Le contrat est
         conservé 10 ans après la fin de la location.
+      </p>
+      <p class="small">
+        Sur iPhone avec Safari, si l'impression ne s'ouvre pas, le bouton affiche l'explication :
+        touchez <b>Partager</b> (le carré avec une flèche) puis « Imprimer » ; pour un PDF, «
+        Options », « PDF », puis « Enregistrer dans Fichiers ». Même chose pour la facture et le
+        récapitulatif.
       </p>
 
       <div class="warn">
@@ -1335,16 +1517,24 @@
       <h3>Liste de contrôle avant de remettre les clés</h3>
       <ul class="check">
         <li>
-          La réservation est <span class="pill ok">Confirmée</span>, donc caution déposée (chapitre
-          9).
+          La réservation est <span class="pill ok">Confirmée</span> (c'est le cas dès sa création).
         </li>
-        <li>Le permis est <b>vérifié</b> (chapitre 8).</li>
+        <li>
+          Le permis est <b>vérifié</b> : bouton <span class="btn2">Vérifier</span> (chapitre 8).
+        </li>
+        <li>La caution est <b>déposée</b> (au comptoir, chapitre 9).</li>
         <li>Le total est <b>encaissé</b> (étape suivante).</li>
         <li>Le véhicule est <b>en service</b> (chapitre 4).</li>
-        <li>L'assurance du véhicule court <b>jusqu'au retour prévu</b>.</li>
+        <li>
+          Le contrôle technique du véhicule est <b>valable jusqu'au retour prévu</b> (chapitre 4).
+        </li>
         <li>Aucune demande de remise n'attend de réponse (chapitre 15).</li>
         <li>Le contrat est signé par le client et par l'agence (conseillé, non bloquant).</li>
       </ul>
+      <p class="small">
+        L'assurance ne fait plus partie de ces contrôles : elle est automatique. La signature du
+        contrat n'est pas vérifiée par le site.
+      </p>
 
       <h3>Étape 1 : encaisser la location</h3>
       <ol class="steps">
@@ -1378,13 +1568,6 @@
           Ajoutez des <span class="ui">Remarques</span> si besoin (rayure existante…) et jusqu'à 8
           photos : les 4 côtés, le tableau de bord et les défauts.
         </li>
-        <li>
-          Cochez la case obligatoire :
-          <span class="ui"
-            >J'ai vérifié l'original du permis du conducteur : même nom que la réservation,
-            catégorie B, en cours de validité.</span
-          >
-        </li>
         <li>Cliquez sur <span class="btn">Enregistrer le départ</span>.</li>
         <li>
           Remettez les clés. Le client retrouve l'état des lieux et les photos dans son compte.
@@ -1402,15 +1585,17 @@
         <tbody>
           <tr>
             <td>Possible uniquement pour une réservation confirmée.</td>
-            <td>Autoriser la caution sur place (chapitre 9).</td>
+            <td>
+              Voir le statut de la réservation ; si elle est en attente, le client doit confirmer.
+            </td>
           </tr>
           <tr>
             <td>Le permis du client n'est pas encore vérifié…</td>
-            <td>Valider le permis (chapitre 8).</td>
+            <td>Cliquer sur <span class="btn2">Vérifier</span> (chapitre 8).</td>
           </tr>
           <tr>
             <td>La caution n'est pas déposée…</td>
-            <td>Autoriser la caution sur place, ou faire bloquer l'empreinte.</td>
+            <td>Autoriser la caution sur place (chapitre 9).</td>
           </tr>
           <tr>
             <td>Le total n'est pas encaissé…</td>
@@ -1421,8 +1606,11 @@
             <td>Fiche véhicule → <span class="btn2">Remettre en service</span>.</td>
           </tr>
           <tr>
-            <td>L'assurance du véhicule se termine avant le retour prévu…</td>
-            <td>Mettre à jour l'assurance du véhicule (chapitre 4).</td>
+            <td>Le contrôle technique du véhicule expire avant le retour prévu…</td>
+            <td>
+              Faire passer le contrôle et mettre à jour sa date sur la fiche du véhicule, ou changer
+              de véhicule (chapitre 4).
+            </td>
           </tr>
           <tr>
             <td>Cet état des lieux est déjà enregistré.</td>
@@ -1436,7 +1624,7 @@
     <section class="chapter">
       <header>
         <p class="num">Chapitre 12</p>
-        <h2>Pendant la location : prolongations</h2>
+        <h2>Pendant la location : prolongations et changements</h2>
         <p>
           Une prolongation change la date de retour, au <b>tarif et à la remise figés</b> de la
           réservation.
@@ -1505,6 +1693,45 @@
       <p>
         Chaque prolongation ajoute un avenant au contrat : faites signer à nouveau (chapitre 10).
       </p>
+
+      <h3>Changer les dates avant la remise des clés</h3>
+      <p>
+        Erreur de saisie, vol décalé… Tant que les clés ne sont pas remises, la fiche de réservation
+        propose <span class="ui">Modifier les dates</span>.
+      </p>
+      <ol class="steps">
+        <li>Choisissez les nouvelles dates et heures de départ et de retour.</li>
+        <li>
+          Cliquez sur <span class="btn">Enregistrer les nouvelles dates</span> et confirmez. Le prix
+          est recalculé au tarif convenu et avec la même remise, et un avenant « Nouvelles dates »
+          est ajouté au contrat : le client le signe à nouveau.
+        </li>
+        <li>
+          Si une facture était déjà émise, corrigez-la (voir « Corriger une facture » ci-dessous).
+        </li>
+      </ol>
+      <p class="small">
+        Une fois les clés remises, on ne change plus les dates : utilisez la prolongation ou le
+        retour anticipé.
+      </p>
+
+      <h3>Retour anticipé</h3>
+      <p>
+        Si le client rend le véhicule avant la date prévue, enregistrez simplement l'état des lieux
+        de retour (chapitre 13). Le formulaire indique « Retour anticipé : la location se termine
+        maintenant, au lieu du … » et la fiche garde la nouvelle « Fin prévue ». Une case permet de
+        <b>recalculer le prix sur les jours réellement utilisés</b> et de corriger la facture ; sans
+        cette case, le prix convenu reste dû.
+      </p>
+
+      <h3>Corriger une facture</h3>
+      <p>
+        Une facture émise ne se modifie jamais. Après un changement de dates, de prix ou de
+        conducteur, cliquez sur <span class="btn2">Corriger la facture</span> : un
+        <b>avoir</b> annule l'ancienne facture et une nouvelle facture est émise avec les
+        informations actuelles de la réservation. La fiche affiche ensuite ce qui reste à encaisser
+        ou à rembourser au client.
+      </p>
     </section>
 
     <!-- ============ 13 ============ -->
@@ -1521,9 +1748,10 @@
         <li>Faites le tour du véhicule avec le client.</li>
         <li>
           Section <span class="ui">État des lieux de retour</span> : saisissez le
-          <span class="ui">Kilométrage</span> (pas moins qu'au départ), le niveau
-          <span class="ui">Carburant / batterie</span>, des <span class="ui">Remarques</span> et des
-          photos.
+          <span class="ui">Kilométrage</span> (si le relevé est plus bas qu'au départ, le site vous
+          demande de vérifier le compteur ; si c'est le relevé du départ qui était faux, cochez la
+          case prévue et enregistrez), le niveau <span class="ui">Carburant / batterie</span>, des
+          <span class="ui">Remarques</span> et des photos.
         </li>
         <li>
           Cliquez sur <span class="btn">Enregistrer le retour</span>, puis confirmez : « La location
@@ -1557,10 +1785,10 @@
     <section class="chapter">
       <header>
         <p class="num">Chapitre 14</p>
-        <h2>Annuler une réservation</h2>
+        <h2>Annuler une réservation, non-présentation</h2>
         <p>
           Possible tant que les clés n'ont pas été remises. Une réservation annulée ne se rouvre
-          jamais.
+          jamais. Le site n'annule jamais seul une réservation confirmée : c'est toujours vous.
         </p>
       </header>
       <ol class="steps">
@@ -1571,26 +1799,42 @@
             <li>Annulation demandée par le client</li>
             <li>Paiement non reçu</li>
             <li>Réservation sans compte non confirmée à temps</li>
+            <li>Client absent au départ (non-présentation)</li>
             <li>Véhicule indisponible (panne, accident, immobilisation)</li>
             <li>Permis de conduire non valable</li>
             <li>Autre motif</li>
           </ul>
         </li>
         <li>
-          Ajoutez une <span class="ui">Précision</span> si utile.
-          <b>Elle est envoyée telle quelle au client</b> et elle est obligatoire avec « Autre motif
-          ». Soignez la formulation.
+          Ajoutez une <span class="ui">Précision</span> si utile (obligatoire avec « Autre motif »).
         </li>
-        <li>Cliquez sur <span class="btn2">Annuler et prévenir le client</span>.</li>
+        <li>
+          Cliquez sur <span class="btn2">Annuler la réservation</span>.
+          <b>Le site n'envoie pas d'e-mail d'annulation</b> : prévenez le client vous-même, par
+          téléphone ou en main propre.
+        </li>
       </ol>
       <h3>Ce qui se passe automatiquement</h3>
       <ul>
         <li>Le véhicule est libéré sur ces dates.</li>
         <li>Un <b>avoir</b> est émis si la réservation était déjà facturée.</li>
-        <li>L'empreinte de caution bloquée est libérée.</li>
-        <li>Une demande de remise en attente passe à « refusée ».</li>
-        <li>Le client reçoit un e-mail avec le motif et la précision.</li>
+        <li>L'empreinte de caution bloquée en ligne est libérée.</li>
+        <li>Une demande de remise en attente passe à « refusée » (le client n'est pas prévenu).</li>
       </ul>
+
+      <h3>Le client ne s'est pas présenté (non-présentation)</h3>
+      <p>
+        Une réservation confirmée n'est <b>jamais annulée automatiquement</b> : une saisie en retard
+        annulerait une location en cours. Si le client ne vient pas, annulez à la main avec le motif
+        « Client absent au départ (non-présentation) ». Les délais et frais applicables sont ceux de
+        l'article 11 des conditions générales de location. Seule la commande en ligne sans connexion
+        expire seule, 60 minutes après sa commande si le lien n'a pas été cliqué.
+      </p>
+      <p>
+        Quand un client demande lui-même l'annulation dans le délai prévu par les conditions
+        générales, elle est de droit : la demande apparaît sur la fiche, enregistrez-la (il n'y a
+        pas de bouton « refuser »).
+      </p>
       <p class="small">
         Le remboursement éventuel suit les conditions générales de location et se fait hors du site
         (virement, terminal de paiement).
@@ -1621,7 +1865,9 @@
         </li>
         <li>
           <span class="ui">Client</span> : laissez vide pour tout le monde, ou saisissez l'e-mail
-          d'un compte pour une <b>remise personnelle</b>, que seul ce client voit.
+          d'un compte pour une <b>remise personnelle</b>, que seul ce client voit. Une remise avec
+          un <b>code</b> (3 à 30 lettres, chiffres ou tirets) ne s'applique que si le client le
+          saisit à la réservation.
         </li>
         <li>
           <span class="ui">Durée minimale / maximale (jours)</span> : par exemple 7 et vide pour « 7
@@ -1629,7 +1875,8 @@
         </li>
         <li>
           <span class="ui">Départ à partir du / jusqu'au</span> : la période de départ concernée
-          (facultatif).
+          (facultatif). Vous pouvez aussi limiter la remise à certains jours ou à certains jours de
+          la semaine de départ, lus à l'heure de l'agence ; rien de coché = aucune limite.
         </li>
         <li>
           Cliquez sur <span class="btn">Créer la remise</span>. Les prix affichés changent tout de
@@ -1667,9 +1914,10 @@
           vous voyez la réservation, le client et le « Prix demandé ».
         </li>
         <li>
-          Cliquez sur <span class="btn">Accepter</span> : le total baisse, le contrat reçoit un
-          avenant, et le client est prévenu. Ou cliquez sur <span class="btn2">Refuser</span> : le
-          client est prévenu et ne pourra pas redemander cette offre.
+          Cliquez sur <span class="btn">Accepter</span> : le total baisse et le contrat reçoit un
+          avenant. Ou cliquez sur <span class="btn2">Refuser</span> : le client ne pourra pas
+          redemander cette offre. Dans les deux cas, <b>le site n'envoie plus d'e-mail</b> :
+          prévenez le client vous-même.
         </li>
       </ol>
       <div class="warn">
@@ -1703,9 +1951,10 @@
         <li>Cliquez sur une barre de réservation pour ouvrir sa fiche.</li>
       </ol>
       <p>
-        Les barres distinguent <b>En attente</b> (tirets), <b>Confirmée</b> et <b>Terminée</b>,
-        ainsi que les rendez-vous. Un badge rouge signale un dommage majeur : « Ne doit pas sortir
-        avant réparation ». Le planning sert à consulter : on n'y modifie rien.
+        Les barres distinguent <b>En attente</b> (tirets, réservations en ligne non encore
+        confirmées par le client), <b>Confirmée</b> et <b>Terminée</b>, ainsi que les rendez-vous.
+        Un badge rouge signale un dommage majeur : « Ne doit pas sortir avant réparation ». Le
+        planning sert à consulter : on n'y modifie rien.
       </p>
 
       <h3>Voir la flotte dans Google Agenda</h3>
@@ -1720,13 +1969,31 @@
         </li>
       </ol>
       <p>
-        L'agenda « Locali : flotte » affiche les départs, retours, rendez-vous, contrôles
-        techniques, fins d'assurance et révisions. Google le met à jour toutes les quelques heures :
-        pour le temps réel, utilisez le site.
+        L'agenda « Locali : flotte » affiche les départs, retours, rendez-vous, contrôles techniques
+        et révisions. Avec cet abonnement par adresse, Google ne le met à jour que toutes les
+        quelques heures : pour le temps réel, utilisez le site.
+      </p>
+
+      <h3>Google Agenda en direct</h3>
+      <p>
+        Une fois la synchronisation directe mise en route par la personne qui gère le site, les
+        départs, retours, rendez-vous, contrôles et révisions s'écrivent dans l'agenda Google de
+        l'agence environ <b>10 secondes</b> après chaque changement (réservation, signature,
+        annulation, nouvelles dates), et en moins d'une minute sur l'appli du téléphone. Si le
+        tableau de bord indique que la dernière mise à jour a échoué, le site réessaie seul au bout
+        de 5 minutes ; si cela dure, prévenez la personne qui gère le site (<span class="menu"
+          >Signaler un problème</span
+        >).
       </p>
       <div class="warn">
-        <b>Confidentialité</b>Cette adresse donne accès au calendrier sans mot de passe. Ne la
-        partagez qu'avec l'équipe. Elle ne contient ni nom ni téléphone de client.
+        <b>Pas de doublons</b>Si vous étiez abonné à l'agenda par son adresse, retirez cet
+        abonnement quand la synchronisation directe est active : vous verriez chaque événement deux
+        fois.
+      </div>
+      <div class="warn">
+        <b>Confidentialité</b>L'adresse d'abonnement donne accès au calendrier sans mot de passe. Ne
+        la partagez qu'avec l'équipe. Dans tous les cas, aucun nom ni téléphone de client n'apparaît
+        dans le calendrier : le texte part chez Google.
       </div>
     </section>
 
@@ -1751,6 +2018,11 @@
         </li>
       </ol>
       <ul>
+        <li>
+          Seul le propriétaire de l'agence nomme les administrateurs et coche, pour chacun, les
+          domaines qu'il peut ouvrir (réservations, flotte, paiements, clients, promotions,
+          juridique, audit) : le menu ne montre que ces entrées.
+        </li>
         <li>Vous ne pouvez pas changer votre propre rôle : votre ligne affiche « Vous ».</li>
         <li>Chaque changement est inscrit au journal d'audit.</li>
         <li>
@@ -1776,8 +2048,19 @@
           <b>Facture</b> : à l'encaissement du total (chapitre 11), et pour chaque supplément de
           prolongation payé après le départ.
         </li>
-        <li><b>Avoir</b> : à l'annulation d'une réservation déjà facturée.</li>
+        <li>
+          <b>Avoir</b> : à l'annulation d'une réservation déjà facturée, et quand vous corrigez une
+          facture (chapitre 12) : l'avoir annule l'ancienne, une nouvelle facture la remplace.
+        </li>
+        <li>
+          <b>Facture au partenaire SAV</b> : émise tout de suite à la création d'un véhicule de
+          courtoisie (chapitre 7). Elle comporte le numéro de bon de commande.
+        </li>
       </ul>
+      <p class="small">
+        Les frais de livraison et de reprise figurent sur la facture. Après un paiement au comptoir,
+        la facture est envoyée au client par e-mail (s'il en a une).
+      </p>
       <h3>Consulter</h3>
       <ol class="steps">
         <li>
@@ -1873,10 +2156,9 @@
             <li>Prolongations et remises : création, décisions, annonce.</li>
             <li>Comptes : création au comptoir, fiche conducteur, rôle.</li>
             <li>Contrat signé pour l'agence.</li>
-            <li>Permis vérifié ou refusé.</li>
-            <li>
-              Consultations : permis en attente, recherche ANTAI, contrats, factures, export CSV.
-            </li>
+            <li>Permis vérifié.</li>
+            <li>Prix de livraison.</li>
+            <li>Consultations : recherche ANTAI, contrats, factures, export CSV.</li>
           </ul>
         </div>
         <div>
@@ -1909,10 +2191,10 @@
         <tbody>
           <tr>
             <td>Réservation en ligne ou au comptoir</td>
-            <td>« Réservation LOC-… reçue » (récapitulatif)</td>
+            <td>Récapitulatif de la réservation (confirmée, caution et paiement au comptoir)</td>
           </tr>
           <tr>
-            <td>Réservation sans compte</td>
+            <td>Commande en ligne sans connexion</td>
             <td>En plus : « Confirmez votre réservation » (lien valable une heure)</td>
           </tr>
           <tr>
@@ -1920,34 +2202,33 @@
             <td>Lien pour choisir son mot de passe</td>
           </tr>
           <tr>
-            <td>Caution bloquée en ligne, ou autorisée sur place</td>
-            <td>« Réservation confirmée »</td>
+            <td>Signature du contrat pour l'agence</td>
+            <td>Lien « contrat à signer », sans compte nécessaire</td>
+          </tr>
+          <tr>
+            <td>Veille du départ</td>
+            <td>Rappel de la caution à déposer au comptoir</td>
+          </tr>
+          <tr>
+            <td>Paiement au comptoir</td>
+            <td>La facture</td>
           </tr>
           <tr>
             <td>Prolongation : décision, ou prolongation par l'agence</td>
             <td>Nouvelle date et supplément, ou refus</td>
           </tr>
           <tr>
-            <td>Demande de remise : décision</td>
-            <td>Acceptation ou refus</td>
-          </tr>
-          <tr>
             <td>Annonce d'une remise</td>
             <td>L'offre (abonnés seulement)</td>
-          </tr>
-          <tr>
-            <td>Annulation</td>
-            <td>Motif et précision</td>
-          </tr>
-          <tr>
-            <td>Permis refusé</td>
-            <td>Motif et précision</td>
           </tr>
         </tbody>
       </table>
       <p>
-        <b>Pas d'e-mail</b> pour : l'encaissement, les états des lieux, la validation du permis, la
-        libération ou la retenue de caution, la signature de l'agence.
+        <b>Pas d'e-mail</b> pour : l'annulation, le refus d'un permis, la réponse à une demande de
+        remise (prévenez le client vous-même), ni pour l'état des lieux, la validation du permis, la
+        libération ou la retenue de caution. Un client sans adresse e-mail ne reçoit rien : ses
+        documents se remettent sur papier. Le texte des e-mails se modifie dans le menu
+        <span class="menu">E-mails</span>.
       </p>
       <div class="warn">
         <b>Condition</b>Les e-mails ne partent que si le serveur d'envoi du site est configuré. Sans
@@ -1976,10 +2257,38 @@
       <h4>Une réservation sans compte a disparu.</h4>
       <p>
         Le client n'a pas cliqué sur le lien dans l'heure : elle est annulée, motif « non confirmée
-        à temps ». Reprenez-la au comptoir (chapitre 7) ; son compte existe déjà.
+        à temps ». Reprenez-la au comptoir (chapitre 7) ; son compte existe déjà s'il en a créé un.
       </p>
       <h4>Je ne trouve pas le bouton pour confirmer une réservation.</h4>
-      <p>Il n'existe pas : confirmer, c'est déposer la caution (chapitre 9).</p>
+      <p>
+        Il n'existe pas : une réservation faite au comptoir est confirmée tout de suite (chapitre
+        6). Seule la commande en ligne sans connexion attend le clic du client sur son lien.
+      </p>
+      <h4>Le client ne s'est pas présenté.</h4>
+      <p>
+        Annulez à la main avec le motif « Client absent au départ (non-présentation) » (chapitre
+        14). Le site n'annule jamais seul une réservation confirmée.
+      </p>
+      <h4>Le bouton « Vérifier » du permis n'apparaît pas.</h4>
+      <p>
+        Le numéro de permis n'est pas encore saisi : complétez la fiche conducteur du client
+        (chapitre 7), puis vérifiez l'original (chapitre 8).
+      </p>
+      <h4>Un client n'a pas d'adresse e-mail.</h4>
+      <p>
+        Créez-le sans e-mail (chapitre 7) : il n'a pas de compte en ligne et ne reçoit aucun
+        message. Imprimez le contrat et la facture pour les lui remettre.
+      </p>
+      <h4>L'impression ne s'ouvre pas sur iPhone.</h4>
+      <p>
+        Avec Safari : touchez Partager puis « Imprimer ». Pour un PDF : « Options », « PDF », puis «
+        Enregistrer dans Fichiers ».
+      </p>
+      <h4>Je me suis trompé de dates.</h4>
+      <p>
+        Avant la remise des clés : « Modifier les dates » sur la réservation, puis « Corriger la
+        facture » si elle était émise (chapitre 12). Après : prolongation ou retour anticipé.
+      </p>
       <h4>Le formulaire d'état des lieux n'apparaît pas.</h4>
       <p>Un message indique ce qui manque à la place : voir le tableau du chapitre 11.</p>
       <h4>Un véhicule n'apparaît plus aux clients.</h4>
@@ -1989,8 +2298,9 @@
       </p>
       <h4>Je me suis trompé dans un encaissement.</h4>
       <p>
-        Une facture ne se modifie pas. Annuler la réservation émet un avoir ; il faut alors en
-        recréer une. En cas de doute, demandez à l'expert-comptable avant d'agir.
+        Une facture ne se modifie pas. Utilisez <span class="btn2">Corriger la facture</span> sur la
+        réservation : un avoir annule l'ancienne facture et une nouvelle est émise. En cas de doute,
+        demandez à l'expert-comptable avant d'agir.
       </p>
       <h4>Un client veut changer d'adresse e-mail ou de mot de passe.</h4>
       <p>
@@ -2019,17 +2329,18 @@
             <li>Tableau de bord : <b>En retard</b>, puis <b>Aujourd'hui</b>.</li>
             <li>Répondre aux demandes de prolongation.</li>
             <li><span class="menu">Remises</span> : répondre aux demandes des clients.</li>
-            <li><span class="menu">Vérifications</span> : permis en attente.</li>
             <li>Remettre en service les véhicules prêts.</li>
-            <li>Regarder les alertes d'entretien.</li>
+            <li>Regarder les alertes d'entretien (contrôle technique, révision).</li>
+            <li>Activer les alertes sur le téléphone si ce n'est pas fait.</li>
           </ul>
           <h3>À chaque départ</h3>
           <ul class="check">
-            <li>Confirmée (caution déposée).</li>
-            <li>Permis original vérifié.</li>
+            <li>Réservation confirmée, caution prise au comptoir.</li>
+            <li>Permis original contrôlé, puis <span class="btn2">Vérifier</span>.</li>
             <li>Contrat signé par le client et par l'agence.</li>
             <li><span class="btn">Encaisser</span> → facture.</li>
-            <li>État des lieux de départ, photos, case permis.</li>
+            <li>Contrôle technique valable jusqu'au retour.</li>
+            <li>État des lieux de départ et photos.</li>
             <li>Clés remises.</li>
           </ul>
         </div>
@@ -2045,10 +2356,7 @@
           <h3>Chaque mois</h3>
           <ul class="check">
             <li><span class="menu">Factures</span> → export CSV du mois → expert-comptable.</li>
-            <li>
-              Mettre à jour le kilométrage de révision et les dates de contrôle technique et
-              d'assurance.
-            </li>
+            <li>Mettre à jour le kilométrage de révision et les dates de contrôle technique.</li>
             <li>Relire le journal d'audit.</li>
           </ul>
           <h3>En cas de contravention</h3>

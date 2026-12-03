@@ -396,7 +396,7 @@
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
-      "cancelSubmit": "Annuler et prévenir le client",
+      "cancelSubmit": "Annuler la réservation",
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
       "cancelledOn": "Annulée le {date} : {reason}.",
       "discount": "remise {percent} % ({amount})",
@@ -410,7 +410,7 @@
       "verifyConfirm": "Confirmer que vous avez vérifié le permis de {name} ?",
       "reject": "Refuser",
       "recent": "Dernières vérifications",
-      "rejectSubmit": "Refuser et prévenir le client",
+      "rejectSubmit": "Refuser le permis",
       "tabPending": "À vérifier",
       "recentEmpty": "Aucune vérification récente.",
       "autoChecks": "Contrôles automatiques",
@@ -668,7 +668,7 @@
       "asked": "{name} demande l'annulation de cette réservation (le {date}).",
       "refundNote": "Demandée dans le délai des conditions générales (article 11), l'annulation est de droit : elle ne peut pas être refusée. L'enregistrer annule la réservation (motif « Annulation demandée par le client », e-mail au client, avoir si elle était facturée, caution libérée). Les frais et le remboursement du solde se font de votre côté.",
       "accept": "Enregistrer l'annulation",
-      "acceptConfirm": "Enregistrer l'annulation demandée par le client ? La réservation est annulée et le client prévenu par e-mail.",
+      "acceptConfirm": "Enregistrer l'annulation demandée par le client ? La réservation est annulée. Aucun e-mail n'est envoyé : prévenez le client si besoin.",
       "fee": "Frais prévus par les conditions générales (article 11) : {percent} % du total, soit {fee}."
     },
     "supportNav": "Signaler un problème",
@@ -759,7 +759,7 @@
       "depositTitle": "Caution",
       "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
-      "cancelHint": "Le client est prévenu par e-mail avec le motif choisi ; la caution est libérée et un avoir est émis si la location était facturée.",
+      "cancelHint": "Aucun e-mail n'est envoyé au client : prévenez-le vous-même. Un avoir est émis si la location était facturée ; aucun remboursement n'est automatique.",
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "Permis n° {number}",
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
@@ -1888,7 +1888,7 @@
       "intro": "Faite dans ce délai, l'annulation est de droit : l'agence l'enregistre, vous la confirme par e-mail et rembourse le solde éventuel.",
       "message": "Message pour l'agence (facultatif)",
       "submit": "Demander l'annulation",
-      "pending": "Demande d'annulation envoyée le {date} : l'agence l'enregistre et vous confirme l'annulation par e-mail.",
+      "pending": "Demande d'annulation envoyée le {date} : l'agence l'enregistre, la réservation apparaît alors comme annulée.",
       "rejected": "Votre demande d'annulation du {date} n'a pas été enregistrée : votre réservation reste valable. Pour en parler, appelez l'agence.",
       "fee": "Selon l'article 11 des conditions générales, l'annulation est possible jusqu'au {deadline} (24 h avant le départ), avec des frais de {percent} % du total, soit {fee}.",
       "tooLate": "Le départ est dans moins de 24 h : l'annulation n'est plus possible en ligne. Appelez l'agence. Sans nouvelles 1 h après l'heure prévue, la réservation est annulée et les frais prévus par les conditions générales sont dus."
@@ -2478,7 +2478,7 @@
       "all": "Tous",
       "busy": "Occupés",
       "free": "Libres",
-      "pending": "En attente de caution",
+      "pending": "En attente de confirmation",
       "garage": "Au garage"
     },
     "showDiscounts": "Afficher les remises",
@@ -2645,7 +2645,7 @@
     },
     "requests": {
       "title": "Demandes des clients",
-      "intro": "Ces clients ont déjà réservé et demandent une offre parue depuis. Répondez avant de confirmer la réservation : le client reçoit la réponse par e-mail.",
+      "intro": "Ces clients ont déjà réservé et demandent une offre parue depuis. Répondez avant l'encaissement. Aucun e-mail n'est envoyé : le client voit la réponse sur sa réservation.",
       "booking": "Réservation",
       "vehicle": "Véhicule",
       "price": "Prix demandé",
@@ -2653,7 +2653,7 @@
       "approve": "Accepter",
       "reject": "Refuser",
       "rejectConfirm": "Refuser cette demande ? Le client ne pourra pas redemander cette offre.",
-      "approveConfirm": "Accepter la demande ? Le total de la réservation baisse et le client est prévenu par e-mail."
+      "approveConfirm": "Accepter la demande ? Le total de la réservation baisse."
     },
     "announce": "Annoncer ({count})",
     "announceConfirm": "Envoyer cette offre par e-mail à {count, plural, one {# abonné} other {# abonnés}} ? Cet envoi ne se fait qu'une fois.",
@@ -2999,11 +2999,11 @@
           },
           {
             "q": "Puis-je réserver sans créer de compte ?",
-            "a": "Oui. Sur la page de réservation, remplissez vos coordonnées et votre permis : votre compte est créé pour vous. Vous recevez un e-mail « Confirmez votre réservation » : cliquez sur le bouton dans l'heure et choisissez votre mot de passe. Sans ce clic, la réservation est annulée et le véhicule libéré."
+            "a": "Oui. Sur la page de réservation, remplissez vos coordonnées et votre permis ; créer un compte est une case facultative. Vous recevez un e-mail « Confirmez votre réservation » : cliquez sur le bouton dans l'heure. Sans ce clic, la réservation est annulée et le véhicule libéré."
           },
           {
             "q": "J'ai déjà un compte avec cette adresse",
-            "a": "Connectez-vous avant de réserver : votre voiture et vos dates sont gardées. Mot de passe perdu ? Utilisez « Mot de passe oublié » sur la page de connexion."
+            "a": "Vous pouvez réserver sans vous connecter : la réservation est confirmée par le lien reçu à cette adresse. Pour la retrouver dans votre espace client, connectez-vous avec cette adresse. Mot de passe perdu ? Utilisez « Mot de passe oublié » sur la page de connexion."
           },
           {
             "q": "À quelle heure se font le départ et le retour ?",
@@ -3011,11 +3011,11 @@
           },
           {
             "q": "Que comprend le prix ?",
-            "a": "Le total affiché est toutes taxes comprises, sans frais de réservation, kilométrage illimité. Une remise en cours est appliquée automatiquement : c'est la date de départ qui compte."
+            "a": "Le total affiché est toutes taxes comprises, sans frais de réservation, kilométrage illimité. Une remise en cours est appliquée automatiquement : c'est la date de départ qui compte. Une livraison ou une reprise à votre adresse s'ajoute au total, calculée selon la distance."
           },
           {
             "q": "Comment se passent le paiement et la caution ?",
-            "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : c'est une empreinte sur votre carte bancaire, faite en ligne depuis votre réservation quelques jours avant le départ quand l'agence le propose, sinon au comptoir à la remise du véhicule. Elle est libérée après le retour."
+            "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : c'est une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour."
           },
           {
             "q": "Quel âge et quel permis faut-il ?",
@@ -3057,7 +3057,7 @@
         "items": [
           {
             "q": "Où trouver mon contrat ?",
-            "a": "Dans Mon compte → Mes réservations : la réservation affiche une carte « Contrat de location » avec un bouton pour le lire et le signer."
+            "a": "L'agence vous envoie par e-mail un lien « contrat à signer », qui s'ouvre sans compte. Avec un compte, il est aussi dans Mon compte → Mes réservations, sur la carte « Contrat de location »."
           },
           {
             "q": "Comment le signer ?",
@@ -3069,7 +3069,7 @@
           },
           {
             "q": "Puis-je l'imprimer ?",
-            "a": "Oui : bouton « Imprimer » sur la page du contrat, ou « Enregistrer en PDF » dans la fenêtre d'impression."
+            "a": "Oui : bouton « Imprimer » sur la page du contrat, ou « Enregistrer en PDF » dans la fenêtre d'impression. Sur iPhone avec Safari, si rien ne s'ouvre : Partager, puis « Imprimer »."
           }
         ]
       },
@@ -3107,8 +3107,8 @@
               "a": "En production, un administrateur doit se connecter avec une clé d'accès, ou avoir activé la vérification en deux étapes (application ou code par e-mail). Sinon, il est envoyé sur Mon compte → Sécurité."
             },
             {
-              "q": "Nommer un autre administrateur",
-              "a": "Utilisateurs → sur la ligne du compte, « Rendre administrateur ». Il devra ensuite sécuriser son compte. Le changement est inscrit au journal d'audit."
+              "q": "Ajouter quelqu'un à l'équipe",
+              "a": "Réservé au propriétaire. Son compte doit exister : page Clients → « Ajouter à l'équipe », puis page Équipe pour choisir son rôle ou cocher ses droits. Il devra ensuite sécuriser son compte. Le changement est inscrit au journal d'audit."
             }
           ]
         },
@@ -3117,19 +3117,19 @@
           "items": [
             {
               "q": "Une réservation arrive",
-              "a": "Elle est « En attente » et bloque le véhicule. Les réservations faites sans compte expirent au bout d'une heure si le client ne clique pas sur le lien reçu par e-mail : elles sont alors annulées (« non confirmée à temps »)."
+              "a": "Elle est « Confirmée » dès sa création et bloque le véhicule ; la caution se prend au comptoir. Seule une réservation faite en ligne reste « En attente » jusqu'à ce que le client clique sur le lien reçu par e-mail : sans ce clic dans l'heure, elle est annulée (« non confirmée à temps »). Une alerte (e-mail, notification) prévient l'équipe."
             },
             {
               "q": "Prendre une réservation au comptoir ou par téléphone",
-              "a": "Réservations → Nouvelle réservation. Cherchez le client par e-mail ou créez-le : il reçoit un e-mail pour choisir son mot de passe, que l'agence ne voit jamais. Mêmes règles qu'en ligne (prix, permis, disponibilité)."
+              "a": "Réservations → Nouvelle réservation. Cherchez le client par e-mail, nom ou téléphone, ou remplissez « Nouveau client » juste en dessous. L'e-mail est facultatif : avec une adresse, le client reçoit un e-mail pour choisir son mot de passe, que l'agence ne voit jamais ; sans adresse, tout se fait sur papier. Mêmes règles qu'en ligne (prix, permis, disponibilité)."
             },
             {
               "q": "Confirmer",
-              "a": "Il n'y a pas de bouton « Confirmer » : la réservation passe à « Confirmée » quand la caution est déposée, en ligne par le client, ou au comptoir avec « Autoriser la caution sur place » sur la fiche."
+              "a": "Il n'y a rien à confirmer : une réservation prise par l'agence, ou confirmée par le client avec son lien, est « Confirmée ». La caution est prise au comptoir, à la remise du véhicule."
             },
             {
               "q": "Annuler",
-              "a": "Depuis la fiche, avec un motif. Le client est prévenu par e-mail ; un avoir est émis si une facture existait. Une demande d'annulation du client arrive toujours au moins 24 h avant le départ : elle est de droit (article 11 des conditions générales), enregistrez-la avec « Enregistrer l'annulation », elle ne se refuse pas."
+              "a": "Depuis la fiche, avec un motif (« non-présentation » pour un client absent : jamais d'annulation automatique). Aucun e-mail n'est envoyé au client. Un avoir est émis si une facture existait. Une demande d'annulation du client arrive toujours au moins 24 h avant le départ : elle est de droit (article 11 des conditions générales), enregistrez-la avec « Enregistrer l'annulation », elle ne se refuse pas."
             }
           ]
         },
@@ -3138,11 +3138,11 @@
           "items": [
             {
               "q": "Faire signer le contrat",
-              "a": "La fiche de réservation montre une carte « Contrat de location » : qui a signé, et un bouton pour signer au nom de l'agence. Le client signe depuis son compte."
+              "a": "Signez d'abord pour l'agence : « Signer le contrat pour l'agence » sur le récapitulatif juste après une réservation, ou sur le contrat depuis la fiche. Le client reçoit alors par e-mail un lien pour signer, sans compte. La carte « Contrat de location » de la fiche montre qui a signé."
             },
             {
               "q": "Avenants",
-              "a": "Une prolongation ou une remise accordée après coup modifie le contrat : les deux parties signent à nouveau la nouvelle version."
+              "a": "Une prolongation, de nouvelles dates, une remise accordée après coup, un conducteur additionnel ou un changement de lieu ajoutent un avenant au contrat : les deux parties signent à nouveau la nouvelle version."
             },
             {
               "q": "Avant la première vraie location",
@@ -3155,7 +3155,7 @@
           "items": [
             {
               "q": "Ce qui est vérifié",
-              "a": "Le site refuse l'état des lieux de départ tant que tout n'est pas en ordre : réservation confirmée, permis vérifié, caution déposée, location payée, véhicule en service et assuré jusqu'au retour prévu. La signature du contrat n'est pas vérifiée : contrôlez-la sur la carte « Contrat de location »."
+              "a": "Le site refuse l'état des lieux de départ tant que tout n'est pas en ordre : réservation confirmée, permis vérifié, caution prise, location payée, véhicule en service et contrôle technique valable jusqu'au retour prévu. La signature du contrat n'est pas vérifiée : contrôlez-la sur la carte « Contrat de location »."
             },
             {
               "q": "Encaisser",
@@ -3201,7 +3201,11 @@
             },
             {
               "q": "Entretien",
-              "a": "Les alertes de contrôle technique, de révision et d'assurance apparaissent sur le tableau de bord et dans la fiche de chaque véhicule."
+              "a": "Les alertes de contrôle technique et de révision apparaissent sur le tableau de bord et dans la fiche de chaque véhicule. L'assurance est automatique : pas d'alerte."
+            },
+            {
+              "q": "Google Agenda",
+              "a": "Départs, retours, rendez-vous, contrôles et révisions s'affichent dans Google Agenda, sans nom ni téléphone de client. Avec la synchronisation directe (mise en route par le développeur), un changement y apparaît en 10 secondes environ, en moins d'une minute sur le téléphone. Avec l'abonnement par adresse (tableau de bord, onglet Aujourd'hui), Google met plusieurs heures."
             }
           ]
         }
@@ -3338,9 +3342,7 @@
   },
   "Live": {
     "changed": "Des informations de cette page ont changé.",
-    "newVersion": "Une nouvelle version du site est disponible.",
     "refresh": "Mettre à jour",
-    "reload": "Recharger",
     "later": "Plus tard"
   },
   "CustomerAdmin": {
@@ -3451,7 +3453,7 @@
     "noResult": "Aucune réponse pour cette recherche. Essayez un autre mot."
   },
   "BookingPhase": {
-    "pending": "En attente de caution",
+    "pending": "En attente de confirmation",
     "upcoming": "À venir",
     "pickupToday": "Départ aujourd'hui",
     "ongoing": "En cours",
@@ -3475,7 +3477,7 @@
   },
   "Hints": {
     "phase": {
-      "pending": "Réservée, mais la caution n'est pas encore déposée : sans caution, la réservation tombe 1 h après l'heure de départ.",
+      "pending": "Réservée en ligne, en attente du clic du client sur le lien reçu par e-mail : sans ce clic dans l'heure, la réservation est annulée et la voiture libérée.",
       "upcoming": "Caution déposée, le départ est un autre jour.",
       "pickupToday": "Le client vient chercher le véhicule aujourd'hui.",
       "ongoing": "Clés remises, le véhicule est chez le client.",
@@ -3510,7 +3512,7 @@
       "all": "Tous les véhicules.",
       "busy": "Au moins une réservation ou un rendez-vous sur la période affichée.",
       "free": "Aucune réservation ni rendez-vous sur la période : à proposer.",
-      "pending": "Une réservation attend sa caution sur la période : à relancer.",
+      "pending": "Une réservation en ligne attend la confirmation du client sur la période (lien reçu par e-mail).",
       "garage": "Un rendez-vous (garage, contrôle) sur la période."
     },
     "discount": {
@@ -3663,11 +3665,11 @@
           },
           "licence": {
             "title": "Le permis",
-            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Vérifier » : l'étape passe à OK. Sans ce clic, la remise des clés reste bloquée."
+            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Vérifier » : l'étape passe à OK. Si le client n'a pas saisi son numéro, recopiez-le d'abord depuis l'original. Sans ce clic, la remise des clés reste bloquée."
           },
           "deposit": {
             "title": "La caution",
-            "body": "Le client peut la déposer en ligne (empreinte bancaire, non débitée). Sinon, enregistrez-la au comptoir. Une réservation n'est « confirmée » qu'une fois la caution prise."
+            "body": "La caution se prend au comptoir, à la remise du véhicule : une empreinte sur la carte bancaire du client, non débitée. La réservation est déjà confirmée dès sa création : il n'y a rien à attendre en ligne."
           },
           "payment": {
             "title": "Le paiement",
@@ -3697,7 +3699,7 @@
           },
           "client": {
             "title": "Trouver le client",
-            "body": "Cherchez par e-mail, nom ou téléphone. S'il n'existe pas, créez-le : l'e-mail est facultatif. Sans e-mail, il n'a pas de compte en ligne et ne reçoit rien."
+            "body": "Cherchez par e-mail, nom ou téléphone. Le formulaire « Nouveau client » est juste en dessous : l'e-mail est facultatif. Sans e-mail, le client n'a pas de compte en ligne et ne reçoit rien : contrat et documents sur papier."
           },
           "paper": {
             "title": "Une location sur papier",
@@ -3709,11 +3711,11 @@
           },
           "requests": {
             "title": "Les demandes des clients",
-            "body": "Les demandes d'annulation et de prolongation des clients arrivent ici (les demandes de remise, sur la page Remises). Une annulation dans le délai des CGL est de droit : vous l'enregistrez, il n'y a pas de bouton « refuser »."
+            "body": "Les demandes d'annulation des clients arrivent ici (les demandes de remise, sur la page Remises ; une prolongation est acceptée seule si la voiture est libre). Une annulation dans le délai des CGL est de droit : vous l'enregistrez, il n'y a pas de bouton « refuser »."
           },
           "cancel": {
             "title": "Annuler",
-            "body": "Choisissez un motif ; le client reçoit un e-mail. Si la réservation était payée, un avoir est émis pour chaque facture. Aucun remboursement n'est automatique."
+            "body": "Choisissez un motif (par exemple « non-présentation »). Aucun e-mail n'est envoyé au client : prévenez-le vous-même si besoin. Si la réservation était payée, un avoir est émis pour chaque facture. Aucun remboursement n'est automatique."
           }
         }
       },
@@ -3727,7 +3729,7 @@
           },
           "noShow": {
             "title": "Client absent",
-            "body": "Sans caution une heure après le départ prévu, une réservation en attente est annulée toute seule (non-présentation, article 11 des CGL) et le client est prévenu."
+            "body": "Un client absent n'est jamais annulé tout seul : appelez-le, puis annulez vous-même depuis sa réservation avec le motif « non-présentation » (article 11 des CGL). Seule une réservation faite en ligne sans lien confirmé expire seule, au bout d'une heure."
           },
           "damage": {
             "title": "Dégât au retour",
@@ -3747,7 +3749,7 @@
           },
           "alerts": {
             "title": "Alertes de la flotte",
-            "body": "Contrôle technique, révision et assurance à surveiller. Une assurance qui finit avant le retour prévu bloque la remise des clés."
+            "body": "Contrôle technique et révision à surveiller. Un contrôle technique qui finit avant le retour prévu bloque la remise des clés. L'assurance est automatique : ni alerte ni blocage."
           }
         }
       },
@@ -3773,7 +3775,7 @@
           },
           "team": {
             "title": "L'équipe",
-            "body": "Les membres et leurs droits par domaine. Seul le propriétaire nomme les admins et coche leurs droits."
+            "body": "Les membres et leur rôle, ou leurs droits cochés un par un. Seul le propriétaire ajoute quelqu'un (page Clients, « Ajouter à l'équipe ») et choisit ses droits."
           },
           "audit": {
             "title": "Le journal",
