@@ -11,7 +11,8 @@
       "today": "Today",
       "clear": "Clear",
       "close": "Close"
-    }
+    },
+    "printIgnored": "The browser did not open printing. On iPhone with Safari: tap Share (the square with an arrow), then “Print”. For a PDF: “Options”, “PDF”, then “Save to Files”."
   },
   "Nav": {
     "home": "Home",
@@ -1674,8 +1675,8 @@
     "city": "City",
     "country": "Country",
     "license": "Driving licence",
-    "licenseNumber": "Licence number",
-    "licenseNumberHint": "As written on the licence (field 5).",
+    "licenseNumber": "Licence number (optional)",
+    "licenseNumberHint": "As written on the licence (box 5). If left empty, the agency notes it at the counter.",
     "licenseIssuedOn": "Date obtained",
     "licenseIssuedOnHint": "Date your category B licence was obtained (field 10).",
     "licenseExpiresOn": "Expiry date",
@@ -1707,15 +1708,14 @@
       "noExpiry": "No expiry"
     },
     "idDocument": "Identity document",
-    "idDocumentNumber": "Identity card or passport number",
-    "idDocumentNumberHint": "Required by the rental terms (article 1): the original is checked at the counter.",
+    "idDocumentNumber": "Identity card or passport number (optional)",
+    "idDocumentNumberHint": "If left empty, the agency notes it at the counter, where the original is checked (terms and conditions, article 1).",
     "missing": "Still to fill in: {parts}.",
     "parts": {
       "phone": "phone",
       "birthDate": "date of birth",
       "address": "address",
-      "license": "driving licence",
-      "idDocument": "identity document"
+      "license": "driving licence"
     },
     "addressSuggestions": "Addresses found",
     "addressFound": "✓ Address found in the national address base.",
@@ -2785,12 +2785,12 @@
     "intro": "For a customer at the counter or on the phone. Same rules as online: price, discounts, driver check and availability.",
     "back": "Bookings",
     "clientStep": "1. The customer",
+    "searchClient": "Find a customer",
     "rentalStep": "2. The rental",
     "summaryStep": "3. Summary",
     "email": "Customer's email, name or phone",
     "search": "Search",
     "invalidClient": "Check the name and the email address.",
-    "noAccount": "No account for {email}. Create it to continue.",
     "name": "Full name",
     "noAccountNote": "The customer will get an email to choose their password: the agency never knows it. Check the address with them before validating.",
     "createClient": "Create the customer account",
@@ -2811,7 +2811,6 @@
     "searchHint": "A customer without an email is found by name or phone.",
     "matches": "Customers found",
     "choose": "Choose",
-    "noMatch": "No customer matches “{query}”.",
     "newClient": "New customer",
     "emailOptional": "Email (optional)",
     "phoneOptional": "Phone (optional)",
@@ -2881,6 +2880,9 @@
     "calendarTitle": "Google Calendar",
     "calendarHelp": "In Google Calendar: Other calendars, +, From URL, then paste this address. Pick-ups, returns, appointments, inspections and servicing will show there. Google takes several hours to pick up a change: for real time, use this page.",
     "calendarSecret": "This address opens the calendar without signing in: only share it with the team. It holds no customer name or phone number.",
+    "calendarSynced": "Pick-ups, returns, appointments, inspections and servicing are written straight into the agency’s Google Calendar, about 10 seconds after each change: booking, signature, cancellation, new dates. On a phone, the Google Calendar app shows them at its next sync, usually within a minute. It holds no customer name or phone number.",
+    "calendarLastSync": "Calendar last updated: {when}.",
+    "calendarSyncFailing": "The last Google Calendar update failed, trying again in 5 minutes. If it lasts, check the calendar is still shared with the service account.",
     "calendarOff": "The feed is off: set the CALENDAR_FEED_SECRET variable.",
     "openPlanning": "See the planning",
     "feed": {
@@ -3879,6 +3881,17 @@
     "intro": "What the developer changed on the site, newest first. Nothing to do on your side unless stated.",
     "published": "Released on {date}",
     "entries": [
+      {
+        "date": "2026-12-03",
+        "title": "Simpler new booking, one-tap signing, live Google Calendar",
+        "items": [
+          "New agency booking: the page opens straight on two parts, “Find a customer” then “New customer”. The “No customer matches” message is gone: it showed even when a customer was found.",
+          "Summary after a booking: “Sign the contract for the agency” signs at once (after confirming) and sends the customer the link to sign. There is no second “Sign” button on the contract any more.",
+          "Licence number and ID number optional when filling in: left empty, the agency writes them down at the counter (the licence can only be checked once its number is entered). The licence expiry date stays optional.",
+          "Live Google Calendar: pick-ups, returns, appointments, inspections and servicing are written into the agency’s Google Calendar about 10 seconds after each change (booking, signature, cancellation, new dates), and within a minute in the phone app. Before, Google took several hours. Set up by the developer; if you subscribed to the calendar by its address, remove that subscription to avoid duplicates.",
+          "Print / Save as PDF on iPhone with Safari: if printing does not open, the button explains what to do (Share, then “Print”; for a PDF: “Options”, “PDF”, “Save to Files”). Applies to the invoice, the contract and the summary."
+        ]
+      },
       {
         "date": "2026-11-29",
         "title": "Booking without an account, delivery by the kilometre, alerts",

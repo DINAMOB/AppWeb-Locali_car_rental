@@ -123,16 +123,31 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
   });
 }
 
-/**
- * Fleet calendar as iCalendar, subscribed to from Google Calendar. No customer name, phone or
- * staff note: the text ends up on Google's servers, the reference is enough to find the booking.
- * Staff language is French (the default locale).
- */
+/** Window of the fleet calendar: a month back, a year ahead. */
+export function fleetCalendarWindow(now: Date): { from: Date; to: Date } {
+  return {
+    from: new Date(now.getTime() - FEED_DAYS_BACK * DAY_MS),
+    to: new Date(now.getTime() + FEED_DAYS_AHEAD * DAY_MS),
+  };
+}
+
+/** Fleet calendar as iCalendar, subscribed to from Google Calendar ("Add from URL"). */
 export async function buildFleetCalendar(now: Date): Promise<string> {
+  const { name, events } = await fleetCalendarEvents(now);
+  return buildICalendar(name, events, now);
+}
+
+/**
+ * Events of the fleet calendar (iCalendar feed and Google Calendar sync, src/server/google-calendar.ts).
+ * No customer name, phone or staff note: the text ends up on Google's servers, the reference is
+ * enough to find the booking. Staff language is French (the default locale).
+ */
+export async function fleetCalendarEvents(
+  now: Date,
+): Promise<{ name: string; events: CalendarEvent[] }> {
   const t = createTranslator({ locale: "fr", messages: fr, namespace: "Agenda.feed" });
   const tKind = createTranslator({ locale: "fr", messages: fr, namespace: "Appointments.kind" });
-  const from = new Date(now.getTime() - FEED_DAYS_BACK * DAY_MS);
-  const to = new Date(now.getTime() + FEED_DAYS_AHEAD * DAY_MS);
+  const { from, to } = fleetCalendarWindow(now);
   const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
   const [bookings, appointments, maintenance] = await Promise.all([
     prisma.booking.findMany({
@@ -223,5 +238,5 @@ export async function buildFleetCalendar(now: Date): Promise<string> {
       ];
     }),
   ];
-  return buildICalendar(t("name"), events, now);
+  return { name: t("name"), events };
 }

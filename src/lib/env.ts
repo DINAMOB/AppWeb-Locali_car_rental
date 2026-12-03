@@ -65,6 +65,12 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Fleet calendar written straight into a Google Calendar (src/server/google-calendar.ts): the
+    // calendar id, and the service account it is shared with (email, private key of its JSON key,
+    // line breaks as \n). Not set: no sync, the feed above still works.
+    GOOGLE_CALENDAR_ID: optional,
+    GOOGLE_CALENDAR_CLIENT_EMAIL: optional,
+    GOOGLE_CALENDAR_PRIVATE_KEY: optional.transform((v) => v?.replaceAll("\\n", "\n")),
     // Phone alerts to staff (Web Push, D39): a VAPID key pair, made once with
     // `npx web-push generate-vapid-keys`. Not set: the alerts go by email only.
     VAPID_PUBLIC_KEY: z.preprocess(
@@ -90,6 +96,18 @@ const schema = z
   .refine((e) => Boolean(e.GOOGLE_CLIENT_ID) === Boolean(e.GOOGLE_CLIENT_SECRET), {
     message: "Set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither.",
   })
+  .refine(
+    (e) =>
+      new Set([
+        Boolean(e.GOOGLE_CALENDAR_ID),
+        Boolean(e.GOOGLE_CALENDAR_CLIENT_EMAIL),
+        Boolean(e.GOOGLE_CALENDAR_PRIVATE_KEY),
+      ]).size === 1,
+    {
+      message:
+        "Set GOOGLE_CALENDAR_ID, GOOGLE_CALENDAR_CLIENT_EMAIL and GOOGLE_CALENDAR_PRIVATE_KEY together, or none.",
+    },
+  )
   .refine((e) => Boolean(e.STRIPE_SECRET_KEY) === Boolean(e.STRIPE_WEBHOOK_SECRET), {
     message: "Set both STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET, or neither.",
   })

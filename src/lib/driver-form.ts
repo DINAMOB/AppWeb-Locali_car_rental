@@ -25,8 +25,9 @@ export type DriverInput = {
   postalCode: string;
   city: string;
   country: string;
-  licenseNumber: string;
-  idDocumentNumber: string;
+  /** Optional: read off the originals at the counter when left empty. */
+  licenseNumber: string | null;
+  idDocumentNumber: string | null;
   licenseIssuedOn: Date;
   /** Null for licences without expiry (French pink licences issued before 2013). */
   licenseExpiresOn: Date | null;
@@ -89,11 +90,14 @@ export function parseDriverForm(
   );
   if (!country.success) return { ok: false, error: "invalidCountry" };
 
-  const licenseNumber = normalizeLicenseNumber(field(formData, "licenseNumber"));
-  if (!licenseNumber) return { ok: false, error: "invalidLicenseNumber" };
+  // Empty = given at the counter; typed = must look like a real number.
+  const licenseRaw = field(formData, "licenseNumber").trim();
+  const licenseNumber = licenseRaw ? normalizeLicenseNumber(licenseRaw) : null;
+  if (licenseRaw && !licenseNumber) return { ok: false, error: "invalidLicenseNumber" };
 
-  const idDocumentNumber = normalizeIdNumber(field(formData, "idDocumentNumber"));
-  if (!idDocumentNumber) return { ok: false, error: "invalidIdNumber" };
+  const idRaw = field(formData, "idDocumentNumber").trim();
+  const idDocumentNumber = idRaw ? normalizeIdNumber(idRaw) : null;
+  if (idRaw && !idDocumentNumber) return { ok: false, error: "invalidIdNumber" };
 
   const licenseIssuedOn = parseCalendarDay(field(formData, "licenseIssuedOn"));
   if (!licenseIssuedOn) return { ok: false, error: "invalidIssueDate" };

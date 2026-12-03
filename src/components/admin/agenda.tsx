@@ -6,6 +6,7 @@ import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
 import { getAgenda, listMaintenance } from "@/server/agenda";
+import { googleCalendarConfigured, googleCalendarStatus } from "@/server/google-calendar";
 import { listPendingCancellationRequests } from "@/server/cancellation-requests";
 import { listPendingExtensions } from "@/server/extensions";
 import { listPendingDiscountRequests } from "@/server/discount-requests";
@@ -238,6 +239,8 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
     ? `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/api/calendar/${calendarFeedToken(env.CALENDAR_FEED_SECRET)}.ics`
     : null;
 
+  const synced = googleCalendarConfigured() ? googleCalendarStatus() : null;
+
   return (
     <div className="space-y-12">
       {/* Today: a reminder line towards the "To handle" tab, never the full list twice. */}
@@ -432,7 +435,23 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             {t("calendarTitle")}
           </summary>
           <div className="mt-3 space-y-2">
-            {feed ? (
+            {/* Written by the API (src/server/google-calendar.ts): the feed address would only duplicate it. */}
+            {synced ? (
+              <>
+                <p className="text-sm">{t("calendarSynced")}</p>
+                {synced.failing ? (
+                  <p role="alert" className="text-danger text-sm">
+                    {t("calendarSyncFailing")}
+                  </p>
+                ) : (
+                  synced.lastSyncAt && (
+                    <p className="text-muted text-sm">
+                      {t("calendarLastSync", { when: format.relativeTime(synced.lastSyncAt, now) })}
+                    </p>
+                  )
+                )}
+              </>
+            ) : feed ? (
               <>
                 <p className="text-sm">{t("calendarHelp")}</p>
                 <p className="bg-surface rounded-card overflow-x-auto p-3 font-mono text-xs whitespace-nowrap">

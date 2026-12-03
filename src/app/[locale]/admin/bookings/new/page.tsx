@@ -200,6 +200,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </header>
 
       <Step title={t("clientStep")}>
+        <h3 className="font-medium">{t("searchClient")}</h3>
         <form
           action={action}
           method="get"
@@ -258,13 +259,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           </section>
         )}
 
-        {/* Open from the start (no search needed first): a new customer is typed in at once. */}
+        {/* Second part, open from the start: a new customer is typed in without searching first. */}
         {!client && (
           <form
             action={createClientAction.bind(null, locale)}
             className="bg-surface rounded-card space-y-4 p-4"
           >
-            {q && <p>{byEmail ? t("noAccount", { email: q }) : t("noMatch", { query: q })}</p>}
             <h3 className="font-medium">{t("newClient")}</h3>
             <input type="hidden" name="q" value={q} />
             <label className="block">
@@ -273,7 +273,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 name="name"
                 required
                 maxLength={100}
-                defaultValue={byEmail ? "" : q}
+                defaultValue={byEmail || matches.length > 0 ? "" : q}
                 className={INPUT}
               />
             </label>

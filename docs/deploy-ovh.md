@@ -213,6 +213,45 @@ dc logs --tail 30 app # en cas d'erreur, la variable fautive est nommée ici
 Si le site ne repart pas, remettre la copie : `cp ~/env.production.<date> .env.production` puis
 `dc up -d`. Ne jamais coller le contenu du fichier dans un ticket, un e-mail ou un chat.
 
+## 9 ter. Google Agenda en direct
+
+Avec le flux (`CALENDAR_FEED_SECRET`, « À partir de l'URL »), c'est Google qui relit l'agenda, quand il
+veut : **plusieurs heures** (jusqu'à environ 24 h) entre une réservation et son apparition. Avec l'API,
+c'est le site qui écrit dans l'agenda :
+
+| Étape                                                       | Délai                                                  |
+| ----------------------------------------------------------- | ------------------------------------------------------ |
+| Le site voit le changement (réservation, signature, dates…) | 10 secondes au plus                                    |
+| Écriture dans Google Agenda                                 | 1 à 2 secondes                                         |
+| Affichage sur ordinateur (calendar.google.com)              | immédiat (recharger la page)                           |
+| Affichage sur téléphone (appli Google Agenda)               | prochaine synchronisation, souvent < 1 min             |
+| Si Google ne répond pas                                     | nouvel essai 5 minutes après, puis à chaque changement |
+
+Mise en place (une fois, 15 minutes) :
+
+1. https://console.cloud.google.com : choisir le projet de la connexion Google (ou en créer un),
+   **API et services → Bibliothèque → Google Calendar API → Activer**.
+2. **IAM et administration → Comptes de service → Créer** (nom : `locali-agenda`, aucun rôle).
+   Ouvrir le compte, **Clés → Ajouter une clé → JSON** : un fichier se télécharge. Le garder hors du
+   dépôt, le supprimer une fois les valeurs recopiées.
+3. Google Agenda (compte de l'agence) : créer un agenda « Locali : flotte » (Autres agendas, +, Créer).
+   Dans ses paramètres : **Partager avec des personnes → Ajouter** l'adresse du compte de service
+   (`…@….iam.gserviceaccount.com`), droit **Apporter des modifications aux événements**. Plus bas,
+   **Intégrer l'agenda → ID de l'agenda** (`…@group.calendar.google.com`).
+4. Dans `.env.production` (section 9 bis) :
+   - `GOOGLE_CALENDAR_ID` : l'ID de l'agenda ;
+   - `GOOGLE_CALENDAR_CLIENT_EMAIL` : `client_email` du fichier JSON ;
+   - `GOOGLE_CALENDAR_PRIVATE_KEY` : `private_key` du fichier JSON, recopié tel quel sur une ligne
+     entre guillemets (avec ses `\n`).
+5. `dc up -d`. Sur `/admin` (onglet Aujourd'hui, « Google Agenda ») : « Dernière mise à jour de
+   l'agenda : il y a quelques secondes ». Une erreur s'affiche en rouge et dans `dc logs app`
+   (`[google-calendar]`).
+6. Si l'équipe était abonnée au flux par URL, retirer cet abonnement dans Google Agenda : sinon chaque
+   événement apparaît deux fois.
+
+Le site n'écrit, ne modifie et ne supprime que ses propres événements (marqués) : ceux ajoutés à la
+main dans le même agenda ne sont jamais touchés. Comme le flux, aucun nom ni téléphone de client.
+
 ## 10. Vérifications après la mise en ligne
 
 - [ ] https://locali.re s'ouvre avec le cadenas, http:// et www redirigent vers https://locali.re

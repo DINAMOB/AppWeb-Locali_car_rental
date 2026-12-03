@@ -56,6 +56,10 @@ describe("parseDriverForm", () => {
       },
     });
   });
+  it("leaves the licence and identity numbers empty for the counter", () => {
+    const r = parseDriverForm(form({ ...ok, licenseNumber: " ", idDocumentNumber: "" }), TODAY);
+    expect(r.ok && [r.value.licenseNumber, r.value.idDocumentNumber]).toEqual([null, null]);
+  });
   it("reads an expiry date", () => {
     const r = parseDriverForm(form({ ...ok, licenseExpiresOn: "2033-06-01" }), TODAY);
     expect(r.ok && r.value.licenseExpiresOn).toEqual(new Date("2033-06-01T00:00:00Z"));
@@ -84,7 +88,6 @@ describe("parseDriverForm", () => {
     expect(err({ postalCode: "" })).toBe("invalidPostalCode");
     expect(err({ city: "" })).toBe("invalidCity");
     expect(err({ licenseNumber: "AB/123456" })).toBe("invalidLicenseNumber");
-    expect(err({ idDocumentNumber: "" })).toBe("invalidIdNumber");
     expect(err({ idDocumentNumber: "AB/12" })).toBe("invalidIdNumber");
     expect(err({ licenseIssuedOn: "" })).toBe("invalidIssueDate");
     expect(err({ licenseExpiresOn: "2033-13-01" })).toBe("invalidExpiryDate");
