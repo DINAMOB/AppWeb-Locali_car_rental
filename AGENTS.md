@@ -268,9 +268,10 @@ Conséquences :
 ## Maintenance et application mobile
 
 - Données à jour : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
-  visible) et, quand la séquence `live_version` avance ou qu'une nouvelle version est déployée, affiche un bandeau
-  « Mettre à jour » / « Recharger ». **Jamais de rafraîchissement automatique** : il couperait une saisie ou
-  déplacerait un bouton. Nouvelle table affichée = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
+  visible) et, quand la séquence `live_version` avance, affiche un bandeau « Mettre à jour ». **Jamais de
+  rafraîchissement automatique** : il couperait une saisie ou déplacerait un bouton. Nouvelle version déployée : pas
+  de bandeau, le lien suivant charge la page en entier, et `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (fixe, au build) garde
+  les formulaires déjà ouverts valides. Nouvelle table affichée = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
 - Mode maintenance : `SiteSettings.maintenance`, basculé par un compte développeur seulement (`/developer`).
   `src/proxy.ts` remplace alors les pages par `/maintenance` (503), sauf `admin` et la connexion
   (`src/lib/site-maintenance.ts`). Une nouvelle page de connexion s'ajoute à `OPEN_DURING_MAINTENANCE`.

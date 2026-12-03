@@ -33,6 +33,9 @@ services:
     build:
       context: .
       target: run
+      # Read from .env.production by `--env-file` (see the Dockerfile).
+      args:
+        NEXT_SERVER_ACTIONS_ENCRYPTION_KEY: ${NEXT_SERVER_ACTIONS_ENCRYPTION_KEY:-}
     image: locali-app
     restart: unless-stopped
     logging: *logging
