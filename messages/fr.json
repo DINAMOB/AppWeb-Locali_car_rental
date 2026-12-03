@@ -1447,7 +1447,7 @@
       "body": "Bonjour {name}, le problème que vous avez signalé est corrigé.",
       "button": "Voir mes signalements",
       "reported": "Vous aviez signalé : {description}",
-      "note": "Réponse du développeur : {note}"
+      "devNote": "Réponse du développeur : {note}"
     },
     "accountDeletionScheduled": {
       "subject": "Votre compte Locali va être supprimé",
