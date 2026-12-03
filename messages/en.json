@@ -1447,7 +1447,7 @@
       "body": "Hello {name}, the problem you reported is fixed.",
       "button": "See my reports",
       "reported": "You reported: {description}",
-      "note": "Developer's answer: {note}"
+      "devNote": "Developer's answer: {note}"
     },
     "accountDeletionScheduled": {
       "subject": "Your Locali account will be deleted",

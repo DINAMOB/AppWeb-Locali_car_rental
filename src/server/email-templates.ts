@@ -249,7 +249,8 @@ export function problemFixedEmail(
   const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
   return build("problemFixed", to, locale, { name, url: `${site}/${locale}/admin/support` }, [
     t("reported", { description: report.description.slice(0, 300) }),
-    ...(report.devNote ? [t("note", { note: report.devNote })] : []),
+    // Not "note": build() adds a key of that name to every email, without its {note} value.
+    ...(report.devNote ? [t("devNote", { note: report.devNote })] : []),
   ]);
 }
 
