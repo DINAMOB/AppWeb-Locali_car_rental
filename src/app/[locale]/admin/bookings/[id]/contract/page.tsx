@@ -72,7 +72,7 @@ async function StaffContract({
       }
       signing={
         file.canSign && !file.signatures.agency ? (
-          <div className="print:hidden">
+          <div className="bg-surface rounded-card p-4 print:hidden">
             <AgencySignForm
               action={signContractForAgencyAction.bind(null, file.id, file.digest ?? "", locale)}
               canEmail={canEmail}
@@ -93,7 +93,7 @@ async function StaffContract({
           </div>
         ) : file.canSign && !file.signatures.customer ? (
           // The agency has signed: the customer's turn, on site or by the link again.
-          <div className="space-y-3 print:hidden">
+          <div className="bg-surface rounded-card space-y-3 p-4 print:hidden">
             <p className="font-medium">{t("customerTurn")}</p>
             <div className="flex flex-wrap gap-3">
               <Link href={`/admin/bookings/${file.id}/contract/on-site`} className={BUTTON_PRIMARY}>

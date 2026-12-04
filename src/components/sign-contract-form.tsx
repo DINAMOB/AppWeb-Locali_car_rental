@@ -47,43 +47,45 @@ export function SignContractForm({
   const error = state.error ? (state.error === "changed" ? labels.changed : labels.error) : null;
   return (
     <>
-      <form id={formId} action={run} className="bg-surface rounded-card space-y-4 p-4 print:hidden">
-        <div className="grid max-w-xl gap-4 sm:grid-cols-2">
-          <Field label={labels.lastName}>
-            <input
-              name="lastName"
-              required
-              maxLength={60}
-              autoComplete="family-name"
-              className={FIELD_CONTROL}
-            />
-          </Field>
-          <Field label={labels.firstName}>
-            <input
-              name="firstName"
-              required
-              maxLength={60}
-              autoComplete="given-name"
-              className={FIELD_CONTROL}
-            />
-          </Field>
-        </div>
-        <SignaturePad
-          label={labels.draw}
-          hint={labels.drawHint}
-          clearLabel={labels.clear}
-          requiredMessage={labels.drawRequired}
-        />
-        <label className="flex items-start gap-3 text-sm">
-          <input
-            type="checkbox"
-            name="consent"
-            required
-            className="accent-link mt-0.5 size-6 shrink-0"
+      <form id={formId} action={run} className="space-y-4 print:hidden">
+        <div className="bg-surface rounded-card space-y-4 p-4">
+          <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+            <Field label={labels.lastName}>
+              <input
+                name="lastName"
+                required
+                maxLength={60}
+                autoComplete="family-name"
+                className={FIELD_CONTROL}
+              />
+            </Field>
+            <Field label={labels.firstName}>
+              <input
+                name="firstName"
+                required
+                maxLength={60}
+                autoComplete="given-name"
+                className={FIELD_CONTROL}
+              />
+            </Field>
+          </div>
+          <SignaturePad
+            label={labels.draw}
+            hint={labels.drawHint}
+            clearLabel={labels.clear}
+            requiredMessage={labels.drawRequired}
           />
-          <span>{labels.consent}</span>
-        </label>
-        {/* Wide screens: the button stays in the form. */}
+          <label className="flex items-start gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="consent"
+              required
+              className="accent-link mt-0.5 size-6 shrink-0"
+            />
+            <span>{labels.consent}</span>
+          </label>
+        </div>
+        {/* Wide screens: the button stays in the form, under the box. */}
         <div className="flex flex-wrap items-center gap-3 max-md:hidden">
           <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
             {labels.submit}

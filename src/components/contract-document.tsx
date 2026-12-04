@@ -220,7 +220,7 @@ export async function ContractDocument({
           </dl>
           <p className="text-muted text-sm">{t("signature.note")}</p>
           {signing && signingFirst && (
-            <div id="sign" className="bg-surface rounded-card space-y-4 p-4 print:hidden">
+            <div id="sign" className="print:hidden">
               {signing}
             </div>
           )}
