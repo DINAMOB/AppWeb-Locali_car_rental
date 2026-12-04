@@ -54,3 +54,49 @@ export function readOrderNumber(raw: string | undefined): string | null {
   const value = raw?.trim() ?? "";
   return value.length > 0 && value.length <= MAX_ORDER_NUMBER_LENGTH ? value : null;
 }
+
+/** Field of the order form photo, kept with the booking as a one-page PDF (SERVICE_ORDER, D40). */
+export const ORDER_SCAN_FIELD = "orderScan";
+
+/** Form field of the plate of the customer's own car, in repair at the partner (D40). */
+export const PLATE_FIELD = "partnerVehiclePlate";
+
+/**
+ * A plate as typed or read: upper case, spaces and dashes tidied. Current plates (AB-123-CD) get
+ * their dashes back; an older one (123 ABC 974) keeps its spaces. Else null.
+ */
+export function readPlate(raw: string | undefined): string | null {
+  const value = (raw ?? "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ")
+    .trim();
+  const compact = value.replace(/ /g, "");
+  const siv = /^([A-Z]{2})(\d{3})([A-Z]{2})$/.exec(compact);
+  if (siv) return `${siv[1]}-${siv[2]}-${siv[3]}`;
+  return compact.length >= 4 && compact.length <= 12 && /\d/.test(compact) ? value : null;
+}
+
+/**
+ * Order number and plate found in the text read from a photo of the partner's order form (OCR,
+ * in the browser). A guess for staff to check, never saved without them: either may be null.
+ */
+export function findOrderDetails(text: string): {
+  orderNumber: string | null;
+  plate: string | null;
+} {
+  const upper = text.toUpperCase();
+  const siv = /\b([A-Z]{2})[ -]?(\d{3})[ -]?([A-Z]{2})\b/.exec(upper);
+  const old = /\b(\d{1,4}) ?([A-Z]{2,3}) ?(97[1-6]|\d{2})\b/.exec(upper);
+  const plate = siv ? readPlate(siv[0]) : old ? readPlate(old[0]) : null;
+  // The number written after its label: "N° de commande : 123456", "OR 45-7788", "BC n° A1234".
+  const label =
+    /(?:COMMANDE|ORDRE(?: DE)? R[EÉ]PARATION|\bO\.?R\.?|\bB\.?C\.?|DOSSIER)[^A-Z0-9\n]{0,12}(?:N[°O]?\.?\s*)?[:#]?\s*([A-Z0-9][A-Z0-9/-]{3,})/.exec(
+      upper,
+    );
+  const candidate = label?.[1]?.replace(/[-/]+$/, "");
+  const orderNumber =
+    candidate && /\d/.test(candidate) && readPlate(candidate) !== plate
+      ? readOrderNumber(candidate)
+      : null;
+  return { orderNumber, plate };
+}

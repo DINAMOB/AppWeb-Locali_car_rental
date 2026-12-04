@@ -11,31 +11,14 @@ import { requireAdmin } from "@/server/auth";
 import { parseAmendmentForm, type AmendmentFormError } from "@/lib/contract-amendment";
 import { amendContract, getContract, signContract, signatureContext } from "@/server/contracts";
 import { prisma } from "@/lib/prisma";
-import { hasRealEmail } from "@/lib/client-email";
-import { sendEmailAfterResponse } from "@/server/email";
-import { contractToSignEmail, emailLocale } from "@/server/email-templates";
 import { parseDrawing } from "@/lib/signature-drawing";
 import { getAgencySignature } from "@/server/site-settings";
+import { sendSignLink } from "@/server/booking-documents";
 import { parseSignerName } from "@/lib/signer-name";
 import type { SignContractState } from "@/components/sign-contract-form";
 
 /** "changed": an amendment arrived meanwhile; "invalid": no drawing, or the contract cannot be signed. */
 export type AgencySignState = { error?: "invalid" | "changed" };
-
-/** The customer's turn by email (email n°1, D34): a link that opens the contract to sign, no account. */
-async function sendSignLink(bookingId: string) {
-  const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
-    select: { reference: true, user: { select: { email: true, name: true, locale: true } } },
-  });
-  if (!booking || !hasRealEmail(booking.user.email)) return;
-  sendEmailAfterResponse(
-    contractToSignEmail(booking.user.email, emailLocale(booking.user.locale), booking.user.name, {
-      id: bookingId,
-      reference: booking.reference,
-    }),
-  );
-}
 
 /**
  * Bound to a booking and to the fingerprint of the contract shown in the page: staff signs for the

@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   prettier, // formatting is Prettier's job, turn off conflicting ESLint rules
-  globalIgnores(["src/generated/**"]),
+  globalIgnores(["src/generated/**", "public/ocr/**"]),
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

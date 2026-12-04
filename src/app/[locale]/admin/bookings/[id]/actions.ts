@@ -21,14 +21,9 @@ import {
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import {
-  customerInvoiceEmail,
-  emailLocale,
-  extensionDecidedEmail,
-  partnerInvoiceEmail,
-} from "@/server/email-templates";
-import { getServicePartner } from "@/server/service-partner";
+import { customerInvoiceEmail, emailLocale, extensionDecidedEmail } from "@/server/email-templates";
 import { toLocale } from "@/i18n/routing";
+import { sendPartnerInvoice } from "@/server/booking-documents";
 import { readNewDailyRate } from "@/lib/booking-change";
 import { hasRealEmail } from "@/lib/client-email";
 import type { RescheduleFormState } from "@/components/admin/reschedule-form";
@@ -350,37 +345,6 @@ export async function rescheduleBookingAction(
   if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId, toLocale(pageLocale));
   refresh();
   return { done: true };
-}
-
-/** A courtesy car's invoice was corrected: the partner gets the new one (email n°2 again). */
-async function sendPartnerInvoice(bookingId: string, locale: "fr" | "en") {
-  const [partner, booking] = await Promise.all([
-    getServicePartner(),
-    prisma.booking.findUnique({
-      where: { id: bookingId },
-      select: {
-        reference: true,
-        serviceOrderNumber: true,
-        driverName: true,
-        user: { select: { name: true } },
-        invoices: {
-          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
-          select: { id: true, number: true, totalCents: true },
-        },
-      },
-    }),
-  ]);
-  const invoice = booking?.invoices[0];
-  if (!partner || !booking || !invoice) return;
-  sendEmailAfterResponse(
-    partnerInvoiceEmail(partner.billingEmail, locale, {
-      partner: partner.companyName,
-      invoice,
-      orderNumber: booking.serviceOrderNumber ?? "",
-      reference: booking.reference,
-      driver: booking.driverName ?? booking.user.name,
-    }),
-  );
 }
 
 /** Bound in the page: credit note for the invoice, then a new one from the booking as it is. */

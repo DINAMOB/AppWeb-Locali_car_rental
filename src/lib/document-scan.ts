@@ -1,24 +1,29 @@
-// Paper documents of a vehicle scanned at the agency (D35: scanning kept for vehicles only;
+// Paper documents scanned at the agency (D35: vehicle papers; D40: a partner's order form;
 // src/server/scans.ts, DocumentScanner): rules per kind,
 // the maths that straightens a photo taken at an angle, and the PDF that gathers the pages.
 // Pure: runs in the browser (scanner), on the server and in tests. No dependency.
 
 import type { AdminPermission } from "@/server/roles";
 
-/** The kinds staff can still add (D35). Older kinds in the database are purged. */
-export const SCAN_KINDS = ["SUPPLIER_INVOICE", "VEHICLE_DOCUMENT"] as const;
+/**
+ * The kinds staff can still add: vehicle papers (D35) and the after-sales partner's order form of a
+ * courtesy car (D40). Older kinds in the database are purged.
+ */
+export const SCAN_KINDS = ["SUPPLIER_INVOICE", "VEHICLE_DOCUMENT", "SERVICE_ORDER"] as const;
 export type ScanKind = (typeof SCAN_KINDS)[number];
 
 /** Back-office right needed to add, open or delete each kind. */
 export const SCAN_PERMISSION: Record<ScanKind, AdminPermission> = {
   SUPPLIER_INVOICE: "FLEET",
   VEHICLE_DOCUMENT: "FLEET",
+  SERVICE_ORDER: "BOOKINGS",
 };
 
 /** What each kind is attached to (same rule as the ScannedDocument_link_matches_kind check). */
-export const SCAN_TARGET: Record<ScanKind, "vehicle"> = {
+export const SCAN_TARGET: Record<ScanKind, "vehicle" | "booking"> = {
   SUPPLIER_INVOICE: "vehicle",
   VEHICLE_DOCUMENT: "vehicle",
+  SERVICE_ORDER: "booking",
 };
 
 /** A contract or an invoice rarely has more; a licence has two sides. */

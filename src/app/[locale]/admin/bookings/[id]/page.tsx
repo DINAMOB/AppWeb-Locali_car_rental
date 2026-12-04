@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ScanSection } from "@/components/admin/scan-section";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
@@ -320,9 +321,18 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
         </dl>
         {booking.billedToPartner && (
-          <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
-            {ta("bookingFile.partnerBooking", { order: booking.serviceOrderNumber ?? "" })}
-          </p>
+          <div className="space-y-3">
+            <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
+              {booking.serviceOrderNumber
+                ? ta("bookingFile.partnerBooking", {
+                    order: booking.serviceOrderNumber,
+                    plate: booking.partnerVehiclePlate ?? "",
+                  })
+                : ta("bookingFile.partnerWaiting")}
+            </p>
+            {/* The partner's order form, scanned with the booking (D40). */}
+            <ScanSection kind="SERVICE_ORDER" targetId={booking.id} level={3} collapsible />
+          </div>
         )}
         {(booking.flightNumber || booking.customerNote) && (
           <dl className="bg-surface rounded-card space-y-2 p-3 text-sm">

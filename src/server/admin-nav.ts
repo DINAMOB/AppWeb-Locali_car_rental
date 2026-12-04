@@ -46,6 +46,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     tpartner,
     tchangelog,
     tdelivery,
+    tsav,
   ] = await Promise.all([
     getAdminAccess(),
     getTranslations("Admin"),
@@ -61,6 +62,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     getTranslations("Partner"),
     getTranslations("Changelog"),
     getTranslations("Delivery"),
+    getTranslations("Sav"),
   ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
@@ -71,6 +73,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
         ...item(true, "/admin", t("dashboard"), "dashboard"),
         ...item(can("BOOKINGS"), "/admin/planning", tplanning("title"), "planning"),
         ...item(can("BOOKINGS"), "/admin/bookings", t("bookings"), "bookings"),
+        ...item(can("BOOKINGS"), "/admin/sav", tsav("title"), "partner"),
         ...item(can("FLEET"), "/admin/vehicles", t("vehicles"), "vehicles"),
       ],
     },

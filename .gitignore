@@ -47,3 +47,6 @@ next-env.d.ts
 # hold personal data (the president's birth month) and stay out of the repository.
 /RNE LOCALI .pdf
 /CGL LOCALI.pages
+
+# OCR engine and data, copied from node_modules (scripts/copy-ocr-assets.mjs)
+/public/ocr/

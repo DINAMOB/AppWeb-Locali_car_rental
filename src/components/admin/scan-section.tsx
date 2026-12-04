@@ -5,7 +5,7 @@ import { deleteScanAction, saveScanAction } from "@/app/[locale]/admin/scans/act
 import { DocumentScanner } from "@/components/admin/document-scanner";
 import { ScanDeleteButton } from "@/components/admin/scan-delete-button";
 import { SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
-import type { ScanKind } from "@/lib/document-scan";
+import { SCAN_TARGET, type ScanKind } from "@/lib/document-scan";
 import { listScans } from "@/server/scans";
 
 /**
@@ -29,7 +29,7 @@ export async function ScanSection({
   /** Folded until opened (open by itself when a scan exists): long lists stay short on phones. */
   collapsible?: boolean;
 }) {
-  const where = { vehicleId: targetId };
+  const where = SCAN_TARGET[kind] === "booking" ? { bookingId: targetId } : { vehicleId: targetId };
   const [scans, t, format, { Scans }] = await Promise.all([
     listScans(where, [kind]),
     getTranslations("Scans"),

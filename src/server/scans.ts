@@ -5,6 +5,7 @@ import {
   MAX_SCAN_LABEL,
   MAX_SCAN_PAGES,
   SCAN_KINDS,
+  SCAN_TARGET,
   type ScanKind,
 } from "@/lib/document-scan";
 import { prisma } from "@/lib/prisma";
@@ -12,7 +13,7 @@ import { sniffUploadType } from "@/lib/uploads";
 import type { AuditActor } from "./audit";
 import { deleteObjects, deleteObjectsOrThrow, putObject, StorageUnavailableError } from "./storage";
 
-// Paper documents of a vehicle (D35; docs/storage.md): one PDF
+// Paper documents of a vehicle (D35) or a courtesy booking's order form (D40; docs/storage.md): one PDF
 // per document in private storage, built in the browser by DocumentScanner. Callers have run
 // requireAdmin(SCAN_PERMISSION[kind]).
 
@@ -46,9 +47,11 @@ export function checkScanPdf(bytes: Uint8Array): Result<{ pages: number }> {
   return { ok: true, pages };
 }
 
-/** Every kind still in use belongs to a vehicle (D35). */
-async function targetExists(id: string): Promise<boolean> {
-  return (await prisma.vehicle.count({ where: { id } })) === 1;
+/** Vehicle papers belong to a vehicle (D35), a partner's order form to its booking (D40). */
+async function targetExists(kind: ScanKind, id: string): Promise<boolean> {
+  return SCAN_TARGET[kind] === "booking"
+    ? (await prisma.booking.count({ where: { id, billedToPartner: true } })) === 1
+    : (await prisma.vehicle.count({ where: { id } })) === 1;
 }
 
 /** Stores the PDF, then its row; the object is removed again if the row cannot be written. */
@@ -59,7 +62,7 @@ export async function saveScan(
 ): Promise<Result<{ id: string }>> {
   const check = checkScanPdf(input.pdf);
   if (!check.ok) return check;
-  if (!(await targetExists(input.targetId))) {
+  if (!(await targetExists(input.kind, input.targetId))) {
     return { ok: false, error: "unknownTarget" };
   }
 
@@ -81,7 +84,9 @@ export async function saveScan(
         createdById: actor.id,
         createdByName: actor.name,
         createdAt: now,
-        vehicleId: input.targetId,
+        ...(SCAN_TARGET[input.kind] === "booking"
+          ? { bookingId: input.targetId }
+          : { vehicleId: input.targetId }),
       },
       select: { id: true },
     });
@@ -104,8 +109,11 @@ const listed = {
 
 export type ScanListItem = Awaited<ReturnType<typeof listScans>>[number];
 
-/** Scans of one vehicle, newest first, limited to the kinds asked for. */
-export function listScans(target: { vehicleId: string }, kinds: ScanKind[]) {
+/** Scans of one vehicle or booking, newest first, limited to the kinds asked for. */
+export function listScans(
+  target: { vehicleId: string } | { bookingId: string },
+  kinds: ScanKind[],
+) {
   return prisma.scannedDocument.findMany({
     where: { ...target, kind: { in: kinds } },
     orderBy: { createdAt: "desc" },
@@ -120,7 +128,7 @@ export function listScans(target: { vehicleId: string }, kinds: ScanKind[]) {
 export async function getScan(id: string) {
   const scan = await prisma.scannedDocument.findFirst({
     where: { id, kind: { in: [...SCAN_KINDS] } },
-    select: { id: true, kind: true, storageKey: true, vehicleId: true },
+    select: { id: true, kind: true, storageKey: true, vehicleId: true, bookingId: true },
   });
   return scan && { ...scan, kind: scan.kind as ScanKind };
 }
@@ -139,6 +147,6 @@ export async function deleteScan(id: string): Promise<Result<{ kind: ScanKind; t
   return {
     ok: true,
     kind: scan.kind,
-    target: scan.vehicleId!,
+    target: (scan.vehicleId ?? scan.bookingId)!,
   };
 }

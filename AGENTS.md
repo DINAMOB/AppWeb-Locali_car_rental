@@ -200,10 +200,17 @@ Conséquences :
 - **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
   n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
 
-## SAV Citroën (D34)
+## SAV Citroën (D34, D40)
 
 - Véhicule de courtoisie : `createBooking` avec `terms.partner` (agence seulement) : tarif lu dans `ServicePartner`,
-  sans remise ni caution, facture au partenaire émise tout de suite (`issueInvoice` lit `billedToPartner`).
+  sans remise ni caution. Onglet `/admin/sav` (`src/server/sav.ts`).
+- Bon de commande (D40) : numéro **et** immatriculation du véhicule du client (`partnerVehiclePlate`). Sans eux la
+  réservation reste `PENDING` ; `confirmPartnerOrder` la confirme, signe pour l'agence et envoie le contrat au client.
+  Contrainte `Booking_partner_has_order_number` (migration `sav_order`) : la recopier si les migrations sont régénérées.
+- Scan du bon : photo lue dans le navigateur (tesseract.js, fichiers servis par `/ocr`, copiés par
+  `scripts/copy-ocr-assets.mjs`, CSP `wasm-unsafe-eval`) ; une proposition que l'agence vérifie, jamais enregistrée seule.
+- Facture au partenaire **à la réception** : l'état des lieux de retour l'émet (`recordInspection`) et l'action l'envoie.
+  Remise des clés sans facture préalable (`paid` vrai pour `billedToPartner`).
 - Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
   le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
 - Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
@@ -264,10 +271,12 @@ Conséquences :
 
 ## Documents numérisés
 
-- **Papiers du véhicule seulement (D35)** : `DocumentScanner` → `saveScan` (`src/server/scans.ts`), types
-  `SUPPLIER_INVOICE` et `VEHICLE_DOCUMENT` (`SCAN_KINDS`), droit Flotte, fiche véhicule, `/api/scans/{id}`.
+- **Papiers du véhicule (D35) et bon de commande SAV (D40)** : `DocumentScanner` → `saveScan` (`src/server/scans.ts`), types
+  `SUPPLIER_INVOICE` et `VEHICLE_DOCUMENT` (droit Flotte, fiche véhicule) et `SERVICE_ORDER` (droit Réservations, sur la
+  réservation, gardé comme une facture), `/api/scans/{id}`.
   Licence, contrat, facture client : plus jamais scannés (D33), purgés par `purgeScans`, jamais servis.
-  La contrainte `ScannedDocument_link_matches_kind` (migrations `scanned_documents`, `vehicle_documents_check`) :
+  La contrainte `ScannedDocument_link_matches_kind` (migrations `scanned_documents`, `vehicle_documents_check`,
+  `service_order_scan_check`) :
   la recopier si les migrations sont régénérées. Du permis, on ne garde que le numéro.
 
 ## Maintenance et application mobile

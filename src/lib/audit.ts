@@ -33,6 +33,7 @@ export const AUDIT_ACTIONS = [
   "booking.depositCapture",
   "contract.sign",
   "contract.signOnSite",
+  "booking.partnerOrder",
   "contract.link",
   "contract.amend",
   "extension.create",

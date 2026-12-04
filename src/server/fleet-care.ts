@@ -15,7 +15,7 @@ import {
   type RepairInput,
 } from "@/lib/fleet-care";
 import { earlyReturnEnd, repriceBooking } from "@/lib/booking-change";
-import { reissueInvoice } from "./invoices";
+import { issueInvoice, reissueInvoice } from "./invoices";
 import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads";
 import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 
@@ -134,7 +134,8 @@ export async function recordInspection(
   kind: InspectionKind,
   input: InspectionInput,
   files: File[],
-): Promise<Result> {
+): Promise<Result & { partnerInvoiced?: boolean }> {
+  let partnerInvoiced = false;
   const load = (tx: Prisma.TransactionClient = prisma) =>
     tx.booking.findUnique({
       where: { id: bookingId },
@@ -142,6 +143,7 @@ export async function recordInspection(
         status: true,
         endAt: true,
         depositStatus: true,
+        billedToPartner: true,
         invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true } },
         extensions: {
           where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
@@ -165,7 +167,8 @@ export async function recordInspection(
         ...booking,
         licenseVerified,
         depositSecured: isDepositSecured(booking.depositStatus),
-        paid: booking.invoices.length > 0,
+        // A courtesy car is paid by the partner, invoiced at the reception (D40).
+        paid: booking.billedToPartner || booking.invoices.length > 0,
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
         inspectionValid: inspectionCovers(
@@ -223,6 +226,11 @@ export async function recordInspection(
               deliveryFeeCents: true,
               depositCents: true,
               discountPercent: true,
+              billedToPartner: true,
+              invoices: {
+                where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+                select: { id: true },
+              },
               _count: { select: { extensions: { where: { status: "APPROVED" } } } },
             },
           });
@@ -243,14 +251,18 @@ export async function recordInspection(
               ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
             },
           });
-          if (price) await reissueInvoice(tx, bookingId, now);
+          // A courtesy car is invoiced to the partner at its reception (D40), on the real days.
+          if (terms.billedToPartner && terms.invoices.length === 0) {
+            await issueInvoice(tx, bookingId, now);
+            partnerInvoiced = true;
+          } else if (price) await reissueInvoice(tx, bookingId, now);
           // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
             data: { inService: false, outOfServiceSince: new Date() },
           });
         }
-        return { ok: true } as const;
+        return { ok: true, partnerInvoiced } as const;
       }),
     );
   } catch (e) {
@@ -389,6 +401,7 @@ export function getBookingInspections(bookingId: string) {
       dailyRateNote: true,
       billedToPartner: true,
       serviceOrderNumber: true,
+      partnerVehiclePlate: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,

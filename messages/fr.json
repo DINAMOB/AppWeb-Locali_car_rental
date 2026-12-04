@@ -774,7 +774,7 @@
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "Permis n° {number}",
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
-      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. Sans caution.",
+      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire à la réception, bon de commande {order}, véhicule du client {plate}. Sans caution.",
       "licenseVerify": "Vérifier",
       "licenseOk": "Permis : OK",
       "stepContract": "Contrat signé (agence puis client)",
@@ -797,7 +797,8 @@
       "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi.",
       "issuedOn": "Réservation émise le {date}",
       "rescheduleRate": "Prix par jour (€)",
-      "rescheduleRateNote": "Motif du nouveau prix"
+      "rescheduleRateNote": "Motif du nouveau prix",
+      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -2241,7 +2242,8 @@
         "depositOnSite": "Caution sur place autorisée",
         "depositRelease": "Caution libérée",
         "depositCapture": "Caution retenue",
-        "reschedule": "Dates modifiées"
+        "reschedule": "Dates modifiées",
+        "partnerOrder": "Bon de commande SAV validé"
       },
       "license": {
         "verify": "Permis vérifié",
@@ -2868,7 +2870,7 @@
     "savRate": "{price} (tarif SAV, payé par {partner})",
     "savNoDeposit": "Aucune (véhicule de courtoisie)",
     "orderNumber": "N° de bon de commande du partenaire",
-    "orderNumberHint": "Celui que {partner} vous a donné : il figure sur sa facture.",
+    "orderNumberHint": "Le bon de commande de {partner} (numéro et immatriculation du véhicule du client) : scannez-le ou tapez-le. Sans lui, la réservation attend dans l’onglet SAV et le contrat ne part pas au client.",
     "placesTitle": "Lieux de départ et de retour",
     "places": {
       "pickup": "Livraison du véhicule (lieu de départ)",
@@ -3892,6 +3894,11 @@
         "title": "Documents du véhicule",
         "intro": "Carte grise, procès-verbal de contrôle technique, attestation d’assurance… pour ce véhicule.",
         "document": "Document du véhicule"
+      },
+      "SERVICE_ORDER": {
+        "title": "Bon de commande du partenaire",
+        "intro": "Le bon de commande du SAV pour ce véhicule de courtoisie : gardé avec la réservation, il justifie la facture du partenaire.",
+        "document": "Bon de commande"
       }
     },
     "errors": {
@@ -4053,5 +4060,42 @@
     "unsupported": "Ce navigateur ne reçoit pas de notifications (sur iPhone, ouvrez le site depuis l'écran d'accueil).",
     "failed": "Impossible d'activer les alertes. Réessayez.",
     "menuHint": "Une notification à chaque nouvelle réservation, sur cet appareil."
+  },
+  "Sav": {
+    "title": "SAV",
+    "intro": "Véhicules de courtoisie prêtés pour le partenaire. Une réservation attend le bon de commande (numéro et immatriculation du véhicule du client) pour être valide ; validée, le contrat part au client. À la réception du véhicule (état des lieux de retour), la facture part au partenaire.",
+    "newBooking": "Nouveau véhicule de courtoisie",
+    "empty": "Aucun véhicule de courtoisie en cours.",
+    "stages": {
+      "order": "En attente du bon de commande",
+      "ready": "Prêts à partir",
+      "out": "Chez le client",
+      "received": "Réceptionnés, facture à émettre",
+      "invoiced": "Réceptionnés et facturés"
+    },
+    "customer": "Client",
+    "car": "Véhicule prêté",
+    "dates": "Dates",
+    "order": "Bon n° {number} · {plate}",
+    "openFile": "Ouvrir la réservation",
+    "receive": "Valider la réception",
+    "receiveHint": "L'état des lieux de retour vaut réception : la facture part alors au partenaire.",
+    "invoice": "Facture {number}",
+    "confirm": "Valider le bon de commande",
+    "confirmed": "Bon de commande validé : contrat envoyé au client.",
+    "fields": {
+      "orderNumber": "N° de bon de commande",
+      "plate": "Immatriculation du véhicule du client",
+      "scan": "Scanner le bon de commande",
+      "reading": "Lecture du bon…",
+      "read": "Bon lu : vérifiez le numéro et l'immatriculation.",
+      "readFailed": "Lecture impossible : tapez le numéro et l'immatriculation."
+    },
+    "errors": {
+      "orderNumberRequired": "Indiquez le numéro du bon de commande.",
+      "plateRequired": "Indiquez l'immatriculation du véhicule du client (par exemple AB-123-CD).",
+      "notPending": "Cette réservation n'attend plus de bon de commande.",
+      "scanRefused": "Bon validé, mais la photo n'a pas pu être gardée."
+    }
   }
 }

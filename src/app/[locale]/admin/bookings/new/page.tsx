@@ -30,7 +30,8 @@ import { AGENCY } from "@/lib/agency";
 import { MAX_PLACE_LENGTH, PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
 import { resolveDelivery } from "@/server/delivery";
-import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
+import { PARTNER_PARAM } from "@/lib/service-partner";
+import { OrderScanFields } from "@/components/admin/order-scan-fields";
 import { getServicePartner } from "@/server/service-partner";
 import { hasRealEmail } from "@/lib/client-email";
 import { formatDateTimeRange } from "@/lib/date-format";
@@ -811,21 +812,10 @@ async function AgencySummary({
             </fieldset>
           )}
           {partner && (
-            <Field
-              label={t("orderNumber")}
-              hint={t("orderNumberHint", { partner: partner.companyName })}
-              hintId="order-hint"
-              className="max-w-xs"
-            >
-              <input
-                name={ORDER_NUMBER_FIELD}
-                required
-                maxLength={MAX_ORDER_NUMBER_LENGTH}
-                autoComplete="off"
-                aria-describedby="order-hint"
-                className={FIELD_CONTROL}
-              />
-            </Field>
+            <div className="space-y-2">
+              <p className="text-sm">{t("orderNumberHint", { partner: partner.companyName })}</p>
+              <SavOrderFields />
+            </div>
           )}
           {negotiatedRateCents !== null && !partner && (
             <Field label={t("rateNote")} hint={t("rateNoteHint")} hintId="rate-note-hint">
@@ -853,5 +843,22 @@ async function AgencySummary({
       )}
       <p className="text-muted text-sm">{paperStage ? t("afterPaper") : t("afterSubmit")}</p>
     </div>
+  );
+}
+
+/** The partner's order form (D40): number and plate typed or read from a photo, or later. */
+async function SavOrderFields() {
+  const t = await getTranslations("Sav.fields");
+  return (
+    <OrderScanFields
+      labels={{
+        orderNumber: t("orderNumber"),
+        plate: t("plate"),
+        scan: t("scan"),
+        reading: t("reading"),
+        read: t("read"),
+        readFailed: t("readFailed"),
+      }}
+    />
   );
 }
