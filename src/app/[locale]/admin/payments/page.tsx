@@ -65,8 +65,6 @@ async function Invoices({
   ]);
   return (
     <>
-      <p className="text-muted max-w-prose text-sm">{t("list.intro")}</p>
-
       {/* Plain GET form: the browser downloads the CSV from the Route Handler. */}
       <form
         method="get"
@@ -84,7 +82,6 @@ async function Invoices({
         <button type="submit" className={BUTTON_PRIMARY}>
           {t("export.submit")}
         </button>
-        <p className="text-muted w-full text-xs">{t("export.hint")}</p>
       </form>
 
       <FilterForm resetHref="/admin/payments" filtered={isFiltered(filter)}>

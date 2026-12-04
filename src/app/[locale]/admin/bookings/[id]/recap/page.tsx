@@ -137,9 +137,9 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
         <h2 className="font-semibold">{t("next")}</h2>
         <p className="text-sm">
           {signed?.customer
-            ? t("nextSigned")
+            ? t("nextSigned", { name: signed.agency?.signerName ?? "" })
             : signed?.agency
-              ? t("nextAgencySigned")
+              ? t("nextAgencySigned", { name: signed.agency.signerName })
               : t("nextSign")}
         </p>
         <div className="flex flex-wrap gap-3">

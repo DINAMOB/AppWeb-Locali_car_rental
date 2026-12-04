@@ -467,3 +467,11 @@ body:has([data-console]) {
 .field .field-control:focus-visible {
   outline: none;
 }
+
+/* Folded terms (contract): printed in full even with Ctrl+P, where the browser supports it. */
+@media print {
+  details[data-print-open]::details-content {
+    content-visibility: visible;
+    display: contents;
+  }
+}

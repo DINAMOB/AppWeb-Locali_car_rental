@@ -363,7 +363,6 @@ export function VehicleForm({
             onChange={onPhoto}
             className={FILE_INPUT}
           />
-          <span className="text-muted mt-1 block text-xs">{t("imageUrlHint")}</span>
         </label>
         {values?.imageUrl && (
           <label className="flex items-center gap-3 text-sm">

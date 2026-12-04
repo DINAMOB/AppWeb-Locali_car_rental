@@ -29,7 +29,6 @@ export default async function SupportPage() {
     <section className="max-w-4xl space-y-10">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className={DESCRIPTION}>{t("intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
         <Form />

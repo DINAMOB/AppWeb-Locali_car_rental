@@ -460,7 +460,6 @@
       "dailyRate": "Daily rate (€)",
       "deposit": "Deposit (€)",
       "imageUrl": "Photo",
-      "imageUrlHint": "JPG, PNG or WebP. The photo is shrunk automatically before upload.",
       "active": "Active vehicle",
       "activeHint": "Untick to take the vehicle out of rental. Its existing bookings are not cancelled.",
       "showYear": "Show the year on the site",
@@ -798,7 +797,8 @@
       "issuedOn": "Booking made on {date}",
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
-      "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab."
+      "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
+      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn"
     },
     "account": {
       "manage": "Manage the account",
@@ -1877,8 +1877,7 @@
       "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
       "youngDriverNote": "Young driver (under {age} or licence held under {years} years): only some cars accept it, with a higher deposit.",
       "help": "How does it work?",
-      "createAccount": "Create my customer account",
-      "createAccountHint": "To follow your bookings and find your invoices."
+      "createAccount": "Create my customer account"
     },
     "received": {
       "title": "Booking received",
@@ -1994,7 +1993,6 @@
     "documents": "Billing",
     "list": {
       "empty": "No invoices yet.",
-      "intro": "An invoice is issued when the payment is recorded (car collected) and for each extension supplement paid afterwards; cancelling an invoiced booking issues a credit note.",
       "columns": {
         "number": "Number",
         "kind": "Type",
@@ -2009,8 +2007,7 @@
       "title": "Accounting export",
       "from": "From",
       "to": "To",
-      "submit": "Download CSV",
-      "hint": "CSV file (semicolon-separated) for Excel. Leave the dates empty to export everything."
+      "submit": "Download CSV"
     },
     "csv": {
       "number": "Number",
@@ -2140,8 +2137,8 @@
       "signTitle": "Sign the contract",
       "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
       "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
-      "signedByAgency": "Signed for the agency. The customer's turn: if they have an email address, they received the link to sign.",
-      "signedByAgencyDone": "Signed for the agency. Both parties have signed the contract.",
+      "signedByAgency": "Signed for the agency by {name}. The customer's turn: if they have an email address, they received the link to sign.",
+      "signedByAgencyDone": "Signed for the agency by {name}. Both parties have signed the contract.",
       "drawLabel": "Sign in the box",
       "drawHint": "With your finger, a stylus or the mouse. “Clear” to start again.",
       "drawClear": "Clear",
@@ -2204,7 +2201,6 @@
   },
   "Audit": {
     "title": "Audit log",
-    "intro": "Staff actions and consultations of personal data (licences, drivers, contracts, invoices). Kept for one year at most. No licence number is ever stored here.",
     "filters": {
       "from": "From",
       "to": "To",
@@ -2463,7 +2459,6 @@
   },
   "Planning": {
     "title": "Planning",
-    "intro": "Fleet availability day by day, agency time. A coloured cell may be busy for part of the day only: hover or tap a booking to open it and see its exact times.",
     "range": "{from} to {to}",
     "previous": "Previous period",
     "next": "Next period",
@@ -2528,7 +2523,6 @@
   },
   "Appointments": {
     "title": "Availability",
-    "intro": "Bookings and appointments of this vehicle. An appointment makes the vehicle unavailable for booking during that time.",
     "previous": "Previous month",
     "next": "Next month",
     "today": "Today",
@@ -2614,7 +2608,6 @@
   },
   "Discounts": {
     "title": "Discounts",
-    "intro": "Discounts apply to new orders, the best one for the customer, never cumulated. A booking already made keeps its price.",
     "new": "New discount",
     "nameHint": "For the team only, customers do not see it.",
     "percentHint": "Whole number, from 1 to {max}%.",
@@ -2694,7 +2687,6 @@
     "subscribers": "{count, plural, =0 {No customer subscribed} one {# customer subscribed} other {# customers subscribed}} to the offers newsletter.",
     "deactivateConfirm": "Turn off this discount? Prices shown change at once; bookings already made keep theirs.",
     "guided": {
-      "intro": "Start from a typical offer or answer the questions: the summary shows the discount as it will apply.",
       "presetsTitle": "Start from a typical offer",
       "presets": {
         "long": {
@@ -2814,7 +2806,6 @@
   },
   "AgencyBooking": {
     "title": "New booking (agency)",
-    "intro": "For a customer at the counter or on the phone. Same rules as online: price, discounts, driver check and availability.",
     "back": "Bookings",
     "clientStep": "1. The customer",
     "searchClient": "Find a customer",
@@ -3129,7 +3120,6 @@
     ],
     "admin": {
       "title": "Agency guide",
-      "intro": "How a rental goes through the back office, from the customer's first click to the invoice.",
       "sections": [
         {
           "title": "Access and security",
@@ -3353,7 +3343,6 @@
   },
   "Support": {
     "title": "Report a problem",
-    "intro": "A button that does not work, wrong information, a page that is hard to follow: describe it here. The developer is told and you follow the answer below.",
     "formIntro": "Say what you were doing and what happened. The page and the kind of device are added automatically. Do not write customer data (name, phone, licence): the developer has no access to it.",
     "page": "Page concerned",
     "lastPage": "Last page opened ({page})",
@@ -3674,7 +3663,6 @@
   "Tutorial": {
     "nav": "Tutorial",
     "title": "Tutorial: guided tours",
-    "intro": "Each tour takes you to the real screens and shows, step by step, what to do and why. The tour clicks nothing and changes nothing: you act yourself, if you wish.",
     "steps": "{count, plural, =1 {# step} other {# steps}}",
     "start": "Start the tour",
     "noStep": "Your rights do not open any screen of this tour.",
@@ -3840,7 +3828,6 @@
   "Partner": {
     "nav": "After-sales partner",
     "title": "After-sales partner (Citroën)",
-    "intro": "The dealer who sends you its customers: it pays for courtesy cars at a fixed rate, with no deposit. Its details are printed on every after-sales invoice.",
     "fields": {
       "companyName": "Company name",
       "address": "Billing address",
@@ -3936,11 +3923,11 @@
     "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
     "next": "Next step",
     "nextSign": "Sign the contract for the agency, then email it to the customer or have it signed on site. Signing is the last step before the key handover.",
-    "nextAgencySigned": "The contract is signed for the agency. The customer’s turn: have them sign on site or email them the link.",
+    "nextAgencySigned": "The contract is signed for the agency by {name}. The customer’s turn: have them sign on site or email them the link.",
     "signContract": "Sign the contract for the agency",
     "openFile": "Open the booking file",
     "print": "Print",
-    "nextSigned": "The contract is signed by the agency and the customer.",
+    "nextSigned": "The contract is signed by the agency ({name}) and the customer.",
     "signOnSite": "Have the customer sign on site",
     "sendLink": "Email the link to the customer",
     "linkSent": "Link sent to the customer."
@@ -3948,7 +3935,6 @@
   "Changelog": {
     "nav": "What's new",
     "title": "What's new on the site",
-    "intro": "What the developer changed on the site, newest first. Nothing to do on your side unless stated.",
     "published": "Released on {date}",
     "entries": [
       {
@@ -4055,7 +4041,6 @@
   "Delivery": {
     "nav": "Delivery",
     "title": "Delivery prices",
-    "intro": "Delivery and collection of the car at the customer's address. The price is worked out at booking: road kilometres there and back from the agency × price per kilometre (mileage allowance), plus a flat fee per trip. An address the address API cannot find is still accepted: only the flat fee is counted and the agency adjusts the amount. Bookings already taken do not change.",
     "ratePerKm": "Price per kilometre (€)",
     "ratePerKmHint": "Mileage allowance scale, e.g. 0.60.",
     "flatFee": "Flat fee per trip (€)",
@@ -4076,7 +4061,6 @@
   },
   "Sav": {
     "title": "After-sales",
-    "intro": "Courtesy cars lent for the partner. A booking waits for the order form (number and plate of the customer's car) to be valid; once validated, the contract goes to the customer. When the car is received back (return inspection), the invoice goes to the partner.",
     "newBooking": "New courtesy car",
     "empty": "No courtesy car under way.",
     "stages": {

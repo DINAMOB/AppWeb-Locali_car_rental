@@ -33,7 +33,6 @@ export default async function AdminAuditPage({ searchParams }: PageProps<"/[loca
   return (
     <section className="space-y-6">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       <Suspense fallback={<Loading />}>
         <AuditList searchParams={searchParams} />
       </Suspense>

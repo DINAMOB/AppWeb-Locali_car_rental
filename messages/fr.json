@@ -460,7 +460,6 @@
       "dailyRate": "Tarif par jour (€)",
       "deposit": "Caution (€)",
       "imageUrl": "Photo",
-      "imageUrlHint": "JPG, PNG ou WebP. La photo est réduite automatiquement avant l'envoi.",
       "active": "Véhicule actif",
       "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
       "showYear": "Afficher l'année sur le site",
@@ -798,7 +797,8 @@
       "issuedOn": "Réservation émise le {date}",
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
-      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV."
+      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
+      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1877,8 +1877,7 @@
       "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
       "youngDriverNote": "Jeune conducteur (moins de {age} ans ou moins de {years} ans de permis) : seuls certains véhicules l'acceptent, avec une caution plus élevée.",
       "help": "Comment ça marche ?",
-      "createAccount": "Créer mon compte client",
-      "createAccountHint": "Pour suivre vos réservations et retrouver vos factures."
+      "createAccount": "Créer mon compte client"
     },
     "received": {
       "title": "Réservation enregistrée",
@@ -1994,7 +1993,6 @@
     "documents": "Facturation",
     "list": {
       "empty": "Aucune facture pour l'instant.",
-      "intro": "Une facture est émise à l'encaissement (récupération du véhicule) et pour chaque supplément de prolongation payé ensuite ; l'annulation d'une réservation facturée émet un avoir.",
       "columns": {
         "number": "Numéro",
         "kind": "Type",
@@ -2009,8 +2007,7 @@
       "title": "Export comptable",
       "from": "Du",
       "to": "Au",
-      "submit": "Télécharger le CSV",
-      "hint": "Fichier CSV (séparateur point-virgule) pour Excel. Laisser les dates vides pour tout exporter."
+      "submit": "Télécharger le CSV"
     },
     "csv": {
       "number": "Numéro",
@@ -2140,8 +2137,8 @@
       "signTitle": "Signer le contrat",
       "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
       "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",
-      "signedByAgency": "Signé pour l'agence. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
-      "signedByAgencyDone": "Signé pour l'agence. Le contrat est signé par les deux parties.",
+      "signedByAgency": "Signé pour l'agence par {name}. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
+      "signedByAgencyDone": "Signé pour l'agence par {name}. Le contrat est signé par les deux parties.",
       "drawLabel": "Signez dans le cadre",
       "drawHint": "Avec le doigt, un stylet ou la souris. « Effacer » pour recommencer.",
       "drawClear": "Effacer",
@@ -2204,7 +2201,6 @@
   },
   "Audit": {
     "title": "Journal d'audit",
-    "intro": "Actions du personnel et consultations de données personnelles (permis, conducteurs, contrats, factures). Conservé un an au plus. Aucun numéro de permis n'y figure.",
     "filters": {
       "from": "Du",
       "to": "Au",
@@ -2463,7 +2459,6 @@
   },
   "Planning": {
     "title": "Planning",
-    "intro": "Disponibilités de la flotte jour par jour, en heure de l'agence. Une case colorée peut n'être occupée qu'une partie de la journée : survolez ou touchez une réservation pour l'ouvrir et voir ses heures exactes.",
     "range": "Du {from} au {to}",
     "previous": "Période précédente",
     "next": "Période suivante",
@@ -2528,7 +2523,6 @@
   },
   "Appointments": {
     "title": "Disponibilités",
-    "intro": "Réservations et rendez-vous du véhicule. Un rendez-vous rend le véhicule indisponible à la réservation sur ce créneau.",
     "previous": "Mois précédent",
     "next": "Mois suivant",
     "today": "Aujourd'hui",
@@ -2614,7 +2608,6 @@
   },
   "Discounts": {
     "title": "Remises",
-    "intro": "Les remises s'appliquent aux nouvelles commandes, la meilleure pour le client, jamais cumulées. Une réservation déjà passée garde son prix.",
     "new": "Nouvelle remise",
     "nameHint": "Pour l'équipe uniquement, le client ne le voit pas.",
     "percentHint": "Nombre entier, de 1 à {max} %.",
@@ -2694,7 +2687,6 @@
     "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres.",
     "deactivateConfirm": "Désactiver cette remise ? Les prix affichés changent tout de suite ; les réservations déjà prises gardent la leur.",
     "guided": {
-      "intro": "Partez d'une offre type ou répondez aux questions : le résumé montre la remise telle qu'elle s'appliquera.",
       "presetsTitle": "Partir d'une offre type",
       "presets": {
         "long": {
@@ -2814,7 +2806,6 @@
   },
   "AgencyBooking": {
     "title": "Nouvelle réservation (agence)",
-    "intro": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix, remises, contrôle du conducteur et disponibilité.",
     "back": "Réservations",
     "clientStep": "1. Le client",
     "searchClient": "Rechercher un client",
@@ -3129,7 +3120,6 @@
     ],
     "admin": {
       "title": "Guide de l'agence",
-      "intro": "Le déroulé d'une location dans le back-office, du premier clic du client à la facture.",
       "sections": [
         {
           "title": "Accès et sécurité",
@@ -3353,7 +3343,6 @@
   },
   "Support": {
     "title": "Signaler un problème",
-    "intro": "Un bouton qui ne marche pas, une information fausse, une page difficile à comprendre : décrivez-le ici. Le développeur est prévenu et vous suivez la réponse ci-dessous.",
     "formIntro": "Dites ce que vous faisiez et ce qui s'est passé. La page et le type d'appareil sont ajoutés automatiquement. N'écrivez pas de données de clients (nom, téléphone, permis) : le développeur n'y a pas accès.",
     "page": "Page concernée",
     "lastPage": "Dernière page ouverte ({page})",
@@ -3674,7 +3663,6 @@
   "Tutorial": {
     "nav": "Tutoriel",
     "title": "Tutoriel : visites guidées",
-    "intro": "Chaque visite vous emmène sur les vrais écrans et montre, étape par étape, quoi faire et pourquoi. La visite ne clique sur rien et ne modifie rien : c'est vous qui agissez, si vous le souhaitez.",
     "steps": "{count, plural, =1 {# étape} other {# étapes}}",
     "start": "Lancer la visite",
     "noStep": "Vos droits ne donnent accès à aucun écran de cette visite.",
@@ -3840,7 +3828,6 @@
   "Partner": {
     "nav": "Partenaire SAV",
     "title": "Partenaire SAV (Citroën)",
-    "intro": "Le concessionnaire qui vous envoie ses clients : il paie les véhicules de courtoisie à un tarif fixe, sans caution. Ses coordonnées figurent sur chaque facture SAV.",
     "fields": {
       "companyName": "Raison sociale",
       "address": "Adresse de facturation",
@@ -3936,11 +3923,11 @@
     "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
     "next": "Étape suivante",
     "nextSign": "Signez le contrat pour l’agence, puis envoyez-le au client par e-mail ou faites-le signer sur place. La signature est la dernière étape avant la remise des clés.",
-    "nextAgencySigned": "Le contrat est signé pour l’agence. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
+    "nextAgencySigned": "Le contrat est signé pour l’agence par {name}. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
     "signContract": "Signer le contrat pour l’agence",
     "openFile": "Ouvrir la fiche de la réservation",
     "print": "Imprimer",
-    "nextSigned": "Le contrat est signé par l’agence et par le client.",
+    "nextSigned": "Le contrat est signé par l’agence ({name}) et par le client.",
     "signOnSite": "Faire signer le client sur place",
     "sendLink": "Envoyer le lien au client par e-mail",
     "linkSent": "Lien envoyé au client."
@@ -3948,7 +3935,6 @@
   "Changelog": {
     "nav": "Nouveautés",
     "title": "Nouveautés du site",
-    "intro": "Ce qui a été changé sur le site par le développeur, du plus récent au plus ancien. Rien à faire de votre côté, sauf si c'est indiqué.",
     "published": "Mis en ligne le {date}",
     "entries": [
       {
@@ -4055,7 +4041,6 @@
   "Delivery": {
     "nav": "Livraison",
     "title": "Prix de livraison",
-    "intro": "Livraison et reprise du véhicule à l'adresse du client. Le prix est calculé tout seul à la réservation : kilomètres de route aller-retour depuis l'agence × prix au kilomètre (indemnités kilométriques), plus un forfait par trajet. Une adresse que l'API des adresses ne trouve pas reste acceptée : seul le forfait est compté et l'agence ajuste le montant. Les réservations déjà prises ne changent pas.",
     "ratePerKm": "Prix au kilomètre (€)",
     "ratePerKmHint": "Barème des indemnités kilométriques, ex. : 0,60.",
     "flatFee": "Forfait par trajet (€)",
@@ -4076,7 +4061,6 @@
   },
   "Sav": {
     "title": "SAV",
-    "intro": "Véhicules de courtoisie prêtés pour le partenaire. Une réservation attend le bon de commande (numéro et immatriculation du véhicule du client) pour être valide ; validée, le contrat part au client. À la réception du véhicule (état des lieux de retour), la facture part au partenaire.",
     "newBooking": "Nouveau véhicule de courtoisie",
     "empty": "Aucun véhicule de courtoisie en cours.",
     "stages": {

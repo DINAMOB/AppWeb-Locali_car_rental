@@ -404,7 +404,6 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     />
                     <span>
                       <span className="font-medium">{t("guest.createAccount")}</span>
-                      <span className="text-muted block">{t("guest.createAccountHint")}</span>
                     </span>
                   </label>
                   <TermsCheckbox version={terms.version} />

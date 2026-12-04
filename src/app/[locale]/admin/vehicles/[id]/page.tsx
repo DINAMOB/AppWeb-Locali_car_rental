@@ -264,7 +264,6 @@ async function VehicleFile({
       <section id="calendar" className="rounded-card scroll-mt-20 space-y-5 border p-4 sm:p-6">
         <div className="space-y-2">
           <h2 className={SECTION_TITLE}>{tap("title")}</h2>
-          <p className="text-muted max-w-prose text-sm">{tap("intro")}</p>
         </div>
         <VehicleCalendar
           vehicleId={vehicle.id}

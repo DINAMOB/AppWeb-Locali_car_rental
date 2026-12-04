@@ -42,7 +42,6 @@ async function Sav() {
     <>
       <header className="space-y-3">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted max-w-3xl">{t("intro")}</p>
         <Link href={`/admin/bookings/new?${PARTNER_PARAM}=1`} className={BUTTON_PRIMARY}>
           {t("newBooking")}
         </Link>

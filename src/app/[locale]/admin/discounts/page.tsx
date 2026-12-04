@@ -39,7 +39,6 @@ export default async function AdminDiscountsPage({
     <section className="space-y-6">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
         <Discounts searchParams={searchParams} />

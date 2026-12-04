@@ -386,7 +386,6 @@ function GuidedForm({
       >
         <header className={`space-y-2 ${step === 1 ? "" : "max-sm:hidden"}`}>
           <h2 className={SECTION_TITLE}>{t("new")}</h2>
-          <p className={DESCRIPTION}>{g("intro")}</p>
         </header>
         <div className={`space-y-2 ${step === 1 ? "" : "max-sm:hidden"}`}>
           <p className={INFO_TERM}>{g("presetsTitle")}</p>
