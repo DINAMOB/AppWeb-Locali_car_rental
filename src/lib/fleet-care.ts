@@ -79,6 +79,8 @@ export type InspectionInput = {
   pickupMileageWrong: boolean;
   /** Early return only: price the real days and correct the invoice (D36). */
   repriceEarly: boolean;
+  /** Return only: staff says the car is ready to go out again (owner request), at once. */
+  backInService: boolean;
 };
 
 /**
@@ -103,6 +105,7 @@ export function parseInspectionForm(
   const licenseChecked = kind === "PICKUP";
   const pickupMileageWrong = kind === "RETURN" && formData.get("pickupMileageWrong") === "on";
   const repriceEarly = kind === "RETURN" && formData.get("repriceEarly") === "on";
+  const backInService = kind === "RETURN" && formData.get("backInService") === "on";
   return {
     ok: true,
     value: {
@@ -111,6 +114,7 @@ export function parseInspectionForm(
       licenseChecked,
       pickupMileageWrong,
       repriceEarly,
+      backInService,
     },
   };
 }

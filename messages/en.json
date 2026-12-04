@@ -1717,7 +1717,9 @@
     "pickupMileageWrong": "The handover mileage was wrong (typo): save the return anyway. The handover reading stays visible, marked as wrong.",
     "mileageWrong": "Wrong reading (found at return)",
     "earlyReturn": "Early return: the rental ends now instead of {date}.",
-    "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due."
+    "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due.",
+    "backInService": "The vehicle is ready to go out again: put it back in service now",
+    "backInServiceHint": "Otherwise it stays out of service until you put it back from its page (cleaning, checks)."
   },
   "Reasons": {
     "cancel": {

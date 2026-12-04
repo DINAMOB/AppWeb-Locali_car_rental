@@ -1717,7 +1717,9 @@
     "pickupMileageWrong": "Le kilométrage relevé au départ était faux (erreur de saisie) : enregistrer le retour quand même. Le relevé du départ reste visible, marqué comme erroné.",
     "mileageWrong": "Relevé erroné (constaté au retour)",
     "earlyReturn": "Retour anticipé : la location se termine maintenant, au lieu du {date}.",
-    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû."
+    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû.",
+    "backInService": "Le véhicule est prêt à repartir : le remettre en service maintenant",
+    "backInServiceHint": "Sinon il reste hors service jusqu'à ce que vous le remettiez en service depuis sa fiche (nettoyage, vérifications)."
   },
   "Reasons": {
     "cancel": {

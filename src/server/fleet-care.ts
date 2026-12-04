@@ -210,7 +210,7 @@ export async function recordInspection(
         const again = await check(await load(tx));
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
-        const { pickupMileageWrong, repriceEarly, ...report } = input;
+        const { pickupMileageWrong, repriceEarly, backInService, ...report } = input;
         if (kind === "RETURN" && pickupMileageWrong && again.pickupKm! > input.mileageKm) {
           // The handover reading stays as written, flagged: no longer the car's mileage.
           await tx.inspection.update({
@@ -292,10 +292,13 @@ export async function recordInspection(
             await issueInvoice(tx, bookingId, now);
             partnerInvoiced = true;
           }
-          // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
+          // Back at the agency: out of service until staff says it is ready (cleaning, checks),
+          // which they may say right here when it already is (owner request).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
-            data: { inService: false, outOfServiceSince: new Date() },
+            data: backInService
+              ? { inService: true, outOfServiceSince: null }
+              : { inService: false, outOfServiceSince: new Date() },
           });
         }
         return { ok: true, partnerInvoiced } as const;
