@@ -62,6 +62,7 @@ export const AUDIT_ACTIONS = [
   "legal.update",
   "partner.update",
   "site.maintenance",
+  "site.agencySignature",
   "site.delivery",
   "staffRole.create",
   "staffRole.update",

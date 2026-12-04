@@ -13,9 +13,13 @@ import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { LEGAL_FIELDS } from "@/lib/legal-info";
+import { AgencySignatureForm } from "@/components/admin/agency-signature-form";
+import { SignatureImage } from "@/components/signature-image";
+import { hasAllRights } from "@/server/roles";
+import { getAgencySignature } from "@/server/site-settings";
 import { requireAdmin } from "@/server/auth";
 import { getCurrentTerms, getLegalInfo, listTermsVersions } from "@/server/legal-documents";
-import { saveLegalInfoAction } from "./actions";
+import { saveAgencySignatureAction, saveLegalInfoAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("LegalAdmin");
@@ -35,6 +39,7 @@ export default async function AdminLegalPage({ searchParams }: PageProps<"/[loca
       <Suspense fallback={<Loading />}>
         <Saved searchParams={searchParams} />
         <Terms />
+        <AgencySignatureSection />
         <LegalInfoForm />
       </Suspense>
     </section>
@@ -48,7 +53,7 @@ async function Saved({
 }) {
   await requireAdmin("LEGAL");
   const [{ saved }, t] = await Promise.all([searchParams, getTranslations("LegalAdmin")]);
-  if (saved !== "legal" && saved !== "terms") return null;
+  if (saved !== "legal" && saved !== "terms" && saved !== "signature") return null;
   return (
     <p role="status" className="bg-surface rounded-card p-3 font-medium">
       {t(`saved.${saved}`)}
@@ -100,6 +105,55 @@ async function Terms() {
         />
       )}
     </div>
+  );
+}
+
+/** Locali's signature for the agency: seen by the legal staff, drawn by the owner only. */
+async function AgencySignatureSection() {
+  const { user } = await requireAdmin("LEGAL");
+  const [t, signature, locale, format] = await Promise.all([
+    getTranslations("LegalAdmin.agencySignature"),
+    getAgencySignature(),
+    getLocale(),
+    getFormatter(),
+  ]);
+  const owner = hasAllRights(user);
+  return (
+    <section id="signature" className="scroll-mt-24 space-y-4">
+      <h2 className={SECTION_TITLE}>{t("title")}</h2>
+      <p className="text-muted text-sm">{t("intro")}</p>
+      {signature ? (
+        <div className="space-y-2">
+          <p className="text-sm">
+            {t("current", {
+              name: signature.byName ?? "",
+              date: signature.at ? formatDateTime(format, signature.at) : "",
+            })}
+          </p>
+          <SignatureImage
+            drawing={signature.drawing}
+            label={t("title")}
+            className="bg-background rounded-control block h-24 w-60 border"
+          />
+        </div>
+      ) : (
+        <p className="text-sm">{t("none")}</p>
+      )}
+      {owner ? (
+        <AgencySignatureForm
+          action={saveAgencySignatureAction.bind(null, locale)}
+          labels={{
+            draw: signature ? t("replace") : t("draw"),
+            hint: t("hint"),
+            clear: t("clear"),
+            required: t("required"),
+            save: signature ? t("replace") : t("save"),
+          }}
+        />
+      ) : (
+        <p className="text-muted text-sm">{t("ownerOnly")}</p>
+      )}
+    </section>
   );
 }
 

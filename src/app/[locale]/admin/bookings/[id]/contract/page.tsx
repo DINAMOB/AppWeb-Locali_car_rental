@@ -9,6 +9,7 @@ import { Loading } from "@/components/loading";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { contractCustomer, getContract } from "@/server/contracts";
+import { getAgencySignature } from "@/server/site-settings";
 import { AgencySignForm } from "@/components/admin/agency-sign-form";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -39,7 +40,11 @@ async function StaffContract({
   const { user } = await requireAdmin("BOOKINGS");
   const [{ id, locale }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [file, customer] = await Promise.all([getContract(id), contractCustomer(id)]);
+  const [file, customer, agencySignature] = await Promise.all([
+    getContract(id),
+    contractCustomer(id),
+    getAgencySignature(),
+  ]);
   if (!file) notFound();
   const canEmail = customer !== null && hasRealEmail(customer.email);
   logAuditAfterResponse(user, {
@@ -69,6 +74,7 @@ async function StaffContract({
             <AgencySignForm
               action={signContractForAgencyAction.bind(null, file.id, file.digest ?? "", locale)}
               canEmail={canEmail}
+              stored={agencySignature?.drawing ?? null}
               labels={{
                 draw: t("agencyDraw"),
                 drawHint: t("drawHint"),
@@ -77,6 +83,7 @@ async function StaffContract({
                 signAndEmail: t("signAndEmail"),
                 signAndOnSite: t("signAndOnSite"),
                 noEmail: t("noEmail"),
+                stored: t("agencyStored"),
                 error: t("error"),
                 changed: t("changed"),
               }}

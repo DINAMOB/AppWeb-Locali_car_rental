@@ -2,7 +2,10 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
+import { ActionButton } from "@/components/admin/action-button";
 import { ClientEmail } from "@/components/admin/client-email";
+import { hasRealEmail } from "@/lib/client-email";
+import { resendSignLinkAction } from "../contract/actions";
 import { Loading } from "@/components/loading";
 import { PrintButton } from "@/components/print-button";
 import { RentalPlaces } from "@/components/rental-places";
@@ -120,13 +123,37 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
 
       <section className="bg-surface rounded-card space-y-3 p-4 print:hidden">
         <h2 className="font-semibold">{t("next")}</h2>
-        <p className="text-sm">{signed?.agency ? t("nextAgencySigned") : t("nextSign")}</p>
+        <p className="text-sm">
+          {signed?.customer
+            ? t("nextSigned")
+            : signed?.agency
+              ? t("nextAgencySigned")
+              : t("nextSign")}
+        </p>
         <div className="flex flex-wrap gap-3">
           {/* Signed on the contract page: the signature is drawn there, under the contract. */}
           {contract?.canSign && !signed?.agency && (
             <Link href={`/admin/bookings/${booking.id}/contract#sign`} className={BUTTON_PRIMARY}>
               {t("signContract")}
             </Link>
+          )}
+          {/* Signed for the agency (Locali's signature, at once): the customer's turn. */}
+          {contract?.canSign && signed?.agency && !signed.customer && (
+            <>
+              <Link
+                href={`/admin/bookings/${booking.id}/contract/on-site`}
+                className={BUTTON_PRIMARY}
+              >
+                {t("signOnSite")}
+              </Link>
+              {hasRealEmail(booking.user.email) && (
+                <ActionButton
+                  label={t("sendLink")}
+                  doneLabel={t("linkSent")}
+                  action={resendSignLinkAction.bind(null, booking.id)}
+                />
+              )}
+            </>
           )}
           <Link href={`/admin/bookings/${booking.id}`} className={BUTTON_SECONDARY}>
             {t("openFile")}

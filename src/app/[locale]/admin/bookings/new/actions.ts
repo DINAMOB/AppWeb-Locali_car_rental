@@ -29,6 +29,9 @@ import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
+import { getContract, signatureContext, signContract } from "@/server/contracts";
+import { getAgencySignature } from "@/server/site-settings";
+import { headers } from "next/headers";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
@@ -197,6 +200,9 @@ export async function createAgencyBookingAction(
       }),
     },
   });
+  // Saved by the agency: signed for the agency at once with Locali's signature (owner request),
+  // the customer's turn is offered on the summary. A paper rental is signed on paper.
+  if (!readings) await signForAgency(booking.id, admin);
   // Courtesy car: the partner gets its invoice now (email n°2); the customer, the contract to
   // sign once the agency has signed it (email n°1, signContractForAgencyAction).
   if (orderNumber) {
@@ -226,4 +232,20 @@ export async function createAgencyBookingAction(
   }
   // A page of its own for what was just booked, then the next step (owner request).
   return redirect({ href: `/admin/bookings/${booking.id}/recap`, locale: toLocale(pageLocale) });
+}
+
+/** Locali's signature on a contract just issued; nothing when the owner has not drawn it yet. */
+async function signForAgency(bookingId: string, admin: { id: string; name: string }) {
+  const [signature, file] = await Promise.all([getAgencySignature(), getContract(bookingId)]);
+  if (!signature || !file?.canSign || !file.digest || file.signatures.agency) return;
+  const result = await signContract(
+    bookingId,
+    { role: "AGENCY", signerId: admin.id, signerName: admin.name, drawing: signature.drawing },
+    file.digest,
+    signatureContext(await headers()),
+    new Date(),
+  );
+  if (result === "signed") {
+    await logAudit(admin, { action: "contract.sign", targetType: "booking", targetId: bookingId });
+  }
 }

@@ -2156,7 +2156,8 @@
       "onSiteIntro": "Hand the device to the customer: they read the contract, type their name, tick and sign at the bottom.",
       "onSiteBack": "Back to the contract",
       "signedOnSite": "Signed on site, witnessed by {witness}",
-      "drawn": "Signature of {name}"
+      "drawn": "Signature of {name}",
+      "agencyStored": "Locali signature, put on the contract:"
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
@@ -2302,7 +2303,8 @@
       },
       "site": {
         "maintenance": "Maintenance mode",
-        "delivery": "Delivery prices"
+        "delivery": "Delivery prices",
+        "agencySignature": "Locali signature"
       },
       "staffRole": {
         "create": "Role created",
@@ -3247,7 +3249,8 @@
     "intro": "Contracts and invoices already issued keep the text in force when they were issued: your changes only apply to the next ones.",
     "saved": {
       "legal": "Legal notice saved.",
-      "terms": "New version of the terms published. It applies to new bookings from now on."
+      "terms": "New version of the terms published. It applies to new bookings from now on.",
+      "signature": "Locali signature saved."
     },
     "terms": {
       "title": "Rental terms",
@@ -3302,6 +3305,19 @@
         "invalidEn": "English text unreadable: it must start with “## Title” and every article needs at least one paragraph.",
         "sectionCount": "Both languages must have the same number of articles (French: {fr}, English: {en})."
       }
+    },
+    "agencySignature": {
+      "title": "Locali signature",
+      "intro": "Drawn once by the owner, it is put on every contract signed for the agency, automatically too when the agency saves a booking. Contracts already signed keep theirs.",
+      "none": "No signature yet: each contract is signed by hand.",
+      "current": "Current signature, saved by {name} on {date}:",
+      "draw": "Locali signature",
+      "hint": "With a finger, a stylus or the mouse. “Clear” to start again.",
+      "clear": "Clear",
+      "required": "Draw the signature in the frame.",
+      "save": "Save the signature",
+      "replace": "Replace the signature",
+      "ownerOnly": "Only the owner can change it."
     }
   },
   "Manifest": {
@@ -3900,10 +3916,14 @@
     "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
     "next": "Next step",
     "nextSign": "Sign the contract for the agency, then email it to the customer or have it signed on site. Signing is the last step before the key handover.",
-    "nextAgencySigned": "The contract is signed for the agency: the customer has received the link to sign.",
+    "nextAgencySigned": "The contract is signed for the agency. The customer’s turn: have them sign on site or email them the link.",
     "signContract": "Sign the contract for the agency",
     "openFile": "Open the booking file",
-    "print": "Print"
+    "print": "Print",
+    "nextSigned": "The contract is signed by the agency and the customer.",
+    "signOnSite": "Have the customer sign on site",
+    "sendLink": "Email the link to the customer",
+    "linkSent": "Link sent to the customer."
   },
   "Changelog": {
     "nav": "What's new",
