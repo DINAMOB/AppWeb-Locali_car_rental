@@ -10,6 +10,7 @@ import { formatDateTime } from "@/lib/date-format";
 import { PROBLEM_STATUSES, type ProblemStatus } from "@/lib/problem-report";
 import { requireDeveloper } from "@/server/auth";
 import { listAllProblemReports } from "@/server/problem-reports";
+import { LeftBehindFlag } from "@/components/left-behind-flag";
 import { setProblemStatusAction } from "./actions";
 
 export async function generateMetadata() {
@@ -31,6 +32,7 @@ export default async function DevPage() {
   return (
     // data-console: no public footer or tab bar here (globals.css), this account cannot book.
     <section data-console className="max-w-4xl space-y-5">
+      <LeftBehindFlag name="console" />
       <ConsolePageHead title={t("developer")} description={t("developerScope")} />
       <Suspense fallback={<Loading />}>
         <DeveloperOnly />

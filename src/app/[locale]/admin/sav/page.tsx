@@ -152,6 +152,12 @@ async function SavCard({
           }}
         />
       )}
+      {/* Ready: hand the car over from here, straight to the pickup check (owner request). */}
+      {stage === "ready" && (
+        <Link href={`/admin/bookings/${b.id}#inspection-PICKUP`} className={BUTTON_PRIMARY}>
+          {t("handOver")}
+        </Link>
+      )}
       {stage === "out" && (
         <div className="space-y-1">
           <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>

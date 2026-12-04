@@ -47,7 +47,7 @@ export async function AgencyLocation({ variant }: { variant: "full" | "feature" 
     // Sober palette (D42): a white card on a thin orange rule, the orange kept for accents; the
     // route links are outlined pills in the text colour.
     return (
-      <section className="bg-surface text-foreground rounded-panel border-accent flex flex-col border-t-4 p-6 sm:p-10 lg:flex-1">
+      <section className="bg-surface text-foreground rounded-panel border-accent flex flex-col border border-t-4 p-6 sm:p-10 lg:flex-1">
         <p className={`${LABEL} text-link`}>{t("label")}</p>
         <h2 className="font-display mt-2 max-w-[14ch] text-[clamp(2.25rem,1.5rem+2.4vw,3.5rem)]">
           {t("title")}

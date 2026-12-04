@@ -824,7 +824,8 @@
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
       "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
-      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client"
+      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
+      "problems": "À régler sur cette réservation"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -4102,6 +4103,7 @@
     "dates": "Dates",
     "order": "Bon n° {number} · {plate}",
     "openFile": "Ouvrir la réservation",
+    "handOver": "Remettre le véhicule",
     "receive": "Valider la réception",
     "receiveHint": "L'état des lieux de retour vaut réception : la facture part alors au partenaire.",
     "invoice": "Facture {number}",

@@ -136,11 +136,12 @@ export async function RentalSearchForm({
         method="get"
         aria-label={t("headline")}
         // The home search panel (DESIGN.md, "Plein phare"): white, rounded, laid over the photo.
-        // One row on large screens: the place, the two moments, the button.
-        className="bg-background text-foreground rounded-card shadow-raised grid w-full gap-3 p-4 text-left sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-stretch lg:gap-4"
+        // One row on large screens: the place, the two moments, the button. Compact (owner):
+        // 64rem at most, centred on the photo, the button its own height, never a stretched block.
+        className="bg-background text-foreground rounded-card shadow-raised mx-auto grid w-full max-w-5xl gap-3 p-3 text-left sm:grid-cols-2 sm:p-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-3"
       >
         {/* One agency: the place is a fact, not a field. */}
-        <div className="bg-surface rounded-card flex min-w-0 flex-col gap-2 p-2.5 sm:col-span-2 sm:p-4 lg:col-span-1">
+        <div className="bg-surface rounded-card flex min-w-0 flex-col justify-center gap-2 p-2.5 sm:col-span-2 sm:p-4 lg:col-span-1 lg:self-stretch">
           <p className={LABEL}>{ta("pickupPlace")}</p>
           <p className="flex min-w-0 items-center gap-2 text-base font-medium">
             <PinIcon />
@@ -155,7 +156,7 @@ export async function RentalSearchForm({
         {tile("end", t("return"), DEFAULT_RETURN_TIME)}
         <button
           type="submit"
-          className={`${BUTTON_PRIMARY} min-h-14 w-full sm:col-span-2 lg:col-span-1 lg:w-auto lg:px-8`}
+          className={`${BUTTON_PRIMARY} min-h-12 w-full sm:col-span-2 lg:col-span-1 lg:w-auto lg:px-6`}
         >
           {t("submit")}
         </button>

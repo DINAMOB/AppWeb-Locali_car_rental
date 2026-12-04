@@ -50,7 +50,7 @@ export function VehicleCard({
   const compact = (classes: string) => (compactOnPhone ? classes : "");
   return (
     <article
-      className={`group bg-surface rounded-card hover:shadow-raised relative flex h-full flex-col overflow-hidden p-5 transition-shadow duration-300 ${compact(
+      className={`group bg-surface rounded-card hover:shadow-raised relative flex h-full flex-col overflow-hidden border p-5 transition-shadow duration-300 ${compact(
         "max-sm:grid max-sm:grid-cols-[7.5rem_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-4 max-sm:p-4",
       )}`}
     >

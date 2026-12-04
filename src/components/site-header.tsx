@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Suspense } from "react";
 import { Link } from "@/i18n/navigation";
+import { NewBookingFab } from "./admin/new-booking-fab";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeSwitcher } from "./theme-switcher";
 import { NAV_LINK } from "./ui";
@@ -45,6 +46,10 @@ export function SiteHeader() {
         </Link>
         <div className="ml-auto flex items-center gap-2 sm:gap-5">
           {/* Session and current URL are request data: they stream in after the static shell. */}
+          {/* "+" new booking, staff only: in the header, so it never covers the page. */}
+          <Suspense fallback={null}>
+            <NewBookingFab />
+          </Suspense>
           <Suspense fallback={null}>
             <UserMenu />
           </Suspense>

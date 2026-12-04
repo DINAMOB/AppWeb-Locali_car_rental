@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { TabLinks } from "@/components/tab-links";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { LeftBehindFlag } from "./left-behind-flag";
 
 // Shared frame of the three "about me" pages (profile, documents, security): one title, tabs
 // between them, and each topic in its own card with its state said up front.
@@ -17,6 +18,7 @@ export async function SettingsHeader({ current }: { current: SettingsTab }) {
   return (
     // data-settings: globals.css hides the account sidebar here; tabs and this link replace it.
     <header data-settings className="space-y-5">
+      <LeftBehindFlag name="settings" />
       <Link href="/account" className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {ta("title")}

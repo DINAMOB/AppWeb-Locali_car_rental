@@ -17,7 +17,7 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, DISCLOSURE, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { formatDateTime } from "@/lib/date-format";
@@ -91,7 +91,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const pickedUp = booking.inspections.some((i) => i.kind === "PICKUP");
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const paid = booking.invoices.length > 0;
-  const payable = booking.status === "CONFIRMED" && !paid;
+  // SAV courtesy car: the partner is invoiced at the reception, nothing is cashed here (D40).
+  const payable = booking.status === "CONFIRMED" && !paid && !booking.billedToPartner;
   const [contract, extensions, cancellationRequest] = await Promise.all([
     getContract(booking.id),
     listBookingExtensions(booking.id),
@@ -225,6 +226,54 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             ]
           : [];
 
+  // What is wrong with this booking, said first, each line opening the place where it is fixed
+  // (owner request). Same conditions as the blocks further down, which stay where they are.
+  const active = booking.status === "CONFIRMED" || booking.status === "PENDING";
+  const problems: { key: string; label: string; href: string }[] = [];
+  if (phase === "overdue") {
+    problems.push({ key: "overdue", label: tphase("overdue"), href: "#inspection-RETURN" });
+  }
+  if (phase === "noShow")
+    problems.push({ key: "noShow", label: tphase("noShow"), href: "#cancel" });
+  if (active && !pickedUp && !inspectionValid && booking.vehicle.technicalInspectionDueOn) {
+    problems.push({
+      key: "inspection",
+      label: ta("bookingFile.inspectionBlocked", {
+        date: format.dateTime(booking.vehicle.technicalInspectionDueOn, {
+          dateStyle: "long",
+          timeZone: "UTC",
+        }),
+      }),
+      href: `/admin/vehicles/${booking.vehicle.id}`,
+    });
+  } else if (active && !pickedUp && !booking.vehicle.inService) {
+    problems.push({
+      key: "vehicle",
+      label: ta("bookingFile.stepVehicle"),
+      href: `/admin/vehicles/${booking.vehicle.id}`,
+    });
+  }
+  if (booking.billedToPartner && !booking.serviceOrderNumber) {
+    problems.push({
+      key: "order",
+      label: ta("bookingFile.partnerWaiting"),
+      href: "#partner-order",
+    });
+  }
+  if (cancellationRequest) {
+    problems.push({ key: "cancel", label: ta("cancelRequest.title"), href: "#cancel-request" });
+  }
+  if (booking.status === "PENDING" && booking.discountRequests[0]) {
+    problems.push({
+      key: "discount",
+      label: ta("bookingActions.discountRequest", {
+        percent: booking.discountRequests[0].percent,
+        total: formatCents(format, booking.discountRequests[0].totalCents),
+      }),
+      href: "#discount-request",
+    });
+  }
+
   return (
     <article className="space-y-6 md:space-y-8">
       {/* Phones: the title, then the next step of the day, then the facts (order classes). */}
@@ -244,6 +293,41 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
           <PhaseBadge phase={phase} label={tphase(phase)} />
         </div>
+        {problems.length > 0 && (
+          <section
+            aria-labelledby="problems"
+            className="border-danger bg-background rounded-card shadow-card border border-l-4 p-4 max-md:-order-2 sm:p-5"
+          >
+            <h2 id="problems" className="text-danger flex items-center gap-2 font-semibold">
+              <span aria-hidden="true">⚠</span>
+              {ta("bookingFile.problems")}
+            </h2>
+            <ul className="mt-2 divide-y">
+              {problems.map((p) => (
+                <li key={p.key}>
+                  {/* Anchors jump within the page; the vehicle page is another page. */}
+                  {p.href.startsWith("#") ? (
+                    <a
+                      href={p.href}
+                      className="hover:text-link flex min-h-11 items-center justify-between gap-3 py-2 font-medium"
+                    >
+                      {p.label}
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={p.href}
+                      className="hover:text-link flex min-h-11 items-center justify-between gap-3 py-2 font-medium"
+                    >
+                      {p.label}
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {/* Who, when, which car, how much: one grid, each fact under its label. */}
         <dl
           className={`bg-background rounded-card shadow-card grid gap-x-6 gap-y-4 border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 lg:divide-x lg:[&>div:not(:first-child)]:pl-6`}
@@ -345,7 +429,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {booking.billedToPartner && (
           // Order form in: confirmed (blue); still awaited: pending (amber), D42.
           <div
-            className={`bg-background rounded-card shadow-card space-y-2 border border-l-4 p-4 sm:p-5 ${
+            id="partner-order"
+            className={`bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border border-l-4 p-4 sm:p-5 ${
               booking.serviceOrderNumber ? "border-l-info" : "border-l-warning"
             }`}
           >
@@ -484,10 +569,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {/* The customer asked to cancel: first thing staff sees on the booking. */}
         {cancellationRequest && (
           <section
-            aria-labelledby="cancel-request"
-            className="border-l-danger bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5"
+            id="cancel-request"
+            aria-labelledby="cancel-request-title"
+            className="border-l-danger bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
           >
-            <h2 id="cancel-request" className={SECTION_TITLE}>
+            <h2 id="cancel-request-title" className={SECTION_TITLE}>
               {ta("cancelRequest.title")}
             </h2>
             <p>
@@ -524,8 +610,9 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         )}
         {booking.status === "PENDING" && booking.discountRequests[0] && (
           <div
+            id="discount-request"
             role="note"
-            className="border-l-warning bg-background rounded-card shadow-card space-y-2 border border-l-4 p-3 text-sm sm:px-4"
+            className="border-l-warning bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border border-l-4 p-3 text-sm sm:px-4"
           >
             <p>
               {ta("bookingActions.discountRequest", {
@@ -594,9 +681,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           {(canExtend || extensions.length > 0) && (
             // Folded while nothing is asked: the day's steps stay the first thing in view.
             <details open={extensions.length > 0} className="space-y-3 border-t pt-4 text-sm">
-              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
-                {ta("extension.title")}
-              </summary>
+              <summary className={`${DISCLOSURE} text-base`}>{ta("extension.title")}</summary>
               {extensions.map((e) => (
                 <div key={e.id} className="space-y-2">
                   <p>
@@ -701,7 +786,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           )}
           {reschedulable && (
             <details id="reschedule" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
-              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+              <summary className={`${DISCLOSURE} text-base`}>
                 {ta("bookingFile.rescheduleTitle")}
               </summary>
               <p className="text-muted">
@@ -760,8 +845,14 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         <h2 id="driver-papers" className={SECTION_TITLE}>
           {tdocs("title")}
         </h2>
-        <ScanSection kind="DRIVER_LICENSE" targetId={booking.id} level={3} collapsible />
-        <ScanSection kind="IDENTITY_DOCUMENT" targetId={booking.id} level={3} collapsible />
+        {/* Both open, each with its scan button in sight (owner: adding a photo must be obvious). */}
+        <div className="grid gap-3 md:grid-cols-2">
+          {(["DRIVER_LICENSE", "IDENTITY_DOCUMENT"] as const).map((kind) => (
+            <div key={kind} className="bg-surface rounded-card p-4">
+              <ScanSection kind={kind} targetId={booking.id} level={3} />
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* Who has signed the current version, and the agency's own signature one click away. */}
@@ -832,7 +923,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           aria-labelledby="cancel"
           className="border-danger bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5"
         >
-          <h2 id="cancel" className={`${SECTION_TITLE} text-danger`}>
+          <h2 id="cancel" className={`${SECTION_TITLE} text-danger scroll-mt-24`}>
             {ta("bookingFile.cancelTitle")}
           </h2>
           <p className="text-muted text-sm">{ta("bookingFile.cancelHint")}</p>

@@ -1,7 +1,7 @@
 import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
@@ -435,9 +435,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "today" && (
         // Opened by itself when the sync fails: an alert never stays folded away.
         <details open={!!synced?.failing} className="group border-t pt-4">
-          <summary className="hover:text-link cursor-pointer py-2.5 font-medium">
-            {t("calendarTitle")}
-          </summary>
+          <summary className={DISCLOSURE}>{t("calendarTitle")}</summary>
           <div className="mt-3 space-y-2">
             {/* Written by the API (src/server/google-calendar.ts): the feed address would only duplicate it. */}
             {synced ? (

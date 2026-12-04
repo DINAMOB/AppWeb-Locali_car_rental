@@ -245,7 +245,8 @@
 /* Page column: full width up to 88rem, with a gutter that grows with the screen. */
 /* "My details" pages (profile, documents, security): their tabs replace the account sidebar,
    and the page takes the full width. */
-body:has([data-settings]) [data-account-nav] {
+/* Not once the page is left: Next keeps it in the document, hidden (LeftBehindFlag). */
+body:has([data-settings]):not([data-left-settings]) [data-account-nav] {
   display: none;
 }
 
@@ -270,9 +271,10 @@ body:has([data-settings]) [data-account-nav] {
 /*
  * Back office console (admin/layout.tsx, data-console): a work tool, not a showcase. The page
  * uses the width of the screen, the public footer and phone tab bar give way to the console's
- * own menu.
+ * own menu. Not once the console is left: Next keeps it in the document, hidden, and the public
+ * site kept its grey ground and lost its footer after a visit to the back office (LeftBehindFlag).
  */
-body:has([data-console]) {
+body:has([data-console]):not([data-left-console]) {
   /* A cool tinted ground under white panels (side menu, figures), like an app dashboard. */
   background-color: var(--color-canvas);
   /* Work pages: plain bold sentence-case titles, not the showroom's condensed capitals. */

@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
+import { LeftBehindFlag } from "@/components/left-behind-flag";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
 import { PageTracker } from "@/components/admin/page-tracker";
@@ -54,6 +55,7 @@ async function AdminShell({ children }: { children: ReactNode }) {
       <div data-console className="flex flex-col gap-6 md:flex-row md:gap-0">
         <ConsoleNav title={t("title")} groups={groups} initialFolded={folded} />
         <PageTracker />
+        <LeftBehindFlag name="console" />
         <div className="min-w-0 flex-1 space-y-6 md:px-[clamp(1.5rem,3vw,2.5rem)] md:pt-6 md:pb-10">
           <ConsoleBreadcrumb title={t("title")} groups={groups} />
           {/* Staff must not forget that customers cannot reach the site. */}

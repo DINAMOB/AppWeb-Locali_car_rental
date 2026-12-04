@@ -12,6 +12,7 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   FIELD_CONTROL,
+  DISCLOSURE,
   FIELD_PICKER,
   INFO_TERM,
   INFO_VALUE,
@@ -64,6 +65,7 @@ import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
 import { DateField } from "@/components/date-field";
+import { OpenEndToggle } from "@/components/admin/open-end-toggle";
 import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 
@@ -432,7 +434,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             </p>
             {/* Open when something is missing: no booking is possible until it is filled in. */}
             <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
-              <summary className="cursor-pointer py-2.5 font-medium">
+              <summary className={DISCLOSURE}>
                 {t(isProfileComplete(client) ? "driverComplete" : "driverIncomplete")}
               </summary>
               <div className="pt-4">
@@ -502,24 +504,25 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 </Field>
                 {timeSelect("startTime", DEFAULT_PICKUP_TIME, t("pickup"))}
               </fieldset>
-              <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+              {/* SAV ticked: the return may stay empty (D42); OpenEndToggle follows the box live. */}
+              <fieldset id="end-field" className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                 <legend className="sr-only">{t("return")}</legend>
-                <Field
-                  label={t("return")}
-                  {...(sav && { hint: t("openEndHint"), hintId: "end-hint" })}
-                >
+                <Field label={t("return")}>
                   <DateField
                     name="end"
                     required={!sav}
                     after="start"
-                    {...(sav && { "aria-describedby": "end-hint" })}
                     aria-label={`${t("return")}, ${t("date")}`}
                     defaultValue={first(query.end)}
                     className={FIELD_PICKER}
                   />
                 </Field>
                 {timeSelect("endTime", DEFAULT_RETURN_TIME, t("return"))}
+                <p id="end-hint" hidden={!sav} className="text-muted col-span-2 text-sm">
+                  {t("openEndHint")}
+                </p>
               </fieldset>
+              <OpenEndToggle checkboxName={PARTNER_PARAM} fieldId="end-field" hintId="end-hint" />
             </div>
             <label className="flex items-start gap-3">
               <input

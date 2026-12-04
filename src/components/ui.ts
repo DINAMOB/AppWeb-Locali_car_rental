@@ -36,6 +36,13 @@ export const BUTTON_PRIMARY_SMALL =
 export const BUTTON_PILL =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-current px-5 text-sm font-semibold transition-colors hover:bg-current/15";
 
+/**
+ * Title of a fold (<summary>): a round "+" on the right ("−" once open) and the link colour on
+ * hover, so it reads as something to open. display:flex drops the browser's own triangle.
+ */
+export const DISCLOSURE =
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold transition-colors hover:text-link [&::-webkit-details-marker]:hidden after:grid after:size-8 after:shrink-0 after:place-items-center after:rounded-full after:border after:border-field after:text-lg after:leading-none after:font-normal after:content-['+'] hover:after:border-current [[open]>&]:after:content-['−']";
+
 /** Field title, category, small heading: capitals with wide letter spacing. */
 export const LABEL = "text-xs font-semibold tracking-[0.06em] uppercase";
 

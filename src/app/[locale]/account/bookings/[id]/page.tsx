@@ -13,7 +13,7 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, DISCLOSURE, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
@@ -391,9 +391,7 @@ async function BookingReports({
       )}
       {cancellation?.canRequest && (
         <details className="rounded-card border px-4 py-2 sm:px-5">
-          <summary className="cursor-pointer py-2.5 font-medium">
-            {tb("cancelRequest.title")}
-          </summary>
+          <summary className={DISCLOSURE}>{tb("cancelRequest.title")}</summary>
           <form
             action={requestCancellationAction.bind(null, booking.id)}
             className="mt-4 max-w-prose space-y-3"

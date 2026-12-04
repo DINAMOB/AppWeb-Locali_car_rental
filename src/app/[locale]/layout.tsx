@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
-import { NewBookingFab } from "@/components/admin/new-booking-fab";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { TipLayer } from "@/components/tip-layer";
@@ -109,10 +108,6 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           {/* Reads the current path: request data, hence Suspense. */}
           <Suspense fallback={null}>
             <MobileTabBar />
-          </Suspense>
-          {/* "+" new booking for staff, on every page (reads the session). */}
-          <Suspense fallback={null}>
-            <NewBookingFab />
           </Suspense>
           <TipLayer />
         </NextIntlClientProvider>

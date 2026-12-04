@@ -824,7 +824,8 @@
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
-      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn"
+      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
+      "problems": "To sort out on this booking"
     },
     "account": {
       "manage": "Manage the account",
@@ -4102,6 +4103,7 @@
     "dates": "Dates",
     "order": "Order {number} · {plate}",
     "openFile": "Open the booking",
+    "handOver": "Hand over the car",
     "receive": "Record the reception",
     "receiveHint": "The return inspection is the reception: the invoice then goes to the partner.",
     "invoice": "Invoice {number}",
