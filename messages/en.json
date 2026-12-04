@@ -1,5 +1,10 @@
 {
   "Common": {
+    "address": {
+      "suggestions": "Addresses found",
+      "found": "✓ Address found in the national address base.",
+      "unknown": "Address not found in the national database: it is still accepted, check it."
+    },
     "stepPrevious": "Previous",
     "stepNext": "Next",
     "appName": "Locali",
@@ -1719,10 +1724,7 @@
       "birthDate": "date of birth",
       "address": "address",
       "license": "driving licence"
-    },
-    "addressSuggestions": "Addresses found",
-    "addressFound": "✓ Address found in the national address base.",
-    "addressUnknown": "Address not found in the national database: it is still accepted, check it."
+    }
   },
   "Booking": {
     "title": "Your booking",

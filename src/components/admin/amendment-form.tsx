@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { AmendContractState } from "@/app/[locale]/admin/bookings/[id]/contract/actions";
 import { BUTTON_PRIMARY, FIELD_CONTROL, LABEL } from "@/components/ui";
+import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 import { useFieldError } from "@/lib/form-errors";
 
@@ -86,10 +87,24 @@ export function AmendmentForm({
               <legend className={`${LABEL} text-muted mb-2`}>{t("places")}</legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={t("pickupPlace")}>
-                  <input name="pickupPlace" maxLength={300} className={INPUT} />
+                  <AddressField
+                    name="pickupPlace"
+                    defaultValue=""
+                    required={false}
+                    fillForm={false}
+                    maxLength={300}
+                    className={INPUT}
+                  />
                 </Field>
                 <Field label={t("returnPlace")}>
-                  <input name="returnPlace" maxLength={300} className={INPUT} />
+                  <AddressField
+                    name="returnPlace"
+                    defaultValue=""
+                    required={false}
+                    fillForm={false}
+                    maxLength={300}
+                    className={INPUT}
+                  />
                 </Field>
               </div>
             </fieldset>
