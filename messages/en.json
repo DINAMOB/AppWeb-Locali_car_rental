@@ -1156,13 +1156,13 @@
         "duration": "In the server's memory only, 1 minute to 1 hour; never stored in the database"
       },
       "license": {
-        "data": "Driving licence: number, issue and expiry dates, date and author of the check",
+        "data": "Driving licence: number, issue and expiry dates, date and author of the check; a front and back photo if you agree at the counter",
         "purpose": "Check that you can drive; name the driver if a fine is issued",
         "basis": "Contract; legal obligation",
         "duration": "1 year after the end of your last rental, if no booking is in progress or upcoming (see “Driving licence”)"
       },
       "idDocument": {
-        "data": "Identity document: identity card or passport number (not its image)",
+        "data": "Identity document: identity card or passport number; a photo if you agree at the counter",
         "purpose": "Identify the driver, as required by the rental terms (article 1)",
         "basis": "Contract",
         "duration": "Same as the licence: 1 year after the end of your last rental, if no booking is ongoing or upcoming"
@@ -1256,10 +1256,10 @@
       },
       "license": {
         "title": "Driving licence",
-        "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check). Its image is only kept for the time of the check (see below).",
+        "p1": "We keep the details of your licence (number, issue and expiry dates, date and author of the check).",
         "p2": "They are used to name the driver if a traffic fine arrives after the rental. That is why they are erased from your account 1 year after the end of your last rental, if you have no other booking in progress or upcoming, and from each booking 1 year after it ends. If you have never rented yet, they stay on your account while it is active, for your next bookings.",
         "p3": "The rental contract, kept 10 years, contains a copy of the driver's licence number and date of birth. <todo>To be confirmed with the lawyer: keep these details in the contract for 10 years, or erase them after 1 year.</todo>",
-        "p4": "At the counter, the agency compares your original licence with the number you typed. No copy of your licence is kept."
+        "p4": "At the counter, the agency compares your original licence with the number you typed. With your agreement, it may also photograph your licence (front and back) and your identity document: this is optional and never a condition of the rental. The photos are kept with the booking, seen only by the staff handling bookings, and deleted 1 year after the end of the rental."
       },
       "photos": {
         "title": "Condition report photos",
@@ -3899,6 +3899,16 @@
         "title": "Partner order form",
         "intro": "The after-sales order form for this courtesy car: kept with the booking, it backs the partner invoice.",
         "document": "Order form"
+      },
+      "DRIVER_LICENSE": {
+        "title": "Driving licence (optional)",
+        "intro": "Photo of the licence, front and back. Optional: kept one year after the rental, seen by the bookings staff only, never sent by email.",
+        "document": "Driving licence"
+      },
+      "IDENTITY_DOCUMENT": {
+        "title": "Identity document (optional)",
+        "intro": "Identity card or passport, front and back. Optional: kept one year after the rental, seen by the bookings staff only, never sent by email.",
+        "document": "Identity document"
       }
     },
     "errors": {
@@ -3911,6 +3921,9 @@
       "notFound": "This document no longer exists.",
       "imageUnreadable": "This photo could not be read. Take it again.",
       "cornersInvalid": "The corners are misplaced: move them to the four corners of the sheet."
+    },
+    "driverPapers": {
+      "title": "Licence and identity document"
     }
   },
   "BookingRecap": {

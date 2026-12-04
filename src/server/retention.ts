@@ -365,6 +365,11 @@ async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
         kind: { in: ["SUPPLIER_INVOICE" as const, "SERVICE_ORDER" as const] },
         createdAt: { lt: c.invoices },
       },
+      // Licence and identity photos (D41): like the licence data, a year after the rental.
+      {
+        kind: { in: ["DRIVER_LICENSE" as const, "IDENTITY_DOCUMENT" as const] },
+        booking: { endAt: { lt: c.license } },
+      },
     ],
   };
   if (dryRun) return { scans: await prisma.scannedDocument.count({ where }), skipped: 0 };

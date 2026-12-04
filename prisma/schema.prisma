@@ -1039,6 +1039,11 @@ enum ScanKind {
   VEHICLE_DOCUMENT
   /// The after-sales partner's order form for a courtesy car (D40), on the booking.
   SERVICE_ORDER
+  /// Driving licence, front and back, photographed by staff at booking time (optional, D41). Kept
+  /// one year after the rental, like the licence data.
+  DRIVER_LICENSE
+  /// Identity card or passport of the driver, same rule (D41).
+  IDENTITY_DOCUMENT
 }
 
 /// A paper document scanned at the counter (src/server/scans.ts): one PDF in private storage.

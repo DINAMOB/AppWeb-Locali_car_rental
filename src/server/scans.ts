@@ -47,11 +47,18 @@ export function checkScanPdf(bytes: Uint8Array): Result<{ pages: number }> {
   return { ok: true, pages };
 }
 
-/** Vehicle papers belong to a vehicle (D35), a partner's order form to its booking (D40). */
+/**
+ * Vehicle papers belong to a vehicle (D35); a partner's order form to its courtesy booking (D40);
+ * the driver's licence and identity photos to any booking (D41).
+ */
 async function targetExists(kind: ScanKind, id: string): Promise<boolean> {
-  return SCAN_TARGET[kind] === "booking"
-    ? (await prisma.booking.count({ where: { id, billedToPartner: true } })) === 1
-    : (await prisma.vehicle.count({ where: { id } })) === 1;
+  if (SCAN_TARGET[kind] === "vehicle") return (await prisma.vehicle.count({ where: { id } })) === 1;
+  const partnerOnly = kind === "SERVICE_ORDER";
+  return (
+    (await prisma.booking.count({
+      where: { id, ...(partnerOnly && { billedToPartner: true }) },
+    })) === 1
+  );
 }
 
 /** Stores the PDF, then its row; the object is removed again if the row cannot be written. */
