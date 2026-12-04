@@ -23,7 +23,8 @@ const ITEM_IDLE = `${ITEM} text-muted hover:bg-surface hover:text-foreground`;
 const ITEM_CURRENT = `${ITEM} bg-selected text-selected-foreground shadow-card font-semibold`;
 
 /**
- * The menu's groups, each folding under its heading (owner request: closed by default). The
+ * The menu's groups, each folding under its heading (owner request: closed by default on wide
+ * screens, all open in the phone drawer). The
  * group holding the current page opens by itself; a group the user opened or closed keeps that
  * choice while they move between pages. Folded rail: no headings, every icon shown.
  */
@@ -31,9 +32,12 @@ function GroupList({
   groups,
   pathname,
   folded = false,
+  allOpen = false,
 }: {
   groups: AdminSectionGroup[];
   pathname: string;
+  /** Phone drawer (owner request): every group open at first, each one still foldable. */
+  allOpen?: boolean;
   /** Icons only: labels stay for screen readers and show as a tooltip on hover. */
   folded?: boolean;
 }) {
@@ -43,7 +47,7 @@ function GroupList({
     <div className={folded ? "space-y-3" : "space-y-1"}>
       {groups.map((g, i) => {
         const holdsCurrent = g.items.some((item) => isCurrent(item.href, pathname));
-        const open = folded || (chosen[g.label] ?? holdsCurrent);
+        const open = folded || (chosen[g.label] ?? (allOpen || holdsCurrent));
         const listId = `${id}-${i}`;
         return (
           <div key={g.label}>
@@ -204,7 +208,7 @@ export function ConsoleNav({
               {t("menuClose")}
             </button>
           </div>
-          <GroupList groups={groups} pathname={pathname} />
+          <GroupList groups={groups} pathname={pathname} allOpen />
         </div>
       </dialog>
     </>
