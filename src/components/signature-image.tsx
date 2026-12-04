@@ -1,7 +1,15 @@
 import { DRAWING_HEIGHT, DRAWING_WIDTH, parseDrawing } from "@/lib/signature-drawing";
 
 /** A drawn signature as stored (checked again before it goes into the page). */
-export function SignatureImage({ drawing, label }: { drawing: string | null; label: string }) {
+export function SignatureImage({
+  drawing,
+  label,
+  className = "ml-auto block h-16 w-40",
+}: {
+  drawing: string | null;
+  label: string;
+  className?: string;
+}) {
   const path = parseDrawing(drawing);
   if (!path) return null;
   return (
@@ -9,7 +17,7 @@ export function SignatureImage({ drawing, label }: { drawing: string | null; lab
       role="img"
       aria-label={label}
       viewBox={`0 0 ${DRAWING_WIDTH} ${DRAWING_HEIGHT}`}
-      className="ml-auto block h-16 w-40"
+      className={className}
     >
       <path
         d={path}

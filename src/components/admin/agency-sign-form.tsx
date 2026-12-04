@@ -2,21 +2,26 @@
 
 import { useActionState } from "react";
 import type { AgencySignState } from "@/app/[locale]/admin/bookings/[id]/contract/actions";
+import { SignatureImage } from "@/components/signature-image";
 import { SignaturePad } from "@/components/signature-pad";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 
 /**
- * Staff signs for the agency with a drawn signature, then chooses the customer's turn (owner
+ * Staff signs for the agency with Locali's signature (drawn once by the owner) or, until there is
+ * one, a signature drawn here, then chooses the customer's turn (owner
  * request): the link by email, or on site, on this device. Without a real email address, on site
  * only. The choice travels as the pressed button's `next` value.
  */
 export function AgencySignForm({
   action,
   canEmail,
+  stored,
   labels,
 }: {
   action: (prev: AgencySignState, formData: FormData) => Promise<AgencySignState>;
   canEmail: boolean;
+  /** Locali's signature, drawn once by the owner: put on the contract, nothing to draw. */
+  stored: string | null;
   labels: {
     draw: string;
     drawHint: string;
@@ -25,6 +30,7 @@ export function AgencySignForm({
     signAndEmail: string;
     signAndOnSite: string;
     noEmail: string;
+    stored: string;
     error: string;
     changed: string;
   };
@@ -32,12 +38,23 @@ export function AgencySignForm({
   const [state, run, pending] = useActionState(action, {});
   return (
     <form action={run} className="space-y-4">
-      <SignaturePad
-        label={labels.draw}
-        hint={labels.drawHint}
-        clearLabel={labels.clear}
-        requiredMessage={labels.drawRequired}
-      />
+      {stored ? (
+        <div className="space-y-2">
+          <p className="text-sm">{labels.stored}</p>
+          <SignatureImage
+            drawing={stored}
+            label={labels.stored}
+            className="bg-background rounded-control block h-20 w-56 border"
+          />
+        </div>
+      ) : (
+        <SignaturePad
+          label={labels.draw}
+          hint={labels.drawHint}
+          clearLabel={labels.clear}
+          requiredMessage={labels.drawRequired}
+        />
+      )}
       {!canEmail && <p className="text-muted text-sm">{labels.noEmail}</p>}
       <div className="flex flex-wrap gap-3">
         {canEmail && (

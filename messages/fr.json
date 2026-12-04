@@ -2156,7 +2156,8 @@
       "onSiteIntro": "Donnez l'appareil au client : il lit le contrat, tape son nom, coche et signe en bas.",
       "onSiteBack": "Retour au contrat",
       "signedOnSite": "Signé sur place, en présence de {witness}",
-      "drawn": "Signature de {name}"
+      "drawn": "Signature de {name}",
+      "agencyStored": "Signature de Locali, apposée sur le contrat :"
     },
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
@@ -2302,7 +2303,8 @@
       },
       "site": {
         "maintenance": "Mode maintenance",
-        "delivery": "Prix de livraison"
+        "delivery": "Prix de livraison",
+        "agencySignature": "Signature de Locali"
       },
       "staffRole": {
         "create": "Rôle créé",
@@ -3247,7 +3249,8 @@
     "intro": "Les contrats et factures déjà émis gardent le texte en vigueur au moment de leur émission : vos modifications ne valent que pour les suivants.",
     "saved": {
       "legal": "Mentions légales enregistrées.",
-      "terms": "Nouvelle version des CGL publiée. Elle s'applique dès maintenant aux nouvelles réservations."
+      "terms": "Nouvelle version des CGL publiée. Elle s'applique dès maintenant aux nouvelles réservations.",
+      "signature": "Signature de Locali enregistrée."
     },
     "terms": {
       "title": "Conditions générales de location",
@@ -3302,6 +3305,19 @@
         "invalidEn": "Texte anglais illisible : il doit commencer par « ## Titre » et chaque article doit avoir au moins un paragraphe.",
         "sectionCount": "Les deux langues doivent avoir le même nombre d'articles (français : {fr}, anglais : {en})."
       }
+    },
+    "agencySignature": {
+      "title": "Signature de Locali",
+      "intro": "Dessinée une fois par le propriétaire, elle est apposée sur chaque contrat signé pour l’agence, y compris automatiquement à l’enregistrement d’une réservation prise par l’agence. Les contrats déjà signés gardent la leur.",
+      "none": "Pas encore de signature : chaque contrat se signe à la main.",
+      "current": "Signature actuelle, enregistrée par {name} le {date} :",
+      "draw": "Signature de Locali",
+      "hint": "Avec le doigt, un stylet ou la souris. « Effacer » pour recommencer.",
+      "clear": "Effacer",
+      "required": "Dessinez la signature dans le cadre.",
+      "save": "Enregistrer la signature",
+      "replace": "Remplacer la signature",
+      "ownerOnly": "Seul le propriétaire peut la modifier."
     }
   },
   "Manifest": {
@@ -3900,10 +3916,14 @@
     "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
     "next": "Étape suivante",
     "nextSign": "Signez le contrat pour l’agence, puis envoyez-le au client par e-mail ou faites-le signer sur place. La signature est la dernière étape avant la remise des clés.",
-    "nextAgencySigned": "Le contrat est signé pour l’agence : le client a reçu le lien pour signer.",
+    "nextAgencySigned": "Le contrat est signé pour l’agence. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
     "signContract": "Signer le contrat pour l’agence",
     "openFile": "Ouvrir la fiche de la réservation",
-    "print": "Imprimer"
+    "print": "Imprimer",
+    "nextSigned": "Le contrat est signé par l’agence et par le client.",
+    "signOnSite": "Faire signer le client sur place",
+    "sendLink": "Envoyer le lien au client par e-mail",
+    "linkSent": "Lien envoyé au client."
   },
   "Changelog": {
     "nav": "Nouveautés",

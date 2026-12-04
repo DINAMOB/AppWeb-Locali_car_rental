@@ -4,7 +4,9 @@ import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { LEGAL_FIELDS, type LegalInfo } from "@/lib/legal-info";
 import { parseTermsMarkup, TERMS_VERSION_PATTERN } from "@/lib/terms";
-import { requireAdmin } from "@/server/auth";
+import { parseDrawing } from "@/lib/signature-drawing";
+import { requireAdmin, requireOwner } from "@/server/auth";
+import { setAgencySignature } from "@/server/site-settings";
 import { getCurrentTerms, publishTerms, saveLegalInfo } from "@/server/legal-documents";
 
 /** Publisher details form. Empty field = not known yet ("to be completed" on the site). */
@@ -60,4 +62,18 @@ export async function publishTermsAction(
   if (!result.ok) return { error: result.error, current: (await getCurrentTerms()).version };
   redirect({ href: "/admin/legal?saved=terms", locale: toLocale(pageLocale) });
   return {};
+}
+
+/** Locali's signature for the agency (owner request): the owner only, drawn on the page. */
+export async function saveAgencySignatureAction(
+  pageLocale: string,
+  formData: FormData,
+): Promise<void> {
+  const { user } = await requireOwner();
+  const drawing = parseDrawing(formData.get("drawing"));
+  if (drawing) await setAgencySignature(user, drawing, new Date());
+  redirect({
+    href: drawing ? "/admin/legal?saved=signature" : "/admin/legal",
+    locale: toLocale(pageLocale),
+  });
 }

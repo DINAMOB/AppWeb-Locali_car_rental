@@ -727,6 +727,11 @@ model SiteSettings {
   /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
   deliveryRatePerKmCents Int       @default(60)
   deliveryFlatFeeCents   Int       @default(1500)
+  /// Locali's signature for the agency (owner request): drawn once by the owner (SVG path, 1000x400),
+  /// put on every contract signed for the agency. Contracts already signed keep their own copy.
+  agencySignature        String?
+  agencySignatureByName  String?
+  agencySignatureAt      DateTime? @db.Timestamptz(3)
   updatedByName          String?
   updatedAt              DateTime  @updatedAt @db.Timestamptz(3)
 }
@@ -963,20 +968,20 @@ model Payment {
 /// Electronic signature of a contract: who, when, from where, and a digest of exactly what was
 /// signed. Never updated: an amendment after signing asks for a new signature, the old one stays.
 model ContractSignature {
-  id         String        @id @default(uuid()) @db.Uuid
-  contractId String        @db.Uuid
-  role       SignatureRole
-  signerId   String?       @db.Uuid
+  id          String        @id @default(uuid()) @db.Uuid
+  contractId  String        @db.Uuid
+  role        SignatureRole
+  signerId    String?       @db.Uuid
   /// Name typed by the customer, or staff name.
-  signerName String
-  signedAt   DateTime      @db.Timestamptz(3)
-  ipAddress  String?
-  userAgent  String?
+  signerName  String
+  signedAt    DateTime      @db.Timestamptz(3)
+  ipAddress   String?
+  userAgent   String?
   /// SHA-256 of the contract content and its amendments (src/server/contracts.ts).
-  digest     String
+  digest      String
   /// Signature drawn with a finger on the agency's device (signed on site): SVG path data in a
   /// 1000 x 400 box (src/lib/signature-drawing.ts). Null: signed by link or from the account.
-  drawing    String?
+  drawing     String?
   /// Staff member who handed the device to the customer (signed on site). Null otherwise.
   witnessName String?
 

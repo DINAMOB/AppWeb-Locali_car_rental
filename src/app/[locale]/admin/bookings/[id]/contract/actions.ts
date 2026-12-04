@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { toLocale } from "@/i18n/routing";
 import { redirect } from "@/i18n/navigation";
-import type { AdminActionState } from "@/lib/admin-action";
+import type { AdminFormState } from "@/lib/admin-action";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { parseAmendmentForm, type AmendmentFormError } from "@/lib/contract-amendment";
@@ -15,6 +15,7 @@ import { hasRealEmail } from "@/lib/client-email";
 import { sendEmailAfterResponse } from "@/server/email";
 import { contractToSignEmail, emailLocale } from "@/server/email-templates";
 import { parseDrawing } from "@/lib/signature-drawing";
+import { getAgencySignature } from "@/server/site-settings";
 import { parseSignerName } from "@/lib/signer-name";
 import type { SignContractState } from "@/components/sign-contract-form";
 
@@ -49,7 +50,8 @@ export async function signContractForAgencyAction(
   formData: FormData,
 ): Promise<AgencySignState> {
   const { user } = await requireAdmin("BOOKINGS");
-  const drawing = parseDrawing(formData.get("drawing"));
+  // Locali's signature when the owner has drawn it, else the one drawn on the page.
+  const drawing = (await getAgencySignature())?.drawing ?? parseDrawing(formData.get("drawing"));
   if (!z.uuid().safeParse(bookingId).success || !drawing) return { error: "invalid" };
   const result = await signContract(
     bookingId,
@@ -74,14 +76,14 @@ export async function signContractForAgencyAction(
 }
 
 /** The agency has signed, the customer not yet: the link sent again (lost or old email). */
-export async function resendSignLinkAction(bookingId: string): Promise<AdminActionState> {
+export async function resendSignLinkAction(bookingId: string): Promise<AdminFormState> {
   const { user } = await requireAdmin("BOOKINGS");
   if (!z.uuid().safeParse(bookingId).success) return { error: "invalidForm" };
   const file = await getContract(bookingId);
   if (!file?.canSign || file.signatures.customer) return { error: "statusChanged" };
   await sendSignLink(bookingId);
   await logAudit(user, { action: "contract.link", targetType: "booking", targetId: bookingId });
-  return {};
+  return { done: true };
 }
 
 /**
