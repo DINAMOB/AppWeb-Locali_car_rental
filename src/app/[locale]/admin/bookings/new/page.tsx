@@ -27,7 +27,7 @@ import {
 } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { AGENCY } from "@/lib/agency";
-import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
+import { MAX_PLACE_LENGTH, PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
 import { resolveDelivery } from "@/server/delivery";
 import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
@@ -510,21 +510,19 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             {/* Delivery and collection (owner request): empty = at the agency. Priced (D38). */}
             <fieldset className="grid gap-4 sm:grid-cols-2">
               <legend className={`${LABEL} text-muted mb-2`}>{t("placesTitle")}</legend>
-              {/* AddressField caps the text at 200 characters, the same as MAX_PLACE_LENGTH. */}
-              <NextIntlClientProvider messages={{ Driver, Common }}>
-                {(["pickup", "dropoff"] as const).map((side) => (
-                  <Field key={side} label={t(`places.${side}`)}>
-                    <AddressField
-                      name={PLACE_FIELDS[side]}
-                      required={false}
-                      fillForm={false}
-                      defaultValue={first(query[PLACE_FIELDS[side]]) ?? ""}
-                      placeholder={AGENCY.address ?? t("places.agency")}
-                      className={FIELD_CONTROL}
-                    />
-                  </Field>
-                ))}
-              </NextIntlClientProvider>
+              {(["pickup", "dropoff"] as const).map((side) => (
+                <Field key={side} label={t(`places.${side}`)}>
+                  <AddressField
+                    name={PLACE_FIELDS[side]}
+                    required={false}
+                    fillForm={false}
+                    maxLength={MAX_PLACE_LENGTH}
+                    defaultValue={first(query[PLACE_FIELDS[side]]) ?? ""}
+                    placeholder={AGENCY.address ?? t("places.agency")}
+                    className={FIELD_CONTROL}
+                  />
+                </Field>
+              ))}
               <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
               {places && (
                 <Field

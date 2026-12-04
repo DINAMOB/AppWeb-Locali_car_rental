@@ -16,6 +16,7 @@ export function AddressField({
   required = true,
   fillForm = true,
   placeholder,
+  maxLength = 200,
   className,
   "aria-describedby": describedBy,
 }: {
@@ -25,10 +26,11 @@ export function AddressField({
   /** Picking a suggestion also fills postalCode, city and country (the driver form). */
   fillForm?: boolean;
   placeholder?: string;
+  maxLength?: number;
   className: string;
   "aria-describedby"?: string;
 }) {
-  const t = useTranslations("Driver");
+  const t = useTranslations("Common.address");
   const id = useId();
   const [value, setValue] = useState(defaultValue);
   const [results, setResults] = useState<AddressSuggestion[]>([]);
@@ -38,6 +40,20 @@ export function AddressField({
   const [status, setStatus] = useState<"found" | "unknown" | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const typed = useRef(false);
+
+  // A form emptied by reset() (a saved amendment) empties this field too: its value is React's.
+  useEffect(() => {
+    const form = input.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      typed.current = false;
+      setValue(defaultValue);
+      setStatus(null);
+      setOpen(false);
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [defaultValue]);
 
   useEffect(() => {
     if (!typed.current) return;
@@ -92,7 +108,7 @@ export function AddressField({
         name={name}
         required={required}
         placeholder={placeholder}
-        maxLength={200}
+        maxLength={maxLength}
         autoComplete="street-address"
         role="combobox"
         aria-expanded={open}
@@ -133,7 +149,7 @@ export function AddressField({
         <ul
           id={listId}
           role="listbox"
-          aria-label={t("addressSuggestions")}
+          aria-label={t("suggestions")}
           className="bg-background shadow-raised rounded-card absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto border py-1"
         >
           {results.map((s, i) => (
@@ -155,8 +171,8 @@ export function AddressField({
         </ul>
       )}
       <p id={`${id}-status`} aria-live="polite" className="mt-1 text-xs empty:hidden">
-        {status === "found" && <span className="text-muted">{t("addressFound")}</span>}
-        {status === "unknown" && <span className="text-muted">{t("addressUnknown")}</span>}
+        {status === "found" && <span className="text-muted">{t("found")}</span>}
+        {status === "unknown" && <span className="text-muted">{t("unknown")}</span>}
       </p>
     </div>
   );

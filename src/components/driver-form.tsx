@@ -18,6 +18,7 @@ import { DRIVER_ERROR_FIELDS } from "@/lib/driver-form";
 import { useFieldError } from "@/lib/form-errors";
 import { DateField } from "@/components/date-field";
 import { AddressField } from "@/components/address-field";
+import { CountryField } from "@/components/country-field";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
 // re-validates everything (src/lib/driver-form.ts).
@@ -146,7 +147,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
             />
           </Field>
           <Field label={t("country")}>
-            <input
+            <CountryField
               name="country"
               required
               maxLength={60}
