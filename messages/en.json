@@ -774,7 +774,7 @@
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "Licence no. {number}",
       "inspectionBlocked": "Technical inspection valid until {date}, before the planned return: key handover blocked. Have it done or change the vehicle.",
-      "partnerBooking": "After-sales courtesy car: billed to the partner, purchase order {order}. No deposit.",
+      "partnerBooking": "After-sales courtesy car: billed to the partner at reception, order form {order}, customer’s car {plate}. No deposit.",
       "licenseVerify": "Verify",
       "licenseOk": "Licence: OK",
       "stepContract": "Contract signed (agency, then customer)",
@@ -797,7 +797,8 @@
       "deliveryUnverified": "An address could not be checked by the API: flat fee or typed amount.",
       "issuedOn": "Booking made on {date}",
       "rescheduleRate": "Daily rate (€)",
-      "rescheduleRateNote": "Reason for the new rate"
+      "rescheduleRateNote": "Reason for the new rate",
+      "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab."
     },
     "account": {
       "manage": "Manage the account",
@@ -1486,9 +1487,9 @@
       "subject": "Courtesy car invoice — booking {reference}",
       "title": "Courtesy car invoice",
       "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
-      "button": "Open the invoice",
+      "button": "Open the invoice and the contract",
       "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
-      "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
+      "note": "The invoice and the courtesy car's signed contract print or save as PDF from the link. This link opens these documents only."
     },
     "customerInvoice": {
       "subject": "Your invoice — booking {reference}",
@@ -2241,7 +2242,8 @@
         "depositOnSite": "Deposit on site allowed",
         "depositRelease": "Deposit released",
         "depositCapture": "Deposit kept",
-        "reschedule": "Dates changed"
+        "reschedule": "Dates changed",
+        "partnerOrder": "After-sales order form validated"
       },
       "license": {
         "verify": "Licence verified",
@@ -2868,7 +2870,7 @@
     "savRate": "{price} (after-sales rate, paid by {partner})",
     "savNoDeposit": "None (courtesy car)",
     "orderNumber": "Partner's purchase-order number",
-    "orderNumberHint": "The one {partner} gave you: it is printed on its invoice.",
+    "orderNumberHint": "The order form from {partner} (number and plate of the customer’s car): scan or type it. Without it, the booking waits in the after-sales tab and the contract does not go to the customer.",
     "placesTitle": "Pick-up and return places",
     "places": {
       "pickup": "Vehicle delivery (pick-up place)",
@@ -3892,6 +3894,11 @@
         "title": "Vehicle documents",
         "intro": "Registration certificate, technical inspection report, insurance certificate… for this vehicle.",
         "document": "Vehicle document"
+      },
+      "SERVICE_ORDER": {
+        "title": "Partner order form",
+        "intro": "The after-sales order form for this courtesy car: kept with the booking, it backs the partner invoice.",
+        "document": "Order form"
       }
     },
     "errors": {
@@ -4053,5 +4060,42 @@
     "unsupported": "This browser cannot receive notifications (on iPhone, open the site from the home screen).",
     "failed": "Could not turn alerts on. Try again.",
     "menuHint": "A notification for each new booking, on this device."
+  },
+  "Sav": {
+    "title": "After-sales",
+    "intro": "Courtesy cars lent for the partner. A booking waits for the order form (number and plate of the customer's car) to be valid; once validated, the contract goes to the customer. When the car is received back (return inspection), the invoice goes to the partner.",
+    "newBooking": "New courtesy car",
+    "empty": "No courtesy car under way.",
+    "stages": {
+      "order": "Waiting for the order form",
+      "ready": "Ready to go",
+      "out": "With the customer",
+      "received": "Received, invoice to issue",
+      "invoiced": "Received and invoiced"
+    },
+    "customer": "Customer",
+    "car": "Car lent",
+    "dates": "Dates",
+    "order": "Order {number} · {plate}",
+    "openFile": "Open the booking",
+    "receive": "Record the reception",
+    "receiveHint": "The return inspection is the reception: the invoice then goes to the partner.",
+    "invoice": "Invoice {number}",
+    "confirm": "Validate the order form",
+    "confirmed": "Order form validated: contract sent to the customer.",
+    "fields": {
+      "orderNumber": "Order form number",
+      "plate": "Plate of the customer's car",
+      "scan": "Scan the order form",
+      "reading": "Reading the order form…",
+      "read": "Order form read: check the number and the plate.",
+      "readFailed": "Could not read it: type the number and the plate."
+    },
+    "errors": {
+      "orderNumberRequired": "Give the order form number.",
+      "plateRequired": "Give the plate of the customer's car (for example AB-123-CD).",
+      "notPending": "This booking no longer waits for an order form.",
+      "scanRefused": "Order form validated, but the photo could not be kept."
+    }
   }
 }

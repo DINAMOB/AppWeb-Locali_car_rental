@@ -1,5 +1,7 @@
 "use server";
 
+import { routing } from "@/i18n/routing";
+import { sendPartnerInvoice } from "@/server/booking-documents";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import {
@@ -45,6 +47,8 @@ export async function recordInspectionAction(
 
   const result = await recordInspection(user.id, bookingId, kind, input.value, photosOf(formData));
   if (!result.ok) return { error: result.error };
+  // Courtesy car back (D40): its invoice goes to the partner now, in the agency's language.
+  if (result.partnerInvoiced) await sendPartnerInvoice(bookingId, routing.defaultLocale);
   refresh();
   return { saved: true };
 }

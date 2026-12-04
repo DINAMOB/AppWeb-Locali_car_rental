@@ -9,7 +9,8 @@ const isDev = process.env.NODE_ENV === "development";
 // The rest still blocks scripts, images and connections to any other site, and framing.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // wasm-unsafe-eval: WebAssembly only (text recognition of the partner's order form, /ocr), not eval.
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",

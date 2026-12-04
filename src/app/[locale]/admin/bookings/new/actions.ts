@@ -12,9 +12,13 @@ import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
 import { resolveDelivery } from "@/server/delivery";
-import { ORDER_NUMBER_FIELD, PARTNER_PARAM, readOrderNumber } from "@/lib/service-partner";
-import { partnerInvoiceEmail } from "@/server/email-templates";
-import { getServicePartner } from "@/server/service-partner";
+import {
+  ORDER_NUMBER_FIELD,
+  PARTNER_PARAM,
+  PLATE_FIELD,
+  readOrderNumber,
+  readPlate,
+} from "@/lib/service-partner";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
 import {
@@ -29,9 +33,8 @@ import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { getContract, signatureContext, signContract } from "@/server/contracts";
-import { getAgencySignature } from "@/server/site-settings";
-import { headers } from "next/headers";
+import { sendSignLink, signForAgency } from "@/server/booking-documents";
+import { keepOrderScan } from "@/server/sav";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
@@ -153,10 +156,11 @@ export async function createAgencyBookingAction(
     car.dailyRateCents,
   );
   if (!negotiated.ok) return { error: negotiated.error };
-  // After-sales courtesy car (D34): the partner pays at its rate, its order number is required.
+  // After-sales courtesy car (D34): the partner pays at its rate. Its order form (number and
+  // plate of the customer's car) may come later: the booking waits PENDING until then (D40).
   const sav = !paper && field(PARTNER_PARAM) === "1";
   const orderNumber = sav ? readOrderNumber(field(ORDER_NUMBER_FIELD)) : null;
-  if (sav && !orderNumber) return { error: "orderNumberRequired" };
+  const plate = sav ? readPlate(field(PLATE_FIELD)) : null;
   // Delivery or collection elsewhere than the agency, frozen on the contract.
   const places = readPlaces(field(PLACE_FIELDS.pickup), field(PLACE_FIELDS.dropoff));
   // Their price (D38): road distance and flat fee, or the amount staff typed.
@@ -175,8 +179,8 @@ export async function createAgencyBookingAction(
       ...(readings && { paper: { readings, staffId: admin.id } }),
       ...(places && { places }),
       ...(delivery.delivery && { delivery: delivery.delivery }),
-      ...(orderNumber
-        ? { partner: { orderNumber } }
+      ...(sav
+        ? { partner: { orderNumber, plate } }
         : negotiated.value && { negotiatedRate: negotiated.value }),
     },
     locale,
@@ -192,7 +196,7 @@ export async function createAgencyBookingAction(
     details: {
       reference: booking.reference,
       ...(readings && { paper: true }),
-      ...(orderNumber && { partner: true }),
+      ...(sav && { partner: true }),
       // The amounts, never the reason typed (free text stays on the booking).
       ...(negotiated.value && {
         negotiatedRateCents: negotiated.value.dailyRateCents,
@@ -203,25 +207,11 @@ export async function createAgencyBookingAction(
   // Saved by the agency: signed for the agency at once with Locali's signature (owner request),
   // the customer's turn is offered on the summary. A paper rental is signed on paper.
   if (!readings) await signForAgency(booking.id, admin);
-  // Courtesy car: the partner gets its invoice now (email n°2); the customer, the contract to
-  // sign once the agency has signed it (email n°1, signContractForAgencyAction).
-  if (orderNumber) {
-    const partner = await getServicePartner();
-    const invoice = await prisma.invoice.findFirst({
-      where: { bookingId: booking.id, kind: "INVOICE", extensionId: null, voidedAt: null },
-      select: { id: true, number: true, totalCents: true },
-    });
-    if (partner && invoice) {
-      sendEmailAfterResponse(
-        partnerInvoiceEmail(partner.billingEmail, toLocale(pageLocale), {
-          partner: partner.companyName,
-          invoice,
-          orderNumber,
-          reference: booking.reference,
-          driver: customer.name,
-        }),
-      );
-    }
+  // Courtesy car with its order form (D40): the contract goes to the customer now; the partner's
+  // invoice at the reception of the car. Without it, the SAV tab waits for the order form.
+  if (sav) {
+    await keepOrderScan(admin, booking.id, formData);
+    if (orderNumber && plate) await sendSignLink(booking.id);
   }
   // A paper rental: the customer already has the signed contract; no order confirmation.
   else if (!readings) {
@@ -232,20 +222,4 @@ export async function createAgencyBookingAction(
   }
   // A page of its own for what was just booked, then the next step (owner request).
   return redirect({ href: `/admin/bookings/${booking.id}/recap`, locale: toLocale(pageLocale) });
-}
-
-/** Locali's signature on a contract just issued; nothing when the owner has not drawn it yet. */
-async function signForAgency(bookingId: string, admin: { id: string; name: string }) {
-  const [signature, file] = await Promise.all([getAgencySignature(), getContract(bookingId)]);
-  if (!signature || !file?.canSign || !file.digest || file.signatures.agency) return;
-  const result = await signContract(
-    bookingId,
-    { role: "AGENCY", signerId: admin.id, signerName: admin.name, drawing: signature.drawing },
-    file.digest,
-    signatureContext(await headers()),
-    new Date(),
-  );
-  if (result === "signed") {
-    await logAudit(admin, { action: "contract.sign", targetType: "booking", targetId: bookingId });
-  }
 }

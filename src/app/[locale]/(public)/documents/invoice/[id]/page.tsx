@@ -9,6 +9,8 @@ import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { parseInvoiceContent } from "@/lib/invoice";
 import { getInvoiceContent, getPartnerInvoice } from "@/server/invoices";
+import { getContract } from "@/server/contracts";
+import { ContractDocument } from "@/components/contract-document";
 
 export async function generateMetadata() {
   const t = await getTranslations("Invoice");
@@ -44,7 +46,23 @@ async function PartnerInvoice({
   const partner = isValidDocumentToken("partner-invoice", id, token, env.BETTER_AUTH_SECRET);
   const customer = isValidDocumentToken("customer-invoice", id, token, env.BETTER_AUTH_SECRET);
   if (!partner && !customer) notFound();
-  const invoice = partner ? await getPartnerInvoice(id) : await getInvoiceContent(id);
+  if (customer && !partner) {
+    const invoice = await getInvoiceContent(id);
+    if (!invoice) notFound();
+    return <InvoiceDocument content={parseInvoiceContent(invoice.content)} />;
+  }
+  const invoice = await getPartnerInvoice(id);
   if (!invoice) notFound();
-  return <InvoiceDocument content={parseInvoiceContent(invoice.content)} />;
+  // The partner gets the courtesy car's signed contract with its invoice (owner request, D40).
+  const contract = invoice.bookingId ? await getContract(invoice.bookingId) : null;
+  return (
+    <div className="space-y-12">
+      <InvoiceDocument content={parseInvoiceContent(invoice.content)} />
+      {contract && (
+        <div className="border-t pt-12 print:break-before-page print:border-0 print:pt-0">
+          <ContractDocument file={contract} />
+        </div>
+      )}
+    </div>
+  );
 }

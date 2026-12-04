@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parseServicePartnerForm, readOrderNumber } from "./service-partner";
+import {
+  findOrderDetails,
+  parseServicePartnerForm,
+  readOrderNumber,
+  readPlate,
+} from "./service-partner";
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -50,5 +55,35 @@ describe("readOrderNumber", () => {
     expect(readOrderNumber("  ")).toBeNull();
     expect(readOrderNumber(undefined)).toBeNull();
     expect(readOrderNumber("x".repeat(41))).toBeNull();
+  });
+});
+
+describe("readPlate", () => {
+  it("tidies current and older plates", () => {
+    expect(readPlate(" ab 123 cd ")).toBe("AB-123-CD");
+    expect(readPlate("AB-123-CD")).toBe("AB-123-CD");
+    expect(readPlate("123 abc 974")).toBe("123 ABC 974");
+  });
+  it("refuses what is not a plate", () => {
+    expect(readPlate("")).toBeNull();
+    expect(readPlate("ABCDEF")).toBeNull();
+  });
+});
+
+describe("findOrderDetails", () => {
+  it("reads the order number after its label and the plate", () => {
+    const text =
+      "CITROEN SAINT-DENIS\nBon de commande N° : 784512\nVéhicule : C3 immat. GE 101 AE\n";
+    expect(findOrderDetails(text)).toEqual({ orderNumber: "784512", plate: "GE-101-AE" });
+  });
+  it("reads a repair order and an older plate", () => {
+    const text = "Ordre de réparation OR-2026-0042\nImmatriculation 4521 AB 974";
+    expect(findOrderDetails(text)).toEqual({
+      orderNumber: "OR-2026-0042",
+      plate: "4521 AB 974",
+    });
+  });
+  it("gives nothing it cannot find", () => {
+    expect(findOrderDetails("illisible")).toEqual({ orderNumber: null, plate: null });
   });
 });

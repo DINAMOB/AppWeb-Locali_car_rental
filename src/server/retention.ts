@@ -349,8 +349,9 @@ async function purgeInvoices(c: RetentionCutoffs, dryRun: boolean) {
 }
 
 /**
- * Scans: only vehicle papers are made now (D35). Older kinds (licence, contract, customer
- * invoice) all go; supplier invoices with the invoices (counted from the scan date); vehicle
+ * Scans: only vehicle papers (D35) and partner order forms (D40) are made now. Older kinds
+ * (licence, contract, customer invoice) all go; supplier invoices and order forms with the
+ * invoices (counted from the scan date); vehicle
  * documents stay with their vehicle. Files first, then rows; without reachable storage
  * everything waits for a later run.
  */
@@ -360,7 +361,10 @@ async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
       {
         kind: { in: ["LICENSE" as const, "SIGNED_CONTRACT" as const, "CUSTOMER_INVOICE" as const] },
       },
-      { kind: "SUPPLIER_INVOICE" as const, createdAt: { lt: c.invoices } },
+      {
+        kind: { in: ["SUPPLIER_INVOICE" as const, "SERVICE_ORDER" as const] },
+        createdAt: { lt: c.invoices },
+      },
     ],
   };
   if (dryRun) return { scans: await prisma.scannedDocument.count({ where }), skipped: 0 };

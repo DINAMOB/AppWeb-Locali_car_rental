@@ -387,8 +387,11 @@ model Booking {
   /// Courtesy car lent for the after-sales partner (SAV Citroën, D34): billed to the partner at its
   /// fixed rate, no deposit, the end customer only signs. Never changed after creation.
   billedToPartner         Boolean       @default(false)
-  /// The partner's own purchase-order / repair-order number, printed on its invoice.
+  /// The partner's own purchase-order / repair-order number, printed on its invoice. Until it is
+  /// given (with the plate below), the courtesy booking waits PENDING (D40).
   serviceOrderNumber      String?
+  /// Plate of the customer's own car, in repair at the partner (D40): on the order form.
+  partnerVehiclePlate     String?
   /// Optional, typed by the customer when booking: arrival flight, and a free note for the agency.
   flightNumber            String?
   /// Delivery and collection by the agency (D38), already in totalCents: distance fee (IK) plus a
@@ -1034,6 +1037,8 @@ enum ScanKind {
   SUPPLIER_INVOICE
   /// Any other paper of a vehicle: registration, inspection report, insurance certificate (D35).
   VEHICLE_DOCUMENT
+  /// The after-sales partner's order form for a courtesy car (D40), on the booking.
+  SERVICE_ORDER
 }
 
 /// A paper document scanned at the counter (src/server/scans.ts): one PDF in private storage.

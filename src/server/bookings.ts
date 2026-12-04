@@ -181,7 +181,8 @@ export async function createBooking(
      * rate read here (never sent by the browser), no discount, no deposit, invoiced to the
      * partner at once with its order number.
      */
-    partner?: { orderNumber: string };
+    /** Courtesy car (D34). Order number and plate may come later (D40): PENDING until then. */
+    partner?: { orderNumber: string | null; plate: string | null };
     /** Delivery / collection place typed by staff (null: the agency). Frozen on the contract. */
     places?: { pickup: string | null; dropoff: string | null };
     /**
@@ -274,7 +275,11 @@ export async function createBooking(
     endAt: end,
     // Everything at the counter (D32): deposit and payment are taken there, so a booking is
     // confirmed at once. Only a guest booking waits for its link (terms.expiresAt), PENDING.
-    status: bookingTerms.expiresAt ? ("PENDING" as const) : ("CONFIRMED" as const),
+    // A courtesy car waits for the partner's order form (number and plate, D40).
+    status:
+      bookingTerms.expiresAt || (partner && !(partner.orderNumber && partner.plate))
+        ? ("PENDING" as const)
+        : ("CONFIRMED" as const),
     depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents + deliveryFeeCents,
     deliveryFeeCents,
@@ -286,6 +291,7 @@ export async function createBooking(
     depositCents: partner ? 0 : driverDepositCents(vehicle, driver, start),
     billedToPartner: !!partner,
     serviceOrderNumber: partner?.orderNumber ?? null,
+    partnerVehiclePlate: partner?.plate ?? null,
     youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,
     discountPercent: quote.discount?.percent ?? null,
@@ -320,8 +326,6 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale, places);
-        // The partner's invoice goes out with the booking (email n°2): issued now, paid later.
-        if (partner) await issueInvoice(tx, created.id, now);
         if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, period, paper, paperStage);
         }
