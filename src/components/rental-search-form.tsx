@@ -1,12 +1,14 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-field";
 import { getPathname } from "@/i18n/navigation";
 import { VehicleFilters } from "@/components/vehicle-filters";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, SECTION_TITLE } from "@/components/ui";
+import { formatDateTimeRange } from "@/lib/date-format";
 import {
   DEFAULT_PICKUP_TIME,
   DEFAULT_RETURN_TIME,
   FUEL_TYPES,
+  agencyDateTime,
   TRANSMISSIONS,
   VEHICLE_CATEGORIES,
   type FleetOption,
@@ -52,10 +54,11 @@ export async function RentalSearchForm({
   /** Agency day "YYYY-MM-DD": earlier days are greyed out in the date picker. */
   minDay?: string;
 }) {
-  const [t, tc, locale] = await Promise.all([
+  const [t, tc, locale, format] = await Promise.all([
     getTranslations("Search"),
     getTranslations("Cars"),
     getLocale(),
+    getFormatter(),
   ]);
   const sidebar = variant === "sidebar";
 
@@ -71,7 +74,7 @@ export async function RentalSearchForm({
 
   /** Home: a cream tile per moment, date on top and time underneath. */
   const tile = (prefix: "start" | "end", label: string, defaultTime: string) => (
-    <fieldset className="bg-surface rounded-card focus-within:border-accent flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
+    <fieldset className="bg-surface rounded-card focus-within:border-foreground flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
       {/* float: a legend otherwise sits on the fieldset border. */}
       <legend className={`${LABEL} float-left w-full`}>{label}</legend>
       <DateTimeField
@@ -152,6 +155,10 @@ export async function RentalSearchForm({
   const activeFilters = [values.start, values.fuel, values.category, values.transmission].filter(
     Boolean,
   ).length;
+  // Folded on phones: the chosen period stays in sight on the button itself.
+  const from = agencyDateTime(values.start ?? "", values.startTime || DEFAULT_PICKUP_TIME);
+  const to = agencyDateTime(values.end ?? "", values.endTime || DEFAULT_RETURN_TIME);
+  const period = from && to ? formatDateTimeRange(format, from, to) : null;
 
   // Phones: the filters are folded, so the available cars come first. A CSS-only checkbox: it works
   // without JavaScript, and never hides the column on a larger screen, even for an instant.
@@ -160,9 +167,16 @@ export async function RentalSearchForm({
       <input id="fleet-filters" type="checkbox" className="peer sr-only lg:hidden" />
       <label
         htmlFor="fleet-filters"
-        className={`${LABEL} rounded-control border-field peer-focus-visible:outline-link flex min-h-12 cursor-pointer items-center justify-between border px-4 peer-focus-visible:outline-2 lg:hidden`}
+        className={`${LABEL} rounded-control border-field peer-focus-visible:outline-link flex min-h-12 cursor-pointer items-center justify-between gap-3 border px-4 py-2 peer-focus-visible:outline-2 lg:hidden`}
       >
-        {activeFilters > 0 ? t("filtersActive", { count: activeFilters }) : t("filters")}
+        <span className="min-w-0">
+          {activeFilters > 0 ? t("filtersActive", { count: activeFilters }) : t("filters")}
+          {period && (
+            <span className="text-foreground block font-sans text-sm font-medium tracking-normal normal-case tabular-nums">
+              {period}
+            </span>
+          )}
+        </span>
         <span aria-hidden="true">▾</span>
       </label>
       <form
@@ -170,7 +184,7 @@ export async function RentalSearchForm({
         method="get"
         className="space-y-5 max-lg:mt-4 max-lg:hidden max-lg:peer-checked:block"
       >
-        <h2 className={`${LABEL} text-link max-lg:sr-only`}>{t("filters")}</h2>
+        <h2 className={`${SECTION_TITLE} max-lg:sr-only`}>{t("filters")}</h2>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:gap-3">
           {moment("start", t("pickup"), DEFAULT_PICKUP_TIME)}

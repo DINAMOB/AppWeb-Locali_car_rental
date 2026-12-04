@@ -45,7 +45,10 @@ export async function sendSignLink(bookingId: string) {
   );
 }
 
-/** The courtesy car's invoice to the partner (email n°2): at reception, and again when corrected. */
+/**
+ * Everything for the partner at once (email n°2), only when the rental ends (the reception): one
+ * link opening the invoice, the signed contract and the scanned order form. Again when corrected.
+ */
 export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
   const [partner, booking] = await Promise.all([
     getServicePartner(),
@@ -54,6 +57,7 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
       select: {
         reference: true,
         serviceOrderNumber: true,
+        partnerVehiclePlate: true,
         driverName: true,
         user: { select: { name: true } },
         invoices: {
@@ -70,6 +74,7 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
       partner: partner.companyName,
       invoice,
       orderNumber: booking.serviceOrderNumber ?? "",
+      plate: booking.partnerVehiclePlate ?? "",
       reference: booking.reference,
       driver: booking.driverName ?? booking.user.name,
     }),

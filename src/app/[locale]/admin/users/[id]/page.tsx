@@ -55,7 +55,8 @@ async function Customer({ params }: Pick<Props, "params">) {
   // Calendar days (@db.Date, midnight UTC): formatted in UTC so the day does not shift.
   const day = (d: Date | null) =>
     d ? format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" }) : "—";
-  const when = (d: Date) => formatDateTime(format, d);
+  const openEnd = (await getTranslations("Common"))("openEnd");
+  const when = (d: Date | null) => formatDateTime(format, d ?? openEnd);
   const address = [c.addressLine, [c.postalCode, c.city].filter(Boolean).join(" "), c.country]
     .filter(Boolean)
     .join(", ");

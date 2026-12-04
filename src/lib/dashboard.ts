@@ -1,4 +1,5 @@
 // Rental business figures of the staff dashboard. Pure: tests.
+import { endOrOpen } from "./open-end";
 
 const HOUR_MS = 3_600_000;
 
@@ -7,7 +8,7 @@ const HOUR_MS = 3_600_000;
  * as a whole percentage (0 to 100). `vehicles`: cars offered on the site over that period.
  */
 export function occupancyPercent(
-  bookings: { startAt: Date; endAt: Date }[],
+  bookings: { startAt: Date; endAt: Date | null }[],
   vehicles: number,
   from: Date,
   to: Date,
@@ -16,7 +17,7 @@ export function occupancyPercent(
   if (vehicles <= 0 || span <= 0) return 0;
   const rented = bookings.reduce((sum, b) => {
     const start = Math.max(b.startAt.getTime(), from.getTime());
-    const end = Math.min(b.endAt.getTime(), to.getTime());
+    const end = Math.min(endOrOpen(b.endAt).getTime(), to.getTime());
     return end > start ? sum + (end - start) / HOUR_MS : sum;
   }, 0);
   return Math.min(100, Math.round((rented / (span * vehicles)) * 100));

@@ -5,6 +5,7 @@ import {
   startTransition,
   useActionState,
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -284,12 +285,16 @@ export function RepairForm({
   vehicleId,
   openDamages,
   today,
+  garages,
 }: {
   vehicleId: string;
   openDamages: { id: string; label: string }[];
   /** YYYY-MM-DD in agency time, computed by the page. */
   today: string;
+  /** Garages already typed (listKnownGarages): suggested, any other name allowed. */
+  garages: string[];
 }) {
+  const garageList = useId();
   const t = useTranslations("FleetCare");
   const [state, action, pending] = useActionState<FleetCareState, FormData>(
     logRepairAction.bind(null, vehicleId),
@@ -329,7 +334,18 @@ export function RepairForm({
           <textarea name="description" rows={3} required maxLength={2000} className={INPUT} />
         </Field>
         <Field label={t("garage")}>
-          <input name="garage" maxLength={120} className={INPUT} />
+          <input
+            name="garage"
+            maxLength={120}
+            list={garageList}
+            autoComplete="off"
+            className={INPUT}
+          />
+          <datalist id={garageList}>
+            {garages.map((g) => (
+              <option key={g} value={g} />
+            ))}
+          </datalist>
         </Field>
       </div>
       {openDamages.length > 0 && (

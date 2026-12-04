@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
+import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
 import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import { AutoSubmitForm } from "@/components/admin/auto-submit-form";
@@ -10,13 +11,14 @@ import {
   ACTION_LINK,
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
-  INFO_TERM,
   FIELD_CONTROL,
   FIELD_PICKER,
+  INFO_TERM,
   INFO_VALUE,
   LABEL,
   PAGE_TITLE,
   SECTION_TITLE,
+  SUBSECTION_TITLE,
 } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import {
@@ -29,6 +31,7 @@ import { periodQuery } from "@/lib/booking-link";
 import { AGENCY } from "@/lib/agency";
 import { MAX_PLACE_LENGTH, PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { PHONE_PATTERN } from "@/lib/driver-form";
 import { resolveDelivery } from "@/server/delivery";
 import { PARTNER_PARAM } from "@/lib/service-partner";
 import { OrderScanFields } from "@/components/admin/order-scan-fields";
@@ -48,6 +51,7 @@ import { quoteRental } from "@/lib/rental-quote";
 import {
   DEFAULT_PICKUP_TIME,
   DEFAULT_RETURN_TIME,
+  parseOpenStart,
   parseRentalSearch,
   TIME_SLOTS,
 } from "@/lib/rental-search";
@@ -207,7 +211,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
 
   const now = new Date();
   // A paper rental is read without the "not in the past" rule, then checked for what it is.
-  const search = client ? parseRentalSearch(query, paper ? new Date(0) : now) : null;
+  // Courtesy car with no return date typed: open-ended until its reception (meeting 2026-12-04).
+  const openEnded = sav && !!first(query.start) && !first(query.end);
+  const search = client
+    ? openEnded
+      ? parseOpenStart(query, now)
+      : parseRentalSearch(query, paper ? new Date(0) : now)
+    : null;
   const paperPeriod =
     paper && search?.kind === "valid" ? checkPaperPeriod(search.start, search.end, now) : null;
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
@@ -227,7 +237,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const summaryReady = Boolean(
     client &&
     vehicle &&
-    search?.kind === "valid" &&
+    (search?.kind === "valid" || search?.kind === "open") &&
     rate?.ok &&
     (!delivery || delivery.ok) &&
     (!sav || partner) &&
@@ -286,7 +296,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </header>
 
       <Step title={t("clientStep")} active={shown === 1} nav={nav(1)}>
-        <h3 className="font-medium">{t("searchClient")}</h3>
+        <h3 className={SUBSECTION_TITLE}>{t("searchClient")}</h3>
         <form
           action={action}
           method="get"
@@ -308,7 +318,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           <button type="submit" className={BUTTON_PRIMARY}>
             {t("search")}
           </button>
-          <p id="client-search-hint" className="text-muted w-full text-xs">
+          <p id="client-search-hint" className="text-muted w-full text-sm">
             {t("searchHint")}
           </p>
         </form>
@@ -350,17 +360,30 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             action={createClientAction.bind(null, locale)}
             className="bg-surface rounded-card space-y-4 p-4"
           >
-            <h3 className="font-medium">{t("newClient")}</h3>
+            <h3 className={SUBSECTION_TITLE}>{t("newClient")}</h3>
             <input type="hidden" name="q" value={q} />
-            <Field label={t("name")}>
-              <input
-                name="name"
-                required
-                maxLength={100}
-                defaultValue={byEmail || matches.length > 0 ? "" : q}
-                className={FIELD_CONTROL}
-              />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={t("firstName")}>
+                <input
+                  name={FIRST_NAME_FIELD}
+                  required
+                  maxLength={50}
+                  autoComplete="off"
+                  className={FIELD_CONTROL}
+                />
+              </Field>
+              {/* The name searched for, when nothing was found: usually the last name. */}
+              <Field label={t("lastName")}>
+                <input
+                  name={LAST_NAME_FIELD}
+                  required
+                  maxLength={50}
+                  autoComplete="off"
+                  defaultValue={byEmail || matches.length > 0 ? "" : q}
+                  className={FIELD_CONTROL}
+                />
+              </Field>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("emailOptional")}>
                 <input
@@ -372,7 +395,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 />
               </Field>
               <Field label={t("phoneOptional")}>
-                <input type="tel" name="phone" maxLength={30} className={FIELD_CONTROL} />
+                <input
+                  type="tel"
+                  name="phone"
+                  maxLength={30}
+                  pattern={PHONE_PATTERN}
+                  className={FIELD_CONTROL}
+                />
               </Field>
             </div>
             <p className="text-muted text-sm">{t("noAccountNote")}</p>
@@ -462,11 +491,15 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               </fieldset>
               <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                 <legend className="sr-only">{t("return")}</legend>
-                <Field label={t("return")}>
+                <Field
+                  label={t("return")}
+                  {...(sav && { hint: t("openEndHint"), hintId: "end-hint" })}
+                >
                   <DateField
                     name="end"
-                    required
+                    required={!sav}
                     after="start"
+                    {...(sav && { "aria-describedby": "end-hint" })}
                     aria-label={`${t("return")}, ${t("date")}`}
                     defaultValue={first(query.end)}
                     className={FIELD_PICKER}
@@ -523,7 +556,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                   />
                 </Field>
               ))}
-              <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
+              <p className="text-muted text-sm sm:col-span-2">{t("places.hint")}</p>
               {places && (
                 <Field
                   label={t("delivery.fee")}
@@ -591,7 +624,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
 
       {client &&
         vehicle &&
-        search?.kind === "valid" &&
+        (search?.kind === "valid" || search?.kind === "open") &&
         rate?.ok &&
         (!delivery || delivery.ok) &&
         (!sav || partner) &&
@@ -600,7 +633,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <AgencySummary
               client={client}
               vehicle={vehicle}
-              search={search}
+              search={{ start: search.start, end: search.kind === "open" ? null : search.end }}
               negotiatedRateCents={rate.cents}
               partner={partner}
               delivery={delivery?.ok ? delivery : null}
@@ -642,7 +675,8 @@ async function AgencySummary({
   } | null;
   client: Client;
   vehicle: NonNullable<Awaited<ReturnType<typeof getActiveVehicle>>>;
-  search: { start: Date; end: Date; days: number };
+  /** end null: courtesy car lent without an end (SAV), priced at its reception. */
+  search: { start: Date; end: Date | null };
   /** Rate agreed for this booking; null: the vehicle's rate and its discounts. */
   negotiatedRateCents: number | null;
   /** After-sales courtesy car (D34): the partner's rate, no discount, no deposit. */
@@ -653,9 +687,10 @@ async function AgencySummary({
   locale: string;
   errorText: (key: BookingFormError) => string;
 }) {
-  const [t, tb, format, free, discounts, terms] = await Promise.all([
+  const [t, tb, tcommon, format, free, discounts, terms] = await Promise.all([
     getTranslations("AgencyBooking"),
     getTranslations("Booking"),
+    getTranslations("Common"),
     getFormatter(),
     isVehicleFree(vehicle.id, search, undefined, { history: paperStage === "finished" }),
     listVehicleDiscounts(vehicle, client.id, new Date()),
@@ -663,20 +698,30 @@ async function AgencySummary({
   ]);
   // An agreed rate is the deal: no discount on top (createBooking prices it the same way).
   const agreedRate = partner?.dailyRateCents ?? negotiatedRateCents;
-  const quote =
-    agreedRate === null
-      ? quoteRental(vehicle, search, discounts)
-      : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, search);
-  const driverError = checkDriverEligibility(client, search, vehicle);
+  // Open end (SAV): no days yet, the reception prices them (createBooking does the same).
+  const dates = search.end ? { start: search.start, end: search.end } : null;
+  const quote = !dates
+    ? null
+    : agreedRate === null
+      ? quoteRental(vehicle, dates, discounts)
+      : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, dates);
+  const driverError = checkDriverEligibility(
+    client,
+    dates ?? { start: search.start, end: search.start },
+    vehicle,
+  );
   // The delivery is on top of the rental, never discounted (createBooking adds it the same way).
-  const total = quote.totalCents + (delivery?.delivery?.feeCents ?? 0);
+  const total = (quote?.totalCents ?? 0) + (delivery?.delivery?.feeCents ?? 0);
   const rows = [
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
     {
       term: t("period"),
-      value: formatDateTimeRange(format, search.start, search.end),
+      value: formatDateTimeRange(format, search.start, search.end ?? tcommon("openEnd")),
     },
-    { term: tb("daysBilled"), value: tb("days", { days: quote.days }) },
+    {
+      term: tb("daysBilled"),
+      value: quote ? tb("days", { days: quote.days }) : t("daysAtReturn"),
+    },
     {
       term: tb("dailyRate"),
       value: partner
@@ -691,7 +736,7 @@ async function AgencySummary({
               usual: formatCents(format, vehicle.dailyRateCents),
             }),
     },
-    ...(quote.discount
+    ...(quote?.discount
       ? [
           {
             term: tb("discount", { percent: quote.discount.percent }),

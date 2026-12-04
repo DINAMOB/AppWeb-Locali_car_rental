@@ -18,7 +18,7 @@ export async function GET(
   if (!(await getActiveVehicle(id))) return new Response(null, { status: 404 });
 
   return Response.json(
-    { free: await isVehicleFree(id, search) },
+    { free: await isVehicleFree(id, search, undefined, { readOnly: true }) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

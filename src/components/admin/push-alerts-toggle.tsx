@@ -102,7 +102,7 @@ export function PushAlertsToggle({ publicKey }: { publicKey: string }) {
         <span>{status === "on" ? t("disable") : t("enable")}</span>
         <span
           role={status === "failed" ? "alert" : undefined}
-          className={`text-xs font-normal ${status === "failed" ? "text-danger" : "text-muted"}`}
+          className={`text-sm font-normal ${status === "failed" ? "text-danger" : "text-muted"}`}
         >
           {hint}
         </span>

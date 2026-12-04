@@ -3,6 +3,7 @@ import { fleetCounts, monthBounds, occupancyPercent } from "@/lib/dashboard";
 import { agencyToday } from "@/lib/fleet-care";
 import { prisma } from "@/lib/prisma";
 import { agencyDateTime } from "@/lib/rental-search";
+import { endsAfter } from "@/lib/open-end";
 
 const DAY_MS = 86_400_000;
 const HOLDING = ["PENDING", "CONFIRMED", "COMPLETED"] as const;
@@ -45,7 +46,7 @@ export async function getRentalDashboard(now: Date) {
         status: { in: [...HOLDING] },
         vehicle: { active: true },
         startAt: { lt: monthEnd > weekEnd ? monthEnd : weekEnd },
-        endAt: { gt: monthStart < now ? monthStart : now },
+        ...endsAfter(monthStart < now ? monthStart : now),
       },
       select: { startAt: true, endAt: true },
     }),
@@ -79,7 +80,7 @@ export async function getRentalDashboard(now: Date) {
   return {
     fleet,
     /** Cars past their planned return and still out. */
-    overdue: out.filter((b) => b.endAt < now).length,
+    overdue: out.filter((b) => b.endAt !== null && b.endAt < now).length,
     occupancyMonth: occupancyPercent(bookings, fleet.total, monthStart, monthEnd),
     occupancyWeek: occupancyPercent(bookings, fleet.total, now, weekEnd),
     revenueMonthCents: invoices._sum.totalCents ?? 0,

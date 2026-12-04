@@ -8,6 +8,7 @@ import type { CANCEL_REASONS } from "@/lib/admin-action";
 import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
 import { generateBookingReference } from "@/lib/booking-reference";
 import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
+import { endOrOpen, endsAfter } from "@/lib/open-end";
 import {
   checkDriverEligibility,
   driverDepositCents,
@@ -43,7 +44,7 @@ export const PENDING_PAYMENT_MINUTES = 30;
  * to them, which also sets their password), or the booking is released: an address typed by
  * anyone cannot hold a car for long. Never past the pick-up itself.
  */
-export const GUEST_CONFIRMATION_MINUTES = 60;
+export const GUEST_CONFIRMATION_MINUTES = 20;
 
 export function guestBookingExpiry(now: Date, start: Date): Date {
   const limit = new Date(now.getTime() + GUEST_CONFIRMATION_MINUTES * 60_000);
@@ -152,7 +153,8 @@ const MAX_REFERENCE_ATTEMPTS = 3;
 export async function createBooking(
   userId: string,
   vehicleId: string,
-  period: { start: Date; end: Date },
+  /** end null: a courtesy car lent without a known return (SAV, terms.partner only). */
+  period: { start: Date; end: Date | null },
   /** The total the summary showed to the customer. */
   expectedTotalCents: number,
   /** Terms acceptance, plus `expiresAt` for a booking still to be confirmed (guest booking). */
@@ -200,9 +202,11 @@ export async function createBooking(
   newReference: () => string = generateBookingReference,
 ): Promise<CreateBookingResult> {
   const { start, end } = period;
-  if (!(end > start)) return { ok: false, error: "invalidDates" };
+  // Open end: only a courtesy car, never on paper (its return is known), never online.
+  if (end === null && (!terms.partner || terms.paper)) return { ok: false, error: "invalidDates" };
+  if (end !== null && !(end > start)) return { ok: false, error: "invalidDates" };
   // A paper rental started already (and may be over); anything else starts in the future.
-  const paperPeriod = terms.paper ? checkPaperPeriod(start, end, now) : null;
+  const paperPeriod = terms.paper && end ? checkPaperPeriod(start, end, now) : null;
   if (paperPeriod && !paperPeriod.ok) return { ok: false, error: paperPeriod.error };
   if (!paperPeriod && start < now) return { ok: false, error: "startInPast" };
   const paperStage = paperPeriod?.ok ? paperPeriod.stage : null;
@@ -212,7 +216,7 @@ export async function createBooking(
   // Online orders only: the agency may take several bookings for one customer at the counter.
   if (!terms.createdByStaffName) {
     const waiting = await prisma.booking.count({
-      where: { userId, status: "PENDING", endAt: { gt: now } },
+      where: { userId, status: "PENDING", ...endsAfter(now) },
     });
     if (waiting >= RENTAL_POLICY.maxPendingBookings) return { ok: false, error: "tooManyPending" };
   }
@@ -230,7 +234,8 @@ export async function createBooking(
     terms.driver && terms.expiresAt ? terms.driver : getDriverProfile(userId),
   ]);
   if (!vehicle) return { ok: false, error: "vehicleNotFound" };
-  const driverError = checkDriverEligibility(driver, period, vehicle);
+  // Open end: the licence must at least be valid when the car leaves.
+  const driverError = checkDriverEligibility(driver, { start, end: end ?? start }, vehicle);
   if (driverError) return { ok: false, error: driverError };
 
   const {
@@ -258,9 +263,17 @@ export async function createBooking(
     : undefined;
   if (partner && !partnerRate) return { ok: false, error: "partnerMissing" };
   const agreedRate = partnerRate ?? negotiatedRate?.dailyRateCents;
-  const quote = agreedRate
-    ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, period)
-    : quoteRental(vehicle, period, await listVehicleDiscounts(vehicle, userId, now, promoCode));
+  // Open end (SAV): no days yet, the reception prices them at the partner rate (fleet-care.ts).
+  const quote =
+    end === null
+      ? { totalCents: 0, dailyRateCents: agreedRate!, discount: null }
+      : agreedRate
+        ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, { start, end })
+        : quoteRental(
+            vehicle,
+            { start, end },
+            await listVehicleDiscounts(vehicle, userId, now, promoCode),
+          );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
   // The delivery (D38) is on top of the rental, never discounted.
@@ -315,7 +328,7 @@ export async function createBooking(
         // Appointments (technical inspection, garage…) block the car too, from another table:
         // lock the vehicle row so a concurrent createAppointment cannot slip in between.
         await lockVehicle(tx, vehicle.id);
-        if (await hasAppointmentOverlap(tx, vehicle.id, start, end)) return null;
+        if (await hasAppointmentOverlap(tx, vehicle.id, start, endOrOpen(end))) return null;
         // Not back from its last rental, or with major damage: no new booking. A paper rental
         // already over is history: the car's state today does not matter (the overlap still does).
         if (paperStage !== "finished" && !(await isVehicleOperational(tx, vehicle.id))) {
@@ -326,8 +339,8 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale, places);
-        if (paper && paperStage) {
-          await recordPaperInspections(tx, created.id, period, paper, paperStage);
+        if (paper && paperStage && end) {
+          await recordPaperInspections(tx, created.id, { start, end }, paper, paperStage);
         }
         return created;
       });
@@ -369,7 +382,7 @@ export function listAllBookings(filter: BookingFilter = {}) {
   return prisma.booking.findMany({
     where: {
       status,
-      ...(from && { endAt: { gt: from } }),
+      ...(from && endsAfter(from)),
       ...(to && { startAt: { lt: to } }),
       ...(q && {
         OR: [

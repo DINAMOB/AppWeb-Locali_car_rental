@@ -17,6 +17,10 @@ const QUIET_PAGES = [
 /** Read when checking, not with usePathname: that would need a Suspense boundary in every layout. */
 const quietPage = () => QUIET_PAGES.some((page) => page.test(window.location.pathname));
 
+/** Back office only (meeting of 2026-12-04): customers browsing the site are never interrupted. */
+const ADMIN_PAGE = /^\/[a-z]{2}\/admin(\/|$)/;
+const adminPage = () => ADMIN_PAGE.test(window.location.pathname);
+
 /** How often an open, visible page asks whether something changed. */
 const POLL_MS = 10_000;
 
@@ -36,18 +40,34 @@ export function LiveUpdates() {
   const seen = useRef<string | null>(null);
   /** Last version the server reported: "later" waits for a change after it. */
   const latest = useRef<string | null>(null);
+  /** Page the version in `seen` was taken on. */
+  const seenOn = useRef<string | null>(null);
 
   useEffect(() => {
     let busy = false;
     const check = async () => {
       if (busy || document.visibilityState !== "visible") return;
+      // A public page polls nothing; the version is taken afresh on the next admin page.
+      if (!adminPage()) {
+        seenOn.current = null;
+        setChanged(false);
+        return;
+      }
       busy = true;
       try {
         const response = await fetch("/api/live", { cache: "no-store" });
         if (!response.ok) return;
         const live = (await response.json()) as { v: string };
         latest.current = live.v;
-        if (quietPage()) setChanged(false);
+        // Another page since the last check (a link, or the redirect after the person's own
+        // booking): it was rendered with the latest data, so it starts from this version and
+        // nobody is told that their own action "changed the page".
+        const page = window.location.pathname;
+        if (seenOn.current !== page) {
+          seenOn.current = page;
+          seen.current = live.v;
+          setChanged(false);
+        } else if (quietPage()) setChanged(false);
         else if (seen.current !== null && live.v !== seen.current) setChanged(true);
         seen.current ??= live.v;
       } catch {

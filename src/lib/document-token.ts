@@ -10,6 +10,8 @@ export type DocumentPurpose =
   | "contract-sign"
   | "partner-invoice"
   | "customer-invoice"
+  /** The partner order form scanned with a courtesy booking, shown with the partner invoice. */
+  | "partner-order"
   /** A booking made without signing in, confirmed by its link (D37). */
   | "booking-confirm";
 

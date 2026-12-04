@@ -116,7 +116,7 @@ export function SignaturePad({
           className="pointer-events-none absolute bottom-0 left-4 h-px w-px opacity-0"
         />
       </div>
-      <p id={`${name}-hint`} className="text-muted text-xs">
+      <p id={`${name}-hint`} className="text-muted text-sm">
         {hint}
       </p>
     </div>

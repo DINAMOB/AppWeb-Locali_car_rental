@@ -51,7 +51,7 @@ export type DataExportSource = {
     reference: string;
     status: string;
     startAt: Date;
-    endAt: Date;
+    endAt: Date | null;
     vehicle: { brand: string; model: string; plate: string };
     dailyRateCents: number;
     discountPercent: number | null;
@@ -171,7 +171,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       reference: b.reference,
       status: b.status,
       startAt: instant(b.startAt),
-      endAt: instant(b.endAt),
+      endAt: b.endAt && instant(b.endAt),
       vehicle: b.vehicle,
       price: {
         dailyRateCents: b.dailyRateCents,

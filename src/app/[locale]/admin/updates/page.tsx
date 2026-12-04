@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { PAGE_TITLE } from "@/components/ui";
+import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { requireAdmin } from "@/server/auth";
 
 export async function generateMetadata() {
@@ -37,7 +37,7 @@ async function Updates() {
             className="rounded-panel bg-surface space-y-3 border p-5"
           >
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold">{entry.title}</h2>
+              <h2 className={SECTION_TITLE}>{entry.title}</h2>
               <p className="text-muted text-sm">
                 <time dateTime={entry.date}>
                   {t("published", {

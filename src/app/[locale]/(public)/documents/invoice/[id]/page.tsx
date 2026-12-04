@@ -5,11 +5,13 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { InvoiceDocument } from "@/components/invoice-document";
 import { Loading } from "@/components/loading";
-import { isValidDocumentToken } from "@/lib/document-token";
+import { ACTION_LINK } from "@/components/ui";
+import { documentToken, isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { parseInvoiceContent } from "@/lib/invoice";
 import { getInvoiceContent, getPartnerInvoice } from "@/server/invoices";
 import { getContract } from "@/server/contracts";
+import { listScans } from "@/server/scans";
 import { ContractDocument } from "@/components/contract-document";
 
 export async function generateMetadata() {
@@ -53,11 +55,32 @@ async function PartnerInvoice({
   }
   const invoice = await getPartnerInvoice(id);
   if (!invoice) notFound();
-  // The partner gets the courtesy car's signed contract with its invoice (owner request, D40).
-  const contract = invoice.bookingId ? await getContract(invoice.bookingId) : null;
+  // The partner gets, together, the invoice, the courtesy car's signed contract and its own
+  // order form as scanned at the booking (owner request, D40; meeting of 2026-12-04).
+  const [contract, orders, t] = await Promise.all([
+    invoice.bookingId ? getContract(invoice.bookingId) : null,
+    invoice.bookingId ? listScans({ bookingId: invoice.bookingId }, ["SERVICE_ORDER"]) : [],
+    getTranslations("Invoice"),
+  ]);
   return (
     <div className="space-y-12">
       <InvoiceDocument content={parseInvoiceContent(invoice.content)} />
+      {orders.length > 0 && (
+        <ul className="space-y-1 print:hidden">
+          {orders.map((scan) => (
+            <li key={scan.id}>
+              <a
+                className={ACTION_LINK}
+                href={`/api/scans/${scan.id}?t=${documentToken("partner-order", scan.id, env.BETTER_AUTH_SECRET)}`}
+                target="_blank"
+                rel="noopener"
+              >
+                {t("partnerOrderScan")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {contract && (
         <div className="border-t pt-12 print:break-before-page print:border-0 print:pt-0">
           <ContractDocument file={contract} />

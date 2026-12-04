@@ -170,7 +170,7 @@ export function AddressField({
           ))}
         </ul>
       )}
-      <p id={`${id}-status`} aria-live="polite" className="mt-1 text-xs empty:hidden">
+      <p id={`${id}-status`} aria-live="polite" className="mt-1 text-sm empty:hidden">
         {status === "found" && <span className="text-muted">{t("found")}</span>}
         {status === "unknown" && <span className="text-muted">{t("unknown")}</span>}
       </p>

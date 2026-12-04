@@ -6,69 +6,82 @@ Les valeurs font foi dans [`src/app/globals.css`](../src/app/globals.css) ; ce d
 menu) sont dans [`src/components/ui.ts`](../src/components/ui.ts).
 
 Système repris de l'ancienne application Apps Script (et du site vitrine) : blanc franc, encre,
-un seul orange. Filets plutôt que boîtes, peu d'arrondis, ombres douces.
+un seul orange. Filets plutôt que boîtes, peu d'arrondis, ombres douces. Réunion du 4 décembre 2026
+(D42) : palette rendue sobre (gris froids, orange en aplat, plus de mangue ni de dégradé) et codes
+couleur d'état distincts dans le back-office.
 
 ## 1. Couleurs
 
 ### Palette
 
-| Nom          | Hex                    | Usage                                                  |
-| ------------ | ---------------------- | ------------------------------------------------------ |
-| Encre        | `#1E2A36`              | Texte, sélection, bandes sombres (hero, pied de page)  |
-| Crème        | `#F3F0E8`              | Surfaces douces (tuiles, fond des photos)              |
-| Orange       | `#F2641E`              | Signature : boutons (texte encre), filets, focus       |
-| Orange dense | `#B84C17`              | Liens et texte orange sur blanc ou crème               |
-| Mangue       | `#FBB117`              | Fonds sombres uniquement (titres du pied, mot du hero) |
-| Dégradé      | orange → mangue (105°) | Boutons d'action principaux, barre de progression      |
+| Nom          | Hex       | Usage                                                 |
+| ------------ | --------- | ----------------------------------------------------- |
+| Encre        | `#1E2A36` | Texte, sélection, bandes sombres (hero, pied de page) |
+| Brume        | `#F4F5F7` | Surfaces douces (tuiles, fond des photos)             |
+| Argent       | `#E8EAED` | Texte et sélection en mode sombre                     |
+| Orange       | `#F2641E` | Signature : boutons (texte encre), filets, focus      |
+| Orange dense | `#B84C17` | Liens et texte orange sur blanc ou brume              |
 
 Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
+
+Codes d'état (back-office : pastilles, planning, tuiles du tableau de bord) :
+
+| État                              | Jeton     | Clair     | Sombre    |
+| --------------------------------- | --------- | --------- | --------- |
+| Disponible, sortie dans les temps | `success` | `#1F7A45` | `#6FCF97` |
+| Confirmée, à venir                | `info`    | `#1F5FA8` | `#8AB4F8` |
+| En attente, à prévoir             | `warning` | `#9A5B00` | `#F5C04F` |
+| En retard, annulée, à traiter     | `danger`  | `#A3231A` | `#F28B82` |
+
+En texte ou contour (`text-success`, `border-info`), en aplat avec `*-foreground`
+(`bg-info text-info-foreground`), en fond léger (`bg-warning/10`, fond seulement, jamais sur le
+texte). Le mot dit toujours l'état : la couleur ne fait que trier d'un coup d'œil.
 
 ### Rôles et jetons
 
 Dans le code, on utilise **toujours le jeton sémantique**, jamais le hex ni `brand-*` :
 changer une teinte se fait alors à un seul endroit.
 
-| Rôle                                  | Jeton Tailwind                              | Clair                                                                         |
-| ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| Texte principal                       | `text-foreground` (par défaut)              | Encre                                                                         |
-| Texte secondaire                      | `text-muted`                                | `#5D666E`                                                                     |
-| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Dégradé, texte encre, en minuscules (`text-sm` gras) comme les autres boutons |
-| Lien, étiquette d'accent              | `text-link`                                 | Orange dense                                                                  |
-| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc                                                            |
-| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange                                                                        |
-| Surface douce                         | `bg-surface`                                | Crème                                                                         |
-| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %                                                                  |
-| Contour de champ de saisie            | `border-field`                              | `#7D858D`                                                                     |
-| Erreur                                | `text-danger`                               | `#A3231A`                                                                     |
-| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc                                                            |
-| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc                                                            |
-| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue                                                             |
+| Rôle                                  | Jeton Tailwind                              | Clair                                                                        |
+| ------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| Texte principal                       | `text-foreground` (par défaut)              | Encre                                                                        |
+| Texte secondaire                      | `text-muted`                                | `#5D666E`                                                                    |
+| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Orange, texte encre, en minuscules (`text-sm` gras) comme les autres boutons |
+| Lien, étiquette d'accent              | `text-link`                                 | Orange dense                                                                 |
+| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc                                                           |
+| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange                                                                       |
+| Surface douce                         | `bg-surface`                                | Brume                                                                        |
+| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %                                                                 |
+| Contour de champ de saisie            | `border-field`                              | `#7D858D`                                                                    |
+| Erreur                                | `text-danger`                               | `#A3231A`                                                                    |
+| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc                                                           |
+| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc                                                           |
+| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, orange                                                            |
 
 ### Contrastes mesurés (WCAG)
 
 Seuils : **4,5:1** pour le texte courant, **3:1** pour les gros titres et les contours d'éléments.
 
-| Combinaison                   | Contraste | Verdict                                               |
-| ----------------------------- | --------- | ----------------------------------------------------- |
-| Encre sur blanc               | 14,6:1    | Tout texte                                            |
-| Encre sur crème               | 12,8:1    | Tout texte                                            |
-| `#5D666E` sur blanc / crème   | 5,9 / 5,1 | Texte secondaire                                      |
-| Orange dense sur blanc        | 5,1:1     | Tout texte (liens)                                    |
-| Orange dense sur crème        | 4,5:1     | Tout texte, de justesse                               |
-| Encre sur orange              | 4,6:1     | Tout texte (boutons)                                  |
-| Encre sur mangue              | 7,9:1     | Tout texte                                            |
-| Mangue sur encre              | 7,9:1     | Tout texte                                            |
-| `#7D858D` sur blanc           | 3,7:1     | Contours uniquement, pas de texte                     |
-| **Blanc sur orange**          | **3,2:1** | **Interdit** (sauf texte > 32 px)                     |
-| **Mangue sur blanc**          | **1,8:1** | **Interdit**                                          |
-| **Encre sur rouge `#A3231A`** | **2,0:1** | **Interdit** : texte blanc (`text-danger-foreground`) |
+| Combinaison                   | Contraste       | Verdict                                               |
+| ----------------------------- | --------------- | ----------------------------------------------------- |
+| Encre sur blanc               | 14,6:1          | Tout texte                                            |
+| Encre sur brume               | 13,4:1          | Tout texte                                            |
+| `#5D666E` sur blanc / brume   | 5,9 / 5,4       | Texte secondaire                                      |
+| Orange dense sur blanc        | 5,1:1           | Tout texte (liens)                                    |
+| Orange dense sur brume        | 4,7:1           | Tout texte                                            |
+| Encre sur orange              | 4,6:1           | Tout texte (boutons)                                  |
+| Orange sur encre              | 4,6:1           | Tout texte (titres sur bande sombre)                  |
+| Vert / bleu / ambre sur blanc | 5,4 / 6,4 / 5,4 | Tout texte (états)                                    |
+| Vert / bleu / ambre sur brume | 4,9 / 5,9 / 5,0 | Tout texte (états)                                    |
+| `#7D858D` sur blanc           | 3,7:1           | Contours uniquement, pas de texte                     |
+| **Blanc sur orange**          | **3,2:1**       | **Interdit** (sauf texte > 32 px)                     |
+| **Encre sur rouge `#A3231A`** | **2,0:1**       | **Interdit** : texte blanc (`text-danger-foreground`) |
 
 ### Règles
 
 - ✅ Les boutons portent du texte **encre** (`text-primary-foreground`), jamais blanc.
-- ✅ Le dégradé est réservé aux actions principales (rechercher, réserver, s'inscrire) et aux
-  éléments décoratifs sans texte. Le reste de l'interface est en aplats.
-- ❌ La mangue ne s'emploie que sur fond sombre (`text-inverse-accent`).
+- ✅ Tout est en aplats : plus de dégradé. L'orange reste la seule couleur de marque ; vert,
+  bleu et ambre ne servent qu'aux états du back-office, jamais à décorer.
 - ❌ Pas d'`opacity-*` pour éclaircir un texte : utiliser `text-muted`.
 - ✅ Les états (sélectionné, actif) ne reposent jamais sur la couleur seule : aplat plein,
   graisse, bordure ou icône en plus, pour les daltoniens.
@@ -81,17 +94,18 @@ navigateur (`localStorage`). Les jetons sont les mêmes ; seules leurs valeurs c
 (`[data-theme="dark"]` dans `globals.css`) : un composant n'a jamais à prévoir deux couleurs.
 L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres à Locali.
 
-| Rôle             | Clair              | Sombre             | Contraste (sombre) |
-| ---------------- | ------------------ | ------------------ | ------------------ |
-| Fond             | blanc              | `#141C24`          | —                  |
-| Texte            | encre              | crème `#F3F0E8`    | 15:1               |
-| Texte secondaire | `#5D666E`          | `#B3B6B8`          | 8,4:1              |
-| Bouton principal | dégradé, encre     | dégradé, `#141C24` | 5,4:1              |
-| Lien             | orange dense       | mangue             | 9,3:1              |
-| Sélection        | encre, texte blanc | crème, texte encre | 12,8:1             |
-| Surface          | crème              | encre              | texte 12,8:1       |
-| Erreur           | `#A3231A`          | `#F28B82`          | 7,2:1              |
-| Texte sur rouge  | blanc (7,5:1)      | `#141C24`          | 7,6:1              |
+| Rôle             | Clair              | Sombre              | Contraste (sombre) |
+| ---------------- | ------------------ | ------------------- | ------------------ |
+| Fond             | blanc              | `#141C24`           | —                  |
+| Texte            | encre              | argent `#E8EAED`    | 14:1               |
+| Texte secondaire | `#5D666E`          | `#B3B6B8`           | 8,4:1              |
+| Bouton principal | orange, encre      | orange, `#141C24`   | 5,4:1              |
+| Lien             | orange dense       | orange              | 5,4:1              |
+| Sélection        | encre, texte blanc | argent, texte encre | 12:1               |
+| Surface          | brume              | encre               | texte 12:1         |
+| États            | voir plus haut     | voir plus haut      | 8 à 10:1           |
+| Erreur           | `#A3231A`          | `#F28B82`           | 7,2:1              |
+| Texte sur rouge  | blanc (7,5:1)      | `#141C24`           | 7,6:1              |
 
 ## 2. Typographie
 

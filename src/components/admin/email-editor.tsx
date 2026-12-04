@@ -14,6 +14,7 @@ import {
   FIELD,
   FIELD_CONTROL,
   FIELD_LABEL,
+  SECTION_TITLE,
 } from "@/components/ui";
 
 type Field = {
@@ -107,7 +108,7 @@ export function EmailEditor({
                 />
               </label>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <p id={`${id}-values`} className="text-muted text-xs">
+                <p id={`${id}-values`} className="text-muted text-sm">
                   {f.values.length > 0
                     ? t("values", { values: f.values.map((v) => `{${v}}`).join(", ") })
                     : t("noValues")}
@@ -158,7 +159,7 @@ export function EmailEditor({
 
       <section aria-labelledby={`${uid}-preview`} className="min-w-0 space-y-3 lg:sticky lg:top-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id={`${uid}-preview`} className="font-semibold">
+          <h2 id={`${uid}-preview`} className={SECTION_TITLE}>
             {t("preview")}
           </h2>
           <span aria-live="polite" className="text-muted text-xs">
@@ -195,7 +196,7 @@ export function EmailEditor({
           <summary className="text-link min-h-11 cursor-pointer py-2 underline">
             {t("plainText")}
           </summary>
-          <pre className="bg-surface rounded-control mt-2 p-3 font-sans text-xs whitespace-pre-wrap">
+          <pre className="bg-surface rounded-control mt-2 p-3 font-sans text-sm whitespace-pre-wrap">
             {preview.text}
           </pre>
         </details>

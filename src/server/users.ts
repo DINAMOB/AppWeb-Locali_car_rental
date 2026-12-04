@@ -1,4 +1,5 @@
 import "server-only";
+import { endsAfter } from "@/lib/open-end";
 import type { DriverInput } from "@/lib/driver-form";
 import type { UserFilter } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
@@ -157,7 +158,7 @@ export function listPendingLicenseVerifications(q?: string, userId?: string) {
       licenseExpiresOn: true,
       // Next rental still to come: the licence to check first is the one leaving soonest.
       bookings: {
-        where: { status: { in: ["PENDING", "CONFIRMED"] }, endAt: { gt: new Date() } },
+        where: { status: { in: ["PENDING", "CONFIRMED"] }, ...endsAfter(new Date()) },
         select: {
           id: true,
           reference: true,

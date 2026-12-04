@@ -335,7 +335,9 @@ model Booking {
   vehicleId               String        @db.Uuid
   userId                  String        @db.Uuid
   startAt                 DateTime      @db.Timestamptz(3)
-  endAt                   DateTime      @db.Timestamptz(3)
+  /// Null only for a courtesy car lent to the partner (SAV) whose return is not known yet: the car
+  /// stays blocked until its reception, which sets the real end (constraint Booking_open_end_sav).
+  endAt                   DateTime?     @db.Timestamptz(3)
   /// Planned return when the car came back early: endAt then holds the real return (D36).
   plannedEndAt            DateTime?     @db.Timestamptz(3)
   status                  BookingStatus @default(PENDING)
@@ -920,6 +922,8 @@ enum AppointmentKind {
   INSURANCE // assessor, claim, insurance appointment
   SERVICE // servicing, tyres
   REPAIR // garage
+  /// Blocked by staff for dates to come, any reason (meeting of 2026-12-04)
+  UNAVAILABLE
   OTHER
 }
 

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ScanSection } from "@/components/admin/scan-section";
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { endOrOpen } from "@/lib/open-end";
 import { Suspense, type ReactNode } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -72,11 +73,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   await requireAdmin("BOOKINGS");
   const { id, locale } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const [{ can: allowed }, t, ta, tr, format, booking, places] = await Promise.all([
+  const [{ can: allowed }, t, ta, tr, tc, format, booking, places] = await Promise.all([
     getAdminAccess(),
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("Reasons"),
+    getTranslations("Common"),
     getFormatter(),
     getBookingInspections(id),
     getRentalPlaces(id),
@@ -95,10 +97,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const extensionsPaid = !extensions.some(
     (e) => e.status === "APPROVED" && e.billedSeparately && !e.invoice,
   );
+  // A courtesy car lent without an end (SAV) is closed by its reception, never extended.
   const canExtend =
+    booking.endAt !== null &&
     isExtendable({ status: booking.status, returned }) &&
     !extensions.some((e) => e.status === "REQUESTED");
-  const when = (d: Date) => formatDateTime(format, d);
+  const when = (d: Date | null) => formatDateTime(format, d ?? tc("openEnd"));
   // Rental payments only (an extension billed apart has its own), against the current total.
   const paidCents = booking.payments
     .filter((p) => p.extensionId === null)
@@ -131,7 +135,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   // Technical inspection valid until the planned return (inspectionCovers), else no keys.
   const inspectionValid = inspectionCovers(
     booking.vehicle.technicalInspectionDueOn,
-    agencyToday(booking.endAt),
+    agencyToday(booking.endAt ?? booking.startAt),
   );
   const vehicleReady = booking.vehicle.inService && inspectionValid;
   // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
@@ -376,7 +380,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {/* The steps of the day, in order: done ones ticked, the next one points to where it is done. */}
         {steps.length > 0 && (
           <section aria-labelledby="steps" className="rounded-card space-y-3 border p-4">
-            <h2 id="steps" className="font-semibold">
+            <h2 id="steps" className={SECTION_TITLE}>
               {ta(pickedUp ? "bookingFile.stepsReturn" : "bookingFile.stepsPickup")}
             </h2>
             <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -405,7 +409,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                         </span>
                       )}
                       {isNext && s.href && (
-                        <a href={s.href} className="text-link text-xs font-medium underline">
+                        <a href={s.href} className="text-link text-sm font-medium underline">
                           {ta("bookingFile.doIt")}
                         </a>
                       )}
@@ -505,7 +509,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
         )}
         <div id="deposit" className="scroll-mt-24 space-y-3 border-t pt-3 text-sm">
-          <h2 className="text-base font-semibold">{ta("bookingFile.depositTitle")}</h2>
+          <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
           <p>
             {ta(`deposit.status.${booking.depositStatus}`, {
               amount: formatCents(format, booking.depositCents),
@@ -514,9 +518,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             {booking.youngDriver && <> {ta("deposit.youngDriver")}</>}
           </p>
           {booking.depositStatus === "HELD" && booking.depositHeldUntil && (
-            <p className={booking.depositHeldUntil < booking.endAt ? "text-danger" : undefined}>
+            <p
+              className={
+                booking.depositHeldUntil < endOrOpen(booking.endAt) ? "text-danger" : undefined
+              }
+            >
               {ta(
-                booking.depositHeldUntil < booking.endAt
+                booking.depositHeldUntil < endOrOpen(booking.endAt)
                   ? "deposit.holdEndsEarly"
                   : "deposit.holdEnds",
                 { date: formatDateTime(format, booking.depositHeldUntil) },
@@ -545,7 +553,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         </div>
         {payable && (
           <div id="payment" className="scroll-mt-24 space-y-2 border-t pt-3">
-            <h2 className="text-base font-semibold">{ta("bookingFile.paymentTitle")}</h2>
+            <h2 className={SECTION_TITLE}>{ta("bookingFile.paymentTitle")}</h2>
             <PaymentForm
               total={formatCents(format, booking.totalCents)}
               action={recordPaymentAction.bind(null, booking.id)}
@@ -602,7 +610,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                   ))}
               </div>
             ))}
-            {canExtend && (
+            {canExtend && booking.endAt && (
               <ExtensionForm
                 action={extendBookingAction.bind(null, booking.id)}
                 defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
@@ -674,7 +682,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               action={rescheduleBookingAction.bind(null, booking.id, locale)}
               defaults={{
                 start: agencyParts(booking.startAt),
-                end: agencyParts(booking.endAt),
+                end: agencyParts(booking.endAt ?? new Date(booking.startAt.getTime() + 86_400_000)),
                 rate: format.number(booking.dailyRateCents / 100, {
                   minimumFractionDigits: 2,
                   useGrouping: false,
@@ -767,7 +775,9 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 kind={kind}
                 // Back before the planned end: said on the form, with the repricing option.
                 plannedEnd={
-                  kind === "RETURN" && earlyReturnEnd(booking, now)
+                  kind === "RETURN" &&
+                  booking.endAt &&
+                  earlyReturnEnd({ startAt: booking.startAt, endAt: booking.endAt }, now)
                     ? when(booking.endAt)
                     : undefined
                 }
@@ -781,7 +791,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           aria-labelledby="cancel"
           className="border-danger rounded-card space-y-3 border p-4"
         >
-          <h2 id="cancel" className="text-danger font-semibold">
+          <h2 id="cancel" className={`${SECTION_TITLE} text-danger`}>
             {ta("bookingFile.cancelTitle")}
           </h2>
           <p className="text-muted text-sm">{ta("bookingFile.cancelHint")}</p>

@@ -1,6 +1,7 @@
 // Deposit of a booking: held on the customer's card online (Stripe, never charged unless staff
 // keeps part of it), or taken at the counter when staff allows it. Pure: pages, actions and tests.
 
+import { endOrOpen } from "./open-end";
 import type Stripe from "stripe";
 import { CURRENCY } from "./money";
 
@@ -22,7 +23,7 @@ type HoldableBooking = {
   status: string;
   depositStatus: DepositStatus;
   startAt: Date;
-  endAt: Date;
+  endAt: Date | null;
 };
 
 /** Still to secure, on a booking that is still going to happen. */
@@ -31,7 +32,7 @@ export const needsDeposit = (b: Pick<HoldableBooking, "status" | "depositStatus"
   (b.depositStatus === "NONE" || b.depositStatus === "RELEASED");
 
 export const canHoldDepositOnline = (b: HoldableBooking, now: Date) =>
-  needsDeposit(b) && now >= depositHoldOpensAt(b) && now < b.endAt;
+  needsDeposit(b) && now >= depositHoldOpensAt(b) && now < endOrOpen(b.endAt);
 
 /**
  * Stripe Checkout in authorisation-only mode. The money is reserved, not taken, until staff
