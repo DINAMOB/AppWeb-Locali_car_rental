@@ -61,7 +61,12 @@ import { getCurrentTerms } from "@/server/legal-documents";
 import { findClientByEmail, findClients, getClient } from "@/server/agency-clients";
 import { requireAdmin } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
-import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server/vehicles";
+import {
+  getActiveVehicle,
+  isVehicleFree,
+  listAvailableVehicles,
+  listBookableVehicles,
+} from "@/server/vehicles";
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
 import { DateField } from "@/components/date-field";
@@ -199,7 +204,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   // Courtesy car for the after-sales partner (D34); not a paper rental.
   const sav = !paper && first(query[PARTNER_PARAM]) === "1";
   const byEmail = q.includes("@");
-  const [t, tb, tc, tcommon, format, locale, { Driver, Common }, vehicles, found, matches] =
+  const [t, tb, tc, tcommon, format, locale, { Driver, Common }, allVehicles, found, matches] =
     await Promise.all([
       getTranslations("AgencyBooking"),
       getTranslations("Booking"),
@@ -208,7 +213,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       getFormatter(),
       getLocale(),
       getMessages(),
-      listAvailableVehicles({}),
+      paperVehicles(paper),
       /^[0-9a-f-]{36}$/i.test(clientId)
         ? getClient(clientId)
         : byEmail
@@ -236,6 +241,18 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
     : null;
   const paperPeriod =
     paper && search?.kind === "valid" ? checkPaperPeriod(search.start, search.end, now) : null;
+  // Only the cars that can be booked (owner request): free on the dates once typed, fit to go
+  // out before. A paper rental (in the past) lists the whole fleet: today's state says nothing
+  // about it, isVehicleFree checks its period.
+  const vehicles =
+    allVehicles ??
+    (await listBookableVehicles(
+      search?.kind === "valid"
+        ? { start: search.start, end: search.end }
+        : search?.kind === "open"
+          ? { start: search.start, end: null }
+          : null,
+    ));
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
   const rateRaw = first(query[RATE_PARAM]) ?? "";
   // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
@@ -939,4 +956,9 @@ async function SavOrderFields() {
       }}
     />
   );
+}
+
+/** Paper rental: the whole active fleet; otherwise null, the bookable cars are read later. */
+function paperVehicles(paper: boolean) {
+  return paper ? listAvailableVehicles({}) : Promise.resolve(null);
 }

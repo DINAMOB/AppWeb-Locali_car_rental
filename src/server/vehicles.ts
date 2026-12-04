@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { operationalVehicle } from "./appointments";
 import { expireStaleBookings } from "./bookings";
 import { lapseCutoff } from "@/lib/booking-lapse";
+import { agencyToday } from "@/lib/fleet-care";
 import { platePattern } from "@/lib/admin-filters";
 import type { AdminVehicleFilter } from "@/lib/admin-vehicle-filter";
 import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
@@ -115,6 +116,26 @@ export function listReplacementVehicles(
     },
     select: { id: true, brand: true, model: true, plate: true, dailyRateCents: true },
     orderBy: [{ brand: "asc" }, { model: "asc" }],
+  });
+}
+
+/**
+ * The cars the agency can book now (owner request: only those in the agency booking form). With a
+ * period: free on it, by the search's own rule (an open end holds from the start on, SAV).
+ * Without: fit to go out today (operationalVehicle). Technical inspection valid until the return.
+ * Cheapest first, as in the search.
+ */
+export function listBookableVehicles(period: { start: Date; end: Date | null } | null) {
+  // The technical inspection must cover the return (the day the car leaves for an open end,
+  // today without dates): the same rule blocks the keys (inspectionCovers).
+  const lastDay = new Date(`${agencyToday(period?.end ?? period?.start ?? new Date())}T00:00:00Z`);
+  return prisma.vehicle.findMany({
+    where: {
+      active: true,
+      ...(period ? freeDuring(period, new Date()) : operationalVehicle()),
+      OR: [{ technicalInspectionDueOn: null }, { technicalInspectionDueOn: { gte: lastDay } }],
+    },
+    orderBy: { dailyRateCents: "asc" },
   });
 }
 

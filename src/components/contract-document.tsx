@@ -304,7 +304,9 @@ async function ContractBody({
       </div>
 
       <Block title={t("parties")}>
-        <div className="grid gap-8 md:grid-cols-2 print:grid-cols-2">
+        {/* Two parties side by side only where the column is wide: from lg the contract shares the
+            screen with the signatures (owner: the values broke letter by letter). */}
+        <div className="grid gap-8 md:max-lg:grid-cols-2 2xl:grid-cols-2 print:grid-cols-2">
           <Fields
             title={t("seller.title")}
             rows={[
