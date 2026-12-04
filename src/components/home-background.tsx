@@ -1,11 +1,12 @@
 import Image from "next/image";
+import homeHero from "../../public/brand/home-hero.jpg";
 
 /**
  * Home hero photo: Réunion coast road seen from a drone (Unsplash licence: free use, no
  * credit required). To change it: put a landscape photo (~2000 px wide, JPEG or WebP) in
- * public/brand/ and point this constant at it; Next resizes it for each screen.
+ * public/brand/ and import it above; Next resizes it for each screen. Imported, not a path:
+ * the build then inlines a tiny blurred copy, shown at once while the photo loads.
  */
-const HOME_BACKGROUND = "/brand/home-hero.jpg";
 
 /**
  * Photo filling the hero, under an ink veil calibrated for the worst case (an all-white
@@ -16,7 +17,8 @@ export function HomeBackground() {
     <div aria-hidden="true" className="absolute inset-0">
       {/* Quality 50: under the 85 % veil the loss does not show, the file is much lighter. */}
       <Image
-        src={HOME_BACKGROUND}
+        src={homeHero}
+        placeholder="blur"
         alt=""
         fill
         // LCP element: fetched first (priority is deprecated in Next 16).

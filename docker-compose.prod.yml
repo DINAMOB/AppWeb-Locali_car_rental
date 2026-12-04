@@ -47,6 +47,9 @@ services:
       STORAGE_DIR: /data/photos
     volumes:
       - photos:/data/photos
+      # Resized images: kept across releases, so no visitor waits for a photo to be re-encoded
+      # (AVIF takes seconds) after each deploy.
+      - image-cache:/app/.next/cache/images
     # /api/live reads the database: "unhealthy" in `docker compose ps` when the app or the base
     # stops answering. wget comes with the Alpine image.
     healthcheck:
@@ -100,5 +103,6 @@ services:
 volumes:
   db-data:
   photos:
+  image-cache:
   caddy-data:
   caddy-config:

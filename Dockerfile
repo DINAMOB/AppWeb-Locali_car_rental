@@ -35,8 +35,10 @@ ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-# Resized images (next/image) are cached here: owned by the user the server runs as.
-RUN mkdir -p .next/cache && chown -R node:node .next/cache
+# Resized images (next/image) are cached here: owned by the user the server runs as. The images
+# folder is a volume in docker-compose.prod.yml, kept from one release to the next (a new named
+# volume copies this folder, so it starts owned by the server's user).
+RUN mkdir -p .next/cache/images && chown -R node:node .next/cache
 # Photos on the server's disk (STORAGE_DIR, docker-compose.prod.yml volume): a new named volume
 # copies this folder, so it starts owned by the server's user.
 RUN mkdir -p /data/photos && chown node:node /data/photos
