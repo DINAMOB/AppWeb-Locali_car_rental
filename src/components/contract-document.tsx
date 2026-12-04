@@ -485,16 +485,28 @@ async function ContractBody({
       </Block>
 
       {/* The terms exactly as frozen, in the language the customer read them in. */}
-      <section lang={locale} className="space-y-8 border-t pt-8 print:break-before-page">
-        <header className="space-y-2">
+      {/* Folded behind a "+" on screen (owner request); always printed in full. */}
+      <details
+        lang={locale}
+        data-print-open
+        className="group space-y-8 border-t pt-8 print:break-before-page"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
+          <span
+            aria-hidden="true"
+            className="border-field grid size-8 shrink-0 place-items-center rounded-full border text-xl leading-none print:hidden"
+          >
+            <span className="group-open:hidden">+</span>
+            <span className="hidden group-open:inline">−</span>
+          </span>
           <h2 className="text-2xl font-semibold">{c.terms.title}</h2>
-          <p className="text-muted text-sm">
-            {t("termsVersion", {
-              version: c.terms.version,
-              date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
-            })}
-          </p>
-        </header>
+        </summary>
+        <p className="text-muted text-sm">
+          {t("termsVersion", {
+            version: c.terms.version,
+            date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
+          })}
+        </p>
         {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
         {c.terms.sections.map((s) => (
           <LegalSection key={s.key} title={s.title} level={3}>
@@ -503,7 +515,7 @@ async function ContractBody({
             ))}
           </LegalSection>
         ))}
-      </section>
+      </details>
     </>
   );
 }

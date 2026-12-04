@@ -28,7 +28,6 @@ async function Tours() {
     <article className="max-w-4xl space-y-8">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted max-w-prose">{t("intro")}</p>
       </header>
       <ul className="grid gap-4 sm:grid-cols-2">
         {TOURS.map((tour) => {

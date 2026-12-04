@@ -29,7 +29,6 @@ async function Updates() {
     <article className="max-w-3xl space-y-8">
       <div className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted">{t("intro")}</p>
       </div>
       <ol className="space-y-6">
         {entries.map((entry) => (

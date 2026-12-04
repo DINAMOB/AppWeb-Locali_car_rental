@@ -283,7 +283,6 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           {t("back")}
         </Link>
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted text-sm">{t("intro")}</p>
       </header>
 
       <Step title={t("clientStep")} active={shown === 1} nav={nav(1)}>

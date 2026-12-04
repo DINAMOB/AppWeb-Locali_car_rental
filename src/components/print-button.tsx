@@ -24,6 +24,9 @@ export function PrintButton({ label }: { label: string }) {
     const media = window.matchMedia("print");
     window.addEventListener("beforeprint", onStart, { once: true });
     media.addEventListener("change", onStart, { once: true });
+    // Folded parts (the terms) go on paper in full.
+    for (const d of document.querySelectorAll<HTMLDetailsElement>("details[data-print-open]"))
+      d.open = true;
     window.print();
     window.setTimeout(() => {
       window.removeEventListener("beforeprint", onStart);

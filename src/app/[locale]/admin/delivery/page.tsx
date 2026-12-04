@@ -22,7 +22,6 @@ export default async function AdminDeliveryPage() {
     <section className="space-y-6">
       <header className="max-w-2xl space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted">{t("intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
         <Form />

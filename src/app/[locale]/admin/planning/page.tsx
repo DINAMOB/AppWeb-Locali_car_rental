@@ -57,7 +57,6 @@ export default async function PlanningPage({
   return (
     <section className="space-y-4">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
       <Suspense fallback={<Loading />}>
         <Planning searchParams={searchParams} />
       </Suspense>
