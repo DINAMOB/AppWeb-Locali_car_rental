@@ -2788,6 +2788,8 @@
     "searchClient": "Rechercher un client",
     "rentalStep": "2. La location",
     "summaryStep": "3. Récapitulatif",
+    "stepPrevious": "Précédent",
+    "stepNext": "Suivant",
     "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
     "invalidClient": "Vérifiez le nom et l'adresse e-mail.",

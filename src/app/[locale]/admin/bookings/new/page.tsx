@@ -100,12 +100,59 @@ export default function NewAgencyBookingPage({ searchParams }: Props) {
   );
 }
 
-function Step({ title, children }: { title: string; children: ReactNode }) {
+/** URL parameter of the step shown on a phone (owner request: one step per screen, no scrolling). */
+const STEP_PARAM = "step";
+type StepNumber = 1 | 2 | 3;
+
+/**
+ * On a phone, only the active step is shown, with its Previous / Next links; on a wider screen,
+ * all the steps reached stay on one page as before.
+ */
+function Step({
+  title,
+  active,
+  nav,
+  children,
+}: {
+  title: string;
+  active: boolean;
+  nav: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <section className="space-y-4 border-t pt-6">
+    <section className={`space-y-4 border-t pt-6 ${active ? "" : "max-sm:hidden"}`}>
       <h2 className={SECTION_TITLE}>{title}</h2>
       {children}
+      {nav}
     </section>
+  );
+}
+
+function StepNav({
+  previous,
+  next,
+  labels,
+}: {
+  previous: string | null;
+  next: string | null;
+  labels: { previous: string; next: string };
+}) {
+  if (!previous && !next) return null;
+  return (
+    <nav className="flex items-center justify-between gap-3 border-t pt-4 sm:hidden">
+      {previous ? (
+        <Link href={previous} className={BUTTON_SECONDARY}>
+          <span aria-hidden="true">←</span> {labels.previous}
+        </Link>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <Link href={next} className={BUTTON_PRIMARY}>
+          {labels.next} <span aria-hidden="true">→</span>
+        </Link>
+      )}
+    </nav>
   );
 }
 
@@ -173,6 +220,40 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
   const clientLink = (id: string) => `/admin/bookings/new?client=${id}`;
 
+  const summaryReady = Boolean(
+    client &&
+    vehicle &&
+    search?.kind === "valid" &&
+    rate?.ok &&
+    (!delivery || delivery.ok) &&
+    (!sav || partner) &&
+    (!paper || (paperPeriod?.ok ?? false)),
+  );
+  // Phone: the furthest step open, unless one is asked by its Previous / Next link.
+  const lastStep: StepNumber = !client ? 1 : summaryReady ? 3 : 2;
+  const firstOpen: StepNumber = client && !isProfileComplete(client) ? 1 : lastStep;
+  const askedStep = Number(first(query[STEP_PARAM]));
+  const shown: StepNumber =
+    askedStep === 1 || askedStep === 2 || askedStep === 3
+      ? (Math.min(askedStep, lastStep) as StepNumber)
+      : firstOpen;
+  const stepHref = (step: number) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (key === STEP_PARAM || value === undefined) continue;
+      for (const v of Array.isArray(value) ? value : [value]) params.append(key, v);
+    }
+    params.set(STEP_PARAM, String(step));
+    return `/admin/bookings/new?${params.toString()}`;
+  };
+  const nav = (step: StepNumber) => (
+    <StepNav
+      previous={step > 1 ? stepHref(step - 1) : null}
+      next={step < lastStep ? stepHref(step + 1) : null}
+      labels={{ previous: t("stepPrevious"), next: t("stepNext") }}
+    />
+  );
+
   const timeSelect = (name: string, fallback: string) => (
     <select
       name={name}
@@ -199,7 +280,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         <p className="text-muted text-sm">{t("intro")}</p>
       </header>
 
-      <Step title={t("clientStep")}>
+      <Step title={t("clientStep")} active={shown === 1} nav={nav(1)}>
         <h3 className="font-medium">{t("searchClient")}</h3>
         <form
           action={action}
@@ -337,7 +418,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </Step>
 
       {client && (
-        <Step title={t("rentalStep")}>
+        <Step title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
           {/* Sent as soon as the car and both dates are filled in: the price follows each change. */}
           <AutoSubmitForm
             action={action}
@@ -350,6 +431,8 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             className="space-y-4"
           >
             <input type="hidden" name="client" value={client.id} />
+            {/* A phone stays on this step while it is filled in; Next leads to the summary. */}
+            <input type="hidden" name={STEP_PARAM} value="2" />
             <label className="block">
               <span className={`${LABEL} text-muted mb-1 block`}>{t("vehicle")}</span>
               <select name="vehicle" required defaultValue={vehicleId} className={INPUT}>
@@ -504,7 +587,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         (!delivery || delivery.ok) &&
         (!sav || partner) &&
         (!paper || (paperPeriod?.ok ?? false)) && (
-          <Step title={t("summaryStep")}>
+          <Step title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
             <AgencySummary
               client={client}
               vehicle={vehicle}
