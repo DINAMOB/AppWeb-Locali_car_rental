@@ -237,6 +237,9 @@ Conséquences :
 - Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
   dedans, le texte part chez Google. Même texte écrit par l'API (`src/server/google-calendar.ts`, `fleetCalendarEvents`),
   relancée par la séquence `live_version` : ne touche qu'aux événements marqués `locali`.
+- Accès de l'équipe à l'agenda (D42, `/admin/calendar`, menu du profil) : un membre demande, seul le propriétaire
+  partage ou retire (API ACL de Google, `src/server/calendar-access.ts`). Qui a accès est lu chez Google ; la base ne
+  garde que les demandes en attente.
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
   du véhicule. Le montant est lu en base, jamais reçu du navigateur. Parcours complet : `docs/payments.md`.
 - « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans

@@ -1,0 +1,94 @@
+import "server-only";
+import { prisma } from "@/lib/prisma";
+import type { AuditActor } from "./audit";
+import { logAudit } from "./audit";
+import {
+  listCalendarAccess,
+  shareCalendar,
+  unshareCalendar,
+  type CalendarRole,
+  type CalendarShareError,
+} from "./google-calendar";
+
+// The fleet calendar in staff's own Google Calendar (D42): a staff member asks from the profile
+// menu, the owner grants or withdraws on /admin/calendar. Google keeps who has access; the site
+// keeps only the pending requests. Callers have run requireAdmin / requireOwner.
+
+export async function getOwnCalendarRequest(userId: string) {
+  return prisma.calendarAccessRequest.findUnique({
+    where: { userId },
+    select: { email: true, createdAt: true },
+  });
+}
+
+/** One request per staff member: a new one replaces the previous (another Google address). */
+export async function requestCalendarAccess(actor: AuditActor, email: string): Promise<void> {
+  await prisma.calendarAccessRequest.upsert({
+    where: { userId: actor.id },
+    create: { userId: actor.id, email },
+    update: { email, createdAt: new Date() },
+  });
+  await logAudit(actor, { action: "calendar.request", targetType: "user", targetId: actor.id });
+}
+
+export async function cancelCalendarRequest(userId: string): Promise<void> {
+  await prisma.calendarAccessRequest.deleteMany({ where: { userId } });
+}
+
+export async function listCalendarRequests() {
+  return prisma.calendarAccessRequest.findMany({
+    orderBy: { createdAt: "asc" },
+    select: { id: true, email: true, createdAt: true, user: { select: { name: true } } },
+  });
+}
+
+/** Shares the calendar with the address given, then closes the request (if it came from one). */
+export async function grantCalendarAccess(
+  actor: AuditActor,
+  email: string,
+  role: CalendarRole,
+): Promise<CalendarShareError | null> {
+  const error = await shareCalendar(email, role);
+  if (error) return error;
+  await prisma.calendarAccessRequest.deleteMany({ where: { email } });
+  await logAudit(actor, {
+    action: "calendar.share",
+    targetType: "site",
+    details: { role },
+  });
+  return null;
+}
+
+export async function refuseCalendarRequest(requestId: string): Promise<void> {
+  await prisma.calendarAccessRequest.deleteMany({ where: { id: requestId } });
+}
+
+/** Withdraws an access read from Google; the calendar's owner cannot be removed from here. */
+export async function withdrawCalendarAccess(
+  actor: AuditActor,
+  ruleId: string,
+): Promise<CalendarShareError | "owner" | null> {
+  const access = await listCalendarAccess();
+  if (typeof access === "string") return access;
+  const rule = access.find((a) => a.ruleId === ruleId);
+  if (!rule) return null;
+  if (rule.role === "owner") return "owner";
+  const error = await unshareCalendar(ruleId);
+  if (error) return error;
+  await logAudit(actor, { action: "calendar.unshare", targetType: "site" });
+  return null;
+}
+
+/** Owner accepts a request: the address is read from the request, never from the page. */
+export async function grantCalendarRequest(
+  actor: AuditActor,
+  requestId: string,
+  role: CalendarRole,
+): Promise<CalendarShareError | null> {
+  const request = await prisma.calendarAccessRequest.findUnique({
+    where: { id: requestId },
+    select: { email: true },
+  });
+  if (!request) return null;
+  return grantCalendarAccess(actor, request.email, role);
+}

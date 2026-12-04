@@ -72,6 +72,8 @@ export function ProfileMenu({
     ? [
         { href: "/account/profile", label: t("menu.profile"), hint: t("menu.profileHint") },
         { href: "/account/security", label: t("menu.security"), hint: t("menu.securityHint") },
+        // The fleet calendar in their own Google Calendar (D42): asked here, granted by the owner.
+        { href: "/admin/calendar", label: t("menu.calendar"), hint: t("menu.calendarHint") },
       ]
     : [
         { href: "/account", label: t("account"), hint: t("menu.accountHint") },

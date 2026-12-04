@@ -18,7 +18,11 @@ import { fleetCalendarEvents, fleetCalendarWindow } from "./agenda";
 
 const API = "https://www.googleapis.com/calendar/v3/calendars";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-const SCOPE = "https://www.googleapis.com/auth/calendar.events";
+/** Events, and the calendar's sharing (D42: staff added from /admin/calendar). */
+const SCOPE = [
+  "https://www.googleapis.com/auth/calendar.events",
+  "https://www.googleapis.com/auth/calendar.acls",
+].join(" ");
 /** How often the server looks for a change (one cheap query on the "live_version" sequence). */
 const CHECK_MS = 10_000;
 /** Written again at least this often, for what moves with time alone (servicing shown today). */
@@ -156,6 +160,79 @@ type SyncState = {
   lastSyncAt: Date | null;
   failedAt: Date | null;
 };
+
+// Sharing (D42). The service account needs "Make changes and manage sharing" on the calendar;
+// with "Make changes to events" only, Google answers 403 and the owner is told so.
+
+export type CalendarRole = "reader" | "writer";
+export type CalendarAccess = { ruleId: string; email: string; role: CalendarRole | "owner" };
+export type CalendarShareError = "calendarOff" | "calendarForbidden" | "calendarFailed";
+
+type AclItem = { id: string; role: string; scope: { type: string; value?: string } };
+
+/** People the calendar is shared with (accounts only, not the service account itself). */
+export async function listCalendarAccess(): Promise<CalendarAccess[] | CalendarShareError> {
+  const cfg = config();
+  if (!cfg) return "calendarOff";
+  try {
+    const response = await call(cfg, "/acl");
+    if (response.status === 403) return "calendarForbidden";
+    await check(response, "acl list");
+    const body = (await response.json()) as { items?: AclItem[] };
+    return (body.items ?? [])
+      .filter(
+        (r) =>
+          r.scope.type === "user" &&
+          r.scope.value &&
+          r.scope.value.toLowerCase() !== cfg.email.toLowerCase() &&
+          (r.role === "reader" || r.role === "writer" || r.role === "owner"),
+      )
+      .map((r) => ({
+        ruleId: r.id,
+        email: r.scope.value!.toLowerCase(),
+        role: r.role as CalendarAccess["role"],
+      }));
+  } catch (error) {
+    console.error("[google-calendar] acl list", error);
+    return "calendarFailed";
+  }
+}
+
+/** Shares the calendar with a Google account; Google emails them the invitation. */
+export async function shareCalendar(
+  email: string,
+  role: CalendarRole,
+): Promise<CalendarShareError | null> {
+  const cfg = config();
+  if (!cfg) return "calendarOff";
+  try {
+    const response = await call(cfg, "/acl?sendNotifications=true", {
+      method: "POST",
+      body: JSON.stringify({ role, scope: { type: "user", value: email } }),
+    });
+    if (response.status === 403) return "calendarForbidden";
+    await check(response, "acl insert");
+    return null;
+  } catch (error) {
+    console.error("[google-calendar] acl insert", error);
+    return "calendarFailed";
+  }
+}
+
+/** Withdraws an access; never the calendar owner's. */
+export async function unshareCalendar(ruleId: string): Promise<CalendarShareError | null> {
+  const cfg = config();
+  if (!cfg) return "calendarOff";
+  try {
+    const response = await call(cfg, `/acl/${encodeURIComponent(ruleId)}`, { method: "DELETE" });
+    if (response.status === 403) return "calendarForbidden";
+    if (response.status !== 404 && response.status !== 410) await check(response, "acl delete");
+    return null;
+  } catch (error) {
+    console.error("[google-calendar] acl delete", error);
+    return "calendarFailed";
+  }
+}
 
 // On globalThis: one watcher per server process, even after a hot reload in development.
 const state = ((globalThis as { googleCalendarSync?: SyncState }).googleCalendarSync ??= {
