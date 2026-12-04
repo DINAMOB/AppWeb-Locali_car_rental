@@ -8,7 +8,7 @@ import type { AdminFormState } from "@/lib/admin-action";
 import { CALENDAR_ROLES } from "@/lib/calendar-access";
 
 /**
- * A Google address, and for the owner the right given (D42): staff ask for the fleet calendar,
+ * A Google address, and for the owner the right given (D43): staff ask for the fleet calendar,
  * the owner shares it.
  */
 export function CalendarAccessForm({

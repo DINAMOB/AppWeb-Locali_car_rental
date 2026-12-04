@@ -242,7 +242,7 @@ Conséquences :
 - Flux Google Agenda (`/api/calendar/...`) : une adresse secrète, donc **jamais de nom, téléphone ou note**
   dedans, le texte part chez Google. Même texte écrit par l'API (`src/server/google-calendar.ts`, `fleetCalendarEvents`),
   relancée par la séquence `live_version` : ne touche qu'aux événements marqués `locali`.
-- Accès de l'équipe à l'agenda (D42, `/admin/calendar`, menu du profil) : un membre demande, seul le propriétaire
+- Accès de l'équipe à l'agenda (D43, `/admin/calendar`, menu du profil) : un membre demande, seul le propriétaire
   partage ou retire (API ACL de Google, `src/server/calendar-access.ts`). Qui a accès est lu chez Google ; la base ne
   garde que les demandes en attente.
 - Paiement : `recordCounterPayment` écrit `Payment` et facture dans la même transaction, à la récupération
@@ -290,11 +290,10 @@ Conséquences :
 
 ## Maintenance et application mobile
 
-- Données à jour (admin seulement, D42) : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
-  visible) et, quand la séquence `live_version` avance, affiche un bandeau « Mettre à jour ». **Jamais de
-  rafraîchissement automatique** : il couperait une saisie ou déplacerait un bouton. Nouvelle version déployée : pas
-  de bandeau, le lien suivant charge la page en entier, et `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (fixe, au build) garde
-  les formulaires déjà ouverts valides. Nouvelle table affichée = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
+- Plus de bandeau « Mettre à jour » (D44) : une page se met à jour quand on la recharge ou
+  qu'on suit un lien. Nouvelle version déployée : `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (fixe, au build) garde les
+  formulaires déjà ouverts valides. La séquence `live_version` reste : elle relance l'écriture de Google Agenda.
+  Nouvelle table affichée dans l'agenda = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
 - Mode maintenance : `SiteSettings.maintenance`, basculé par un compte développeur seulement (`/developer`).
   `src/proxy.ts` remplace alors les pages par `/maintenance` (503), sauf `admin` et la connexion
   (`src/lib/site-maintenance.ts`). Une nouvelle page de connexion s'ajoute à `OPEN_DURING_MAINTENANCE`.

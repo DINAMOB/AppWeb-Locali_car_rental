@@ -24,7 +24,7 @@ export async function generateMetadata() {
   return { title: t("title") };
 }
 
-// The fleet calendar in staff's own Google Calendar (D42): staff ask here (profile menu), the
+// The fleet calendar in staff's own Google Calendar (D43): staff ask here (profile menu), the
 // owner shares and withdraws on the same page.
 export default async function CalendarAccessPage() {
   const t = await getTranslations("CalendarAccess");

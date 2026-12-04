@@ -246,7 +246,7 @@ Mise en place (une fois, 15 minutes) :
 3. Google Agenda (compte de l'agence) : créer un agenda « Locali : flotte » (Autres agendas, +, Créer).
    Dans ses paramètres : **Partager avec des personnes → Ajouter** l'adresse du compte de service
    (`…@….iam.gserviceaccount.com`), droit **Apporter des modifications et gérer le partage** (sans le partage, la page
-   `/admin/calendar` ne peut pas ajouter l'équipe : D42). Plus bas,
+   `/admin/calendar` ne peut pas ajouter l'équipe : D43). Plus bas,
    **Intégrer l'agenda → ID de l'agenda** (`…@group.calendar.google.com`).
 4. Dans `.env.production` (section 9 bis) :
    - `GOOGLE_CALENDAR_ID` : l'ID de l'agenda ;

@@ -429,7 +429,7 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Prénom et nom** saisis à part (inscription, réservation sans compte, nouveau client), gardés en un seul nom.
 - **Réservation sans compte** : 20 minutes pour cliquer sur le lien (au lieu d'une heure).
 - **Connexion** : 50 essais par adresse IP, puis 5 minutes d'attente (Better Auth, production).
-- **Données en direct** : le bandeau « Mettre à jour » ne s'affiche plus que dans l'admin.
+- **Données en direct** : le bandeau « Mettre à jour » ne s'affiche plus que dans l'admin (puis retiré partout, D44).
 - **Indisponibilité à venir** : type de rendez-vous « Indisponible », lien « Bloquer des dates » sur le planning.
 - **Pas de WhatsApp** pour le contrat : e-mail ou signature sur place.
 - **Couleurs** (« Halloween » jugé trop marqué) : palette sobre, gris froids (brume, argent), orange en aplat, plus
@@ -476,3 +476,16 @@ l'outil du comptable les reçoit comme justificatifs, il n'en émet pas. Chaque 
 exporte le CSV de la période (`/admin/invoices`) et l'envoie au comptable. Les versements Stripe
 arrivent groupés sur le compte : ils se rapprochent avec le relevé de versements Stripe. Une
 connexion à l'API Qonto (joindre la facture à l'opération) reste possible plus tard.
+
+### D43. Planning dans l'agenda Google de l'équipe — Pris (porteur, 04/12/2026)
+
+Un membre de l'équipe demande l'accès depuis le menu du profil (« Planning dans mon agenda », `/admin/calendar`)
+avec son adresse Google ; le propriétaire accepte (lecture, ou lecture et ajout), refuse, retire un accès ou
+ajoute une personne. Le partage passe par l'API de Google (ACL) : le compte de service doit avoir le droit
+« Apporter des modifications et gérer le partage ». Qui a accès est lu chez Google ; la base ne garde que les
+demandes en attente.
+
+### D44. Plus de bandeau « Mettre à jour » — Pris (porteur, 04/12/2026)
+
+Le bandeau est retiré partout, admin compris (il remplace la règle de D42). Une page se met à jour quand on la
+recharge ou qu'on suit un lien. La séquence `live_version` reste : elle relance l'écriture de Google Agenda.

@@ -14,7 +14,7 @@ import {
   withdrawCalendarAccess,
 } from "@/server/calendar-access";
 
-// The fleet calendar in staff's own Google Calendar (D42). Any staff member asks; only the owner
+// The fleet calendar in staff's own Google Calendar (D43). Any staff member asks; only the owner
 // shares or withdraws (the calendar holds every booking of the fleet).
 
 export async function requestCalendarAction(

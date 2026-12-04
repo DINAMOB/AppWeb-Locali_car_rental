@@ -3421,11 +3421,6 @@
     },
     "developerScope": "Les signalements de l'équipe. Ce compte n'a accès à aucune donnée du site : ni clients, ni véhicules, ni réservations."
   },
-  "Live": {
-    "changed": "Des informations de cette page ont changé.",
-    "refresh": "Mettre à jour",
-    "later": "Plus tard"
-  },
   "CustomerAdmin": {
     "title": "Fiche client",
     "back": "Tous les clients",

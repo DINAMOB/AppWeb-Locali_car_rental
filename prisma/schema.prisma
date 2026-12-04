@@ -1112,7 +1112,7 @@ model PushSubscription {
 }
 
 /// A staff member asking for the fleet calendar in their own Google Calendar (owner request,
-/// D42). The owner grants it from /admin/calendar, which shares the calendar with `email` through
+/// D43). The owner grants it from /admin/calendar, which shares the calendar with `email` through
 /// the Google API and deletes the request. Who has access is read from Google, not stored here.
 model CalendarAccessRequest {
   id        String   @id @default(uuid()) @db.Uuid

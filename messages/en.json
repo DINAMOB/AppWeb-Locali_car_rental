@@ -3421,11 +3421,6 @@
     },
     "developerScope": "The team's problem reports. This account has no access to the site's data: no customers, vehicles or bookings."
   },
-  "Live": {
-    "changed": "Some information on this page has changed.",
-    "refresh": "Update",
-    "later": "Later"
-  },
   "CustomerAdmin": {
     "title": "Customer",
     "back": "All customers",
