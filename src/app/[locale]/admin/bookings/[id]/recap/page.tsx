@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
 import { ClientEmail } from "@/components/admin/client-email";
+import { ScanSection } from "@/components/admin/scan-section";
 import { hasRealEmail } from "@/lib/client-email";
 import { resendSignLinkAction } from "../contract/actions";
 import { Loading } from "@/components/loading";
@@ -12,6 +13,7 @@ import { RentalPlaces } from "@/components/rental-places";
 import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
+  SECTION_TITLE,
   INFO_TERM,
   INFO_VALUE,
   LABEL,
@@ -46,9 +48,10 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
   await requireAdmin("BOOKINGS");
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const [t, tb, format, booking, places, contract] = await Promise.all([
+  const [t, tb, tdocs, format, booking, places, contract] = await Promise.all([
     getTranslations("BookingRecap"),
     getTranslations("Booking"),
+    getTranslations("Scans.driverPapers"),
     getFormatter(),
     getBookingInspections(id),
     getRentalPlaces(id),
@@ -119,6 +122,15 @@ async function Recap({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]/r
             {t("partner", { order: booking.serviceOrderNumber ?? "" })}
           </p>
         )}
+      </section>
+
+      {/* Driver's licence and identity photos (optional, kept a year after the rental, D41). */}
+      <section aria-labelledby="driver-papers" className="space-y-3 print:hidden">
+        <h2 id="driver-papers" className={SECTION_TITLE}>
+          {tdocs("title")}
+        </h2>
+        <ScanSection kind="DRIVER_LICENSE" targetId={booking.id} level={3} collapsible />
+        <ScanSection kind="IDENTITY_DOCUMENT" targetId={booking.id} level={3} collapsible />
       </section>
 
       <section className="bg-surface rounded-card space-y-3 p-4 print:hidden">

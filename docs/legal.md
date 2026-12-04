@@ -56,7 +56,7 @@ Le permis de conduire est une donnée à caractère hautement personnel : c'est 
 | Numéro, catégorie, date de délivrance, date d'expiration | Vérifier que le client peut conduire ; désigner le conducteur en cas d'infraction | Exécution du contrat ; obligation légale (désignation) |
 | Date et auteur de la vérification                        | Prouver que la vérification a eu lieu                                             | Intérêt légitime                                       |
 
-Aucune copie du permis n'est conservée (D33, 26/11/2026) : l'agence compare l'original avec le numéro saisi et le valide d'un bouton sur la réservation (D32).
+L'agence compare l'original avec le numéro saisi et le valide d'un bouton sur la réservation (D32). Depuis le 04/12/2026 (D41, remplace D33), l'équipe **peut** photographier le permis (recto et verso) et la pièce d'identité à la réservation : **facultatif**, jamais exigé pour louer, réservé au droit Réservations, rangé avec la réservation (stockage privé, `/api/scans/{id}`), supprimé **1 an après la fin de la location** par `purgeScans`. Image du permis = critère de risque CNIL : à inscrire dans l'AIPD et le registre avant usage en production.
 
 **Adresse** : pendant la saisie de la fiche conducteur, l'adresse tapée (seule, sans nom) est envoyée au service de géocodage de l'IGN (Base Adresse Nationale) pour proposer l'adresse exacte (D35).
 
@@ -216,7 +216,8 @@ Reste ouvert :
 - [x] Double authentification (appli TOTP) obligatoire pour les admins en production
       (`/account/security`) ; avec Google, le code est demandé comme après une connexion par e-mail.
       Exception décidée par le développeur, compte par compte, journalisée et visible de l'équipe (D29)
-- [x] Plus aucun scan du permis (D33) ; les anciens sont effacés par la purge
+- [x] Photos du permis et de la pièce d'identité facultatives (D41, remplace D33), effacées 1 an après la location
+- [ ] AIPD : ajouter les photos du permis et de la pièce d'identité (D41)
 - [x] Statut « permis vérifié » requis avant la remise des clés : le client saisit son permis
       (numéro, dates de délivrance et d'expiration, `/account/documents`), un admin le valide
       (date et auteur enregistrés), un changement de permis remet la validation à zéro, l'âge,

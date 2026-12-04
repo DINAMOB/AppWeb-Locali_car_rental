@@ -274,7 +274,8 @@ Conséquences :
 - **Papiers du véhicule (D35) et bon de commande SAV (D40)** : `DocumentScanner` → `saveScan` (`src/server/scans.ts`), types
   `SUPPLIER_INVOICE` et `VEHICLE_DOCUMENT` (droit Flotte, fiche véhicule) et `SERVICE_ORDER` (droit Réservations, sur la
   réservation, gardé comme une facture), `/api/scans/{id}`.
-  Licence, contrat, facture client : plus jamais scannés (D33), purgés par `purgeScans`, jamais servis.
+  Photos du permis et de la pièce d'identité (D41) : `DRIVER_LICENSE`, `IDENTITY_DOCUMENT`, facultatives, droit Réservations,
+  sur la réservation, purgées 1 an après la location. Contrat et facture client : jamais scannés (D33).
   La contrainte `ScannedDocument_link_matches_kind` (migrations `scanned_documents`, `vehicle_documents_check`,
   `service_order_scan_check`) :
   la recopier si les migrations sont régénérées. Du permis, on ne garde que le numéro.

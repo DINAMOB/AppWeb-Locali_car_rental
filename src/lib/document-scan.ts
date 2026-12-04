@@ -6,10 +6,17 @@
 import type { AdminPermission } from "@/server/roles";
 
 /**
- * The kinds staff can still add: vehicle papers (D35) and the after-sales partner's order form of a
- * courtesy car (D40). Older kinds in the database are purged.
+ * The kinds staff can still add: vehicle papers (D35), the after-sales partner's order form of a
+ * courtesy car (D40), the driver's licence and identity document photographed at booking time
+ * (optional, kept one year after the rental, D41). Older kinds in the database are purged.
  */
-export const SCAN_KINDS = ["SUPPLIER_INVOICE", "VEHICLE_DOCUMENT", "SERVICE_ORDER"] as const;
+export const SCAN_KINDS = [
+  "SUPPLIER_INVOICE",
+  "VEHICLE_DOCUMENT",
+  "SERVICE_ORDER",
+  "DRIVER_LICENSE",
+  "IDENTITY_DOCUMENT",
+] as const;
 export type ScanKind = (typeof SCAN_KINDS)[number];
 
 /** Back-office right needed to add, open or delete each kind. */
@@ -17,6 +24,8 @@ export const SCAN_PERMISSION: Record<ScanKind, AdminPermission> = {
   SUPPLIER_INVOICE: "FLEET",
   VEHICLE_DOCUMENT: "FLEET",
   SERVICE_ORDER: "BOOKINGS",
+  DRIVER_LICENSE: "BOOKINGS",
+  IDENTITY_DOCUMENT: "BOOKINGS",
 };
 
 /** What each kind is attached to (same rule as the ScannedDocument_link_matches_kind check). */
@@ -24,6 +33,8 @@ export const SCAN_TARGET: Record<ScanKind, "vehicle" | "booking"> = {
   SUPPLIER_INVOICE: "vehicle",
   VEHICLE_DOCUMENT: "vehicle",
   SERVICE_ORDER: "booking",
+  DRIVER_LICENSE: "booking",
+  IDENTITY_DOCUMENT: "booking",
 };
 
 /** A contract or an invoice rarely has more; a licence has two sides. */

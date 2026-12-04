@@ -1156,13 +1156,13 @@
         "duration": "En mémoire du serveur seulement, de 1 minute à 1 heure ; jamais enregistrée en base"
       },
       "license": {
-        "data": "Permis : numéro, dates de délivrance et d'expiration, date et auteur de la vérification",
+        "data": "Permis : numéro, dates de délivrance et d'expiration, date et auteur de la vérification ; photo recto verso si vous l'acceptez au comptoir",
         "purpose": "Vérifier que vous pouvez conduire ; désigner le conducteur en cas d'amende",
         "basis": "Contrat ; obligation légale",
         "duration": "1 an après la fin de votre dernière location, si aucune réservation n'est en cours ou à venir (voir « Permis de conduire »)"
       },
       "idDocument": {
-        "data": "Pièce d'identité : numéro de carte d'identité ou de passeport (pas son image)",
+        "data": "Pièce d'identité : numéro de carte d'identité ou de passeport ; photo si vous l'acceptez au comptoir",
         "purpose": "Identifier le conducteur, comme le prévoient les conditions générales (article 1)",
         "basis": "Contrat",
         "duration": "Comme le permis : 1 an après la fin de votre dernière location, si aucune réservation n'est en cours ou à venir"
@@ -1256,10 +1256,10 @@
       },
       "license": {
         "title": "Permis de conduire",
-        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification). Son image n'est gardée que le temps de la vérification (voir plus bas).",
+        "p1": "Nous conservons les informations de votre permis (numéro, dates de délivrance et d'expiration, date et auteur de la vérification).",
         "p2": "Elles servent à désigner le conducteur si un avis de contravention arrive après la location. C'est pourquoi elles sont effacées de votre compte 1 an après la fin de votre dernière location, si vous n'avez pas d'autre réservation en cours ou à venir, et de chaque réservation 1 an après sa fin. Si vous n'avez encore jamais loué, elles restent sur votre compte tant qu'il est actif, pour vos prochaines réservations.",
         "p3": "Le contrat de location, conservé 10 ans, contient une copie du numéro de permis et de la date de naissance du conducteur. <todo>À valider avec le juriste : conserver ces informations dans le contrat pendant 10 ans, ou les effacer après 1 an.</todo>",
-        "p4": "Au comptoir, l'agence compare votre permis original avec le numéro que vous avez saisi. Aucune copie de votre permis n'est conservée."
+        "p4": "Au comptoir, l'agence compare votre permis original avec le numéro que vous avez saisi. Elle peut aussi, avec votre accord, photographier votre permis (recto et verso) et votre pièce d'identité : c'est facultatif et ne conditionne pas la location. Ces photos sont rangées avec la réservation, visibles seulement du personnel chargé des réservations, et supprimées 1 an après la fin de la location."
       },
       "photos": {
         "title": "Photos des états des lieux",
@@ -3899,6 +3899,16 @@
         "title": "Bon de commande du partenaire",
         "intro": "Le bon de commande du SAV pour ce véhicule de courtoisie : gardé avec la réservation, il justifie la facture du partenaire.",
         "document": "Bon de commande"
+      },
+      "DRIVER_LICENSE": {
+        "title": "Permis de conduire (facultatif)",
+        "intro": "Photo du permis, recto et verso. Facultative : gardée un an après la location, visible par l'équipe des réservations seulement, jamais envoyée par e-mail.",
+        "document": "Permis de conduire"
+      },
+      "IDENTITY_DOCUMENT": {
+        "title": "Pièce d'identité (facultatif)",
+        "intro": "Carte d'identité ou passeport, recto et verso. Facultative : gardée un an après la location, visible par l'équipe des réservations seulement, jamais envoyée par e-mail.",
+        "document": "Pièce d'identité"
       }
     },
     "errors": {
@@ -3911,6 +3921,9 @@
       "notFound": "Ce document n'existe plus.",
       "imageUnreadable": "Cette photo n'a pas pu être lue. Reprenez-la.",
       "cornersInvalid": "Les coins sont mal placés : écartez-les aux quatre coins de la feuille."
+    },
+    "driverPapers": {
+      "title": "Permis et pièce d'identité"
     }
   },
   "BookingRecap": {

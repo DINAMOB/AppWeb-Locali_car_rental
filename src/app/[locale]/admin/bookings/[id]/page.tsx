@@ -127,6 +127,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const now = new Date();
   const phase = phaseOf(booking, now);
   const tphase = await getTranslations("BookingPhase");
+  const tdocs = await getTranslations("Scans.driverPapers");
   // Technical inspection valid until the planned return (inspectionCovers), else no keys.
   const inspectionValid = inspectionCovers(
     booking.vehicle.technicalInspectionDueOn,
@@ -703,6 +704,15 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </details>
         )}
       </header>
+
+      {/* Driver's licence and identity photos (optional, kept a year after the rental, D41). */}
+      <section aria-labelledby="driver-papers" className="space-y-3 print:hidden">
+        <h2 id="driver-papers" className={SECTION_TITLE}>
+          {tdocs("title")}
+        </h2>
+        <ScanSection kind="DRIVER_LICENSE" targetId={booking.id} level={3} collapsible />
+        <ScanSection kind="IDENTITY_DOCUMENT" targetId={booking.id} level={3} collapsible />
+      </section>
 
       {/* Who has signed the current version, and the agency's own signature one click away. */}
       <ContractCard href={`/admin/bookings/${booking.id}/contract`} file={contract} side="agency" />
