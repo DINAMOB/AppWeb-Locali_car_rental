@@ -44,7 +44,7 @@ async function TermsBody() {
       </p>
       {terms.draft && <DraftNotice>{t("draft")}</DraftNotice>}
       {terms.sections[toLocale(locale)].map((section) => (
-        <LegalSection key={section.key} title={section.title}>
+        <LegalSection key={section.key} title={section.title} foldable>
           {section.paragraphs.map((p, i) => (
             <p key={i}>
               <LegalText text={p} />
