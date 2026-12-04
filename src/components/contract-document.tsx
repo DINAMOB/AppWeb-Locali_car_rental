@@ -152,6 +152,21 @@ export async function ContractDocument({
                       })}
                     </dd>
                   </div>
+                  {a.content.schedule.dailyRateCents !== undefined && (
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.scheduleRate")}</dt>
+                      <dd className={`${INFO_VALUE} tabular-nums`}>
+                        {t("change.scheduleTotalLine", {
+                          total: formatCents(format, a.content.schedule.dailyRateCents),
+                          previous: formatCents(
+                            format,
+                            a.content.schedule.previousDailyRateCents ??
+                              a.content.schedule.dailyRateCents,
+                          ),
+                        })}
+                      </dd>
+                    </div>
+                  )}
                 </>
               )}
               {a.content.clause && (

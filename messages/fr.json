@@ -401,7 +401,9 @@
       "rescheduleClosed": "Dates modifiables seulement avant la remise des clés. Ensuite : prolongation ou retour anticipé.",
       "rescheduleExtended": "Cette réservation a déjà été prolongée : ses dates ne se modifient plus ici.",
       "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
-      "rescheduleSame": "Ce sont déjà les dates de la réservation."
+      "rescheduleSame": "Ce sont déjà les dates de la réservation.",
+      "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
+      "rateNoteRequired": "Indiquez pourquoi le prix par jour change."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -779,11 +781,11 @@
       "departure": "Départ",
       "return": "Retour",
       "plannedEnd": "Fin prévue : {date} (retour anticipé)",
-      "rescheduleTitle": "Modifier les dates",
-      "rescheduleHint": "Erreur de saisie, vol décalé… Possible tant que les clés ne sont pas remises. Le prix est recalculé au tarif convenu ({rate} par jour, même remise) ; un avenant est ajouté au contrat et le client le signe à nouveau.",
-      "rescheduleConfirm": "Enregistrer ces nouvelles dates ? Le prix sera recalculé et un avenant ajouté au contrat.",
-      "rescheduleSubmit": "Enregistrer les nouvelles dates",
-      "rescheduleDone": "Dates modifiées.",
+      "rescheduleTitle": "Modifier les dates ou le prix par jour",
+      "rescheduleHint": "Erreur de saisie, vol décalé, prix convenu avec le client… Possible tant que les clés ne sont pas remises. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et le client le signe à nouveau.",
+      "rescheduleConfirm": "Enregistrer ces changements ? Le prix sera recalculé et un avenant ajouté au contrat.",
+      "rescheduleSubmit": "Enregistrer les changements",
+      "rescheduleDone": "Réservation modifiée.",
       "correctInvoice": "Corriger la facture",
       "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle avec les informations actuelles de la réservation (dates, prix, conducteur) ? Une facture émise ne se modifie jamais : c'est la règle comptable.",
       "correctInvoiceHint": "Une facture ne se modifie pas : un avoir l'annule et une nouvelle facture la remplace, avec les informations actuelles de la réservation. Modifiez d'abord la réservation si besoin.",
@@ -793,7 +795,9 @@
       "customerNote": "Remarques du client",
       "delivery": "Livraison et reprise : {amount}",
       "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi.",
-      "issuedOn": "Réservation émise le {date}"
+      "issuedOn": "Réservation émise le {date}",
+      "rescheduleRate": "Prix par jour (€)",
+      "rescheduleRateNote": "Motif du nouveau prix"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -2192,6 +2196,7 @@
       "schedule": "Nouvelles dates",
       "scheduleLine": "du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
       "scheduleTotal": "Nouveau total TTC",
+      "scheduleRate": "Nouveau prix par jour",
       "scheduleTotalLine": "{total}, au lieu de {previous}"
     }
   },

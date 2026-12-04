@@ -13,6 +13,8 @@ type Labels = {
   return: string;
   date: string;
   time: string;
+  rate: string;
+  rateNote: string;
   submit: string;
   confirm: string;
   done: string;
@@ -20,8 +22,9 @@ type Labels = {
 };
 
 /**
- * New departure and return of a booking (D36), in agency time, typed at the counter. Texts come
- * translated; the Server Action re-checks everything and reprices.
+ * New departure and return of a booking (D36), in agency time, typed at the counter, and the daily
+ * rate (owner request; a reason when it changes). Texts come translated; the Server Action
+ * re-checks everything and reprices.
  */
 export function RescheduleForm({
   action,
@@ -29,7 +32,12 @@ export function RescheduleForm({
   labels,
 }: {
   action: (prev: RescheduleFormState, formData: FormData) => Promise<RescheduleFormState>;
-  defaults: { start: { date: string; time: string }; end: { date: string; time: string } };
+  defaults: {
+    start: { date: string; time: string };
+    end: { date: string; time: string };
+    /** Agreed daily rate in euros, as typed ("29,00"). */
+    rate: string;
+  };
   labels: Labels;
 }) {
   const [state, run, pending] = useActionState(action, {});
@@ -70,6 +78,21 @@ export function RescheduleForm({
     >
       {moment("start", labels.departure, defaults.start)}
       {moment("end", labels.return, defaults.end)}
+      <div className="grid max-w-xl gap-3 sm:grid-cols-[10rem_1fr]">
+        <Field label={labels.rate}>
+          <input
+            name="rate"
+            required
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={defaults.rate}
+            className={FIELD_CONTROL}
+          />
+        </Field>
+        <Field label={labels.rateNote}>
+          <input name="rateNote" maxLength={300} autoComplete="off" className={FIELD_CONTROL} />
+        </Field>
+      </div>
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
           {labels.submit}

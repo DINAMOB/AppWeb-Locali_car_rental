@@ -1,8 +1,8 @@
 // Amendment ("avenant") to an issued rental contract: what the agency changes after the order,
 // without rewriting the frozen contract (docs/legal.md section 4). Pure: the staff form, the
 // contract page and tests. A change of vehicle is not an amendment (new booking). The price
-// changes only with new dates set by the agency before the keys go out (`schedule`, D36,
-// written by rescheduleBooking, never typed): otherwise an extension or a discount.
+// changes only with new dates or a new daily rate set by the agency before the keys go out
+// (`schedule`, D36, written by rescheduleBooking from the dates and the rate typed): otherwise an extension or a discount.
 
 import { z } from "zod";
 
@@ -21,6 +21,9 @@ export type AmendmentContent = {
     days: number;
     totalCents: number;
     previousTotalCents: number;
+    /** New daily rate agreed with the dates (owner request), the previous one; absent before. */
+    dailyRateCents?: number;
+    previousDailyRateCents?: number;
   } | null;
 };
 
@@ -78,6 +81,8 @@ const contentSchema = z.object({
       days: z.number(),
       totalCents: z.number(),
       previousTotalCents: z.number(),
+      dailyRateCents: z.number().optional(),
+      previousDailyRateCents: z.number().optional(),
     })
     .nullable()
     .optional(),

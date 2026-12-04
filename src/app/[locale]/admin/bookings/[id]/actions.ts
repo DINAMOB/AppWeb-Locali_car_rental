@@ -29,7 +29,7 @@ import {
 } from "@/server/email-templates";
 import { getServicePartner } from "@/server/service-partner";
 import { toLocale } from "@/i18n/routing";
-import { getLocale } from "next-intl/server";
+import { readNewDailyRate } from "@/lib/booking-change";
 import { hasRealEmail } from "@/lib/client-email";
 import type { RescheduleFormState } from "@/components/admin/reschedule-form";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -301,9 +301,13 @@ export async function verifyBookingLicenseAction(bookingId: string): Promise<Adm
   return {};
 }
 
-/** Bound in the page: new dates before the keys go out (customer mistake, flight moved, D36). */
+/**
+ * Bound in the page: new dates or a new daily rate before the keys go out (customer mistake,
+ * flight moved, a price agreed with the customer: D36, owner request).
+ */
 export async function rescheduleBookingAction(
   bookingId: string,
+  pageLocale: string,
   _prev: RescheduleFormState,
   formData: FormData,
 ): Promise<RescheduleFormState> {
@@ -315,11 +319,19 @@ export async function rescheduleBookingAction(
   const start = agencyDateTime(value("startDate"), value("startTime"));
   const end = agencyDateTime(value("endDate"), value("endTime"));
   if (!isId(bookingId) || !start || !end) return { error: "rescheduleInvalid" };
+  const current = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { dailyRateCents: true },
+  });
+  if (!current) return { error: "statusChanged" };
+  const rate = readNewDailyRate(value("rate"), value("rateNote"), current.dailyRateCents);
+  if (!rate.ok) return { error: rate.error };
   const result = await rescheduleBooking(
     bookingId,
     { start, end },
     { id: admin.id, name: admin.name },
     new Date(),
+    rate.value,
   );
   if (!result.ok) return { error: result.error };
   await logAudit(admin, {
@@ -332,16 +344,17 @@ export async function rescheduleBookingAction(
       endAt: end.toISOString(),
       previousTotalCents: result.previousTotalCents,
       totalCents: result.totalCents,
+      ...(rate.value && { dailyRateCents: rate.value.dailyRateCents }),
     },
   });
-  if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId);
+  if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId, toLocale(pageLocale));
   refresh();
   return { done: true };
 }
 
 /** A courtesy car's invoice was corrected: the partner gets the new one (email n°2 again). */
-async function sendPartnerInvoice(bookingId: string) {
-  const [partner, booking, locale] = await Promise.all([
+async function sendPartnerInvoice(bookingId: string, locale: "fr" | "en") {
+  const [partner, booking] = await Promise.all([
     getServicePartner(),
     prisma.booking.findUnique({
       where: { id: bookingId },
@@ -356,12 +369,11 @@ async function sendPartnerInvoice(bookingId: string) {
         },
       },
     }),
-    getLocale(),
   ]);
   const invoice = booking?.invoices[0];
   if (!partner || !booking || !invoice) return;
   sendEmailAfterResponse(
-    partnerInvoiceEmail(partner.billingEmail, toLocale(locale), {
+    partnerInvoiceEmail(partner.billingEmail, locale, {
       partner: partner.companyName,
       invoice,
       orderNumber: booking.serviceOrderNumber ?? "",
@@ -372,7 +384,10 @@ async function sendPartnerInvoice(bookingId: string) {
 }
 
 /** Bound in the page: credit note for the invoice, then a new one from the booking as it is. */
-export async function correctInvoiceAction(bookingId: string): Promise<AdminActionState> {
+export async function correctInvoiceAction(
+  bookingId: string,
+  pageLocale: string,
+): Promise<AdminActionState> {
   const { user: admin } = await requireAdmin("PAYMENTS");
   if (!isId(bookingId)) return { error: "invalidForm" };
   const result = await correctInvoice(bookingId, new Date());
@@ -381,7 +396,7 @@ export async function correctInvoiceAction(bookingId: string): Promise<AdminActi
     where: { id: bookingId },
     select: { billedToPartner: true },
   });
-  if (partnerBooking?.billedToPartner) await sendPartnerInvoice(bookingId);
+  if (partnerBooking?.billedToPartner) await sendPartnerInvoice(bookingId, toLocale(pageLocale));
   await logAudit(admin, {
     action: "invoice.correct",
     targetType: "booking",

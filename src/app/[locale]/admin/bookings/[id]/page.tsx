@@ -69,7 +69,7 @@ const KINDS: InspectionKind[] = ["PICKUP", "RETURN"];
 
 async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params">) {
   await requireAdmin("BOOKINGS");
-  const { id } = await params;
+  const { id, locale } = await params;
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const [{ can: allowed }, t, ta, tr, format, booking, places] = await Promise.all([
     getAdminAccess(),
@@ -640,7 +640,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <ActionButton
               label={ta("bookingFile.correctInvoice")}
               confirm={ta("bookingFile.correctInvoiceConfirm")}
-              action={correctInvoiceAction.bind(null, booking.id)}
+              action={correctInvoiceAction.bind(null, booking.id, locale)}
             />
           </details>
         )}
@@ -655,13 +655,22 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               })}
             </p>
             <RescheduleForm
-              action={rescheduleBookingAction.bind(null, booking.id)}
-              defaults={{ start: agencyParts(booking.startAt), end: agencyParts(booking.endAt) }}
+              action={rescheduleBookingAction.bind(null, booking.id, locale)}
+              defaults={{
+                start: agencyParts(booking.startAt),
+                end: agencyParts(booking.endAt),
+                rate: format.number(booking.dailyRateCents / 100, {
+                  minimumFractionDigits: 2,
+                  useGrouping: false,
+                }),
+              }}
               labels={{
                 departure: ta("bookingFile.departure"),
                 return: ta("bookingFile.return"),
                 date: ta("extension.date"),
                 time: ta("extension.time"),
+                rate: ta("bookingFile.rescheduleRate"),
+                rateNote: ta("bookingFile.rescheduleRateNote"),
                 submit: ta("bookingFile.rescheduleSubmit"),
                 confirm: ta("bookingFile.rescheduleConfirm"),
                 done: ta("bookingFile.rescheduleDone"),
@@ -673,6 +682,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                       "rescheduleClosed",
                       "rescheduleExtended",
                       "rescheduleUnavailable",
+                      "invalidRate",
+                      "rateNoteRequired",
                       "statusChanged",
                     ] as const
                   ).map((k) => [k, ta(`errors.${k}`)]),
