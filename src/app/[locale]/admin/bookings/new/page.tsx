@@ -66,6 +66,7 @@ import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
 import { DateField } from "@/components/date-field";
 import { OpenEndToggle } from "@/components/admin/open-end-toggle";
+import { ClearFormButton } from "@/components/admin/clear-form-button";
 import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 
@@ -421,17 +422,29 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             </div>
             <p className="text-muted text-sm">{t("noAccountNote")}</p>
             <p className="text-muted text-sm">{t("noEmailNote")}</p>
-            <button type="submit" className={BUTTON_PRIMARY}>
-              {t("createClient")}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className={BUTTON_PRIMARY}>
+                {t("createClient")}
+              </button>
+              {/* Starts again from an empty form (typed fields, search and its results). */}
+              <ClearFormButton href="/admin/bookings/new" className={BUTTON_SECONDARY}>
+                {t("clearClient")}
+              </ClearFormButton>
+            </div>
           </form>
         )}
 
         {client && (
           <div className="space-y-3">
-            <p role="status" className="font-medium">
-              {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="font-medium">
+                {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
+              </p>
+              {/* Wrong customer picked: back to the empty search, nothing is saved yet. */}
+              <Link href="/admin/bookings/new" className={BUTTON_SECONDARY}>
+                {t("changeClient")}
+              </Link>
+            </div>
             {/* Open when something is missing: no booking is possible until it is filled in. */}
             <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
               <summary className={DISCLOSURE}>

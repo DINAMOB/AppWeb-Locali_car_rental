@@ -2882,6 +2882,8 @@
     "matches": "Clients trouvés",
     "choose": "Choisir",
     "newClient": "Nouveau client",
+    "clearClient": "Effacer la saisie",
+    "changeClient": "Changer de client",
     "emailOptional": "E-mail",
     "phoneOptional": "Téléphone",
     "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",

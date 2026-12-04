@@ -546,26 +546,6 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           <AmendmentForm driverOnly action={amendContractAction.bind(null, booking.id)} />
         )}
 
-        {/* Inspection out before the return: said at the top, the keys cannot go out. */}
-        {!pickedUp &&
-          !inspectionValid &&
-          booking.vehicle.technicalInspectionDueOn &&
-          (booking.status === "CONFIRMED" || booking.status === "PENDING") && (
-            <p
-              role="alert"
-              className="border-l-danger bg-background rounded-card shadow-card text-danger border border-l-4 p-4 font-medium"
-            >
-              <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="underline">
-                {ta("bookingFile.inspectionBlocked", {
-                  date: format.dateTime(booking.vehicle.technicalInspectionDueOn, {
-                    dateStyle: "long",
-                    timeZone: "UTC",
-                  }),
-                })}
-              </Link>
-            </p>
-          )}
-
         {/* The customer asked to cancel: first thing staff sees on the booking. */}
         {cancellationRequest && (
           <section

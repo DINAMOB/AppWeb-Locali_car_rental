@@ -2882,6 +2882,8 @@
     "matches": "Customers found",
     "choose": "Choose",
     "newClient": "New customer",
+    "clearClient": "Clear the form",
+    "changeClient": "Change customer",
     "emailOptional": "Email",
     "phoneOptional": "Phone",
     "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
