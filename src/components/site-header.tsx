@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeSwitcher } from "./theme-switcher";
 import { NAV_LINK } from "./ui";
+import { HOME_VIEW_PARAM } from "@/lib/home-view";
 import { UserMenu } from "./user-menu";
 
 export function SiteHeader() {
@@ -16,8 +17,12 @@ export function SiteHeader() {
         aria-label={t("mainNav")}
         className="wrap flex min-h-15 items-center gap-3 py-2 sm:gap-6"
       >
-        {/* Both logos are rendered; globals.css shows the one that suits the theme. */}
-        <Link href="/" className="shrink-0 transition-opacity hover:opacity-75">
+        {/* Both logos are rendered; globals.css shows the one that suits the theme. The logo opens
+            the home for staff too (owner request): ?view=site skips their redirect to their space. */}
+        <Link
+          href={{ pathname: "/", query: { [HOME_VIEW_PARAM]: "site" } }}
+          className="shrink-0 transition-opacity hover:opacity-75"
+        >
           <Image
             src="/brand/logo.png"
             alt={t("logoAlt")}

@@ -20,12 +20,15 @@ import { getSession } from "@/server/auth";
 import { getRatingSummaries } from "@/server/ratings";
 import { isAdmin, isDeveloper } from "@/server/roles";
 import { listShowcase } from "@/server/vehicles";
+import { HOME_VIEW_PARAM } from "@/lib/home-view";
 
 /**
  * Staff opening the site land in their space (owner request): the back office, or the developer
- * space. The public pages stay reachable from the header ("Voitures"). Customers see the home.
+ * space. The public pages stay reachable from the header ("Voitures"), and the logo opens the home
+ * (?view=site). Customers see the home.
  */
-async function StaffToBackOffice() {
+async function StaffToBackOffice({ searchParams }: { searchParams: Props["searchParams"] }) {
+  if ((await searchParams)[HOME_VIEW_PARAM] === "site") return null;
   const session = await getSession();
   if (!session) return null;
   const who = session.user as { role?: string };
@@ -47,7 +50,9 @@ async function ExpressSearch() {
   );
 }
 
-export default function HomePage() {
+type Props = PageProps<"/[locale]">;
+
+export default function HomePage({ searchParams }: Props) {
   const t = useTranslations("Home");
   const ts = useTranslations("Search");
   const em = (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>;
@@ -55,7 +60,7 @@ export default function HomePage() {
   return (
     <>
       <Suspense fallback={null}>
-        <StaffToBackOffice />
+        <StaffToBackOffice searchParams={searchParams} />
       </Suspense>
       {/* Full width, right under the header: out of <main>'s column and its top padding.
           Desktop: one screen tall, the booking panel at its centre. Phones: it hugs its
