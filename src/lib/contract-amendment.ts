@@ -5,6 +5,7 @@
 // (`schedule`, D36, written by rescheduleBooking from the dates and the rate typed): otherwise an extension or a discount.
 
 import { z } from "zod";
+import { normalizeIdNumber, normalizeLicenseNumber } from "./driver-form";
 
 export type AmendmentContent = {
   /** Driver added to the contract, with the documents checked at the counter. */
@@ -27,7 +28,8 @@ export type AmendmentContent = {
   } | null;
 };
 
-export type AmendmentFormError = "amendmentEmpty" | "driverIncomplete";
+export type AmendmentFormError =
+  "amendmentEmpty" | "driverIncomplete" | "driverLicenseInvalid" | "driverIdInvalid";
 
 const MAX = { short: 120, place: 300, clause: 2000 } as const;
 
@@ -51,6 +53,15 @@ export function parseAmendmentForm(
   };
   const filled = Object.values(driver).filter(Boolean).length;
   if (filled > 0 && filled < 3) return { error: "driverIncomplete" };
+  // Same formats as the customer's own driver details (lib/driver-form.ts).
+  if (filled === 3) {
+    const licenseNumber = normalizeLicenseNumber(driver.licenseNumber);
+    if (!licenseNumber) return { error: "driverLicenseInvalid" };
+    const idNumber = normalizeIdNumber(driver.idNumber);
+    if (!idNumber) return { error: "driverIdInvalid" };
+    driver.licenseNumber = licenseNumber;
+    driver.idNumber = idNumber;
+  }
   const content: AmendmentContent = {
     additionalDriver: filled === 3 ? driver : null,
     pickupPlace: text(formData, "pickupPlace", MAX.place) || null,

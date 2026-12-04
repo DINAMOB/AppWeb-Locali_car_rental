@@ -20,7 +20,8 @@
       "beforeLinked": "The end date cannot be before the start date.",
       "close": "Close"
     },
-    "printIgnored": "The browser did not open printing. On iPhone with Safari: tap Share (the square with an arrow), then “Print”. For a PDF: “Options”, “PDF”, then “Save to Files”."
+    "printIgnored": "The browser did not open printing. On iPhone with Safari: tap Share (the square with an arrow), then “Print”. For a PDF: “Options”, “PDF”, then “Save to Files”.",
+    "openEnd": "Open-ended"
   },
   "Nav": {
     "home": "Home",
@@ -102,7 +103,18 @@
         "text": "You pay for the rental at the counter, when you collect the keys."
       }
     },
-    "scrollCue": "Discover"
+    "scrollCue": "Discover",
+    "categories": {
+      "label": "By type",
+      "title": "Which vehicle for your stay?",
+      "from": "from {price} / day",
+      "count": "{count, plural, one {# vehicle} other {# vehicles}}"
+    },
+    "closing": {
+      "title": "Ready to hit <em>the road</em>?",
+      "text": "Pick your dates and see at once which cars are free and their total price.",
+      "button": "See the cars"
+    }
   },
   "Cars": {
     "title": "Our cars",
@@ -217,7 +229,9 @@
     "testAccountDeveloper": "Developer",
     "passwordRequired": "Enter your password.",
     "tooManyAttempts": "Too many attempts. Wait a minute before trying again.",
-    "invalidEmailCode": "Wrong or expired code. Check the latest email you received, or ask for a new code."
+    "invalidEmailCode": "Wrong or expired code. Check the latest email you received, or ask for a new code.",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "Account": {
     "title": "My account",
@@ -637,6 +651,8 @@
       "driverName": "Full name",
       "driverLicenseNumber": "Licence no.",
       "driverIdNumber": "Identity document no.",
+      "driverLicenseExample": "E.g. 123456789012",
+      "driverIdExample": "E.g. 12AB34567",
       "driverHint": "All three fields, after checking the originals at the counter. No copy is kept.",
       "places": "Places",
       "pickupPlace": "New pick-up place",
@@ -648,6 +664,8 @@
       "errors": {
         "amendmentEmpty": "Fill in at least one change: driver, place or clause.",
         "driverIncomplete": "To add a driver, fill in their name, licence number and identity document number.",
+        "driverLicenseInvalid": "Invalid licence number: 6 to 20 letters or digits, as written in box 5.",
+        "driverIdInvalid": "Invalid identity document number: 5 to 20 letters or digits.",
         "unavailable": "This booking can no longer be amended (cancelled or completed). Reload the page."
       },
       "addDriver": "Add a driver",
@@ -705,7 +723,6 @@
     "menu": "Menu",
     "menuClose": "Close",
     "breadcrumb": "Breadcrumb",
-    "homeShort": "Home",
     "vehicleAlerts": {
       "column": "Watch",
       "ok": "All good",
@@ -898,7 +915,7 @@
     "account": "My account"
   },
   "Footer": {
-    "tagline": "Car rental, without the counter.",
+    "tagline": "Car rental, made simple.",
     "site": "Website",
     "book": "Book",
     "account": "My account",
@@ -969,7 +986,7 @@
       "booking": {
         "title": "Booking and prices",
         "p1": "Bookings are made on this website or with the agency, for a given vehicle and dates. A booking reference (LOC-XXXXXX) and a contract number are then given. Before booking, the Renter accepts these terms; the accepted version is kept with the booking.",
-        "p2": "Booking without an account: a Renter who books without signing in gives their contact and driver details; a customer account is then created automatically in their name. An email is sent to them: the booking is kept only if they click the link in that email within one hour, a link that also lets them choose their password. Otherwise, the booking is cancelled and the vehicle released.",
+        "p2": "Booking without an account: a Renter who books without signing in gives their contact and driver details; a customer account is then created automatically in their name. An email is sent to them: the booking is kept only if they click the link in that email within 20 minutes, a link that also lets them choose their password. Otherwise, the booking is cancelled and the vehicle released.",
         "p3": "A booking remains pending until the security deposit is made (article 11), and holds the vehicle meanwhile. A customer may not have more than 3 pending bookings at a time; bookings taken by the agency are not counted.",
         "p4": "Prices are in euros including VAT, per rental day. Any started 24-hour period is charged as a full day; times are agency times (Réunion time). Mileage is unlimited, with no booking fee. The rental price is paid at the agency counter when the vehicle is handed over: no online payment is asked when ordering. An invoice is issued on payment (article 14).",
         "p5": "Discounts: a discount may apply automatically (depending on the vehicle, its category, the length or the dates of the rental), be reserved for one customer, or depend on a promo code typed on the booking page. Discounts are never combined: the most favourable one for the Renter applies. They are assessed on the pick-up date of the rental, not on the order date. The discount applied is shown on the summary, the contract and the invoice; a later change to the offers does not alter a booking already made.",
@@ -1117,7 +1134,7 @@
         "data": "Booking without an account: name, email and driver details typed on the booking page",
         "purpose": "Create your account and send you the link that confirms the booking and lets you choose a password",
         "basis": "Pre-contractual steps; contract",
-        "duration": "Same as the account. Without a click on the link within the hour, the booking is cancelled; the account remains, and you can delete it"
+        "duration": "Same as the account. Without a click on the link within 20 minutes, the booking is cancelled; the account remains, and you can delete it"
       },
       "password": {
         "data": "Password (hashed, unreadable to us)",
@@ -1356,7 +1373,8 @@
       "cancellation": "Cancellation: your right up to {hours} hours before pick-up, with a fee of {percent}% of the total. Without news {grace, plural, one {# hour} other {# hours}} after the planned pick-up time, the booking is cancelled with the same fee.",
       "seller": "Lessor: {seller}.",
       "contact": "Agency contact: {contact}.",
-      "mediator": "Consumer mediator, for a dispute not settled with the agency: {mediator}."
+      "mediator": "Consumer mediator, for a dispute not settled with the agency: {mediator}.",
+      "datesOpen": "Pick-up on {start}, open-ended: until the car is returned."
     },
     "bookingConfirmed": {
       "subject": "Your booking {reference} is confirmed",
@@ -1421,8 +1439,8 @@
     "guestBookingConfirm": {
       "subject": "Confirm your booking {reference}",
       "title": "Confirm your booking",
-      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within the hour and choose your password: you can then follow your booking and sign your contract online.",
-      "note": "Without confirmation within the hour, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
+      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within 20 minutes and choose your password: you can then follow your booking and sign your contract online.",
+      "note": "Without confirmation within 20 minutes, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
       "button": "Confirm my booking"
     },
     "depositReminder": {
@@ -1487,9 +1505,9 @@
       "subject": "Courtesy car invoice — booking {reference}",
       "title": "Courtesy car invoice",
       "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
-      "button": "Open the invoice and the contract",
-      "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
-      "note": "The invoice and the courtesy car's signed contract print or save as PDF from the link. This link opens these documents only."
+      "button": "Open the invoice, the contract and the order form",
+      "details": "Invoice {number}, purchase order {order} (customer car {plate}), courtesy car lent to {driver}. Total incl. VAT: {total}.",
+      "note": "The invoice, the courtesy car's signed contract and the order form open, print or save as PDF from the link. This link opens these documents only."
     },
     "customerInvoice": {
       "subject": "Your invoice — booking {reference}",
@@ -1503,8 +1521,8 @@
     "bookingLinkConfirm": {
       "subject": "Confirm your booking {reference}",
       "title": "Confirm your booking",
-      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within the hour.",
-      "note": "Without confirmation within the hour, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
+      "body": "Hello {name}, thank you for your booking {reference}. To confirm it, click the button below within 20 minutes.",
+      "note": "Without confirmation within 20 minutes, the booking is cancelled and the car released. If you did not book anything, ignore this email.",
       "button": "Confirm my booking"
     },
     "staffNewBooking": {
@@ -1691,7 +1709,7 @@
     "country": "Country",
     "license": "Driving licence",
     "licenseNumber": "Licence number",
-    "licenseNumberHint": "Box 5 of the licence. Empty: taken at the counter.",
+    "licenseNumberHint": "Box 5 of the licence, e.g. 123456789012. Empty: taken at the counter.",
     "licenseIssuedOn": "Date obtained",
     "licenseIssuedOnHint": "Box 10 of the licence.",
     "licenseExpiresOn": "Expiry date",
@@ -1704,7 +1722,7 @@
       "invalidPhone": "Invalid phone number.",
       "invalidBirthDate": "Invalid date of birth.",
       "invalidAddress": "Enter your address.",
-      "invalidPostalCode": "Enter your postcode.",
+      "invalidPostalCode": "Invalid postcode: 5 digits in France (e.g. 97400).",
       "invalidCity": "Enter your city.",
       "invalidCountry": "Enter your country.",
       "invalidLicenseNumber": "Invalid licence number: 6 to 20 letters or digits.",
@@ -1724,7 +1742,7 @@
     },
     "idDocument": "Identity document",
     "idDocumentNumber": "Identity card or passport number",
-    "idDocumentNumberHint": "Empty: taken at the counter.",
+    "idDocumentNumberHint": "Letters and digits, e.g. 12AB34567. Empty: taken at the counter.",
     "missing": "Still to fill in: {parts}.",
     "parts": {
       "phone": "phone",
@@ -1765,7 +1783,7 @@
     "driverFix": "Complete my driver details",
     "submit": "Order with obligation to pay",
     "submitting": "Sending…",
-    "afterSubmit": "Your booking stays pending until the deposit is held. You will receive a summary by email.",
+    "afterSubmit": "Your booking is confirmed as soon as you send it. Deposit and payment at the counter, when you collect the keys. You will receive a summary by email.",
     "chooseDates": "Choose your pick-up and return dates to see the price and book.",
     "errors": {
       "invalidForm": "The form is incomplete. Reload the page and try again.",
@@ -1782,7 +1800,7 @@
       "invalidPhone": "Invalid phone number.",
       "invalidBirthDate": "Invalid date of birth.",
       "invalidAddress": "Enter your address.",
-      "invalidPostalCode": "Enter your postcode.",
+      "invalidPostalCode": "Invalid postcode: 5 digits in France (e.g. 97400).",
       "invalidCity": "Enter your city.",
       "invalidCountry": "Enter your country.",
       "invalidLicenseNumber": "Invalid licence number: 6 to 20 letters or digits.",
@@ -1802,16 +1820,19 @@
       "rateNoteRequired": "Say why the daily price differs from the vehicle's rate.",
       "partnerMissing": "Fill in the after-sales partner first (Management › After-sales partner): its rate and billing email.",
       "orderNumberRequired": "Enter the after-sales partner's purchase-order number.",
-      "invalidExtras": "Invalid flight number (letters and digits, e.g. AF652) or note too long (500 characters at most).",
+      "invalidExtras": "Invalid flight number: airline code then number (e.g. AF652, UU975), or note too long (500 characters at most).",
       "invalidDeliveryFee": "Invalid delivery amount (in euros, e.g. 48.60).",
-      "signInToBook": "This email address already has an account: sign in to book (your car and dates are kept)."
+      "signInToBook": "This email address already has an account: sign in to book (your car and dates are kept).",
+      "tooManyAttempts": "Too many bookings sent from this connection. Try again in an hour or call the agency."
     },
     "booked": {
       "title": "Booking received",
-      "text": "Your booking {reference} is recorded. It stays pending until the deposit is held; a summary has been sent to you by email.",
+      "text": "Your booking {reference} is recorded. It is confirmed; a summary has been sent to you by email.",
       "next": "On the day of pick-up, come to the counter with your original driving licence, an ID and your bank card: the total is paid when you collect the vehicle."
     },
     "chooseDatesLink": "Choose my dates",
+    "seeFreeCars": "See the cars free on these dates",
+    "toDriverForm": "Fill in my details",
     "discount": "{percent}% discount",
     "offerRequest": {
       "title": "A new offer applies to your booking",
@@ -1874,20 +1895,22 @@
       "name": "Full name",
       "email": "Email address",
       "emailHint": "The confirmation link is sent there.",
-      "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
+      "confirmNote": "The booking is confirmed when you click the link emailed to you, within 20 minutes. Without confirmation, it is cancelled and the car released.",
       "youngDriverNote": "Young driver (under {age} or licence held under {years} years): only some cars accept it, with a higher deposit.",
       "help": "How does it work?",
-      "createAccount": "Create my customer account"
+      "createAccount": "Create my customer account",
+      "firstName": "First name",
+      "lastName": "Last name"
     },
     "received": {
       "title": "Booking received",
       "reference": "Reference: {reference}",
       "step1": "Open the “Confirm your booking” email we have just sent you.",
-      "step2": "Click the button within the hour and choose your password: the booking is confirmed.",
+      "step2": "Click the button within 20 minutes and choose your password: the booking is confirmed.",
       "step3": "Then sign in to follow the booking and sign your rental contract.",
       "spam": "Nothing received? Check your spam folder. Otherwise, use “Forgot password” on the sign-in page with the same address: that link confirms the booking too.",
       "signIn": "Go to sign-in",
-      "linkStep2": "Click “Confirm my booking” within the hour: the car is held for you.",
+      "linkStep2": "Click “Confirm my booking” within 20 minutes: the car is held for you.",
       "linkStep3": "The contract to sign will be emailed to you. Payment and deposit at the counter.",
       "linkSpam": "Nothing received? Check your spam folder, or call the agency with your reference.",
       "cars": "See the cars"
@@ -1912,6 +1935,7 @@
     "extras": {
       "flightNumber": "Flight number",
       "flightNumberHint": "If you arrive by plane: the agency sees any delay.",
+      "flightNumberExample": "E.g. AF652",
       "customerNote": "Notes for the agency",
       "customerNoteHint": "Baby seat, arrival time, special request…"
     },
@@ -2036,6 +2060,8 @@
     "buyerVat": "VAT: {number}",
     "orderNumber": "Purchase order: {number}",
     "orderDriver": "Courtesy car lent to: {name}",
+    "orderPlate": "Customer car in repair: {plate}",
+    "partnerOrderScan": "Scanned order form (PDF)",
     "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order.",
     "deliveryLine": "Delivery and collection",
     "deliveryLineKm": "Delivery and collection ({km} km)"
@@ -2089,7 +2115,9 @@
       "pickupPlace": "Pick-up place",
       "returnPlace": "Return place",
       "delivery": "Delivery / collection option",
-      "deliveryNone": "None"
+      "deliveryNone": "None",
+      "openEnd": "Open-ended: until the car is returned",
+      "atReturn": "Counted at the return"
     },
     "price": {
       "title": "Price and payment",
@@ -2101,7 +2129,8 @@
       "discount": "{percent}% discount",
       "youngDriver": "Raised deposit: young driver.",
       "delivery": "Delivery and collection",
-      "deliveryKm": "Delivery and collection ({km} km)"
+      "deliveryKm": "Delivery and collection ({km} km)",
+      "totalAtReturn": "Counted at the return, invoiced to the partner"
     },
     "driver": {
       "title": "Driver",
@@ -2519,7 +2548,8 @@
     "overdue": "Late return: vehicle still out",
     "overdueShort": "Late",
     "notInService": "To put back in service",
-    "inspectionOverdue": "Technical inspection overdue"
+    "inspectionOverdue": "Technical inspection overdue",
+    "block": "Block dates"
   },
   "Appointments": {
     "title": "Availability",
@@ -2538,6 +2568,7 @@
       "INSURANCE": "Insurance",
       "SERVICE": "Servicing",
       "REPAIR": "Garage",
+      "UNAVAILABLE": "Unavailable",
       "OTHER": "Other"
     },
     "add": "Add an appointment",
@@ -2813,7 +2844,7 @@
     "summaryStep": "3. Summary",
     "email": "Customer's email, name or phone",
     "search": "Search",
-    "invalidClient": "Check the name and the email address.",
+    "invalidClient": "Check the name, the email address and the phone (at least 6 digits).",
     "name": "Full name",
     "noAccountNote": "The customer will get an email to choose their password: the agency never knows it. Check the address with them before validating.",
     "createClient": "Create the customer account",
@@ -2875,7 +2906,11 @@
       "row": "Delivery and collection",
       "distance": "{place}: {km} km from the agency (by road).",
       "unverified": "{place}: address the address API cannot check. Kept as typed; only the flat fee is counted, adjust the amount if needed."
-    }
+    },
+    "daysAtReturn": "Counted at the return",
+    "openEndHint": "After-sales loan: leave empty when the return date is not known. The car stays blocked until its reception.",
+    "firstName": "First name",
+    "lastName": "Last name"
   },
   "Agenda": {
     "late": "Overdue",
@@ -3022,7 +3057,7 @@
           },
           {
             "q": "Can I book without an account?",
-            "a": "Yes. On the booking page, fill in your details and your licence; creating an account is an optional box. You receive a “Confirm your booking” email: click its button within the hour. Without that click, the booking is cancelled and the car released."
+            "a": "Yes. On the booking page, fill in your details and your licence; creating an account is an optional box. You receive a “Confirm your booking” email: click its button within 20 minutes. Without that click, the booking is cancelled and the car released."
           },
           {
             "q": "I already have an account with this address",
@@ -3139,7 +3174,7 @@
           "items": [
             {
               "q": "A booking comes in",
-              "a": "It is “Confirmed” as soon as it is made and blocks the car; the deposit is taken at the counter. Only an online booking stays “Pending” until the customer clicks the link in their email: without that click within the hour, it is cancelled (“not confirmed in time”). An alert (email, notification) tells the team."
+              "a": "It is “Confirmed” as soon as it is made and blocks the car; the deposit is taken at the counter. Only an online booking stays “Pending” until the customer clicks the link in their email: without that click within 20 minutes, it is cancelled (“not confirmed in time”). An alert (email, notification) tells the team."
             },
             {
               "q": "Booking at the counter or by phone",
@@ -3504,7 +3539,7 @@
     "discount": "{percent} % discount included ({amount})",
     "paidAt": "Paid at the agency on pick-up.",
     "deposit": "Deposit",
-    "depositNote": "Held, not charged; released on return.",
+    "depositNote": "A hold on your card at the counter, not charged; released on return.",
     "agency": "Call the agency",
     "agencyNote": "Give your reference {reference}.",
     "bringTitle": "Bring on pick-up:",
@@ -3512,7 +3547,7 @@
   },
   "Hints": {
     "phase": {
-      "pending": "Booked online, waiting for the customer to click the link in their email: without that click within the hour, the booking is cancelled and the car released.",
+      "pending": "Booked online, waiting for the customer to click the link in their email: without that click within 20 minutes, the booking is cancelled and the car released.",
       "upcoming": "Deposit taken, the pick-up is another day.",
       "pickupToday": "The customer collects the vehicle today.",
       "ongoing": "Keys handed over, the vehicle is with the customer.",
@@ -3763,7 +3798,7 @@
           },
           "noShow": {
             "title": "Absent customer",
-            "body": "An absent customer is never cancelled automatically: call them, then cancel the booking yourself with the reason “Customer did not show up” (article 11 of the rental terms). Only an online booking whose email link was never clicked expires on its own, after an hour."
+            "body": "An absent customer is never cancelled automatically: call them, then cancel the booking yourself with the reason “Customer did not show up” (article 11 of the rental terms). Only an online booking whose email link was never clicked expires on its own, after 20 minutes."
           },
           "damage": {
             "title": "Damage at return",
@@ -3912,25 +3947,6 @@
     "driverPapers": {
       "title": "Licence and identity document"
     }
-  },
-  "BookingRecap": {
-    "title": "Booking summary",
-    "created": "Booking {reference} created.",
-    "customer": "Customer",
-    "period": "Period",
-    "places": "Places",
-    "noDeposit": "None (courtesy car)",
-    "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
-    "next": "Next step",
-    "nextSign": "Sign the contract for the agency, then email it to the customer or have it signed on site. Signing is the last step before the key handover.",
-    "nextAgencySigned": "The contract is signed for the agency by {name}. The customer’s turn: have them sign on site or email them the link.",
-    "signContract": "Sign the contract for the agency",
-    "openFile": "Open the booking file",
-    "print": "Print",
-    "nextSigned": "The contract is signed by the agency ({name}) and the customer.",
-    "signOnSite": "Have the customer sign on site",
-    "sendLink": "Email the link to the customer",
-    "linkSent": "Link sent to the customer."
   },
   "Changelog": {
     "nav": "What's new",

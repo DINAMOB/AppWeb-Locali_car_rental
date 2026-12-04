@@ -11,11 +11,15 @@ describe("parseAmendmentForm", () => {
   it("adds a driver only with the three documents", () => {
     expect(
       parseAmendmentForm(
-        form({ driverName: " Jean  Payet ", driverLicenseNumber: "123456", driverIdNumber: "X9" }),
+        form({
+          driverName: " Jean  Payet ",
+          driverLicenseNumber: "12 34 56",
+          driverIdNumber: "x9-12a",
+        }),
       ),
     ).toEqual({
       content: {
-        additionalDriver: { name: "Jean Payet", licenseNumber: "123456", idNumber: "X9" },
+        additionalDriver: { name: "Jean Payet", licenseNumber: "123456", idNumber: "X912A" },
         pickupPlace: null,
         returnPlace: null,
         clause: null,
@@ -23,6 +27,20 @@ describe("parseAmendmentForm", () => {
     });
     expect(parseAmendmentForm(form({ driverName: "Jean Payet" }))).toEqual({
       error: "driverIncomplete",
+    });
+  });
+
+  it("refuses driver documents that cannot be real numbers", () => {
+    const driver = {
+      driverName: "Jean Payet",
+      driverLicenseNumber: "123456",
+      driverIdNumber: "X912A",
+    };
+    expect(parseAmendmentForm(form({ ...driver, driverLicenseNumber: "x" }))).toEqual({
+      error: "driverLicenseInvalid",
+    });
+    expect(parseAmendmentForm(form({ ...driver, driverIdNumber: "ab/12" }))).toEqual({
+      error: "driverIdInvalid",
     });
   });
 

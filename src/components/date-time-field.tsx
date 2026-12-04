@@ -252,12 +252,19 @@ export function DateTimeField({
 
   // The year only when it is not this one: the field keeps room for the time, the key value.
   const otherYear = !!date && date.slice(0, 4) !== String(new Date().getFullYear());
+  // Without the comma some browsers put after the abbreviated weekday ("ven., 4 déc."): the
+  // abbreviation point already separates it (meeting of 2026-12-04).
   const shownDate = date
     ? fmt(
         look === "tile" || !otherYear
           ? { weekday: "short", day: "numeric", month: "short" }
           : { weekday: "short", day: "numeric", month: "short", year: "numeric" },
-      ).format(toDate(date))
+      )
+        .formatToParts(toDate(date))
+        .map((part) => (part.type === "literal" ? part.value.replaceAll(",", "") : part.value))
+        .join("")
+        .replace(/\s+/g, " ")
+        .trim()
     : null;
   const fullDate = (day: Day) => fmt({ dateStyle: "full" }).format(toDate(day));
   const weekdays = monthWeeks("2026-06")[1].map((d) =>
@@ -312,8 +319,10 @@ export function DateTimeField({
         <span className="sr-only">{labels.legend}, </span>
         {look === "tile" ? (
           <>
+            {/* No date yet: one line, like a date. The home shows this state first, until the
+                pre-filled dates stream in; two lines would push the page up when they arrive. */}
             <span
-              className={`block text-base font-medium break-words sm:truncate sm:text-xl ${date ? "" : "text-muted"}`}
+              className={`block text-base font-medium sm:truncate sm:text-xl ${date ? "break-words" : "text-muted truncate"}`}
             >
               {shownDate ?? labels.choose}
             </span>

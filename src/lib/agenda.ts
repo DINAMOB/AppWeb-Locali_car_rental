@@ -9,7 +9,8 @@ export type AgendaBooking = {
   id: string;
   reference: string;
   startAt: Date;
-  endAt: Date;
+  /** Null: courtesy car lent without an end (SAV), no return task until it has one. */
+  endAt: Date | null;
   pickedUp: boolean;
   returned: boolean;
   /** Still PENDING: no deposit yet, the booking lapses if none comes (src/lib/booking-lapse.ts). */
@@ -67,7 +68,7 @@ function tasksOfDay(
             },
           ]
         : []),
-      ...(within(b.endAt)
+      ...(b.endAt && within(b.endAt)
         ? [
             {
               key: `return-${b.id}`,
@@ -113,7 +114,7 @@ export function buildAgenda(
           },
         ];
       }
-      if (b.pickedUp && !b.returned && b.endAt < startOfToday) {
+      if (b.pickedUp && !b.returned && b.endAt && b.endAt < startOfToday) {
         return [
           {
             key: `late-return-${b.id}`,

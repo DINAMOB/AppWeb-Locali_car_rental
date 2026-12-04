@@ -28,7 +28,7 @@ export function Field({
         {children}
       </label>
       {hint && (
-        <p id={hintId} className="text-muted mt-1 text-xs">
+        <p id={hintId} className="text-muted mt-1 text-sm">
           {hint}
         </p>
       )}

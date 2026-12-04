@@ -108,7 +108,8 @@ Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV
 
 - **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
   via `text-primary-foreground`. Ne pas écrire `text-white`.
-- **Mangue** (#FBB117) : sur fond sombre uniquement (`text-inverse-accent`), illisible sur blanc.
+- **États du back-office** : `success` (vert), `info` (bleu), `warning` (ambre), `danger` (rouge), D42.
+  Uniquement pour un état, jamais décoratif ; le mot dit toujours l'état. Pas de dégradé.
 - **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).
   Ne jamais utiliser `dark:` dans les composants ni `bg-white` / couleurs en dur.
 - Pas d'`opacity-*` pour éclaircir du texte : ça casse le contraste.
@@ -214,6 +215,10 @@ Conséquences :
 - Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
   le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
 - Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
+- **Sans date de fin (D42)** : `Booking.endAt` nul pour une location SAV dont le retour n'est pas connu ; la réception
+  fixe la fin et le prix. Contrainte `Booking_open_end_sav` (migration `sav_open_end`) : la recopier si les migrations
+  sont régénérées. Fin nulle = jamais finie : filtres `endsAfter` / `endedBefore` (`src/lib/open-end.ts`), jamais
+  `endAt: { gt }` seul sur une réservation.
 
 ## Réservation sans compte, livraison, alertes (D37 à D39)
 
@@ -282,7 +287,7 @@ Conséquences :
 
 ## Maintenance et application mobile
 
-- Données à jour : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
+- Données à jour (admin seulement, D42) : `LiveUpdates` (`src/components/live-updates.tsx`) interroge `/api/live` toutes les 10 s (onglet
   visible) et, quand la séquence `live_version` avance, affiche un bandeau « Mettre à jour ». **Jamais de
   rafraîchissement automatique** : il couperait une saisie ou déplacerait un bouton. Nouvelle version déployée : pas
   de bandeau, le lien suivant charge la page en entier, et `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (fixe, au build) garde

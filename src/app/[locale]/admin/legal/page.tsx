@@ -9,7 +9,9 @@ import {
   PAGE_TITLE,
   SECTION_TITLE,
 } from "@/components/ui";
+import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
+import { PHONE_PATTERN } from "@/lib/driver-form";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { LEGAL_FIELDS } from "@/lib/legal-info";
@@ -171,13 +173,33 @@ async function LegalInfoForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         {LEGAL_FIELDS.map((field) => (
           <Field key={field} label={t(`fields.${field}`)}>
-            <input
-              name={field}
-              defaultValue={info[field] ?? ""}
-              maxLength={300}
-              type={field === "email" ? "email" : field === "mediatorWebsite" ? "url" : "text"}
-              className={FIELD_CONTROL}
-            />
+            {field === "address" ? (
+              <AddressField
+                name={field}
+                required={false}
+                fillForm={false}
+                maxLength={300}
+                defaultValue={info[field] ?? ""}
+                className={FIELD_CONTROL}
+              />
+            ) : (
+              <input
+                name={field}
+                defaultValue={info[field] ?? ""}
+                maxLength={300}
+                type={
+                  field === "email"
+                    ? "email"
+                    : field === "mediatorWebsite"
+                      ? "url"
+                      : field === "phone"
+                        ? "tel"
+                        : "text"
+                }
+                pattern={field === "phone" ? PHONE_PATTERN : undefined}
+                className={FIELD_CONTROL}
+              />
+            )}
           </Field>
         ))}
       </div>

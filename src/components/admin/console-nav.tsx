@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { LABEL } from "@/components/ui";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { AdminSection, AdminSectionGroup } from "@/server/admin-nav";
+import type { AdminSectionGroup } from "@/server/admin-nav";
 import { ConsoleIcon } from "./console-icon";
 
 /** The dashboard matches exactly; any other entry also covers its sub-pages. */
@@ -45,8 +45,9 @@ function GroupList({ groups, pathname }: { groups: AdminSectionGroup[]; pathname
 
 /**
  * Back office navigation, like a hosting console. From md up: a sticky side menu grouped by
- * kind of work. Phones: a bottom bar with the daily pages and a "Menu" button opening every
- * area in a full-height panel (a modal dialog: focus trapped, Escape closes it).
+ * kind of work. Phones (meeting of 2026-12-04): a "Menu" button at the top left, naming the
+ * current area, opens every area in a drawer from the left (a modal dialog: focus trapped,
+ * Escape closes it). No bottom bar: the screen is left to the figures.
  */
 export function ConsoleNav({ title, groups }: { title: string; groups: AdminSectionGroup[] }) {
   const t = useTranslations("Admin");
@@ -57,8 +58,6 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
 
   const all = groups.flatMap((g) => g.items);
   const current = all.find((i) => isCurrent(i.href, pathname));
-  const quick: AdminSection[] = all.slice(0, 3);
-  const inMenu = !quick.some((q) => isCurrent(q.href, pathname));
 
   return (
     <>
@@ -69,8 +68,7 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
         <GroupList groups={groups} pathname={pathname} />
       </nav>
 
-      {/* Small screens: the side menu gives way to this button, where the menu was, and to the
-          bottom bar. Both open the same panel with every area. */}
+      {/* Small screens: the side menu gives way to this button, top left. */}
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
@@ -82,42 +80,14 @@ export function ConsoleNav({ title, groups }: { title: string; groups: AdminSect
         {current && <span className="text-muted font-normal">· {current.label}</span>}
       </button>
 
-      <nav
-        aria-label={title}
-        className="bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden"
-      >
-        {quick.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isCurrent(item.href, pathname) ? "page" : undefined}
-            className="text-muted aria-[current=page]:border-accent aria-[current=page]:text-link flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 text-center text-xs leading-tight font-medium aria-[current=page]:font-semibold"
-          >
-            <ConsoleIcon name={item.icon} className="size-6" />
-            <span className="line-clamp-1">
-              {item.href === "/admin" ? t("homeShort") : item.label}
-            </span>
-          </Link>
-        ))}
-        <button
-          type="button"
-          onClick={() => dialog.current?.showModal()}
-          aria-haspopup="dialog"
-          className={`flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 text-xs font-medium ${inMenu ? "border-accent text-link font-semibold" : "text-muted border-transparent"}`}
-        >
-          <MenuIcon className="size-6" />
-          {t("menu")}
-        </button>
-      </nav>
-
       <dialog
         ref={dialog}
         aria-label={title}
         // Click on the dimmed backdrop (the dialog element itself, outside the panel): close.
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="bg-background text-foreground backdrop:bg-inverse/50 m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl p-0 md:hidden"
+        className="bg-background text-foreground backdrop:bg-inverse/50 m-0 h-dvh max-h-none w-[85vw] max-w-xs p-0 md:hidden"
       >
-        <div className="space-y-4 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-4 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center justify-between">
             <p className="text-lg font-semibold">{title}</p>
             <button
@@ -149,7 +119,7 @@ export function ConsoleBreadcrumb({
   const item = group?.items.find((i) => isCurrent(i.href, pathname));
   const deeper = item && pathname !== item.href;
   return (
-    <nav aria-label={t("breadcrumb")} className="text-muted text-sm print:hidden">
+    <nav aria-label={t("breadcrumb")} className="text-muted text-sm max-md:hidden print:hidden">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <li>
           <Link href="/admin" className="hover:text-link inline-block py-1">

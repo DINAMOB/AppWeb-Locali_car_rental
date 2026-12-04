@@ -84,7 +84,7 @@ async function BookingReports({
     getRentalPlaces(id),
   ]);
   const now = new Date();
-  const tp = await getTranslations("BookingPhase");
+  const [tp, tc] = await Promise.all([getTranslations("BookingPhase"), getTranslations("Common")]);
   const depositAmount = formatCents(format, booking.depositCents);
   const [tsum, legal] = await Promise.all([getTranslations("BookingSummary"), getLegalInfo()]);
   const phase = phaseOf(booking, now);
@@ -95,9 +95,13 @@ async function BookingReports({
   const inspectionDue =
     before &&
     !booking.inspections.some((i) => i.kind === "PICKUP") &&
-    !inspectionCovers(booking.vehicle.technicalInspectionDueOn, agencyToday(booking.endAt));
+    !inspectionCovers(
+      booking.vehicle.technicalInspectionDueOn,
+      agencyToday(booking.endAt ?? booking.startAt),
+    );
   const canAskExtension =
     isExtendable({ status: booking.status, returned }) &&
+    booking.endAt !== null &&
     now < booking.endAt &&
     !extensions.some((e) => e.status === "REQUESTED");
   const extensionErrors = Object.fromEntries(
@@ -148,7 +152,9 @@ async function BookingReports({
           <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
         </h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span>{formatDateTimeRange(format, booking.startAt, booking.endAt)}</span>
+          <span>
+            {formatDateTimeRange(format, booking.startAt, booking.endAt ?? tc("openEnd"))}
+          </span>
           <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
         <div>
@@ -296,7 +302,7 @@ async function BookingReports({
                 ))}
             </div>
           ))}
-          {canAskExtension && (
+          {canAskExtension && booking.endAt && (
             <>
               <p className="text-sm">
                 {tb("extension.explain", { rate: formatCents(format, booking.dailyRateCents) })}

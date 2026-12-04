@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { FIRST_NAME_FIELD, joinPersonName, LAST_NAME_FIELD } from "@/lib/person-name";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
@@ -27,7 +28,7 @@ import {
   parsePaperReadings,
   type PaperReadings,
 } from "@/lib/paper-booking";
-import { parseRentalSearch } from "@/lib/rental-search";
+import { parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
@@ -51,7 +52,10 @@ export async function createClientAction(pageLocale: string, formData: FormData)
   const email = String(formData.get("email") ?? "");
   const created = await createClientAccount(
     {
-      name: String(formData.get("name") ?? ""),
+      name: joinPersonName(
+        String(formData.get(FIRST_NAME_FIELD) ?? ""),
+        String(formData.get(LAST_NAME_FIELD) ?? ""),
+      ),
       email,
       phone: String(formData.get("phone") ?? ""),
     },
@@ -122,16 +126,22 @@ export async function createAgencyBookingAction(
   };
   // Paper rental (D28): the departure is in the past by definition; createBooking checks it.
   const paper = field(PAPER_PARAM) === "1";
-  const search = parseRentalSearch(
-    Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)])),
-    paper ? new Date(0) : now,
-  );
+  // After-sales courtesy car (D34): the partner pays at its rate. Its order form (number and
+  // plate of the customer's car) may come later: the booking waits PENDING until then (D40).
+  const sav = !paper && field(PARTNER_PARAM) === "1";
+  const periodParams = Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)]));
+  // Courtesy car with no return date typed: open-ended until its reception (meeting 2026-12-04).
+  const search =
+    sav && !field("end")
+      ? parseOpenStart(periodParams, now)
+      : parseRentalSearch(periodParams, paper ? new Date(0) : now);
   if (search.kind === "none") return { error: "invalidForm" };
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
   }
+  const end = search.kind === "open" ? null : search.end;
   let readings: PaperReadings | null = null;
-  if (paper) {
+  if (paper && search.kind === "valid") {
     const period = checkPaperPeriod(search.start, search.end, now);
     if (!period.ok) return { error: period.error };
     const parsed = parsePaperReadings(formData, period.stage);
@@ -156,9 +166,6 @@ export async function createAgencyBookingAction(
     car.dailyRateCents,
   );
   if (!negotiated.ok) return { error: negotiated.error };
-  // After-sales courtesy car (D34): the partner pays at its rate. Its order form (number and
-  // plate of the customer's car) may come later: the booking waits PENDING until then (D40).
-  const sav = !paper && field(PARTNER_PARAM) === "1";
   const orderNumber = sav ? readOrderNumber(field(ORDER_NUMBER_FIELD)) : null;
   const plate = sav ? readPlate(field(PLATE_FIELD)) : null;
   // Delivery or collection elsewhere than the agency, frozen on the contract.
@@ -171,7 +178,7 @@ export async function createAgencyBookingAction(
   const result = await createBooking(
     userId,
     vehicleId,
-    { start: search.start, end: search.end },
+    { start: search.start, end },
     expectedTotalCents,
     {
       ...terms,
@@ -204,8 +211,8 @@ export async function createAgencyBookingAction(
       }),
     },
   });
-  // Saved by the agency: signed for the agency at once with Locali's signature (owner request),
-  // the customer's turn is offered on the summary. A paper rental is signed on paper.
+  // Saved by the agency: signed for the agency at once with Locali's signature (owner request).
+  // A paper rental is signed on paper.
   if (!readings) await signForAgency(booking.id, admin);
   // Courtesy car with its order form (D40): the contract goes to the customer now; the partner's
   // invoice at the reception of the car. Without it, the SAV tab waits for the order form.
@@ -219,7 +226,9 @@ export async function createAgencyBookingAction(
     sendEmailAfterResponse(
       bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
     );
+    // No summary step (meeting of 2026-12-04): the contract signed for the agency goes to the
+    // customer at once; signing on site stays offered on the booking file. No email: nothing.
+    await sendSignLink(booking.id);
   }
-  // A page of its own for what was just booked, then the next step (owner request).
-  return redirect({ href: `/admin/bookings/${booking.id}/recap`, locale: toLocale(pageLocale) });
+  return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
 }

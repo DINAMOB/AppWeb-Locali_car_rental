@@ -47,6 +47,7 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
     bookingLinkState(id, new Date()),
   ]);
   if (!booking) notFound();
+  const openEnd = (await getTranslations("Common"))("openEnd");
   const justConfirmed = query.result === "confirmed" && booking.state === "already";
   return (
     <article className="max-w-2xl space-y-6">
@@ -54,7 +55,7 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
       <p className="text-muted font-mono text-sm tracking-widest">{booking.reference}</p>
       <p>
         {booking.vehicle.brand} {booking.vehicle.model} ·{" "}
-        {formatDateTimeRange(format, booking.startAt, booking.endAt)}
+        {formatDateTimeRange(format, booking.startAt, booking.endAt ?? openEnd)}
       </p>
       {booking.state === "toConfirm" ? (
         <form

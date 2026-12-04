@@ -56,6 +56,30 @@ const MIN_LICENSE_AGE = 16;
 /** Loose on purpose: "+262 692 12 34 56", "0692.12.34.56", "06-92-12-34-56". */
 const PHONE = /^\+?[\d\s.-]+$/;
 
+/** At least 6 and at most 20 digits, in any of the notations above. */
+export function isValidPhone(phone: string): boolean {
+  const digits = phone.replace(/\D/g, "").length;
+  return PHONE.test(phone) && digits >= 6 && digits <= 20;
+}
+
+/** Browser-side hint of PHONE, for the `pattern` attribute (the server decides). */
+export const PHONE_PATTERN = String.raw`\s*\+?[0-9 .\-]{6,30}`;
+
+/** France, Réunion or the other overseas departments: postcodes of five digits. */
+const FRANCE = /^(france|fr|la r[ée]union|r[ée]union|guadeloupe|martinique|guyane|mayotte)$/i;
+
+/** "974 00" -> "97400" in France; elsewhere any short code ("SW1A 1AA") as typed. */
+export function normalizePostalCode(postalCode: string, country: string): string | null {
+  const value = postalCode.trim().replace(/\s+/g, " ");
+  if (!value || value.length > 12) return null;
+  if (!FRANCE.test(country.trim())) return value;
+  const compact = value.replace(/\s/g, "");
+  return /^\d{5}$/.test(compact) ? compact : null;
+}
+
+/** Browser-side hint of a licence or identity number, for `pattern` (the server decides). */
+export const DOCUMENT_NUMBER_PATTERN = String.raw`[A-Za-z0-9 \-]{5,30}`;
+
 /** "ab 12 34 56 c" -> "AB123456C": letters and digits only, as printed on the licence. */
 export function normalizeLicenseNumber(input: string): string | null {
   const compact = input.toUpperCase().replace(/\s/g, "");
@@ -81,8 +105,7 @@ export function parseDriverForm(
   today: string,
 ): { ok: true; value: DriverInput } | { ok: false; error: DriverFormError } {
   const phone = field(formData, "phone").trim().replace(/\s+/g, " ");
-  const digits = phone.replace(/\D/g, "").length;
-  if (!PHONE.test(phone) || digits < 6 || digits > 20) return { ok: false, error: "invalidPhone" };
+  if (!isValidPhone(phone)) return { ok: false, error: "invalidPhone" };
 
   const birthDate = parseCalendarDay(field(formData, "birthDate"));
   if (!birthDate) return { ok: false, error: "invalidBirthDate" };
@@ -94,8 +117,6 @@ export function parseDriverForm(
 
   const addressLine = text(200).safeParse(field(formData, "addressLine"));
   if (!addressLine.success) return { ok: false, error: "invalidAddress" };
-  const postalCode = text(12).safeParse(field(formData, "postalCode"));
-  if (!postalCode.success) return { ok: false, error: "invalidPostalCode" };
   const city = text(100).safeParse(field(formData, "city"));
   if (!city.success) return { ok: false, error: "invalidCity" };
   // Absent field (older form, script): the agency's customers mostly live in France.
@@ -103,6 +124,8 @@ export function parseDriverForm(
     formData.get("country") === null ? "France" : field(formData, "country"),
   );
   if (!country.success) return { ok: false, error: "invalidCountry" };
+  const postalCode = normalizePostalCode(field(formData, "postalCode"), country.data);
+  if (!postalCode) return { ok: false, error: "invalidPostalCode" };
 
   // Empty = given at the counter; typed = must look like a real number.
   const licenseRaw = field(formData, "licenseNumber").trim();
@@ -132,7 +155,7 @@ export function parseDriverForm(
       phone,
       birthDate,
       addressLine: addressLine.data,
-      postalCode: postalCode.data,
+      postalCode,
       city: city.data,
       country: country.data,
       licenseNumber,

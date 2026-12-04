@@ -84,19 +84,23 @@ export async function issueInvoice(
       driverAddress: true,
       billedToPartner: true,
       serviceOrderNumber: true,
+      partnerVehiclePlate: true,
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
     },
   });
+  // A courtesy car lent without an end (SAV) is invoiced at its reception, which sets the end.
+  const endAt = booking.endAt;
+  if (!endAt) throw new Error(`Booking ${bookingId} has no end yet: invoiced at its reception`);
   const driver = booking.driverName ?? booking.user.name;
   // Early return (D36): the real dates when the price was recalculated on them, else the
   // period the total was agreed for.
   const billedEnd =
     booking.plannedEndAt &&
-    repriceBooking(booking, { start: booking.startAt, end: booking.endAt }).totalCents !==
+    repriceBooking(booking, { start: booking.startAt, end: endAt }).totalCents !==
       booking.totalCents
       ? booking.plannedEndAt
-      : booking.endAt;
+      : endAt;
   // Courtesy car (D34): the partner pays, its details as they are today are frozen on the invoice.
   const partner = booking.billedToPartner
     ? await tx.servicePartner.findUniqueOrThrow({ where: { id: 1 } })
@@ -115,7 +119,11 @@ export async function issueInvoice(
           vatNumber: partner.vatNumber,
         }
       : { name: driver, email: booking.user.email, address: booking.driverAddress },
-    order: partner && { number: booking.serviceOrderNumber ?? "", driver },
+    order: partner && {
+      number: booking.serviceOrderNumber ?? "",
+      driver,
+      ...(booking.partnerVehiclePlate && { plate: booking.partnerVehiclePlate }),
+    },
     booking: { reference: booking.reference, startAt: booking.startAt, endAt: billedEnd },
     vehicle: booking.vehicle,
     days: rentalDays(booking.startAt, billedEnd),

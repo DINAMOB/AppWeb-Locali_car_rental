@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -11,8 +11,9 @@ import { legalTags } from "@/components/legal-page";
 import { BUTTON_PRIMARY, FIELD, FIELD_CONTROL, FIELD_LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient, landingPath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
-import { isPlainPersonName } from "@/lib/person-name";
+import { isPlainPersonName, joinPersonName } from "@/lib/person-name";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { useLocationSearch } from "@/lib/use-location-search";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -21,17 +22,30 @@ type Mode = "sign-in" | "sign-up";
 const schemaFor = (isSignUp: boolean) =>
   z
     .object({
-      name: z.string().trim(),
+      // Typed apart, kept as one name (joinPersonName, meeting of 2026-12-04).
+      firstName: z.string().trim(),
+      lastName: z.string().trim(),
       email: z.email("invalidEmail"),
       password: isSignUp
         ? z.string().min(8, "passwordTooShort")
         : z.string().min(1, "passwordRequired"),
     })
-    .refine((v) => !isSignUp || v.name.length > 0, { message: "nameRequired", path: ["name"] })
-    .refine((v) => !isSignUp || !v.name || isPlainPersonName(v.name), {
-      message: "nameInvalid",
-      path: ["name"],
-    });
+    .refine((v) => !isSignUp || v.firstName.length > 0, {
+      message: "nameRequired",
+      path: ["firstName"],
+    })
+    .refine((v) => !isSignUp || v.lastName.length > 0, {
+      message: "nameRequired",
+      path: ["lastName"],
+    })
+    .refine(
+      (v) =>
+        !isSignUp ||
+        !v.firstName ||
+        !v.lastName ||
+        isPlainPersonName(joinPersonName(v.firstName, v.lastName)),
+      { message: "nameInvalid", path: ["lastName"] },
+    );
 type Values = z.infer<ReturnType<typeof schemaFor>>;
 
 /** ?error= codes Better Auth appends when Google sign-in fails. */
@@ -42,7 +56,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
-  const searchParams = useSearchParams();
+  // Read after hydration (no Suspense): the form is in the static HTML and shows at once.
+  const searchParams = useLocationSearch();
   // Asked for by the page that sent the visitor here; "" when none (see homePath).
   const requested = safeRedirectPath(searchParams.get("next"), "");
   const destination = requested || `/${locale}/account`;
@@ -51,7 +66,8 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   // Ids that tie each error and hint to its input (read out with the field).
   const uid = useId();
   const ids = {
-    name: `${uid}-name-error`,
+    firstName: `${uid}-first-name-error`,
+    lastName: `${uid}-last-name-error`,
     email: `${uid}-email-error`,
     password: `${uid}-password-error`,
     hint: `${uid}-password-hint`,
@@ -68,14 +84,16 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schemaFor(isSignUp)),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { firstName: "", lastName: "", email: "", password: "" },
   });
 
   async function onSubmit(values: Values) {
     setServerError(null);
     const { data, error } = isSignUp
       ? await authClient.signUp.email({
-          ...values,
+          name: joinPersonName(values.firstName, values.lastName),
+          email: values.email,
+          password: values.password,
           locale,
           // Where the confirmation link of the welcome email lands (signed in, see auth.ts).
           callbackURL: `/${locale}/account/profile`,
@@ -186,19 +204,28 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         noValidate
       >
         {isSignUp && (
-          <div className="space-y-1">
-            <label className={FIELD}>
-              <span className={FIELD_LABEL}>{t("name")}</span>
-              <input
-                {...register("name")}
-                autoComplete="name"
-                aria-required="true"
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={describedBy(errors.name && ids.name)}
-                className={FIELD_CONTROL}
-              />
-            </label>
-            {fieldError(ids.name, errors.name?.message)}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(
+              [
+                ["firstName", "given-name"],
+                ["lastName", "family-name"],
+              ] as const
+            ).map(([field, autoComplete]) => (
+              <div key={field} className="space-y-1">
+                <label className={FIELD}>
+                  <span className={FIELD_LABEL}>{t(field)}</span>
+                  <input
+                    {...register(field)}
+                    autoComplete={autoComplete}
+                    aria-required="true"
+                    aria-invalid={errors[field] ? true : undefined}
+                    aria-describedby={describedBy(errors[field] && ids[field])}
+                    className={FIELD_CONTROL}
+                  />
+                </label>
+                {fieldError(ids[field], errors[field]?.message)}
+              </div>
+            ))}
           </div>
         )}
         <div className="space-y-1">

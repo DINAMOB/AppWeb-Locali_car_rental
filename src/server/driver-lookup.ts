@@ -1,4 +1,5 @@
 import "server-only";
+import { endOrOpen, endsAfter } from "@/lib/open-end";
 import { prisma } from "@/lib/prisma";
 
 // "Who was driving this car at that time?": answer to a traffic fine notice, to designate the
@@ -13,7 +14,7 @@ export async function findDriversAt(plate: string, instant: Date) {
       vehicle: { plate },
       status: { in: ["CONFIRMED", "COMPLETED"] },
       startAt: { lte: new Date(instant.getTime() + MARGIN_MS) },
-      endAt: { gte: new Date(instant.getTime() - MARGIN_MS) },
+      ...endsAfter(new Date(instant.getTime() - MARGIN_MS), true),
     },
     orderBy: { startAt: "asc" },
     select: {
@@ -39,7 +40,8 @@ export async function findDriversAt(plate: string, instant: Date) {
     // Booked period or actual one: a report typed in late would otherwise hide the driver.
     // Both are shown, staff decides.
     const atOffence =
-      within(b.startAt, b.endAt) || (pickup !== null && within(pickup, returned ?? b.endAt));
+      within(b.startAt, endOrOpen(b.endAt)) ||
+      (pickup !== null && within(pickup, returned ?? endOrOpen(b.endAt)));
     return { ...b, pickup, returned, atOffence };
   });
 }

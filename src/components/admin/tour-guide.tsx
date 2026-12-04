@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from "@/components/ui";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { isPickStep, onStepPage, stepHref, TOURS, type TourStep } from "@/lib/admin-tours";
 
@@ -189,7 +189,7 @@ export function TourGuide() {
         <p className="text-muted text-xs">
           {t("guide")} · {t("counter", { n: state.at + 1, total })}
         </p>
-        <h2 id={titleId} className="font-semibold">
+        <h2 id={titleId} className={SECTION_TITLE}>
           {t(`${texts}.title` as Parameters<typeof t>[0])}
         </h2>
         <p className="text-sm">
@@ -268,13 +268,13 @@ export function TourGuide() {
         <p className="text-muted text-xs">
           {t("guide")} · {t("counter", { n: state.at + 1, total })}
         </p>
-        <h2 id={titleId} ref={heading} tabIndex={-1} className="font-semibold outline-none">
+        <h2 id={titleId} ref={heading} tabIndex={-1} className={`${SECTION_TITLE} outline-none`}>
           {t(`${texts}.title` as Parameters<typeof t>[0])}
         </h2>
         <p id={`${uid}-body`} className="text-sm">
           {t(`${texts}.body` as Parameters<typeof t>[0])}
         </p>
-        {missing && <p className="text-muted text-xs">{t("notOnScreen")}</p>}
+        {missing && <p className="text-muted text-sm">{t("notOnScreen")}</p>}
         {buttons}
       </div>
     </>

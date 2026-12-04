@@ -1,6 +1,5 @@
 import { getTranslations } from "next-intl/server";
 import { PAGE_TITLE } from "@/components/ui";
-import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
 import { isGoogleEnabled } from "@/lib/auth";
 
@@ -14,9 +13,8 @@ export default async function SignUpPage() {
   return (
     <section className="space-y-6">
       <h1 className={PAGE_TITLE}>{t("signUpTitle")}</h1>
-      <Suspense>
-        <AuthForm mode="sign-up" googleEnabled={isGoogleEnabled} />
-      </Suspense>
+      {/* Reads ?next= in the browser (useLocationSearch): part of the static HTML. */}
+      <AuthForm mode="sign-up" googleEnabled={isGoogleEnabled} />
     </section>
   );
 }

@@ -124,7 +124,7 @@ async function Profile({
         {newsletter.offersOptInAt && !user.emailVerified && (
           <p className="text-danger text-sm">{tn("needsVerifiedEmail")}</p>
         )}
-        <p className="text-muted text-xs">{tn("legal")}</p>
+        <p className="text-muted text-sm">{tn("legal")}</p>
       </SettingsCard>
       <SettingsCard id="my-data" title={ts("dataTitle")} description={t("dataExport.text")}>
         {/* An API download, not a page: a plain link, without the locale prefix. */}
