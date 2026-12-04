@@ -938,7 +938,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             ...booking,
             licenseVerified,
             depositSecured: isDepositSecured(booking.depositStatus),
-            paid,
+            // A courtesy car is paid by the partner at the reception (same rule as the server).
+            paid: paid || booking.billedToPartner,
             extensionsPaid,
             vehicleInService: booking.vehicle.inService,
             inspectionValid,
@@ -954,9 +955,18 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <h2 className={SECTION_TITLE}>{t(`kind.${kind}`)}</h2>
             {blocked ? (
               // What stops the handover, said plainly: it is the next thing to fix.
-              <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4">
-                {t(`errors.${blocked}`)}
-              </p>
+              <>
+                <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4">
+                  {t(`errors.${blocked}`)}
+                </p>
+                {/* Not paid yet: cashed right here, then the handover opens (owner request). */}
+                {blocked === "paymentMissing" && payable && (
+                  <PaymentForm
+                    total={formatCents(format, booking.totalCents)}
+                    action={recordPaymentAction.bind(null, booking.id)}
+                  />
+                )}
+              </>
             ) : (
               <InspectionForm
                 bookingId={booking.id}

@@ -2186,7 +2186,6 @@
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
       "signForAgency": "Signer pour l'agence",
       "signForAgencyConfirm": "Signer ce contrat au nom de l'agence ? La signature et l'empreinte du document seront enregistrées.",
-      "readThenSign": "Lire le contrat et les conditions, puis signer en bas de page",
       "signTitle": "Signer le contrat",
       "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
       "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",

@@ -2186,7 +2186,6 @@
       "error": "The signature could not be recorded. Check the form and try again.",
       "signForAgency": "Sign for the agency",
       "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
-      "readThenSign": "Read the contract and the terms, then sign at the bottom",
       "signTitle": "Sign the contract",
       "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
       "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
