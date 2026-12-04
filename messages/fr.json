@@ -798,7 +798,8 @@
       "issuedOn": "Réservation émise le {date}",
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
-      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV."
+      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
+      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -2140,8 +2141,8 @@
       "signTitle": "Signer le contrat",
       "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
       "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",
-      "signedByAgency": "Signé pour l'agence. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
-      "signedByAgencyDone": "Signé pour l'agence. Le contrat est signé par les deux parties.",
+      "signedByAgency": "Signé pour l'agence par {name}. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
+      "signedByAgencyDone": "Signé pour l'agence par {name}. Le contrat est signé par les deux parties.",
       "drawLabel": "Signez dans le cadre",
       "drawHint": "Avec le doigt, un stylet ou la souris. « Effacer » pour recommencer.",
       "drawClear": "Effacer",
@@ -3936,11 +3937,11 @@
     "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
     "next": "Étape suivante",
     "nextSign": "Signez le contrat pour l’agence, puis envoyez-le au client par e-mail ou faites-le signer sur place. La signature est la dernière étape avant la remise des clés.",
-    "nextAgencySigned": "Le contrat est signé pour l’agence. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
+    "nextAgencySigned": "Le contrat est signé pour l’agence par {name}. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
     "signContract": "Signer le contrat pour l’agence",
     "openFile": "Ouvrir la fiche de la réservation",
     "print": "Imprimer",
-    "nextSigned": "Le contrat est signé par l’agence et par le client.",
+    "nextSigned": "Le contrat est signé par l’agence ({name}) et par le client.",
     "signOnSite": "Faire signer le client sur place",
     "sendLink": "Envoyer le lien au client par e-mail",
     "linkSent": "Lien envoyé au client."

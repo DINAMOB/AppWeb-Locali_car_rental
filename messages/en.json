@@ -798,7 +798,8 @@
       "issuedOn": "Booking made on {date}",
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
-      "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab."
+      "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
+      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn"
     },
     "account": {
       "manage": "Manage the account",
@@ -2140,8 +2141,8 @@
       "signTitle": "Sign the contract",
       "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
       "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
-      "signedByAgency": "Signed for the agency. The customer's turn: if they have an email address, they received the link to sign.",
-      "signedByAgencyDone": "Signed for the agency. Both parties have signed the contract.",
+      "signedByAgency": "Signed for the agency by {name}. The customer's turn: if they have an email address, they received the link to sign.",
+      "signedByAgencyDone": "Signed for the agency by {name}. Both parties have signed the contract.",
       "drawLabel": "Sign in the box",
       "drawHint": "With your finger, a stylus or the mouse. “Clear” to start again.",
       "drawClear": "Clear",
@@ -3936,11 +3937,11 @@
     "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
     "next": "Next step",
     "nextSign": "Sign the contract for the agency, then email it to the customer or have it signed on site. Signing is the last step before the key handover.",
-    "nextAgencySigned": "The contract is signed for the agency. The customer’s turn: have them sign on site or email them the link.",
+    "nextAgencySigned": "The contract is signed for the agency by {name}. The customer’s turn: have them sign on site or email them the link.",
     "signContract": "Sign the contract for the agency",
     "openFile": "Open the booking file",
     "print": "Print",
-    "nextSigned": "The contract is signed by the agency and the customer.",
+    "nextSigned": "The contract is signed by the agency ({name}) and the customer.",
     "signOnSite": "Have the customer sign on site",
     "sendLink": "Email the link to the customer",
     "linkSent": "Link sent to the customer."

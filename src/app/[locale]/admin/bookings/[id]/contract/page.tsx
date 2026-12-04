@@ -59,7 +59,9 @@ async function StaffContract({
       file={file}
       signedNotice={
         query.signed === "1" && file.signatures.agency
-          ? t(file.signatures.customer ? "signedByAgencyDone" : "signedByAgency")
+          ? t(file.signatures.customer ? "signedByAgencyDone" : "signedByAgency", {
+              name: file.signatures.agency.signerName,
+            })
           : undefined
       }
       backHref={`/admin/bookings/${file.id}`}

@@ -184,7 +184,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             // Signing comes last, once everything else is ready (owner request).
             {
               key: "contract",
-              label: ta("bookingFile.stepContract"),
+              label:
+                contract?.signatures.agency && !contract.signatures.customer
+                  ? ta("bookingFile.stepContractAgency", {
+                      name: contract.signatures.agency.signerName,
+                    })
+                  : ta("bookingFile.stepContract"),
               done: !!(contract?.signatures.agency && contract?.signatures.customer),
               href: `${booking.id}/contract`,
             },
