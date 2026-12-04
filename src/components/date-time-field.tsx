@@ -310,6 +310,8 @@ export function DateTimeField({
         // Named by its visible text (voice control: "click 26 Nov."), the full date as description.
         aria-describedby={date ? `${id}-full` : undefined}
         onClick={() => (open ? close() : openPanel())}
+        // Tile (home panel, DESIGN.md "Plein phare"): an outlined box, calendar icon, date and
+        // time side by side; in a narrow box the time wraps under the date.
         className={
           look === "tile"
             ? "js-picker group w-full min-w-0 cursor-pointer text-left"

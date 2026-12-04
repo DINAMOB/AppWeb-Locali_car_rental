@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { offerForBooking, offerRequestDeadline } from "./discount-request";
+import { agencyOfferForBooking, offerForBooking, offerRequestDeadline } from "./discount-request";
 
 const BOOKING = {
   status: "PENDING" as const,
@@ -56,5 +56,35 @@ describe("offerForBooking", () => {
     const already = { ...BOOKING, totalCents: 7560 };
     expect(offerForBooking(already, [RULE], SOON)).toBeNull();
     expect(offerForBooking(already, [{ ...RULE, percent: 15 }], SOON)?.totalCents).toBe(7140);
+  });
+});
+
+describe("agencyOfferForBooking", () => {
+  const open = {
+    ...BOOKING,
+    status: "CONFIRMED" as const,
+    pickedUp: false,
+    invoiced: false,
+    billedToPartner: false,
+    agreedRate: false,
+  };
+
+  it("lets the agency grant a better price on a confirmed booking", () => {
+    expect(agencyOfferForBooking(open, [RULE])).toMatchObject({
+      discount: { percent: 10 },
+      totalCents: 7560,
+    });
+  });
+
+  it("offers nothing once the car is out or invoiced, nor on a SAV or agreed rate", () => {
+    expect(agencyOfferForBooking({ ...open, pickedUp: true }, [RULE])).toBeNull();
+    expect(agencyOfferForBooking({ ...open, invoiced: true }, [RULE])).toBeNull();
+    expect(agencyOfferForBooking({ ...open, billedToPartner: true }, [RULE])).toBeNull();
+    expect(agencyOfferForBooking({ ...open, agreedRate: true }, [RULE])).toBeNull();
+    expect(agencyOfferForBooking({ ...open, status: "CANCELLED" }, [RULE])).toBeNull();
+  });
+
+  it("offers nothing when the booking already has that price", () => {
+    expect(agencyOfferForBooking({ ...open, totalCents: 7560 }, [RULE])).toBeNull();
   });
 });

@@ -19,7 +19,8 @@ export async function generateMetadata() {
 
 export default function SignByLinkPage({ params, searchParams }: PageProps<"/[locale]/sign/[id]">) {
   return (
-    <div className="wrap py-10">
+    // <main> already gives the page column (wrap): no second gutter here.
+    <div className="py-2 md:py-4">
       <Suspense fallback={<Loading />}>
         <SignByLink params={params} searchParams={searchParams} />
       </Suspense>

@@ -1,7 +1,7 @@
 import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
@@ -242,10 +242,10 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   const synced = googleCalendarConfigured() ? googleCalendarStatus() : null;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6 md:space-y-8">
       {/* Today: a reminder line towards the "To handle" tab, never the full list twice. */}
       {part === "today" && urgent > 0 && (
-        <p className="border-danger bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 border-l-4 p-3">
+        <p className="border-danger bg-background rounded-card shadow-card flex flex-wrap items-center justify-between gap-3 border border-l-4 p-3 sm:px-4">
           <span className="text-danger flex items-center gap-2 font-semibold">
             <AlertIcon />
             {t("toHandle", { count: urgent })}
@@ -259,7 +259,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         <div className="grid items-start gap-8 2xl:grid-cols-2">
           <section
             aria-labelledby="summary-priority"
-            className={`rounded-card space-y-3 border p-4 sm:p-5 ${urgent > 0 ? "border-danger" : ""}`}
+            className={`bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5 ${urgent > 0 ? "border-danger" : ""}`}
           >
             <h2
               id="summary-priority"
@@ -283,7 +283,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           </section>
           <section
             aria-labelledby="summary-today"
-            className="rounded-card space-y-3 border p-4 sm:p-5"
+            className="bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5"
           >
             <h2 id="summary-today" className={SECTION_TITLE}>
               {t("today", { count: open })}
@@ -313,7 +313,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "priority" && urgent > 0 && (
         <section
           aria-labelledby="to-handle"
-          className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5"
+          className="border-danger bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5"
         >
           <h2 id="to-handle" className={`${SECTION_TITLE} text-danger flex items-center gap-2`}>
             <AlertIcon />
@@ -330,7 +330,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "today" && (
         <section
           aria-labelledby="today"
-          className="rounded-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
+          className="bg-background rounded-card shadow-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
         >
           <h2 id="today" className={`${SECTION_TITLE} flex flex-wrap items-baseline gap-x-3`}>
             {t("today", { count: open })}
@@ -350,7 +350,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
                   <section
                     key={col.key}
                     aria-labelledby={`col-${col.key}`}
-                    className="bg-surface rounded-card space-y-3 p-3 sm:p-4"
+                    className="bg-surface rounded-card space-y-3 border p-3 sm:p-4"
                   >
                     <h3
                       id={`col-${col.key}`}
@@ -405,7 +405,10 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       )}
 
       {part === "today" && agenda.upcoming.length > 0 && (
-        <section aria-labelledby="upcoming" className="rounded-card space-y-5 border p-4 sm:p-5">
+        <section
+          aria-labelledby="upcoming"
+          className="bg-background rounded-card shadow-card space-y-5 border p-4 sm:p-5"
+        >
           <h2 id="upcoming" className={SECTION_TITLE}>
             {t("upcoming")}
           </h2>
@@ -432,9 +435,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "today" && (
         // Opened by itself when the sync fails: an alert never stays folded away.
         <details open={!!synced?.failing} className="group border-t pt-4">
-          <summary className="hover:text-link cursor-pointer py-2.5 font-medium">
-            {t("calendarTitle")}
-          </summary>
+          <summary className={DISCLOSURE}>{t("calendarTitle")}</summary>
           <div className="mt-3 space-y-2">
             {/* Written by the API (src/server/google-calendar.ts): the feed address would only duplicate it. */}
             {synced ? (
@@ -619,19 +620,19 @@ export async function FleetWatch({ now }: { now: Date }) {
   return (
     <div className="space-y-6">
       {/* One count per category, red when one of its cars is overdue; a click scrolls to it. */}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {FLEET_CATEGORIES.map((c) => {
           const urgent = rows[c].some((r) => r.urgent);
           return (
             <li key={c}>
               <a
                 href={`#fleet-${c}`}
-                className={`bg-surface rounded-card block h-full border-l-4 p-3 ${
-                  urgent ? "border-l-danger" : rows[c].length ? "border-l-accent" : "border-l-line"
+                className={`bg-background rounded-card shadow-card hover:shadow-raised block h-full border border-l-4 p-3 transition-shadow sm:p-4 ${
+                  urgent ? "border-l-danger" : rows[c].length ? "border-l-warning" : "border-l-line"
                 }`}
               >
                 <span
-                  className={`block text-2xl font-semibold tabular-nums ${urgent ? "text-danger" : ""}`}
+                  className={`block text-3xl font-bold tracking-tight tabular-nums ${urgent ? "text-danger" : ""}`}
                 >
                   {rows[c].length}
                 </span>
@@ -647,7 +648,7 @@ export async function FleetWatch({ now }: { now: Date }) {
           key={c}
           id={`fleet-${c}`}
           aria-labelledby={`fleet-${c}-title`}
-          className="rounded-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
+          className="bg-background rounded-card shadow-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
         >
           <h2 id={`fleet-${c}-title`} className={`${SECTION_TITLE} flex items-baseline gap-2`}>
             {t(`fleetWatch.categories.${c}`)}
@@ -722,7 +723,10 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
   }
   const groupTitle = "text-muted border-b pb-1 text-sm font-semibold";
   return (
-    <section aria-labelledby="fleet" className="rounded-card space-y-5 border p-4 sm:p-5">
+    <section
+      aria-labelledby="fleet"
+      className="bg-background rounded-card shadow-card space-y-5 border p-4 sm:p-5"
+    >
       <h2 id="fleet" className={SECTION_TITLE}>
         {t("maintenance")}{" "}
         <span className="text-muted text-base font-normal tabular-nums">({cars})</span>

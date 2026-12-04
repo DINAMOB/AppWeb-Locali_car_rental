@@ -12,6 +12,7 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   FIELD_CONTROL,
+  DISCLOSURE,
   FIELD_PICKER,
   INFO_TERM,
   INFO_VALUE,
@@ -60,10 +61,17 @@ import { getCurrentTerms } from "@/server/legal-documents";
 import { findClientByEmail, findClients, getClient } from "@/server/agency-clients";
 import { requireAdmin } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
-import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server/vehicles";
+import {
+  getActiveVehicle,
+  isVehicleFree,
+  listAvailableVehicles,
+  listBookableVehicles,
+} from "@/server/vehicles";
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
 import { DateField } from "@/components/date-field";
+import { OpenEndToggle } from "@/components/admin/open-end-toggle";
+import { ClearFormButton } from "@/components/admin/clear-form-button";
 import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 
@@ -116,19 +124,32 @@ type StepNumber = 1 | 2 | 3;
  * all the steps reached stay on one page as before.
  */
 function Step({
+  number,
   title,
   active,
   nav,
   children,
 }: {
+  /** Place of the step, in a round badge before its title. */
+  number: StepNumber;
   title: string;
   active: boolean;
   nav: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className={`space-y-4 border-t pt-6 ${active ? "" : "max-sm:hidden"}`}>
-      <h2 className={SECTION_TITLE}>{title}</h2>
+    <section
+      className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6 ${active ? "" : "max-sm:hidden"}`}
+    >
+      <h2 className={`${SECTION_TITLE} flex items-center gap-3`}>
+        <span
+          aria-hidden="true"
+          className="bg-selected text-selected-foreground grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums"
+        >
+          {number}
+        </span>
+        {title}
+      </h2>
       {children}
       {nav}
     </section>
@@ -183,7 +204,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   // Courtesy car for the after-sales partner (D34); not a paper rental.
   const sav = !paper && first(query[PARTNER_PARAM]) === "1";
   const byEmail = q.includes("@");
-  const [t, tb, tc, tcommon, format, locale, { Driver, Common }, vehicles, found, matches] =
+  const [t, tb, tc, tcommon, format, locale, { Driver, Common }, allVehicles, found, matches] =
     await Promise.all([
       getTranslations("AgencyBooking"),
       getTranslations("Booking"),
@@ -192,7 +213,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       getFormatter(),
       getLocale(),
       getMessages(),
-      listAvailableVehicles({}),
+      paperVehicles(paper),
       /^[0-9a-f-]{36}$/i.test(clientId)
         ? getClient(clientId)
         : byEmail
@@ -220,6 +241,18 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
     : null;
   const paperPeriod =
     paper && search?.kind === "valid" ? checkPaperPeriod(search.start, search.end, now) : null;
+  // Only the cars that can be booked (owner request): free on the dates once typed, fit to go
+  // out before. A paper rental (in the past) lists the whole fleet: today's state says nothing
+  // about it, isVehicleFree checks its period.
+  const vehicles =
+    allVehicles ??
+    (await listBookableVehicles(
+      search?.kind === "valid"
+        ? { start: search.start, end: search.end }
+        : search?.kind === "open"
+          ? { start: search.start, end: null }
+          : null,
+    ));
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
   const rateRaw = first(query[RATE_PARAM]) ?? "";
   // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
@@ -286,7 +319,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   );
 
   return (
-    <article className="max-w-3xl space-y-8">
+    <article className="max-w-3xl space-y-4 md:space-y-6">
       <header className="space-y-3">
         <Link href="/admin/bookings" className={ACTION_LINK}>
           <span aria-hidden="true">←</span>
@@ -295,7 +328,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
       </header>
 
-      <Step title={t("clientStep")} active={shown === 1} nav={nav(1)}>
+      <Step number={1} title={t("clientStep")} active={shown === 1} nav={nav(1)}>
         <h3 className={SUBSECTION_TITLE}>{t("searchClient")}</h3>
         <form
           action={action}
@@ -334,7 +367,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <h3 id="client-matches" className="font-medium">
               {t("matches")}
             </h3>
-            <ul className="rounded-card divide-y border">
+            <ul className="rounded-card divide-y overflow-hidden border">
               {matches.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="min-w-0">
@@ -406,20 +439,32 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             </div>
             <p className="text-muted text-sm">{t("noAccountNote")}</p>
             <p className="text-muted text-sm">{t("noEmailNote")}</p>
-            <button type="submit" className={BUTTON_PRIMARY}>
-              {t("createClient")}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className={BUTTON_PRIMARY}>
+                {t("createClient")}
+              </button>
+              {/* Starts again from an empty form (typed fields, search and its results). */}
+              <ClearFormButton href="/admin/bookings/new" className={BUTTON_SECONDARY}>
+                {t("clearClient")}
+              </ClearFormButton>
+            </div>
           </form>
         )}
 
         {client && (
           <div className="space-y-3">
-            <p role="status" className="font-medium">
-              {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="font-medium">
+                {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
+              </p>
+              {/* Wrong customer picked: back to the empty search, nothing is saved yet. */}
+              <Link href="/admin/bookings/new" className={BUTTON_SECONDARY}>
+                {t("changeClient")}
+              </Link>
+            </div>
             {/* Open when something is missing: no booking is possible until it is filled in. */}
             <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
-              <summary className="cursor-pointer py-2.5 font-medium">
+              <summary className={DISCLOSURE}>
                 {t(isProfileComplete(client) ? "driverComplete" : "driverIncomplete")}
               </summary>
               <div className="pt-4">
@@ -448,7 +493,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </Step>
 
       {client && (
-        <Step title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
+        <Step number={2} title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
           {/* Sent as soon as the car and both dates are filled in: the price follows each change. */}
           <AutoSubmitForm
             action={action}
@@ -489,24 +534,30 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 </Field>
                 {timeSelect("startTime", DEFAULT_PICKUP_TIME, t("pickup"))}
               </fieldset>
-              <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
+              {/* SAV ticked: the return may stay empty (D42); OpenEndToggle follows the box live. */}
+              <fieldset id="end-field" className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
                 <legend className="sr-only">{t("return")}</legend>
-                <Field
-                  label={t("return")}
-                  {...(sav && { hint: t("openEndHint"), hintId: "end-hint" })}
-                >
+                <Field label={t("return")}>
                   <DateField
                     name="end"
                     required={!sav}
                     after="start"
-                    {...(sav && { "aria-describedby": "end-hint" })}
                     aria-label={`${t("return")}, ${t("date")}`}
                     defaultValue={first(query.end)}
                     className={FIELD_PICKER}
                   />
                 </Field>
                 {timeSelect("endTime", DEFAULT_RETURN_TIME, t("return"))}
+                <p id="end-hint" hidden={!sav} className="text-muted col-span-2 text-sm">
+                  {t("openEndHint")}
+                </p>
               </fieldset>
+              <OpenEndToggle
+                checkboxName={PARTNER_PARAM}
+                fieldId="end-field"
+                hintId="end-hint"
+                exclusiveWith={PAPER_PARAM}
+              />
             </div>
             <label className="flex items-start gap-3">
               <input
@@ -629,7 +680,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         (!delivery || delivery.ok) &&
         (!sav || partner) &&
         (!paper || (paperPeriod?.ok ?? false)) && (
-          <Step title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
+          <Step number={3} title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
             <AgencySummary
               client={client}
               vehicle={vehicle}
@@ -905,4 +956,9 @@ async function SavOrderFields() {
       }}
     />
   );
+}
+
+/** Paper rental: the whole active fleet; otherwise null, the bookable cars are read later. */
+function paperVehicles(paper: boolean) {
+  return paper ? listAvailableVehicles({}) : Promise.resolve(null);
 }

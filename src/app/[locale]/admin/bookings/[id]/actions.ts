@@ -28,7 +28,8 @@ import { readNewDailyRate } from "@/lib/booking-change";
 import { hasRealEmail } from "@/lib/client-email";
 import type { RescheduleFormState } from "@/components/admin/reschedule-form";
 import { agencyDateTime } from "@/lib/rental-search";
-import { correctInvoice, rescheduleBooking } from "@/server/booking-changes";
+import { changeBookingVehicle, correctInvoice, rescheduleBooking } from "@/server/booking-changes";
+import type { VehicleChangeFormState } from "@/components/admin/vehicle-change-form";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -340,6 +341,43 @@ export async function rescheduleBookingAction(
       previousTotalCents: result.previousTotalCents,
       totalCents: result.totalCents,
       ...(rate.value && { dailyRateCents: rate.value.dailyRateCents }),
+    },
+  });
+  if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId, toLocale(pageLocale));
+  refresh();
+  return { done: true };
+}
+
+/** Bound in the page: another car before the keys go out, price kept or at its rate (owner). */
+export async function changeBookingVehicleAction(
+  bookingId: string,
+  pageLocale: string,
+  _prev: VehicleChangeFormState,
+  formData: FormData,
+): Promise<VehicleChangeFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  const vehicleId = formData.get("vehicleId");
+  if (!isId(bookingId) || typeof vehicleId !== "string" || !isId(vehicleId)) {
+    return { error: "vehicleChangeUnavailable" };
+  }
+  const result = await changeBookingVehicle(
+    bookingId,
+    vehicleId,
+    formData.get("reprice") === "1",
+    { id: admin.id, name: admin.name },
+    new Date(),
+  );
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "booking.changeVehicle",
+    targetType: "booking",
+    targetId: bookingId,
+    details: {
+      reference: result.reference,
+      previousVehicleId: result.previousVehicleId,
+      vehicleId,
+      previousTotalCents: result.previousTotalCents,
+      totalCents: result.totalCents,
     },
   });
   if (result.partnerInvoiceCorrected) await sendPartnerInvoice(bookingId, toLocale(pageLocale));

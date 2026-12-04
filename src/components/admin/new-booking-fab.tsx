@@ -3,10 +3,12 @@ import { Link } from "@/i18n/navigation";
 import { getSession, staffRouteAllowed } from "@/server/auth";
 
 /**
- * "+" always at hand for staff who take bookings (owner request): on every page, the public
- * site included, above the phone tab bar. Same rule as the back office (two-factor in
- * production, BOOKINGS right); the booking page checks it again. Reads the session: callers
- * wrap it in <Suspense>.
+ * "+" new booking always at hand for staff who take bookings (owner request): in the sticky
+ * header, on every page, the public site included. It used to float in a corner, where it hid
+ * whatever scrolled under it (buttons, figures). Same rule as the back office (two-factor in
+ * production, BOOKINGS right); the booking page checks it again. Phones (owner request): a
+ * round "+" floating at the bottom, above the tab bar, within thumb reach; from md in the header,
+ * from lg with the words. Reads the session: callers wrap it in <Suspense>.
  */
 export async function NewBookingFab() {
   const session = await getSession();
@@ -18,9 +20,14 @@ export async function NewBookingFab() {
       aria-label={t("newBooking")}
       title={t("newBooking")}
       data-tour="new-booking-fab"
-      className="bg-primary text-primary-foreground shadow-raised fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 grid size-14 place-items-center rounded-full text-3xl leading-none font-semibold transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 md:right-8 md:bottom-8 print:hidden"
+      className="bg-primary text-primary-foreground max-md:shadow-raised inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-full text-sm font-semibold transition-transform hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 max-md:fixed max-md:right-4 max-md:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-md:z-40 max-md:size-14 lg:w-auto lg:px-4 print:hidden"
     >
-      <span aria-hidden="true">+</span>
+      <span aria-hidden="true" className="text-2xl leading-none">
+        +
+      </span>
+      <span aria-hidden="true" className="max-lg:hidden">
+        {t("newBooking")}
+      </span>
     </Link>
   );
 }

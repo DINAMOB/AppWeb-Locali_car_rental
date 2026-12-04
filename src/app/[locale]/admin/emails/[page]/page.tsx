@@ -21,6 +21,7 @@ import { buildEmailPreview } from "@/server/email-previews";
 import { emailPageTexts } from "@/server/email-texts";
 import { getLegalInfo } from "@/server/legal-documents";
 import { saveEmailTextsAction } from "../actions";
+import { PANEL } from "@/components/admin/console-panel";
 
 export async function generateMetadata() {
   const t = await getTranslations("AdminEmails");
@@ -36,7 +37,7 @@ export default function AdminEmailPage({
   searchParams,
 }: PageProps<"/[locale]/admin/emails/[page]">) {
   return (
-    <section className="space-y-6">
+    <section className="space-y-5">
       <Suspense fallback={<Loading />}>
         <Editor params={params} searchParams={searchParams} />
       </Suspense>
@@ -80,12 +81,16 @@ async function Editor({
         <h1 className={PAGE_TITLE}>{title}</h1>
         <p className="text-muted max-w-prose text-sm">{t("sampleNote")}</p>
         {page === "bookingReceived" && (
-          <p role="note" className="border-accent max-w-prose border-l-4 pl-4 text-sm">
+          <p
+            role="note"
+            className={`${PANEL} border-l-warning max-w-prose border-l-4 px-4 py-3 text-sm`}
+          >
             {t("legalWarning")}
           </p>
         )}
       </header>
       <TabLinks
+        look="pills"
         label={t("language")}
         current={locale}
         tabs={routing.locales.map((l) => ({

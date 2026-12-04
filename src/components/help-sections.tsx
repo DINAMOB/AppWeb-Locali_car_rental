@@ -34,7 +34,7 @@ export function HelpSections({ sections }: { sections: HelpSection[] }) {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
+      <div className="max-w-2xl space-y-2">
         <label className="relative block">
           <span className="sr-only">{t("search")}</span>
           <svg
@@ -64,56 +64,66 @@ export function HelpSections({ sections }: { sections: HelpSection[] }) {
         )}
       </div>
 
-      {/* Topics as cards, only when not searching: one click to the right panel. */}
-      {!q && (
-        <nav aria-label={t("topics")}>
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {shown.map((s) => (
-              <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  className="bg-surface rounded-card hover:border-accent flex h-full flex-col justify-between gap-1 border border-transparent p-4 transition-colors"
-                >
-                  <span className="font-semibold">{s.title}</span>
-                  <span className="text-muted text-sm">
-                    {t("questions", { count: s.items.length })}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
-
-      {shown.map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          aria-labelledby={`${section.id}-title`}
-          className="rounded-card scroll-mt-20 space-y-2 border p-4 sm:p-6"
-        >
-          <h2 id={`${section.id}-title`} className={SECTION_TITLE}>
-            {section.title}
-          </h2>
-          <div className="divide-y">
-            {section.items.map((item) => (
-              // A new key while searching: matching answers open, closed again after.
-              <details key={`${item.q}-${q ? "open" : "closed"}`} open={!!q} className="group">
-                <summary className="hover:text-link flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium transition-colors [&::-webkit-details-marker]:hidden">
-                  {item.q}
-                  <span
-                    aria-hidden="true"
-                    className="bg-surface inline-flex size-7 shrink-0 items-center justify-center rounded-full text-lg leading-none transition-transform group-open:rotate-45"
+      {/* Large screens: the topics in a column that stays in view, the answers beside it. */}
+      <div
+        className={q ? "" : "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-10"}
+      >
+        {/* Topics as cards, only when not searching: one click to the right panel. */}
+        {!q && (
+          <nav
+            aria-label={t("topics")}
+            className="max-lg:mb-8 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto"
+          >
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:gap-2">
+              {shown.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    className="bg-surface rounded-card hover:border-accent flex h-full flex-col justify-between gap-1 border border-transparent p-4 transition-colors lg:px-4 lg:py-3"
                   >
-                    +
-                  </span>
-                </summary>
-                <p className="border-accent mb-4 max-w-prose border-l-4 pl-4">{item.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-      ))}
+                    <span className="font-semibold">{s.title}</span>
+                    <span className="text-muted text-sm">
+                      {t("questions", { count: s.items.length })}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
+        <div className="min-w-0 space-y-6">
+          {shown.map((section) => (
+            <section
+              key={section.id}
+              id={section.id}
+              aria-labelledby={`${section.id}-title`}
+              className="rounded-card scroll-mt-24 space-y-2 border p-4 sm:p-6"
+            >
+              <h2 id={`${section.id}-title`} className={SECTION_TITLE}>
+                {section.title}
+              </h2>
+              <div className="divide-y">
+                {section.items.map((item) => (
+                  // A new key while searching: matching answers open, closed again after.
+                  <details key={`${item.q}-${q ? "open" : "closed"}`} open={!!q} className="group">
+                    <summary className="hover:text-link flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium transition-colors [&::-webkit-details-marker]:hidden">
+                      {item.q}
+                      <span
+                        aria-hidden="true"
+                        className="bg-surface inline-flex size-7 shrink-0 items-center justify-center rounded-full text-lg leading-none transition-transform group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <p className="border-accent mb-4 max-w-prose border-l-4 pl-4">{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

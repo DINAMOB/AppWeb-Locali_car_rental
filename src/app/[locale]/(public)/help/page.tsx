@@ -14,13 +14,13 @@ export async function generateMetadata() {
 export default async function HelpPage() {
   const [t, { HelpSearch }] = await Promise.all([getTranslations("Help"), getMessages()]);
   return (
-    <article className="max-w-4xl space-y-10">
+    <article className="max-w-6xl space-y-10">
       <SectionHead as="h1" compact label={t("navLabel")} title={t("title")} intro={t("intro")} />
       {/* The search runs in the browser: it needs only its few texts. */}
       <NextIntlClientProvider messages={{ HelpSearch }}>
         <HelpSections sections={t.raw("public") as HelpSection[]} />
       </NextIntlClientProvider>
-      <p className="text-sm">
+      <p className="bg-surface rounded-card max-w-2xl px-5 py-4 text-sm">
         {t("contact")}{" "}
         <Link href="/legal" className={ACTION_LINK}>
           {t("contactLink")}

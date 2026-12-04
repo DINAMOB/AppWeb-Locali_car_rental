@@ -2,13 +2,17 @@ import { getTranslations } from "next-intl/server";
 import { Tip } from "@/components/tip";
 import type { VehicleState } from "@/lib/vehicle-state";
 
-/** Same family as StatusBadge: the text always says the state, colour is only a cue. */
+/**
+ * Same family as StatusBadge, D42 codes: green = free or out (filled when out), amber dashed =
+ * at the garage, red = cannot go out, grey = hidden. The text always says the state, colour is
+ * only a cue.
+ */
 const STYLE: Record<VehicleState, string> = {
-  rented: "bg-selected text-selected-foreground border-transparent",
-  atGarage: "border-foreground border-dashed text-foreground",
-  outOfService: "border-danger text-danger",
+  available: "border-success text-success bg-success/10",
+  rented: "bg-success text-success-foreground border-transparent",
+  atGarage: "border-warning border-dashed text-warning bg-warning/10",
+  outOfService: "border-danger text-danger bg-danger/10",
   hidden: "bg-surface text-muted border-transparent",
-  available: "border-accent text-foreground",
 };
 
 /** `label`: translated state (Admin.vehicleState.*); `detail`: e.g. the expected return. */

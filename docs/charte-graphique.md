@@ -10,6 +10,13 @@ un seul orange. Filets plutôt que boîtes, peu d'arrondis, ombres douces. Réun
 (D42) : palette rendue sobre (gris froids, orange en aplat, plus de mangue ni de dégradé) et codes
 couleur d'état distincts dans le back-office.
 
+**Univers « Plein phare » (décembre 2026)** : le site prend la structure d'un showroom de loueur
+premium (branche `UX`) dans la palette sobre de D42 : en-tête et pied de page encre, grande photo
+pleine largeur avec le panneau de recherche blanc posé dessus, titres en capitales condensées très
+grasses (Barlow Condensed), cartes arrondies, boutons pleins orange, pastilles détourées et badges
+inclinés. Ni mangue, ni crème, ni dégradé. Les règles détaillées et le contrat de direction sont dans
+[`DESIGN.md`](../DESIGN.md) ; ce document reste la référence des couleurs et des contrastes.
+
 ## 1. Couleurs
 
 ### Palette
@@ -111,10 +118,11 @@ L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres 
 
 ### Polices
 
-| Usage                                     | Police                           | Chargement                        |
-| ----------------------------------------- | -------------------------------- | --------------------------------- |
-| Tout le texte (titres, texte, étiquettes) | **Poppins** (400, 500, 600, 700) | `next/font/google`, auto-hébergée |
-| Références `LOC-XXXXXX`, immatriculations | **Geist Mono**                   | `next/font/google`, auto-hébergée |
+| Usage                                                                   | Police                                        | Chargement                        |
+| ----------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- |
+| Titres de page (`h1`), titres de section, prix, badges (`font-display`) | **Barlow Condensed** (700, 800), en capitales | `next/font/google`, auto-hébergée |
+| Tout le reste (texte, étiquettes, petits titres)                        | **Poppins** (400, 500, 600)                   | `next/font/google`, auto-hébergée |
+| Références `LOC-XXXXXX`, immatriculations                               | **Geist Mono**                                | `next/font/google`, auto-hébergée |
 
 Poppins est la police libre la plus proche du tracé du logo. `next/font` télécharge les
 polices au build et les sert depuis le site : aucune requête vers Google côté visiteur (pas de
@@ -122,18 +130,20 @@ cookie, rien à déclarer dans la politique de confidentialité).
 
 ### Échelle
 
-| Élément                                  | Classes                                                       |
-| ---------------------------------------- | ------------------------------------------------------------- |
-| Titre du hero (une seule fois)           | `text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]`                   |
-| Titre de section, fiche véhicule         | `SectionHead` ou `text-[clamp(2rem,1.4rem+2.6vw,3.375rem)]`   |
-| Titre de page de résultats               | `SectionHead compact`                                         |
-| Titre de carte                           | `text-xl`                                                     |
-| Prix                                     | `text-3xl` (carte) à `text-5xl` (fiche), `tabular-nums`       |
-| Texte courant                            | taille par défaut (16 px)                                     |
-| Texte d'appoint, tableaux                | `text-sm`                                                     |
-| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, interlettrage large |
+| Élément                                  | Classes                                                     |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Titre de l'accueil (une fois)            | `text-[clamp(2.75rem,1.1rem+5.4vw,6.5rem)]`, bandeau orange |
+| Titre de section, fiche véhicule         | `SectionHead` ou `text-[clamp(2rem,1.4rem+2.6vw,3.375rem)]` |
+| Titre de page de résultats               | `SectionHead compact`                                       |
+| Nom du véhicule (carte)                  | `font-display text-3xl`                                     |
+| Prix                                     | `text-4xl` (carte) à `text-5xl` (fiche), `tabular-nums`     |
+| Texte courant                            | taille par défaut (16 px)                                   |
+| Texte d'appoint, tableaux                | `text-sm`                                                   |
+| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, demi-gras         |
 
-Les titres sont en graisse 600, légèrement resserrés (réglé dans `globals.css`).
+Les `h1` sont en Barlow Condensed 800, en capitales (réglé dans `globals.css`) ; les autres
+titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres : un `<em>` porte
+`not-italic` et se distingue par la couleur.
 
 ### Règles
 
@@ -145,20 +155,22 @@ Les titres sont en graisse 600, légèrement resserrés (réglé dans `globals.c
 
 ## 3. Formes
 
-| Jeton             | Valeur | Usage                                  |
-| ----------------- | ------ | -------------------------------------- |
-| `rounded-control` | 8 px   | Boutons, petits éléments               |
-| `rounded-card`    | 14 px  | Champs, photos, cartes, tuiles         |
-| `rounded-panel`   | 22 px  | Panneaux (recherche du hero), fenêtres |
-| `rounded-full`    | —      | Pastilles de filtre                    |
-| `shadow-card`     | douce  | Carte survolée, bouton principal       |
-| `shadow-raised`   | forte  | Panneau posé sur une photo             |
+| Jeton             | Valeur | Usage                                           |
+| ----------------- | ------ | ----------------------------------------------- |
+| `rounded-control` | 12 px  | Boutons, champs, petits éléments                |
+| `rounded-card`    | 16 px  | Cartes véhicule, photos, panneau de recherche   |
+| `rounded-panel`   | 24 px  | Grandes cartes de l'accueil, fenêtres           |
+| `rounded-full`    | —      | Pastilles, boutons détourés, flèches            |
+| `badge-slant`     | —      | Badge incliné détouré (horaires, numéros)       |
+| `shadow-raised`   | forte  | Panneau de recherche, carte survolée, flottants |
 
-- **Ouverture de section** (`SectionHead`) : filet encre pleine largeur, étiquette orange,
-  titre, chapô.
-- **Carte véhicule** (`VehicleCard`) : photo avec la catégorie en étiquette encre dans le coin,
-  nom, caractéristiques séparées par des points médians, prix en grand sous un filet qui passe
-  à l'orange au survol. Toute la carte est cliquable.
+- **Ouverture de section** (`SectionHead`) : petite étiquette grise, titre en Barlow
+  Condensed, chapô.
+- **Carte véhicule** (`VehicleCard`) : carte crème arrondie, catégorie, nom en capitales, la
+  voiture posée sur le fond de la carte, caractéristiques en pastilles, prix en grand et flèche
+  orange ronde. Ombre au survol. Toute la carte est cliquable.
+- **Bouton détouré** (`BUTTON_PILL`) : pastille bordée de la couleur du texte, sur les cartes
+  sombres ou orange.
 - **Lien d'action** (`ACTION_LINK`) : souligné, le trait se retire au survol.
 - Les animations (soulèvement des cartes, défilement) sont coupées pour qui a demandé moins de
   mouvement (`motion-safe:`).

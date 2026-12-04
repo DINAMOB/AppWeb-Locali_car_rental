@@ -2,7 +2,9 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { StartTourButton } from "@/components/admin/start-tour-button";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, ICON_BADGE, PANEL } from "@/components/admin/console-panel";
+import { ConsoleIcon } from "@/components/admin/console-icon";
 import { Link } from "@/i18n/navigation";
 import { allowedSteps, TOURS } from "@/lib/admin-tours";
 import { getAdminAccess } from "@/server/auth";
@@ -25,22 +27,27 @@ export default function AdminTutorialPage() {
 async function Tours() {
   const [{ can }, t] = await Promise.all([getAdminAccess(), getTranslations("Tutorial")]);
   return (
-    <article className="max-w-4xl space-y-8">
-      <header className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      </header>
+    <article className="max-w-4xl space-y-5">
+      <ConsolePageHead title={t("title")} />
       <ul className="grid gap-4 sm:grid-cols-2">
         {TOURS.map((tour) => {
           const steps = allowedSteps(tour, can);
           return (
-            <li key={tour.id} className="rounded-card flex flex-col gap-3 border p-5">
-              <h2 className={SECTION_TITLE}>
-                {t(`tours.${tour.id}.title` as Parameters<typeof t>[0])}
-              </h2>
+            <li key={tour.id} className={`${PANEL} flex flex-col gap-3 p-5`}>
+              <div className="flex items-center gap-3">
+                <span className={ICON_BADGE}>
+                  <ConsoleIcon name="tutorial" />
+                </span>
+                <h2 className={SECTION_TITLE}>
+                  {t(`tours.${tour.id}.title` as Parameters<typeof t>[0])}
+                </h2>
+              </div>
               <p className="text-muted flex-1 text-sm">
                 {t(`tours.${tour.id}.intro` as Parameters<typeof t>[0])}
               </p>
-              <p className="text-sm">{t("steps", { count: steps.length })}</p>
+              <p className="text-sm font-medium tabular-nums">
+                {t("steps", { count: steps.length })}
+              </p>
               {steps.length > 0 ? (
                 <StartTourButton tour={tour.id} steps={steps} />
               ) : (

@@ -417,6 +417,9 @@
       "rescheduleClosed": "Dates can be changed only before the keys are handed over. After that: extension or early return.",
       "rescheduleExtended": "This booking was already extended: its dates are no longer changed here.",
       "rescheduleUnavailable": "The vehicle is not free on these dates (another booking or appointment).",
+      "vehicleChangeSame": "This is already the booking's vehicle.",
+      "vehicleChangeUnavailable": "This vehicle is not free on these dates or cannot go out.",
+      "vehicleChangeYoungDriver": "This vehicle does not take young drivers.",
       "rescheduleSame": "These are already the booking's dates.",
       "invalidRate": "The daily rate is not valid: an amount in euros, for example 39.50.",
       "rateNoteRequired": "Say why the daily rate changes.",
@@ -431,9 +434,18 @@
       "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
       "cancelledOn": "Cancelled on {date}: {reason}.",
       "discount": "{percent}% discount ({amount})",
-      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before confirming.",
+      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before taking payment.",
       "discountRequestLink": "Answer the request",
-      "createdByStaff": "Booking taken by the agency: {name}."
+      "createdByStaff": "Booking taken by the agency: {name}.",
+      "discountRequestTitle": "Customer's discount request",
+      "discountAccept": "Accept the discount",
+      "discountAcceptConfirm": "Accept the discount? The new total applies to the booking.",
+      "discountReject": "Refuse",
+      "discountRejectConfirm": "Refuse the discount request?",
+      "offerTitle": "A discount is available",
+      "offerLine": "{percent}% off: new total {total} instead of {previous}.",
+      "offerApply": "Apply the discount",
+      "offerApplyConfirm": "Apply this discount to the booking? The new total applies and shows on the contract."
     },
     "licenseCheck": {
       "intro": "Compare with the original licence (same name, category B, photo matches) before validating. Age and seniority checks are computed from what the customer typed. Your name and the date are kept as proof; a refused licence is erased and the customer gets the reason by email.",
@@ -517,7 +529,8 @@
       "insurerName": "Insurer",
       "insurancePolicyNumber": "Policy number",
       "insuranceExcess": "Excess (€)",
-      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract."
+      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract.",
+      "pricingSection": "Rates and deposits"
     },
     "reasonForm": {
       "reason": "Reason",
@@ -728,6 +741,8 @@
     },
     "menu": "Menu",
     "menuClose": "Close",
+    "menuCollapse": "Collapse menu",
+    "menuExpand": "Expand menu",
     "breadcrumb": "Breadcrumb",
     "vehicleAlerts": {
       "column": "Watch",
@@ -804,6 +819,16 @@
       "return": "Return",
       "plannedEnd": "Planned end: {date} (early return)",
       "rescheduleTitle": "Change the dates or the daily rate",
+      "changeVehicleTitle": "Change vehicle",
+      "changeVehicleHint": "Before the keys go out. An amendment is added to the contract and the customer signs again. The deposit becomes the new vehicle's.",
+      "changeVehicleField": "New vehicle",
+      "changeVehicleNone": "No other vehicle is free on these dates.",
+      "changeVehicleOption": "{name} · {plate} · {rate} / day",
+      "changeVehicleReprice": "Apply the new vehicle's rate",
+      "changeVehicleRepriceHint": "Otherwise the customer keeps the agreed price ({total}).",
+      "changeVehicleSubmit": "Change vehicle",
+      "changeVehicleConfirm": "Change this booking's vehicle? An amendment will be added to the contract.",
+      "changeVehicleDone": "Vehicle changed, amendment added to the contract.",
       "rescheduleHint": "Typing mistake, flight moved, price agreed with the customer… Possible until the keys go out. The price is worked out again (current rate: {rate} a day); a new daily rate replaces discounts. An amendment is added to the contract and the customer signs again.",
       "rescheduleConfirm": "Save these changes? The price will be worked out again and an amendment added to the contract.",
       "rescheduleSubmit": "Save the changes",
@@ -821,7 +846,8 @@
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
-      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn"
+      "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
+      "problems": "To sort out on this booking"
     },
     "account": {
       "manage": "Manage the account",
@@ -870,6 +896,16 @@
       "hint": "Applies to new bookings. Those already taken keep their price.",
       "save": "Save the rate",
       "saved": "Rate saved."
+    },
+    "bookingGroups": {
+      "label": "Filter by situation",
+      "all": "All",
+      "toHandle": "To handle",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "ongoing": "Ongoing",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
     }
   },
   "NotFound": {
@@ -977,7 +1013,8 @@
       "intro": "If a dispute with us is not resolved, you can refer it free of charge to the following consumer mediator:",
       "name": "Mediator",
       "website": "Website"
-    }
+    },
+    "contents": "Contents"
   },
   "Terms": {
     "title": "Rental terms and conditions",
@@ -1614,6 +1651,7 @@
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
+      "partnerMissing": "The after-sales partner is not set up: complete its details (Management › After-sales partner) so its invoice can be issued, then record the return again.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
       "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys.",
       "damagePlaceMissing": "Say where the damage is: on the plan, in the list or in a few words."
@@ -1679,7 +1717,9 @@
     "pickupMileageWrong": "The handover mileage was wrong (typo): save the return anyway. The handover reading stays visible, marked as wrong.",
     "mileageWrong": "Wrong reading (found at return)",
     "earlyReturn": "Early return: the rental ends now instead of {date}.",
-    "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due."
+    "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due.",
+    "backInService": "The vehicle is ready to go out again: put it back in service now",
+    "backInServiceHint": "Otherwise it stays out of service until you put it back from its page (cleaning, checks)."
   },
   "Reasons": {
     "cancel": {
@@ -2168,7 +2208,6 @@
       "error": "The signature could not be recorded. Check the form and try again.",
       "signForAgency": "Sign for the agency",
       "signForAgencyConfirm": "Sign this contract on behalf of the agency? The signature and the document fingerprint will be recorded.",
-      "readThenSign": "Read the contract and the terms, then sign at the bottom",
       "signTitle": "Sign the contract",
       "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
       "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
@@ -2231,8 +2270,14 @@
       "scheduleLine": "from {start} to {end} ({days, plural, one {# day} other {# days}})",
       "scheduleTotal": "New total incl. VAT",
       "scheduleRate": "New daily rate",
-      "scheduleTotalLine": "{total}, instead of {previous}"
-    }
+      "scheduleTotalLine": "{total}, instead of {previous}",
+      "vehicle": "New vehicle",
+      "vehicleLine": "{name} ({plate}), instead of {previousName} ({previousPlate})",
+      "vehiclePrice": "Price and deposit",
+      "vehiclePriceLine": "total incl. VAT {total} (instead of {previous}), {rate} per day, deposit {deposit}"
+    },
+    "termsOpen": "Read the accepted terms and conditions",
+    "termsClose": "Close"
   },
   "Audit": {
     "title": "Audit log",
@@ -2274,6 +2319,7 @@
         "depositRelease": "Deposit released",
         "depositCapture": "Deposit kept",
         "reschedule": "Dates changed",
+        "changeVehicle": "Vehicle changed",
         "partnerOrder": "After-sales order form validated"
       },
       "license": {
@@ -2877,6 +2923,8 @@
     "matches": "Customers found",
     "choose": "Choose",
     "newClient": "New customer",
+    "clearClient": "Clear the form",
+    "changeClient": "Change customer",
     "emailOptional": "Email",
     "phoneOptional": "Phone",
     "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
@@ -3451,6 +3499,7 @@
   },
   "Dashboard": {
     "title": "Dashboard",
+    "detail": "Details",
     "newBooking": "New booking",
     "openPlanning": "Planning",
     "fleetNow": "Fleet right now · {total, plural, =0 {no vehicle offered} one {# vehicle offered} other {# vehicles offered}}",
@@ -4097,6 +4146,7 @@
     "dates": "Dates",
     "order": "Order {number} · {plate}",
     "openFile": "Open the booking",
+    "handOver": "Hand over the car",
     "receive": "Record the reception",
     "receiveHint": "The return inspection is the reception: the invoice then goes to the partner.",
     "invoice": "Invoice {number}",

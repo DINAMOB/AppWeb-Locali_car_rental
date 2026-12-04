@@ -7,7 +7,7 @@ import { BackToListLink } from "@/components/back-to-list-link";
 import { Loading } from "@/components/loading";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
-import { ACTION_LINK, INFO_TERM, INFO_VALUE } from "@/components/ui";
+import { ACTION_LINK, INFO_TERM, INFO_VALUE, LABEL } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { VehicleQuote } from "@/components/vehicle-quote";
 import { periodQuery } from "@/lib/booking-link";
@@ -67,46 +67,55 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
 
   return (
     <article>
-      <p className="mb-8">
+      <p className="mb-6">
         <BackToListLink className={ACTION_LINK}>
           <span aria-hidden="true">←</span>
           {t("back")}
         </BackToListLink>
       </p>
 
-      {/* A real page rather than a dialog: a customer opens two and compares. */}
-      <div className="grid items-start gap-8 pt-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
-        {/* Laptop: the photo stays in view while the booking column scrolls. */}
-        <div className="lg:sticky lg:top-20 lg:z-30">
+      {/* The showroom: category, the name in heavy capitals, the rating. */}
+      <header className="space-y-3">
+        <p className={`${LABEL} text-link`}>{t(`category.${vehicle.category}`)}</p>
+        <h1 className="text-[clamp(2.75rem,1.6rem+3.6vw,5.5rem)]">
+          {vehicle.brand} <em className="text-link">{vehicle.model}</em>
+        </h1>
+        <div className="space-y-1">
+          <RatingSummaryView summary={rating} />
+          {rating && <p className="text-muted text-xs">{t("rating.verified")}</p>}
+        </div>
+      </header>
+
+      {/* A real page rather than a dialog: a customer opens two and compares. Laptop: the large
+          photo and the characteristics on the left, the price and the dates in a column on the
+          right that stays in view. Phone: photo, characteristics, then the price. */}
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
+        <div className="min-w-0 space-y-6">
           <VehicleImage
             src={vehicle.imageUrl}
             sizes="(min-width: 1024px) 55vw, 100vw"
             priority
             wide
-            label={t(`category.${vehicle.category}`)}
+            kind={vehicle.category}
           />
-        </div>
 
-        <div>
-          <h1 className="text-[clamp(2rem,1.4rem+2.6vw,3.375rem)] leading-[1.1] tracking-tight">
-            {vehicle.brand} <em className="text-link">{vehicle.model}</em>
-          </h1>
-          <div className="mt-4 space-y-1">
-            <RatingSummaryView summary={rating} />
-            {rating && <p className="text-muted text-xs">{t("rating.verified")}</p>}
-          </div>
-
-          {/* Small tiles rather than five rows: the booking block comes up sooner. */}
-          <dl className="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {/* Characteristics as a definition list (that is what they are), drawn as chips. */}
+          <dl className="flex flex-wrap gap-2">
             {specs.map((s) => (
-              <div key={s.term} className="rounded-card bg-surface px-3 py-2.5">
+              <div
+                key={s.term}
+                className="border-field flex min-h-11 items-baseline gap-2 rounded-full border px-4 py-2"
+              >
                 <dt className={INFO_TERM}>{s.term}</dt>
-                <dd className={`${INFO_VALUE} mt-1`}>{s.value}</dd>
+                <dd className={`${INFO_VALUE} tabular-nums`}>{s.value}</dd>
               </div>
             ))}
           </dl>
+        </div>
 
-          {/* Booking happens on its own page: pre-contract summary, driver check, terms. */}
+        {/* Booking happens on its own page: pre-contract summary, driver check, terms. Above
+            the photo when a date picker opens (z-30). */}
+        <div className="min-w-0 lg:sticky lg:top-20 lg:z-30">
           {/* The root layout sends the browser only a few namespaces: the simulation needs "Quote". */}
           <NextIntlClientProvider messages={{ Quote }}>
             <VehicleQuote

@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl/server";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { DriverFields } from "@/components/driver-form";
 import { Field } from "@/components/field";
@@ -16,12 +16,13 @@ import { BookingExtrasFields } from "@/components/booking-extras-fields";
 import { TermsCheckbox } from "@/components/terms-checkbox";
 import {
   ACTION_LINK,
+  BUTTON_PILL,
+  BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   FIELD_CONTROL,
   INFO_TERM,
   INFO_VALUE,
   LABEL,
-  PAGE_TITLE,
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
@@ -144,12 +145,12 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const vehicleHref = { pathname: `/cars/${vehicle.id}`, query: period };
 
   const header = (
-    <header className="space-y-3">
+    <header className="space-y-4">
       <Link href={vehicleHref} className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {t("back")}
       </Link>
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+      <h1 className="text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
     </header>
   );
 
@@ -157,12 +158,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     return (
       <article className="max-w-2xl space-y-6">
         {header}
-        <p role="alert" className={search.kind === "invalid" ? "text-danger" : undefined}>
+        <p
+          role="alert"
+          className={`bg-surface rounded-card border-l-4 px-4 py-3 ${search.kind === "invalid" ? "border-danger text-danger" : "border-accent"}`}
+        >
           {search.kind === "invalid" ? ts(`errors.${search.error}`) : t("chooseDates")}
         </p>
         <p>
           {/* The vehicle page has the date picker. */}
-          <Link href={{ pathname: `/cars/${vehicleId}`, query: period }} className={ACTION_LINK}>
+          <Link href={{ pathname: `/cars/${vehicleId}`, query: period }} className={BUTTON_PRIMARY}>
             {t("chooseDatesLink")}
           </Link>
         </p>
@@ -176,11 +180,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     return (
       <article className="max-w-2xl space-y-6">
         {header}
-        <p role="alert" className="text-danger">
+        <p
+          role="alert"
+          className="bg-surface rounded-card border-danger text-danger border-l-4 px-4 py-3"
+        >
           {t("errors.unavailable")}
         </p>
         <p>
-          <Link href={{ pathname: "/cars", query: period }} className={ACTION_LINK}>
+          <Link href={{ pathname: "/cars", query: period }} className={BUTTON_PRIMARY}>
             {t("seeFreeCars")}
           </Link>
         </p>
@@ -220,24 +227,32 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
       : []),
   ];
 
+  const total = formatCents(format, quote.totalCents);
+
   return (
-    <article className="space-y-10">
+    <article className="space-y-8 md:space-y-10">
       <div className="max-w-2xl space-y-3">
         {header}
         <p className="text-muted">{t("intro")}</p>
       </div>
 
       {/* Laptop: what is being bought on the right, in view while the left column (conditions,
-          driver, order) scrolls. Phone: the recap comes first. */}
-      <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">
+          driver, order) scrolls. Phone: the recap comes first, then the steps in order, the
+          order button last; the total stays in a bar at the foot of the screen. */}
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-14">
         <section
           aria-labelledby="summary"
-          className="bg-surface rounded-panel space-y-5 p-5 sm:p-6 lg:sticky lg:top-20 lg:order-last"
+          className="bg-surface rounded-panel space-y-5 p-5 sm:p-7 lg:sticky lg:top-20 lg:order-last"
         >
           <h2 id="summary" className={SECTION_TITLE}>
             {t("summary")}
           </h2>
-          <VehicleImage src={vehicle.imageUrl} sizes="(min-width: 1024px) 24rem, 100vw" />
+          <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-4 sm:grid-cols-1">
+            <VehicleImage src={vehicle.imageUrl} sizes="(min-width: 640px) 25rem, 30vw" />
+            <p className="font-display text-3xl sm:text-4xl">
+              {vehicle.brand} {vehicle.model}
+            </p>
+          </div>
           <dl className="border-t">
             {rows.map((r) => (
               // Label left, value right on one row even at 320 px; a note stays under its value.
@@ -246,20 +261,20 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 <dd className={`${INFO_VALUE} text-right`}>
                   {r.value}
                   {r.note && (
-                    <span className="text-muted block text-xs text-balance">{r.note}</span>
+                    <span className="text-muted block text-xs font-normal text-balance">
+                      {r.note}
+                    </span>
                   )}
                 </dd>
               </div>
             ))}
-            <div className="flex flex-wrap items-baseline justify-between gap-x-5 border-b py-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-5 py-4">
               <dt className={LABEL}>{t("total")}</dt>
-              <dd className="text-3xl tracking-tight tabular-nums">
-                {formatCents(format, quote.totalCents)}
-              </dd>
+              <dd className="font-display text-5xl tabular-nums">{total}</dd>
             </div>
           </dl>
           <p className="text-muted text-sm">{t("totalNote")}</p>
-          <form method="get" className="space-y-2 border-t pt-4">
+          <form method="get" className="space-y-2 border-t pt-5">
             {Object.entries(period).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
@@ -305,37 +320,39 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
         </section>
 
         <div className="min-w-0 space-y-10">
-          <section aria-labelledby="conditions" className="space-y-4">
-            <h2 id="conditions" className={SECTION_TITLE}>
+          <section aria-labelledby="conditions" className="space-y-5">
+            <StepTitle step={1} id="conditions">
               {t("conditions")}
-            </h2>
-            <dl className="space-y-4 text-sm">
-              <div>
+            </StepTitle>
+            <dl className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-card border p-4">
                 <dt className="font-semibold">
                   {t("deposit")} · {formatCents(format, depositCents)}
                 </dt>
-                <dd className="text-muted">{t("depositNote")}</dd>
+                <dd className="text-muted mt-1">{t("depositNote")}</dd>
               </div>
               {vehicle.insuranceExcessCents !== null && (
-                <div>
+                <div className="rounded-card border p-4">
                   <dt className="font-semibold">
                     {t("excess")} · {formatCents(format, vehicle.insuranceExcessCents)}
                   </dt>
-                  <dd className="text-muted">{t("excessNote")}</dd>
+                  <dd className="text-muted mt-1">{t("excessNote")}</dd>
                 </div>
               )}
-              <div>
+              <div className="rounded-card border p-4">
                 <dt className="font-semibold">{t("payment")}</dt>
-                <dd className="text-muted">{t("paymentNote")}</dd>
+                <dd className="text-muted mt-1">{t("paymentNote")}</dd>
               </div>
-              <div>
+              <div className="rounded-card border p-4">
                 <dt className="font-semibold">{t("cancellation")}</dt>
-                <dd className="text-muted">
+                <dd className="text-muted mt-1">
                   {t.rich("cancellationNote", { ...legalTags, ...POLICY_VALUES })}
                 </dd>
               </div>
             </dl>
-            <p className="border-accent border-l-4 pl-4 text-sm">{t("noWithdrawal")}</p>
+            <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3 text-sm">
+              {t("noWithdrawal")}
+            </p>
             {/* The seller (L221-5): who the customer contracts with, and the mediator. */}
             <div className="space-y-1 border-t pt-4 text-sm">
               <p>
@@ -357,14 +374,13 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 </Link>
               </p>
             </div>
+            <AgencyLocation variant="compact" />
           </section>
 
-          <AgencyLocation variant="compact" />
-
-          <section aria-labelledby="driver" className="space-y-5 border-t pt-6">
-            <h2 id="driver" className={SECTION_TITLE}>
+          <section aria-labelledby="driver" className="space-y-5 border-t pt-8">
+            <StepTitle step={2} id="driver">
               {t("driver")}
-            </h2>
+            </StepTitle>
             {!user ? (
               <div className="space-y-5">
                 <div className="bg-surface rounded-card space-y-2 p-4">
@@ -432,7 +448,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                     })}
                   </p>
                   <BookingExtrasFields />
-                  <label className="flex items-start gap-3 text-sm">
+                  <label className="flex min-h-11 items-start gap-3 text-sm">
                     <input
                       type="checkbox"
                       name="createAccount"
@@ -487,7 +503,9 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
               </div>
             ) : (
               <>
-                <p className="text-sm">{t("driverOk")}</p>
+                <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3 text-sm">
+                  {t("driverOk")}
+                </p>
                 <BookingForm
                   action={createBookingAction.bind(null, vehicle.id, locale)}
                   period={order}
@@ -509,6 +527,37 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           </section>
         </div>
       </div>
+
+      {/* Phones and tablets: the total stays at the foot of the screen (above the tab bar on
+          phones), with a shortcut to the driver step; room is kept under the page's last line. */}
+      <div aria-hidden="true" className="h-16 lg:hidden" />
+      <div className="bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-2.5 md:bottom-0 md:px-8 lg:hidden print:hidden">
+        <p className="min-w-0">
+          <span className={`${LABEL} text-muted block`}>{t("total")}</span>
+          <span className="font-display block text-3xl tabular-nums">{total}</span>
+        </p>
+        <a href="#driver" className={`${BUTTON_PILL} shrink-0`}>
+          {t("toDriverForm")}
+          <span aria-hidden="true">↓</span>
+        </a>
+      </div>
     </article>
+  );
+}
+
+/** A step of the booking page: its number in a slanted badge (the list order is in the text). */
+function StepTitle({ step, id, children }: { step: number; id: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-4">
+      <span
+        aria-hidden="true"
+        className="badge-slant font-display text-link inline-block shrink-0 px-3 py-1 text-2xl"
+      >
+        {String(step).padStart(2, "0")}
+      </span>
+      <h2 id={id} className={`${SECTION_TITLE} scroll-mt-24`}>
+        {children}
+      </h2>
+    </div>
   );
 }

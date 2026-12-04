@@ -58,9 +58,15 @@ export function FuelGauge({ eighths }: { eighths: number }) {
 export function SeverityBadge({ severity }: { severity: DamageSeverity }) {
   const t = useTranslations("FleetCare.severity");
   const marks = { MINOR: "●", MODERATE: "●●", MAJOR: "●●●" } as const;
+  // D42: red blocks the car, amber is to plan, a minor mark stays neutral.
+  const tone = {
+    MINOR: "border-line text-muted",
+    MODERATE: "border-warning text-warning bg-warning/10",
+    MAJOR: "border-danger text-danger bg-danger/10",
+  } as const;
   return (
     <span
-      className={`${LABEL} inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${severity === "MAJOR" ? "border-danger text-danger" : ""}`}
+      className={`${LABEL} inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${tone[severity]}`}
     >
       <span aria-hidden="true">{marks[severity]}</span>
       {t(severity)}

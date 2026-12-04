@@ -1,5 +1,5 @@
 import "server-only";
-import { offerForBooking } from "@/lib/discount-request";
+import { agencyOfferForBooking, offerForBooking } from "@/lib/discount-request";
 import { prisma } from "@/lib/prisma";
 import { listVehicleDiscounts } from "./discounts";
 
@@ -156,5 +156,88 @@ export async function decideDiscountRequest(
       },
     });
     return { booking, percent: request.percent, totalCents: request.totalCents };
+  });
+}
+
+/**
+ * The discount the agency could grant on this booking now (agencyOfferForBooking), or null.
+ * Read with the booking's own customer: a discount reserved to someone else never shows.
+ * An offer already answered (refused or accepted) is left out.
+ */
+export async function findAgencyOffer(bookingId: string, now: Date) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      userId: true,
+      status: true,
+      startAt: true,
+      endAt: true,
+      dailyRateCents: true,
+      dailyRateNote: true,
+      depositCents: true,
+      totalCents: true,
+      deliveryFeeCents: true,
+      billedToPartner: true,
+      vehicle: { select: { id: true, category: true } },
+      inspections: { where: { kind: "PICKUP" }, select: { id: true } },
+      invoices: { where: { voidedAt: null }, select: { id: true } },
+      discountRequests: { select: { discountId: true } },
+    },
+  });
+  if (!booking) return null;
+  const asked = new Set(booking.discountRequests.map((r) => r.discountId));
+  const rules = (await listVehicleDiscounts(booking.vehicle, booking.userId, now)).filter(
+    (r) => !asked.has(r.id),
+  );
+  const offer = agencyOfferForBooking(
+    {
+      ...booking,
+      pickedUp: booking.inspections.length > 0,
+      invoiced: booking.invoices.length > 0,
+      agreedRate: booking.dailyRateNote !== null,
+    },
+    rules,
+  );
+  return offer && { ...offer, previousTotalCents: booking.totalCents };
+}
+
+/**
+ * Staff grants the available discount: recomputed here, written as an accepted request (the
+ * contract shows it as an amendment, like a customer's request), the price changed only if it
+ * is still the one the offer was computed from. Null when there is nothing (left) to grant.
+ */
+export async function applyAgencyOffer(bookingId: string, adminName: string, now: Date) {
+  const offer = await findAgencyOffer(bookingId, now);
+  if (!offer) return null;
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        invoices: { none: { voidedAt: null } },
+        totalCents: offer.previousTotalCents,
+      },
+      data: {
+        totalCents: offer.totalCents,
+        discountCents: offer.discount.amountCents,
+        discountPercent: offer.discount.percent,
+        discountId: offer.discount.id,
+      },
+    });
+    if (count !== 1) return null;
+    await tx.discountRequest.create({
+      data: {
+        bookingId,
+        discountId: offer.discount.id,
+        percent: offer.discount.percent,
+        discountCents: offer.discount.amountCents,
+        totalCents: offer.totalCents,
+        previousTotalCents: offer.previousTotalCents,
+        status: "APPROVED",
+        decidedAt: now,
+        decidedByName: adminName,
+      },
+    });
+    return offer;
   });
 }

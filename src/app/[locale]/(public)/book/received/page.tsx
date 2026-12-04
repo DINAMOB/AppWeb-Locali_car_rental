@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
@@ -71,19 +71,21 @@ async function Received({
     ? (["step1", "step2", "step3"] as const)
     : (["step1", "linkStep2", "linkStep3"] as const);
   return (
-    <article className="max-w-2xl space-y-6">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      {reference && (
-        <p className="text-muted font-mono text-sm tracking-widest">
-          {t("reference", { reference })}
-        </p>
-      )}
+    <article className="mx-auto max-w-2xl space-y-8 py-4 md:py-8">
+      <header className="space-y-3">
+        <h1 className="text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
+        {reference && (
+          <p className="text-muted font-mono text-sm tracking-widest">
+            {t("reference", { reference })}
+          </p>
+        )}
+      </header>
       {rows.length > 0 && (
-        <dl className="bg-surface rounded-card px-4">
+        <dl className="bg-surface rounded-panel px-5 sm:px-7">
           {rows.map((r) => (
             <div
               key={r.term}
-              className="grid grid-cols-[auto_1fr] gap-x-5 border-b py-3 last:border-b-0"
+              className="grid grid-cols-[auto_1fr] gap-x-5 border-b py-3.5 last:border-b-0"
             >
               <dt className={INFO_TERM}>{r.term}</dt>
               <dd className={`${INFO_VALUE} text-right`}>{r.value}</dd>
@@ -91,21 +93,22 @@ async function Received({
           ))}
         </dl>
       )}
-      <ol className="space-y-3">
+      <ol className="space-y-5">
         {steps.map((step, i) => (
-          <li key={step} className="flex gap-4">
+          <li key={step} className="flex items-start gap-4">
+            {/* The list gives the order; the figure is a visual cue. */}
             <span
               aria-hidden="true"
-              className="bg-selected text-selected-foreground grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold"
+              className="badge-slant font-display text-link inline-block shrink-0 px-3 py-1 text-2xl"
             >
-              {i + 1}
+              {String(i + 1).padStart(2, "0")}
             </span>
-            <p className="pt-1">{t(step)}</p>
+            <p className="pt-1.5">{t(step)}</p>
           </li>
         ))}
       </ol>
       <p className="text-muted text-sm">{t(account ? "spam" : "linkSpam")}</p>
-      <Link href={account ? "/sign-in" : "/cars"} className={BUTTON_PRIMARY}>
+      <Link href={account ? "/sign-in" : "/cars"} className={`${BUTTON_PRIMARY} max-sm:w-full`}>
         {t(account ? "signIn" : "cars")}
       </Link>
     </article>

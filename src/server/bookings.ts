@@ -498,6 +498,7 @@ export async function recordCounterPayment(
         status: true,
         reference: true,
         totalCents: true,
+        billedToPartner: true,
         invoices: {
           where: { kind: "INVOICE", extensionId: null, voidedAt: null },
           select: { id: true },
@@ -505,7 +506,14 @@ export async function recordCounterPayment(
         discountRequests: { where: { status: "PENDING" }, select: { id: true } },
       },
     });
-    if (!booking || booking.status !== "CONFIRMED" || booking.invoices.length > 0) {
+    // A SAV courtesy car is never paid at the counter: the partner is invoiced at the reception
+    // (D40, recordInspection).
+    if (
+      !booking ||
+      booking.status !== "CONFIRMED" ||
+      booking.billedToPartner ||
+      booking.invoices.length > 0
+    ) {
       return { ok: false as const, error: "paymentNotDue" as const };
     }
     // Answer the customer first, or they pay the old price.

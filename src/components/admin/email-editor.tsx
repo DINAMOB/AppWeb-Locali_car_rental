@@ -16,6 +16,7 @@ import {
   FIELD_LABEL,
   SECTION_TITLE,
 } from "@/components/ui";
+import { PANEL } from "@/components/admin/console-panel";
 
 type Field = {
   key: string;
@@ -86,8 +87,8 @@ export function EmailEditor({
   const errorId = `${uid}-error`;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2 lg:items-start">
-      <form action={save} className="min-w-0 space-y-5">
+    <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+      <form action={save} className={`${PANEL} min-w-0 space-y-5 p-4 sm:p-5`}>
         {fields.map((f) => {
           const id = `${uid}-${f.key}`;
           const value = texts[f.key] ?? "";
@@ -127,7 +128,8 @@ export function EmailEditor({
           );
         })}
 
-        <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+        {/* Kept in view at the bottom of the screen while going down a long list of texts. */}
+        <div className="bg-background rounded-b-card sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t px-4 py-3 sm:-mx-5 sm:px-5">
           <button type="submit" disabled={saving} className={BUTTON_PRIMARY}>
             {saving ? t("saving") : t("save")}
           </button>
@@ -157,7 +159,10 @@ export function EmailEditor({
         </div>
       </form>
 
-      <section aria-labelledby={`${uid}-preview`} className="min-w-0 space-y-3 lg:sticky lg:top-20">
+      <section
+        aria-labelledby={`${uid}-preview`}
+        className={`${PANEL} min-w-0 space-y-3 p-4 sm:p-5 lg:sticky lg:top-20`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id={`${uid}-preview`} className={SECTION_TITLE}>
             {t("preview")}

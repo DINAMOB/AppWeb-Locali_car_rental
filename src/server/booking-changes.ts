@@ -1,8 +1,14 @@
 import "server-only";
 import { isBookingOverlap } from "@/lib/booking-errors";
-import { checkReschedule, repriceBooking, type BookingChangeError } from "@/lib/booking-change";
+import {
+  checkReschedule,
+  checkVehicleChange,
+  repriceBooking,
+  type BookingChangeError,
+} from "@/lib/booking-change";
+import { endOrOpen } from "@/lib/open-end";
 import { prisma } from "@/lib/prisma";
-import { hasAppointmentOverlap, lockVehicle } from "./appointments";
+import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
 import { addAmendment } from "./contracts";
 import { reissueInvoice } from "./invoices";
 
@@ -145,6 +151,156 @@ async function reschedule(
     if (isBookingOverlap(e)) return { ok: false, error: "rescheduleUnavailable" };
     throw e;
   }
+}
+
+type VehicleChangeResult =
+  | {
+      ok: true;
+      reference: string;
+      previousVehicleId: string;
+      previousTotalCents: number;
+      totalCents: number;
+      partnerInvoiceCorrected: boolean;
+    }
+  | { ok: false; error: BookingChangeError };
+
+/**
+ * Another car before the keys go out (owner request: the booked one cannot leave, e.g. its
+ * technical inspection is out). The agency chooses the price: kept as agreed, or `reprice` at the
+ * new car's rate with the booking's discount percent (a courtesy car stays at the partner rate).
+ * The deposit is the new car's, for this driver. Same safety as a booking: both cars locked, the
+ * new one fit to go out and free of appointments, Booking_no_overlap decides (23P01). Contract
+ * amendment, signatures to renew; invoice corrected when already issued.
+ */
+export async function changeBookingVehicle(
+  bookingId: string,
+  vehicleId: string,
+  reprice: boolean,
+  actor: Actor,
+  now: Date,
+): Promise<VehicleChangeResult> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await changeVehicle(bookingId, vehicleId, reprice, actor, now);
+    } catch (e) {
+      if (isBookingOverlap(e)) return { ok: false, error: "vehicleChangeUnavailable" };
+      if ((e as { code?: string }).code !== "P2002" || attempt === 1) throw e;
+    }
+  }
+}
+
+async function changeVehicle(
+  bookingId: string,
+  vehicleId: string,
+  reprice: boolean,
+  actor: Actor,
+  now: Date,
+): Promise<VehicleChangeResult> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const b = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        reference: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        vehicleId: true,
+        dailyRateCents: true,
+        deliveryFeeCents: true,
+        depositCents: true,
+        discountPercent: true,
+        totalCents: true,
+        billedToPartner: true,
+        youngDriver: true,
+        vehicle: { select: { brand: true, model: true, plate: true } },
+        inspections: { select: { kind: true } },
+        extensions: { select: { id: true } },
+      },
+    });
+    if (!b) return { ok: false as const, error: "rescheduleClosed" as const };
+    const vehicle = await tx.vehicle.findFirst({
+      where: { id: vehicleId, active: true, retiredAt: null },
+      select: {
+        id: true,
+        brand: true,
+        model: true,
+        plate: true,
+        dailyRateCents: true,
+        depositCents: true,
+        youngDriverDepositCents: true,
+      },
+    });
+    if (!vehicle) return { ok: false as const, error: "vehicleChangeUnavailable" as const };
+    const error = checkVehicleChange(
+      {
+        status: b.status,
+        pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
+        extended: b.extensions.length > 0,
+        vehicleId: b.vehicleId,
+        youngDriver: b.youngDriver,
+      },
+      vehicle,
+    );
+    if (error) return { ok: false as const, error };
+
+    // Both rows, always in the same order: two swaps the other way round cannot deadlock.
+    for (const id of [b.vehicleId, vehicle.id].sort()) await lockVehicle(tx, id);
+    if (
+      !(await isVehicleOperational(tx, vehicle.id)) ||
+      (await hasAppointmentOverlap(tx, vehicle.id, b.startAt, endOrOpen(b.endAt)))
+    ) {
+      return { ok: false as const, error: "vehicleChangeUnavailable" as const };
+    }
+
+    // The new car's rate only when asked, never for a courtesy car (partner rate, D34).
+    const newRate = reprice && !b.billedToPartner;
+    const dailyRateCents = newRate ? vehicle.dailyRateCents : b.dailyRateCents;
+    const price =
+      b.endAt && newRate
+        ? repriceBooking({ ...b, dailyRateCents }, { start: b.startAt, end: b.endAt })
+        : null;
+    const totalCents = price?.totalCents ?? b.totalCents;
+    const depositCents = b.billedToPartner
+      ? 0
+      : b.youngDriver && vehicle.youngDriverDepositCents !== null
+        ? vehicle.youngDriverDepositCents
+        : vehicle.depositCents;
+    await tx.booking.update({
+      where: { id: bookingId },
+      data: {
+        vehicleId: vehicle.id,
+        depositCents,
+        ...(newRate && { dailyRateCents, dailyRateNote: null }),
+        ...(price && { totalCents, discountCents: price.discountCents }),
+      },
+    });
+    await addAmendment(tx, bookingId, actor, {
+      additionalDriver: null,
+      pickupPlace: null,
+      returnPlace: null,
+      clause: null,
+      vehicle: {
+        name: `${vehicle.brand} ${vehicle.model}`,
+        plate: vehicle.plate,
+        previousName: `${b.vehicle.brand} ${b.vehicle.model}`,
+        previousPlate: b.vehicle.plate,
+        dailyRateCents,
+        totalCents,
+        previousTotalCents: b.totalCents,
+        depositCents,
+      },
+    });
+    const corrected = await reissueInvoice(tx, bookingId, now);
+    return {
+      ok: true as const,
+      reference: b.reference,
+      previousVehicleId: b.vehicleId,
+      previousTotalCents: b.totalCents,
+      totalCents,
+      partnerInvoiceCorrected: corrected !== null && b.billedToPartner,
+    };
+  });
 }
 
 /**

@@ -15,7 +15,7 @@ export async function generateMetadata() {
 export default async function NewVehiclePage() {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-6">
+    <section className="max-w-4xl space-y-5">
       <Link href="/admin/vehicles" className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {t("vehicles")}

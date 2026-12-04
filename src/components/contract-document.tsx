@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { TermsDialog } from "./terms-dialog";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
@@ -52,8 +53,10 @@ export async function ContractDocument({
   const { contract } = file;
 
   return (
-    <article className="max-w-3xl space-y-10">
-      <header className="space-y-3">
+    // Wide screens (owner request): the contract on the left, its signatures and the signing form
+    // on the right, kept in view while reading. Phones and print: one column, signing after.
+    <article className="grid max-w-6xl gap-10 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start print:block">
+      <header className="space-y-3 lg:col-span-2">
         {backHref && (
           <Link href={backHref} className={`${ACTION_LINK} print:hidden`}>
             <span aria-hidden="true">←</span>
@@ -72,118 +75,159 @@ export async function ContractDocument({
         )}
         {contract && <p className="font-mono">{t("number", { number: contract.number })}</p>}
       </header>
-      {file.discountRequests.map((a, i) => (
-        <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
-          {t("amendment", {
-            date: a.decidedAt ? formatDateTime(format, a.decidedAt) : "",
-            percent: a.percent,
-            total: formatCents(format, a.totalCents),
-            previous: formatCents(format, a.previousTotalCents),
-          })}
-        </p>
-      ))}
-      {file.extensions.map((e, i) => (
-        <p key={`extension-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
-          {t("extensionAmendment", {
-            date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
-            end: formatDateTime(format, e.newEndAt),
-            extra: formatCents(format, e.extraCents),
-            total: formatCents(format, e.totalCents),
-          })}
-        </p>
-      ))}
-      {contract?.amendments.map((a) => (
-        <section
-          key={`change-${a.number}`}
-          aria-label={t("change.title", { number: a.number })}
-          className="border-accent break-inside-avoid space-y-2 border-l-4 py-2 pl-4"
-        >
-          <p className="font-medium">
-            {t("change.heading", {
-              number: a.number,
-              date: formatDateTime(format, a.createdAt),
-              name: a.createdByName,
+      <div className={`min-w-0 space-y-10 ${signingFirst ? "max-lg:order-2" : ""}`}>
+        {file.discountRequests.map((a, i) => (
+          <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
+            {t("amendment", {
+              date: a.decidedAt ? formatDateTime(format, a.decidedAt) : "",
+              percent: a.percent,
+              total: formatCents(format, a.totalCents),
+              previous: formatCents(format, a.previousTotalCents),
             })}
           </p>
-          {a.content ? (
-            <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-              {a.content.additionalDriver && (
-                <div className="contents">
-                  <dt className={INFO_TERM}>{t("change.additionalDriver")}</dt>
-                  <dd className={INFO_VALUE}>
-                    {t("change.driverLine", {
-                      name: a.content.additionalDriver.name,
-                      license: a.content.additionalDriver.licenseNumber,
-                      id: a.content.additionalDriver.idNumber,
-                    })}
-                  </dd>
-                </div>
-              )}
-              {a.content.pickupPlace && (
-                <div className="contents">
-                  <dt className={INFO_TERM}>{t("change.pickupPlace")}</dt>
-                  <dd className={INFO_VALUE}>{a.content.pickupPlace}</dd>
-                </div>
-              )}
-              {a.content.returnPlace && (
-                <div className="contents">
-                  <dt className={INFO_TERM}>{t("change.returnPlace")}</dt>
-                  <dd className={INFO_VALUE}>{a.content.returnPlace}</dd>
-                </div>
-              )}
-              {a.content.schedule && (
-                <>
+        ))}
+        {file.extensions.map((e, i) => (
+          <p key={`extension-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
+            {t("extensionAmendment", {
+              date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
+              end: formatDateTime(format, e.newEndAt),
+              extra: formatCents(format, e.extraCents),
+              total: formatCents(format, e.totalCents),
+            })}
+          </p>
+        ))}
+        {contract?.amendments.map((a) => (
+          <section
+            key={`change-${a.number}`}
+            aria-label={t("change.title", { number: a.number })}
+            className="border-accent break-inside-avoid space-y-2 border-l-4 py-2 pl-4"
+          >
+            <p className="font-medium">
+              {t("change.heading", {
+                number: a.number,
+                date: formatDateTime(format, a.createdAt),
+                name: a.createdByName,
+              })}
+            </p>
+            {a.content ? (
+              <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                {a.content.additionalDriver && (
                   <div className="contents">
-                    <dt className={INFO_TERM}>{t("change.schedule")}</dt>
-                    <dd className={`${INFO_VALUE} tabular-nums`}>
-                      {t("change.scheduleLine", {
-                        start: formatDateTime(format, new Date(a.content.schedule.startAt)),
-                        end: formatDateTime(format, new Date(a.content.schedule.endAt)),
-                        days: a.content.schedule.days,
+                    <dt className={INFO_TERM}>{t("change.additionalDriver")}</dt>
+                    <dd className={INFO_VALUE}>
+                      {t("change.driverLine", {
+                        name: a.content.additionalDriver.name,
+                        license: a.content.additionalDriver.licenseNumber,
+                        id: a.content.additionalDriver.idNumber,
                       })}
                     </dd>
                   </div>
+                )}
+                {a.content.pickupPlace && (
                   <div className="contents">
-                    <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
-                    <dd className={`${INFO_VALUE} tabular-nums`}>
-                      {t("change.scheduleTotalLine", {
-                        total: formatCents(format, a.content.schedule.totalCents),
-                        previous: formatCents(format, a.content.schedule.previousTotalCents),
-                      })}
-                    </dd>
+                    <dt className={INFO_TERM}>{t("change.pickupPlace")}</dt>
+                    <dd className={INFO_VALUE}>{a.content.pickupPlace}</dd>
                   </div>
-                  {a.content.schedule.dailyRateCents !== undefined && (
+                )}
+                {a.content.returnPlace && (
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.returnPlace")}</dt>
+                    <dd className={INFO_VALUE}>{a.content.returnPlace}</dd>
+                  </div>
+                )}
+                {a.content.schedule && (
+                  <>
                     <div className="contents">
-                      <dt className={INFO_TERM}>{t("change.scheduleRate")}</dt>
+                      <dt className={INFO_TERM}>{t("change.schedule")}</dt>
                       <dd className={`${INFO_VALUE} tabular-nums`}>
-                        {t("change.scheduleTotalLine", {
-                          total: formatCents(format, a.content.schedule.dailyRateCents),
-                          previous: formatCents(
-                            format,
-                            a.content.schedule.previousDailyRateCents ??
-                              a.content.schedule.dailyRateCents,
-                          ),
+                        {t("change.scheduleLine", {
+                          start: formatDateTime(format, new Date(a.content.schedule.startAt)),
+                          end: formatDateTime(format, new Date(a.content.schedule.endAt)),
+                          days: a.content.schedule.days,
                         })}
                       </dd>
                     </div>
-                  )}
-                </>
-              )}
-              {a.content.clause && (
-                <div className="contents">
-                  <dt className={INFO_TERM}>{t("change.clause")}</dt>
-                  <dd className={`${INFO_VALUE} whitespace-pre-line`}>{a.content.clause}</dd>
-                </div>
-              )}
-            </dl>
-          ) : (
-            <p className="text-danger text-sm">{t("change.unreadable")}</p>
-          )}
-        </section>
-      ))}
-      {amending}
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
+                      <dd className={`${INFO_VALUE} tabular-nums`}>
+                        {t("change.scheduleTotalLine", {
+                          total: formatCents(format, a.content.schedule.totalCents),
+                          previous: formatCents(format, a.content.schedule.previousTotalCents),
+                        })}
+                      </dd>
+                    </div>
+                    {a.content.schedule.dailyRateCents !== undefined && (
+                      <div className="contents">
+                        <dt className={INFO_TERM}>{t("change.scheduleRate")}</dt>
+                        <dd className={`${INFO_VALUE} tabular-nums`}>
+                          {t("change.scheduleTotalLine", {
+                            total: formatCents(format, a.content.schedule.dailyRateCents),
+                            previous: formatCents(
+                              format,
+                              a.content.schedule.previousDailyRateCents ??
+                                a.content.schedule.dailyRateCents,
+                            ),
+                          })}
+                        </dd>
+                      </div>
+                    )}
+                  </>
+                )}
+                {a.content.vehicle && (
+                  <>
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.vehicle")}</dt>
+                      <dd className={INFO_VALUE}>
+                        {t("change.vehicleLine", {
+                          name: a.content.vehicle.name,
+                          plate: a.content.vehicle.plate,
+                          previousName: a.content.vehicle.previousName,
+                          previousPlate: a.content.vehicle.previousPlate,
+                        })}
+                      </dd>
+                    </div>
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.vehiclePrice")}</dt>
+                      <dd className={`${INFO_VALUE} tabular-nums`}>
+                        {t("change.vehiclePriceLine", {
+                          total: formatCents(format, a.content.vehicle.totalCents),
+                          previous: formatCents(format, a.content.vehicle.previousTotalCents),
+                          rate: formatCents(format, a.content.vehicle.dailyRateCents),
+                          deposit: formatCents(format, a.content.vehicle.depositCents),
+                        })}
+                      </dd>
+                    </div>
+                  </>
+                )}
+                {a.content.clause && (
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.clause")}</dt>
+                    <dd className={`${INFO_VALUE} whitespace-pre-line`}>{a.content.clause}</dd>
+                  </div>
+                )}
+              </dl>
+            ) : (
+              <p className="text-danger text-sm">{t("change.unreadable")}</p>
+            )}
+          </section>
+        ))}
+        {amending}
+        {contract?.content ? (
+          <ContractBody
+            content={contract.content}
+            locale={contract.locale}
+            issuedAt={contract.createdAt}
+          />
+        ) : (
+          <p role="note" className="border-accent border-l-4 py-2 pl-4">
+            {t("none")}
+          </p>
+        )}
+      </div>
       {contract?.content && (
-        <section className="break-inside-avoid space-y-4">
+        <aside
+          className={`bg-surface rounded-card break-inside-avoid space-y-4 p-4 sm:p-5 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto print:mt-10 print:bg-transparent print:p-0 ${signingFirst ? "max-lg:order-1" : ""}`}
+        >
           <h2 className={SECTION_TITLE}>{t("signature.title")}</h2>
           <dl className="border-t">
             {(
@@ -219,38 +263,15 @@ export async function ContractDocument({
             ))}
           </dl>
           <p className="text-muted text-sm">{t("signature.note")}</p>
-          {signing && signingFirst && (
-            <div id="sign" className="print:hidden">
+          {/* The box says the contract and the terms have been read: beside them on wide
+              screens, after them on phones (unless this side came to sign: signingFirst). */}
+          {signing && (
+            <div id="sign" className="scroll-mt-24 space-y-4 border-t pt-6 print:hidden">
+              <h2 className={SECTION_TITLE}>{t("signature.signTitle")}</h2>
               {signing}
             </div>
           )}
-          {signing && !signingFirst && (
-            <p className="print:hidden">
-              <a href="#sign" className={ACTION_LINK}>
-                {t("signature.readThenSign")}
-                <span aria-hidden="true">↓</span>
-              </a>
-            </p>
-          )}
-        </section>
-      )}
-      {contract?.content ? (
-        <ContractBody
-          content={contract.content}
-          locale={contract.locale}
-          issuedAt={contract.createdAt}
-        />
-      ) : (
-        <p role="note" className="border-accent border-l-4 py-2 pl-4">
-          {t("none")}
-        </p>
-      )}
-      {/* After the contract and the terms: the box says they have been read. */}
-      {contract?.content && signing && !signingFirst && (
-        <section id="sign" className="space-y-4 border-t pt-8 print:hidden">
-          <h2 className={SECTION_TITLE}>{t("signature.signTitle")}</h2>
-          {signing}
-        </section>
+        </aside>
       )}
     </article>
   );
@@ -271,6 +292,24 @@ async function ContractBody({
     getFormatter(),
   ]);
   const instant = (iso: string) => formatDateTime(format, new Date(iso));
+  const termsVersion = t("termsVersion", {
+    version: c.terms.version,
+    date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
+  });
+  /** The articles; in the dialog each one folds behind a "+", in print all open. */
+  const termsBody = (printed: boolean) => (
+    <>
+      {printed && <p className="text-muted text-sm">{termsVersion}</p>}
+      {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
+      {c.terms.sections.map((s) => (
+        <LegalSection key={s.key} title={s.title} level={3} foldable={!printed}>
+          {s.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </LegalSection>
+      ))}
+    </>
+  );
   const orMissing = (value: string | null, missing = t("notProvided")): ReactNode =>
     value ?? <span className="text-danger">{missing}</span>;
   const toComplete = (value: string | null) => orMissing(value, t("toComplete"));
@@ -284,7 +323,9 @@ async function ContractBody({
       </div>
 
       <Block title={t("parties")}>
-        <div className="grid gap-8 md:grid-cols-2 print:grid-cols-2">
+        {/* Two parties side by side only where the column is wide: from lg the contract shares the
+            screen with the signatures (owner: the values broke letter by letter). */}
+        <div className="grid gap-8 md:max-lg:grid-cols-2 2xl:grid-cols-2 print:grid-cols-2">
           <Fields
             title={t("seller.title")}
             rows={[
@@ -493,24 +534,18 @@ async function ContractBody({
         </p>
       </Block>
 
-      {/* The terms exactly as frozen, in the language the customer read them in. */}
-      {/* Each article behind a "+" on screen (owner request); always printed in full. */}
-      <section lang={locale} className="space-y-4 border-t pt-8 print:break-before-page">
+      {/* The terms exactly as frozen, in the language the customer read them in. On screen
+          behind one link, in a dialog (owner request); printed in full after the contract. */}
+      <section lang={locale} className="space-y-3 border-t pt-8 print:hidden">
         <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
-        <p className="text-muted text-sm">
-          {t("termsVersion", {
-            version: c.terms.version,
-            date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
-          })}
-        </p>
-        {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
-        {c.terms.sections.map((s) => (
-          <LegalSection key={s.key} title={s.title} level={3} foldable>
-            {s.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </LegalSection>
-        ))}
+        <p className="text-muted text-sm">{termsVersion}</p>
+        <TermsDialog label={t("termsOpen")} title={c.terms.title} closeLabel={t("termsClose")}>
+          {termsBody(false)}
+        </TermsDialog>
+      </section>
+      <section lang={locale} className="hidden space-y-4 print:block print:break-before-page">
+        <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
+        {termsBody(true)}
       </section>
     </>
   );

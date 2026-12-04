@@ -14,10 +14,12 @@ export function Loading({ variant = "rows" }: { variant?: "rows" | "cards" }) {
       {variant === "cards" ? (
         <div
           aria-hidden="true"
-          className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-10"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-3 sm:gap-6"
         >
+          {/* Shaped like VehicleCard: label, name, the car, chips, price. */}
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="space-y-3 p-4">
+            <div key={i} className="rounded-card space-y-3 border p-5">
+              <div className={`${BLOCK} h-3 w-1/4`} />
               <div className={`${BLOCK} aspect-16/10`} />
               <div className={`${BLOCK} h-6 w-2/3`} />
               <div className={`${BLOCK} h-4 w-1/2`} />

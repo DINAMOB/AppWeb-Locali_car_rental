@@ -6,7 +6,8 @@ import { Loading } from "@/components/loading";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { formatDateTime } from "@/lib/date-format";
 import { vehicleState } from "@/lib/vehicle-state";
-import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY } from "@/components/ui";
+import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
 import { Link } from "@/i18n/navigation";
 import {
   matchesState,
@@ -32,20 +33,33 @@ export async function generateMetadata() {
   return { title: t("vehicles") };
 }
 
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+const INPUT = "rounded-control border-field bg-field-background min-h-12 w-full border px-3 py-2";
 
 export default async function AdminVehiclesPage({
   searchParams,
 }: PageProps<"/[locale]/admin/vehicles">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>{t("vehicles")}</h1>
-        <Link href="/admin/vehicles/new" className={BUTTON_PRIMARY}>
-          {t("vehicleForm.newTitle")}
-        </Link>
-      </div>
+    <section className="space-y-5">
+      <ConsolePageHead
+        title={t("vehicles")}
+        actions={
+          <Link href="/admin/vehicles/new" className={BUTTON_PRIMARY}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              className="size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            {t("vehicleForm.newTitle")}
+          </Link>
+        }
+      />
       <Suspense fallback={<Loading />}>
         <VehicleTable searchParams={searchParams} />
       </Suspense>
@@ -66,8 +80,14 @@ async function RetiredVehicles() {
   ]);
   if (retired.length === 0) return null;
   return (
-    <details className="rounded-card border p-4">
-      <summary className="cursor-pointer font-medium">
+    <details className={`${PANEL} group p-4 sm:p-5`}>
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+        <span
+          aria-hidden="true"
+          className="text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        >
+          ›
+        </span>
         {t("retiredList", { count: retired.length })}
       </summary>
       <ul className="mt-3 divide-y border-t">
@@ -76,7 +96,9 @@ async function RetiredVehicles() {
             <Link href={`/admin/vehicles/${v.id}`} className="text-link font-medium underline">
               {v.brand} {v.model} ({v.year})
             </Link>
-            <span className="font-mono">{v.plate}</span>
+            <span className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs">
+              {v.plate}
+            </span>
             {v.retiredAt && (
               <span className="text-muted">
                 {t("retiredOn", { date: format.dateTime(v.retiredAt, { dateStyle: "medium" }) })}
@@ -215,27 +237,36 @@ async function VehicleTable({
     <div className="space-y-4">
       <Search filter={filter} />
       {/* Quick filters by what the car is doing: one click, the count on each. */}
-      <nav aria-label={t("vehicleSearch.quick")} className="flex flex-wrap gap-2">
-        {VEHICLE_STATE_FILTERS.map((k) => {
-          const active = filter.state === k;
-          return (
-            <Link
-              key={k}
-              href={vehicleFilterHref(filter, { state: k })}
-              aria-current={active ? "page" : undefined}
-              className={`rounded-control inline-flex min-h-10 items-center gap-2 border px-3 text-sm font-medium ${
-                active
-                  ? "bg-selected text-selected-foreground border-transparent"
-                  : "border-field bg-field-background hover:border-foreground"
-              } ${k === "watch" && counts.watch > 0 && !active ? "text-danger" : ""}`}
-            >
-              <Tip text={th(`filter.${k}`)}>
-                <span>{t(`vehicleSearch.states.${k}`)}</span>
-              </Tip>
-              <span className="tabular-nums opacity-100">{counts[k]}</span>
-            </Link>
-          );
-        })}
+      <nav
+        aria-label={t("vehicleSearch.quick")}
+        className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+      >
+        <div className="bg-background shadow-card rounded-card inline-flex min-w-max gap-1 border p-1">
+          {VEHICLE_STATE_FILTERS.map((k) => {
+            const active = filter.state === k;
+            return (
+              <Link
+                key={k}
+                href={vehicleFilterHref(filter, { state: k })}
+                aria-current={active ? "page" : undefined}
+                className={`rounded-control inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-selected text-selected-foreground font-semibold"
+                    : "text-muted hover:bg-surface hover:text-foreground"
+                } ${k === "watch" && counts.watch > 0 && !active ? "text-danger" : ""}`}
+              >
+                <Tip text={th(`filter.${k}`)}>
+                  <span>{t(`vehicleSearch.states.${k}`)}</span>
+                </Tip>
+                <span
+                  className={`rounded-full px-2 text-xs tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-surface"}`}
+                >
+                  {counts[k]}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ResultCount count={rows.length} />
@@ -251,10 +282,11 @@ async function VehicleTable({
         )}
       </div>
       {rows.length === 0 ? (
-        <p>{t("vehicleFilters.empty")}</p>
+        <p className={`${PANEL} text-muted p-6 text-center`}>{t("vehicleFilters.empty")}</p>
       ) : (
-        <div data-tour="vehicle-list">
+        <div data-tour="vehicle-list" className={`${PANEL} overflow-hidden px-4 py-2`}>
           <DataTable
+            rowLink
             headers={[
               t("columns.vehicle"),
               t("columns.plate"),
@@ -267,11 +299,14 @@ async function VehicleTable({
               <Link
                 key="file"
                 href={`/admin/vehicles/${v.id}`}
-                className="text-link inline-block min-w-36 underline"
+                className="text-link inline-block min-w-36 font-semibold hover:underline"
               >
-                {v.brand} {v.model} ({v.year})
+                {v.brand} {v.model} <span className="text-muted font-normal">({v.year})</span>
               </Link>,
-              <span key="plate" className="font-mono">
+              <span
+                key="plate"
+                className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs whitespace-nowrap"
+              >
                 {v.plate}
               </span>,
               `${tc(`category.${v.category}`)} · ${tc(`fuel.${v.fuel}`)} · ${tc(`transmission.${v.transmission}`)}`,
@@ -318,10 +353,10 @@ async function Search({ filter }: { filter: AdminVehicleFilter }) {
   return (
     <form
       role="search"
-      className="bg-surface rounded-card grid gap-3 p-3 sm:grid-cols-2 lg:grid-cols-3"
+      className={`${FILTER_BAR} grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(14rem,2fr)_repeat(4,minmax(0,1fr))_auto]`}
     >
       {filter.state !== "all" && <input type="hidden" name="state" value={filter.state} />}
-      <label className="relative min-w-0 sm:col-span-2 lg:col-span-3">
+      <label className="relative min-w-0 sm:col-span-2 lg:col-span-3 xl:col-span-1">
         <span className="sr-only">{t("filters.search")}</span>
         <svg
           aria-hidden="true"
@@ -368,7 +403,7 @@ async function Search({ filter }: { filter: AdminVehicleFilter }) {
           ))}
         </select>
       </label>
-      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-1">
+      <div className="flex items-center gap-3 sm:col-span-2 lg:col-span-1 xl:col-span-1">
         <button type="submit" className={`${BUTTON_PRIMARY} max-lg:flex-1`}>
           {t("vehicleSearch.submit")}
         </button>

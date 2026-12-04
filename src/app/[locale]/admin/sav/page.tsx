@@ -18,10 +18,22 @@ export async function generateMetadata() {
 
 const STAGES = ["order", "ready", "out", "received", "invoiced"] as const;
 
+/**
+ * State colours of D42 on each stage: amber waits for the order form, blue confirmed and ready,
+ * green out with the customer, red to invoice now, grey done. The stage title says it in words.
+ */
+const STAGE_TONE: Record<(typeof STAGES)[number], { rule: string; dot: string }> = {
+  order: { rule: "border-l-warning", dot: "bg-warning" },
+  ready: { rule: "border-l-info", dot: "bg-info" },
+  out: { rule: "border-l-success", dot: "bg-success" },
+  received: { rule: "border-l-danger", dot: "bg-danger" },
+  invoiced: { rule: "border-l-line", dot: "bg-field" },
+};
+
 /** After-sales tab (D40): courtesy cars, from the order form to the partner's invoice. */
 export default function SavPage() {
   return (
-    <section className="space-y-8">
+    <section className="space-y-6 md:space-y-8">
       <Suspense fallback={<Loading />}>
         <Sav />
       </Suspense>
@@ -40,24 +52,36 @@ async function Sav() {
   const byStage = Object.groupBy(bookings, (b) => savStage(b));
   return (
     <>
-      <header className="space-y-3">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <Link href={`/admin/bookings/new?${PARTNER_PARAM}=1`} className={BUTTON_PRIMARY}>
           {t("newBooking")}
         </Link>
       </header>
-      {bookings.length === 0 && <p>{t("empty")}</p>}
+      {bookings.length === 0 && (
+        <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
+          {t("empty")}
+        </p>
+      )}
       {STAGES.map((stage) => {
         const list = byStage[stage];
         if (!list?.length) return null;
         return (
           <section key={stage} aria-labelledby={`sav-${stage}`} className="space-y-3">
-            <h2 id={`sav-${stage}`} className={SECTION_TITLE}>
-              {t(`stages.${stage}`)} <span className="text-muted">({list.length})</span>
+            <h2 id={`sav-${stage}`} className={`${SECTION_TITLE} flex items-center gap-2`}>
+              <span
+                aria-hidden="true"
+                className={`size-2.5 shrink-0 rounded-full ${STAGE_TONE[stage].dot}`}
+              />
+              {t(`stages.${stage}`)}{" "}
+              <span className="text-muted font-normal tabular-nums">({list.length})</span>
             </h2>
-            <ul className="grid gap-3 lg:grid-cols-2">
+            <ul className="grid gap-3 sm:gap-4 lg:grid-cols-2">
               {list.map((b) => (
-                <li key={b.id} className="bg-surface rounded-card space-y-3 p-4">
+                <li
+                  key={b.id}
+                  className={`bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5 ${STAGE_TONE[stage].rule}`}
+                >
                   <SavCard booking={b} stage={stage} t={t} format={format} />
                 </li>
               ))}
@@ -92,7 +116,7 @@ async function SavCard({
           {formatDateTimeRange(format, b.startAt, b.endAt ?? openEnd)}
         </span>
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t pt-3 text-sm">
         <dt className="text-muted">{t("customer")}</dt>
         <dd>{b.user.name}</dd>
         <dt className="text-muted">{t("car")}</dt>
@@ -128,24 +152,33 @@ async function SavCard({
           }}
         />
       )}
-      {stage === "out" && (
-        <div className="space-y-1">
-          <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
-            {t("receive")}
+      {/* The card's actions, spaced: a button never touches the link beside it. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {/* Ready: hand the car over from here, straight to the pickup check (owner request). */}
+        {stage === "ready" && (
+          <Link href={`/admin/bookings/${b.id}#inspection-PICKUP`} className={BUTTON_PRIMARY}>
+            {t("handOver")}
           </Link>
-          <p className="text-muted text-sm">{t("receiveHint")}</p>
-        </div>
-      )}
-      {invoice && (
-        <Link href={`/admin/invoices/${invoice.id}`} className={ACTION_LINK}>
-          {t("invoice", { number: invoice.number })}
-        </Link>
-      )}
-      {stage !== "order" && stage !== "out" && !invoice && (
-        <Link href={`/admin/bookings/${b.id}`} className={ACTION_LINK}>
-          {t("openFile")}
-        </Link>
-      )}
+        )}
+        {stage === "out" && (
+          <div className="space-y-1">
+            <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
+              {t("receive")}
+            </Link>
+            <p className="text-muted text-sm">{t("receiveHint")}</p>
+          </div>
+        )}
+        {invoice && (
+          <Link href={`/admin/invoices/${invoice.id}`} className={ACTION_LINK}>
+            {t("invoice", { number: invoice.number })}
+          </Link>
+        )}
+        {stage !== "order" && stage !== "out" && !invoice && (
+          <Link href={`/admin/bookings/${b.id}`} className={ACTION_LINK}>
+            {t("openFile")}
+          </Link>
+        )}
+      </div>
     </>
   );
 }

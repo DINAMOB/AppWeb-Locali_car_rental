@@ -46,6 +46,36 @@ export const BOOKING_PHASES = [
 ] as const;
 export type BookingPhase = (typeof BOOKING_PHASES)[number];
 
+/**
+ * Quick filters of the back-office list (owner request: sorted like the vehicles): each phase
+ * belongs to one group, "toHandle" first (late, no-show, waiting).
+ */
+export const BOOKING_GROUPS = [
+  "all",
+  "toHandle",
+  "today",
+  "upcoming",
+  "ongoing",
+  "completed",
+  "cancelled",
+] as const;
+export type BookingGroup = (typeof BOOKING_GROUPS)[number];
+
+const GROUP_OF: Record<BookingPhase, Exclude<BookingGroup, "all">> = {
+  overdue: "toHandle",
+  noShow: "toHandle",
+  pending: "toHandle",
+  pickupToday: "today",
+  returnToday: "today",
+  upcoming: "upcoming",
+  ongoing: "ongoing",
+  completed: "completed",
+  cancelled: "cancelled",
+};
+
+export const inBookingGroup = (group: BookingGroup, phase: BookingPhase) =>
+  group === "all" || GROUP_OF[phase] === group;
+
 export function bookingPhase(
   b: {
     status: BookingStatus;

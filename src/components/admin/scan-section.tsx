@@ -52,7 +52,7 @@ export async function ScanSection({
     <>
       <p className="text-muted max-w-prose text-sm">{t(`kinds.${kind}.intro`)}</p>
       {scans.length > 0 && (
-        <ul className="rounded-card divide-y border">
+        <ul className="bg-background rounded-card divide-y overflow-hidden border">
           {scans.map((s) => (
             <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
               <div className="min-w-0">

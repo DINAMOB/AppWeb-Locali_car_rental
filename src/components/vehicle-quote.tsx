@@ -148,20 +148,20 @@ export function VehicleQuote({
 
   return (
     // One panel: price, dates and the booking button read as a single object.
-    <div ref={box} className="bg-surface rounded-panel mt-8 p-5 sm:p-6">
-      {/* Dates chosen: the total first, the daily rate under it. */}
+    <div ref={box} className="bg-surface rounded-panel scroll-mt-24 p-5 sm:p-7">
+      {/* Dates chosen: the total first, in showroom capitals, the daily rate under it. */}
       <div aria-live="polite" aria-atomic="true">
-        <p className="text-[clamp(2.25rem,1.6rem+1.8vw,3.25rem)] leading-none tracking-tight tabular-nums">
+        <p className="font-display text-[clamp(3rem,2.2rem+2.4vw,4.5rem)] tabular-nums">
           {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
         </p>
-        <p className="text-muted mt-2 text-xs">
+        <p className="text-muted mt-2 text-sm">
           {quote
             ? `${t("forDays", { days: quote.days })} · ${t("perDay", { price: daily })}`
             : t("dayUnit")}
         </p>
       </div>
 
-      <div className="mt-8 space-y-4 border-t pt-6">
+      <div className="mt-6 space-y-5 border-t pt-6">
         {discounts.length > 0 && (
           <ul className="border-accent space-y-1 border-l-4 pl-4 text-sm">
             {discounts.map((d) => (
@@ -269,9 +269,10 @@ export function VehicleQuote({
             {(availability === "free" || availability === "unknown") && (
               <Link
                 href={{ pathname: `/book/${vehicle.id}`, query }}
-                className={`${BUTTON_PRIMARY} w-full`}
+                className={`${BUTTON_PRIMARY} min-h-14 w-full text-base`}
               >
                 {t("book")}
+                <span aria-hidden="true">→</span>
               </Link>
             )}
           </>
@@ -287,7 +288,7 @@ export function VehicleQuote({
         className={`bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-3 motion-safe:transition-transform md:hidden print:hidden ${panelInView ? "translate-y-[150%]" : ""}`}
       >
         <div className="min-w-0">
-          <p className="text-xl leading-none font-semibold tabular-nums">
+          <p className="font-display text-3xl tabular-nums">
             {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
           </p>
           <p className="text-muted mt-1 truncate text-xs">

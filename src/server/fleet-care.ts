@@ -194,6 +194,15 @@ export async function recordInspection(
   };
   const first = await check(await load());
   if (!first.ok) return first;
+  // A courtesy car's reception invoices the partner (D40): its details must be set first
+  // (/admin/partner), said plainly instead of failing inside the transaction.
+  if (
+    kind === "RETURN" &&
+    (await prisma.booking.count({ where: { id: bookingId, billedToPartner: true } })) === 1 &&
+    !(await prisma.servicePartner.findUnique({ where: { id: 1 }, select: { id: true } }))
+  ) {
+    return { ok: false, error: "partnerMissing" };
+  }
 
   try {
     return await withPhotos(files, (photos) =>
@@ -201,7 +210,7 @@ export async function recordInspection(
         const again = await check(await load(tx));
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
-        const { pickupMileageWrong, repriceEarly, ...report } = input;
+        const { pickupMileageWrong, repriceEarly, backInService, ...report } = input;
         if (kind === "RETURN" && pickupMileageWrong && again.pickupKm! > input.mileageKm) {
           // The handover reading stays as written, flagged: no longer the car's mileage.
           await tx.inspection.update({
@@ -234,6 +243,7 @@ export async function recordInspection(
                 select: { id: true },
               },
               _count: { select: { extensions: { where: { status: "APPROVED" } } } },
+              inspections: { where: { kind: "PICKUP" }, select: { createdAt: true } },
             },
           });
           // Back before the planned end (D36): the rental ends now, the planned end is kept.
@@ -243,12 +253,18 @@ export async function recordInspection(
           // A courtesy car lent without an end (SAV): the reception is its end, priced on the
           // real days at the partner rate before the invoice below.
           if (terms.endAt === null) {
-            const price = repriceBooking(terms, { start: terms.startAt, end: now });
+            // Handed over before its planned start (car ready early): the loan began at the
+            // handover, never ends before it starts (Booking_endAt_after_startAt).
+            const pickedAt = terms.inspections[0]?.createdAt;
+            const start = pickedAt && pickedAt < terms.startAt ? pickedAt : terms.startAt;
+            const end = now > start ? now : new Date(start.getTime() + 60_000);
+            const price = repriceBooking(terms, { start, end });
             await tx.booking.update({
               where: { id: bookingId },
               data: {
                 status: "COMPLETED",
-                endAt: now,
+                ...(start !== terms.startAt && { startAt: start }),
+                endAt: end,
                 totalCents: price.totalCents,
                 discountCents: price.discountCents,
               },
@@ -276,10 +292,13 @@ export async function recordInspection(
             await issueInvoice(tx, bookingId, now);
             partnerInvoiced = true;
           }
-          // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
+          // Back at the agency: out of service until staff says it is ready (cleaning, checks),
+          // which they may say right here when it already is (owner request).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
-            data: { inService: false, outOfServiceSince: new Date() },
+            data: backInService
+              ? { inService: true, outOfServiceSince: null }
+              : { inService: false, outOfServiceSince: new Date() },
           });
         }
         return { ok: true, partnerInvoiced } as const;
@@ -440,7 +459,7 @@ export function getBookingInspections(bookingId: string) {
       createdByStaffName: true,
       discountRequests: {
         where: { status: "PENDING" },
-        select: { percent: true, totalCents: true },
+        select: { id: true, percent: true, totalCents: true },
       },
       cancelledAt: true,
       cancelReason: true,

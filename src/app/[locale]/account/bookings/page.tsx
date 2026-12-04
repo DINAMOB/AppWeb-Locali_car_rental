@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { PhaseBadge } from "@/components/status-badge";
 import { phaseOf } from "@/lib/booking-status";
-import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import { StarInput } from "@/components/star-input";
@@ -24,7 +24,7 @@ export async function generateMetadata() {
 export default async function AccountBookingsPage() {
   const t = await getTranslations("Account");
   return (
-    <section className="space-y-4">
+    <section className="space-y-6">
       <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
       <Suspense fallback={<Loading />}>
         <BookingList />
@@ -41,7 +41,15 @@ async function BookingList() {
     listUserBookings(user.id),
   ]);
 
-  if (bookings.length === 0) return <p>{t("noBookings")}</p>;
+  if (bookings.length === 0)
+    return (
+      <div className="rounded-panel bg-surface flex flex-col items-start gap-5 p-6 sm:p-8">
+        <p className="text-lg">{t("noBookings")}</p>
+        <Link href="/cars" className={BUTTON_PRIMARY}>
+          {t("browseCars")}
+        </Link>
+      </div>
+    );
 
   await connection(); // "now" decides which rentals are over, at request time
   const now = new Date();
@@ -73,51 +81,48 @@ async function BookingList() {
   );
 
   const list = (items: typeof bookings) => (
-    <ul className="space-y-3">
+    <ul className="grid gap-4 xl:grid-cols-2">
       {items.map((b) => (
-        <li key={b.id} className="rounded-card border p-4">
-          <div className="flex gap-4">
-            <div className="w-24 shrink-0 max-sm:hidden">
-              <VehicleImage src={b.vehicle.imageUrl} sizes="96px" />
+        <li key={b.id} className="rounded-card bg-surface flex flex-col p-4 sm:p-5">
+          <div className="flex gap-4 sm:gap-5">
+            <div className="w-24 shrink-0 sm:w-36">
+              <VehicleImage src={b.vehicle.imageUrl} sizes="(min-width: 640px) 144px, 96px" />
             </div>
-            <div className="min-w-0 flex-1 space-y-1">
+            <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="text-muted font-mono text-xs tracking-widest">
                   {t("reference", { reference: b.reference })}
                 </p>
                 <PhaseBadge phase={phaseOf(b, now)} label={tp(phaseOf(b, now))} />
               </div>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <p className="font-semibold">
-                  {b.vehicle.brand} {b.vehicle.model}
-                </p>
-                <p className="font-semibold tabular-nums">{formatCents(format, b.totalCents)}</p>
-              </div>
+              <p className="font-display text-2xl sm:text-3xl">
+                {b.vehicle.brand} {b.vehicle.model}
+              </p>
               <p className="text-sm">
                 {t("period", {
                   start: date(b.startAt),
                   end: b.endAt ? date(b.endAt) : tc("openEnd"),
                 })}
               </p>
-              {/* Every booking has its page (details, condition reports once recorded). */}
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">
-                {toSign.has(b.id) && (
-                  <Link
-                    href={`/account/bookings/${b.id}/contract`}
-                    className="border-accent bg-surface rounded-control inline-flex min-h-10 items-center gap-2 border border-dashed px-3 text-sm font-medium"
-                  >
-                    <span aria-hidden="true">✍</span>
-                    {t("signContract")}
-                  </Link>
-                )}
-                <Link href={`/account/bookings/${b.id}`} className={ACTION_LINK}>
-                  {t("bookingLink")}
-                </Link>
-              </div>
+              <p className="font-display text-2xl tabular-nums">
+                {formatCents(format, b.totalCents)}
+              </p>
             </div>
           </div>
+          {/* Every booking has its page (details, condition reports once recorded). The next
+              step leads: signing the contract when it waits. */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {toSign.has(b.id) && (
+              <Link href={`/account/bookings/${b.id}/contract`} className={BUTTON_PRIMARY}>
+                {t("signContract")}
+              </Link>
+            )}
+            <Link href={`/account/bookings/${b.id}`} className={ACTION_LINK}>
+              {t("bookingLink")}
+            </Link>
+          </div>
           {isRateable(b, now) && (
-            <div className="mt-3 border-t pt-3">
+            <div className="mt-4 border-t pt-4">
               <StarInput bookingId={b.id} current={b.rating?.stars ?? null} />
             </div>
           )}
@@ -127,7 +132,7 @@ async function BookingList() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {(
         [
           ["upcoming", upcoming],
@@ -135,7 +140,7 @@ async function BookingList() {
         ] as const
       ).map(([key, items]) =>
         items.length === 0 ? null : (
-          <section key={key} aria-labelledby={`bookings-${key}`} className="space-y-3">
+          <section key={key} aria-labelledby={`bookings-${key}`} className="space-y-4">
             <h2 id={`bookings-${key}`} className={SECTION_TITLE}>
               {t(key)}
             </h2>

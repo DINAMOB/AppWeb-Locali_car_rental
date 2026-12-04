@@ -133,7 +133,7 @@ export async function RentalSearchForm({
         action={action}
         method="get"
         // Opaque panel: readability must not depend on the photo behind it.
-        className="bg-background text-foreground rounded-panel shadow-raised w-full max-w-[38.75rem] p-5 text-left sm:p-8"
+        className="bg-background text-foreground rounded-panel shadow-raised mx-auto w-full max-w-[38.75rem] p-5 text-left sm:p-8"
       >
         <p className={`${LABEL} text-link`}>{t("title")}</p>
         {/* Phones: the label above already says it, and the button must stay on screen. */}

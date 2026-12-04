@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { pickTab, TabLinks } from "@/components/tab-links";
-import { PAGE_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { COMMON_EMAIL_PAGE, EMAIL_GROUPS, type EmailGroup } from "@/lib/email-texts";
@@ -25,11 +25,8 @@ export default async function AdminEmailsPage({
 }: PageProps<"/[locale]/admin/emails">) {
   const t = await getTranslations("AdminEmails");
   return (
-    <section className="max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted text-sm">{t("intro")}</p>
-      </header>
+    <section className="max-w-3xl space-y-5">
+      <ConsolePageHead title={t("title")} description={t("intro")} />
       <Suspense fallback={<Loading />}>
         <EmailList searchParams={searchParams} />
       </Suspense>
@@ -61,8 +58,9 @@ async function EmailList({
     (g === "common" ? [COMMON_EMAIL_PAGE] : [...EMAIL_GROUPS[g]]).filter(isChanged).length;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <TabLinks
+        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((g) => ({
@@ -72,21 +70,26 @@ async function EmailList({
           count: changedIn(g),
         }))}
       />
-      <ul className="rounded-card divide-y border">
+      <ul className={`${PANEL} divide-y overflow-hidden`}>
         {pages.map(({ page, label }) => (
           <li key={page}>
             <Link
               href={`/admin/emails/${page}`}
-              className="hover:bg-surface flex min-h-11 items-center justify-between gap-3 px-3 py-1.5 text-sm"
+              className="hover:bg-surface flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm transition-colors"
             >
               <span className="text-link font-medium underline-offset-2 hover:underline">
                 {label}
               </span>
-              {isChanged(page) && (
-                <span className="border-accent rounded-control shrink-0 border px-2 text-xs font-medium">
-                  {t("changed")}
+              <span className="flex shrink-0 items-center gap-3">
+                {isChanged(page) && (
+                  <span className="border-info text-info bg-info/10 shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                    {t("changed")}
+                  </span>
+                )}
+                <span aria-hidden="true" className="text-muted">
+                  ›
                 </span>
-              )}
+              </span>
             </Link>
           </li>
         ))}

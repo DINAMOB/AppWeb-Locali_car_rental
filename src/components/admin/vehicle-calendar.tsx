@@ -107,7 +107,7 @@ export async function VehicleCalendar({
       {/* One row per week: the day numbers, then each booking or appointment as one bar across
           the days it covers (its own lane when several overlap). A bar shows the start time
           where it begins and the return time where it ends; screen readers get it spelled out. */}
-      <div className="border-t border-l text-xs">
+      <div className="bg-background rounded-control overflow-hidden border-t border-l text-xs">
         <div className="grid grid-cols-7" aria-hidden="true">
           {weeks[0].map((d) => (
             <div key={d.day} className={`${LABEL} text-muted border-r border-b px-1 py-2`}>

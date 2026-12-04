@@ -5,6 +5,7 @@ import { BUTTON_DANGER_SOLID, BUTTON_PRIMARY, DESCRIPTION, SECTION_TITLE } from 
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { getMaintenance } from "@/server/site-settings";
+import { PANEL } from "@/components/admin/console-panel";
 
 // Maintenance switch, in the developer space only: a deployment or a fix is the developer's call,
 // not the agency's. While on, visitors and customers see /maintenance and cannot book; staff keep
@@ -20,7 +21,12 @@ export async function MaintenanceSwitch() {
   const rows: [string, React.ReactNode][] = [
     [
       t("state"),
-      <span key="state" className={state.on ? "text-danger" : undefined}>
+      // D42: red while the site is closed to customers, green when open.
+      <span
+        key="state"
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${state.on ? "border-danger text-danger bg-danger/10" : "border-success text-success bg-success/10"}`}
+      >
+        <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
         {t(state.on ? "on" : "off")}
       </span>,
     ],
@@ -30,7 +36,10 @@ export async function MaintenanceSwitch() {
     rows.push([t("by"), state.byName ?? "—"]);
   }
   return (
-    <section aria-labelledby="maintenance" className="rounded-card space-y-4 border p-4">
+    <section
+      aria-labelledby="maintenance"
+      className={`${PANEL} space-y-4 p-4 sm:p-5 ${state.on ? "border-l-danger border-l-4" : ""}`}
+    >
       <h2 id="maintenance" className={SECTION_TITLE}>
         {t("title")}
       </h2>

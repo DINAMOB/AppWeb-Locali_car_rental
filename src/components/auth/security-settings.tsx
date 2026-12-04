@@ -282,7 +282,7 @@ export function SecuritySettings({
                 {t("openInApp")}
               </a>
               <p className="text-sm">{t("manualKey")}</p>
-              <p className="bg-surface rounded-card p-3 font-mono text-lg tracking-wider break-all">
+              <p className="bg-background rounded-control p-3 font-mono text-lg tracking-wider break-all">
                 {groupBy4(secretOf(step.totpURI))}
               </p>
               <p className="text-muted text-sm">{t("keyDetails")}</p>
@@ -315,7 +315,7 @@ export function SecuritySettings({
         <div className="max-w-xl space-y-4">
           <h2 className={SECTION_TITLE}>{t("backupCodesTitle")}</h2>
           <p>{t("backupCodesHint")}</p>
-          <ul className="bg-surface rounded-card grid grid-cols-2 gap-2 p-3 font-mono">
+          <ul className="bg-background rounded-control grid grid-cols-2 gap-2 p-3 font-mono">
             {step.backupCodes.map((code) => (
               <li key={code}>{code}</li>
             ))}

@@ -170,6 +170,16 @@ export function InspectionForm({
           </label>
         </div>
       )}
+      {/* Ready to go out again (owner request): back in service with the return itself. */}
+      {kind === "RETURN" && (
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="backInService" className="mt-0.5 size-5 shrink-0" />
+          <span>
+            {t("backInService")}
+            <span className="text-muted block">{t("backInServiceHint")}</span>
+          </span>
+        </label>
+      )}
       {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
     </FleetCareForm>
   );

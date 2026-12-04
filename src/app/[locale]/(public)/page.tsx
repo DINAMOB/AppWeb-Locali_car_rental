@@ -4,14 +4,14 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { FleetCarousel } from "@/components/fleet-carousel";
 import { AgencyLocation } from "@/components/agency-location";
-import { HomeBackground } from "@/components/home-background";
+import { HeroPhoto } from "@/components/home-background";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { EXPRESS_FORM_ID, RentalSearchForm } from "@/components/rental-search-form";
 import { ScrollCue } from "@/components/scroll-cue";
 import { StickySearchBar } from "@/components/sticky-search-bar";
 import { SectionHead } from "@/components/section-head";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
-import { ACTION_LINK, LABEL, SUBSECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
@@ -53,47 +53,54 @@ async function ExpressSearch() {
 
 type Props = PageProps<"/[locale]">;
 
+/** Stagger of a row of blocks (--reveal-step, globals.css), as whole class names for Tailwind. */
+const REVEAL_STEP = ["", "[--reveal-step:1]", "[--reveal-step:2]", "[--reveal-step:3]"];
+
 export default function HomePage({ searchParams }: Props) {
   const t = useTranslations("Home");
   const ts = useTranslations("Search");
-  const em = (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>;
 
   return (
     <>
       <Suspense fallback={null}>
         <StaffToBackOffice searchParams={searchParams} />
       </Suspense>
-      {/* Full width, right under the header: out of <main>'s column and its top padding.
-          Desktop: one screen tall, the booking panel at its centre. Phones: it hugs its
-          content, so the search button shows without scrolling. */}
-      <section className="bg-inverse text-inverse-foreground relative mx-[calc(50%-50vw)] -mt-8 grid min-h-[30rem] overflow-hidden md:min-h-[calc(100svh-3.75rem)]">
-        <HomeBackground />
-        <div className="wrap relative z-10 flex flex-col items-center justify-center gap-4 py-6 md:py-12">
-          <p className={`${LABEL} bg-inverse self-start px-4 py-2 md:mb-2 md:self-center`}>
-            {t("tag")}
-          </p>
-          <h1 className="max-w-[20ch] text-center text-2xl md:pb-3 md:text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)] md:leading-[1.06] md:tracking-[-0.03em]">
-            {t.rich("title", { em })}
-          </h1>
-          {/* The suggested dates depend on the current time: request data, hence Suspense. The
-              empty form shows first and works the same. */}
-          <Suspense fallback={<RentalSearchForm variant="express" />}>
-            <ExpressSearch />
-          </Suspense>
-          <p className="text-inverse-muted max-w-[46ch] text-center text-sm md:mt-3 md:text-xl">
-            {t("subtitle")}
-          </p>
-        </div>
-        {/* More below the fold: pinned to the screen's bottom, leaves at the first scroll. */}
-        <ScrollCue label={t("scrollCue")} target="facts" />
-        {/* Naming the place: the shortest way to say "we are from here". */}
-        <p
-          className={`${LABEL} text-inverse-muted absolute right-[clamp(1.25rem,6vw,5rem)] bottom-4 z-10 max-md:hidden`}
-        >
-          {t("photoPlace")}
-        </p>
-      </section>
+      {/* The showroom (DESIGN.md, "Plein phare"): full width, right under the header, out of
+          <main>'s column. The search panel sits in the middle of the photo, where the eye lands
+          first; the title follows on the ink band in heavy capitals. Photo and band fill the
+          first screen together. The suggested dates depend on the current time (request data,
+          hence Suspense); the empty form shows first and works the same. */}
+      <div className="mx-[calc(50%-50vw)] -mt-8 flex min-h-[calc(100svh-3.75rem-1px)] flex-col">
+        <section className="bg-inverse relative flex flex-1 flex-col justify-center">
+          <HeroPhoto place={t("photoPlace")} />
+          <div className="wrap relative py-10 md:py-16">
+            <Suspense fallback={<RentalSearchForm variant="express" />}>
+              <ExpressSearch />
+            </Suspense>
+          </div>
+        </section>
 
+        {/* The manifesto band. Sober palette (D42): ink, light text, the second beat of the
+            title in orange (large text, 4.6:1 on ink); the orange stays an accent. Bottom room
+            on md+: the scroll cue sits over the band's foot. */}
+        <section className="bg-inverse text-inverse-foreground border-accent relative border-t-4 py-10 text-center md:pt-14 md:pb-28">
+          <div className="wrap">
+            <p className={`${LABEL} text-inverse-muted mb-4`}>{t("tag")}</p>
+            <h1 className="mx-auto max-w-[18ch] text-[clamp(2.75rem,1.1rem+5.4vw,6.5rem)]">
+              {t.rich("title", {
+                em: (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>,
+              })}
+            </h1>
+            <p className="text-inverse-muted mx-auto mt-4 max-w-[48ch] text-base font-medium md:text-lg">
+              {t("subtitle")}
+            </p>
+          </div>
+          {/* In the band's bottom room, never over the title (owner: it hid the headline). */}
+          <ScrollCue label={t("scrollCue")} target="facts" />
+        </section>
+      </div>
+
+      {/* Once the panel has scrolled away, the dates stay editable in a bar under the header. */}
       <StickySearchBar
         formId={EXPRESS_FORM_ID}
         labels={{
@@ -105,26 +112,27 @@ export default function HomePage({ searchParams }: Props) {
         }}
       />
 
+      {/* "Discover": at the screen's foot until the visitor scrolls. */}
+
       <Facts />
 
       <Suspense fallback={null}>
         <Categories />
       </Suspense>
 
-      <section className="pt-16 md:pt-24">
+      <section className="reveal pt-16 md:pt-24">
         {/* Fallback keeps roughly the carousel's height so the page does not jump. */}
         <Suspense fallback={<div className="h-[34rem]" />}>
           <Fleet />
         </Suspense>
       </section>
 
-      {/* A full-width tinted band: breaks the run of white sections and carries the practical
-          part (how it works, where to go). */}
-      <div className="bg-surface mx-[calc(50%-50vw)] mt-16 md:mt-24">
-        <div className="wrap space-y-16 py-16 md:space-y-24 md:py-24">
-          <HowItWorks />
-          <AgencyLocation variant="full" />
-        </div>
+      {/* Two feature cards side by side: how it works, where the agency is. The agency card is
+          left out in production until its address is known: the steps then take the whole row.
+          Each card rises in as it enters the screen, the second one a beat later. */}
+      <div className="*:reveal flex flex-col gap-5 pt-16 md:pt-24 lg:flex-row [&>*:nth-child(2)]:[--reveal-step:1]">
+        <HowItWorks />
+        <AgencyLocation variant="feature" />
       </div>
 
       <ClosingCall />
@@ -132,54 +140,7 @@ export default function HomePage({ searchParams }: Props) {
   );
 }
 
-/** The three steps of a rental, in the order the customer lives them. */
-function HowItWorks() {
-  const t = useTranslations("Home.steps");
-  const icons: Record<string, LineIconName> = { dates: "calendar", book: "phoneCheck", pay: "key" };
-  const steps = (["dates", "book", "pay"] as const).map((key) => ({
-    key,
-    icon: icons[key],
-    title: t(`${key}.title`),
-    text: t(`${key}.text`),
-  }));
-  return (
-    <section className="space-y-8">
-      <SectionHead label={t("label")} title={t("title")} />
-      {/* Cards on the tinted band, joined by a rule on wide screens: a path, read left to right. */}
-      <ol className="relative grid gap-4 md:grid-cols-3 md:gap-6">
-        <span
-          aria-hidden="true"
-          className="border-field absolute inset-x-[16%] top-12 hidden border-t border-dashed md:block"
-        />
-        {steps.map((step, i) => (
-          <li
-            key={step.key}
-            className="bg-background rounded-card shadow-card relative flex gap-4 p-5 md:flex-col md:p-6"
-          >
-            <span className="relative shrink-0 self-start">
-              <span className="bg-surface text-accent grid size-12 place-items-center rounded-full">
-                <LineIcon name={step.icon} className="size-6" />
-              </span>
-              {/* The list gives the order; the figure is a visual cue. */}
-              <span
-                aria-hidden="true"
-                className="bg-selected text-selected-foreground absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-[0.6875rem] font-semibold tabular-nums"
-              >
-                {i + 1}
-              </span>
-            </span>
-            <div className="space-y-1">
-              <h3 className={SUBSECTION_TITLE}>{step.title}</h3>
-              <p className="text-muted text-sm">{step.text}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** Key rental terms. Values come from RENTAL_POLICY, the same rules as the CGL. */
+/** Key rental terms, one column each, as a row of promises. Values from RENTAL_POLICY (CGL). */
 function Facts() {
   const t = useTranslations("Home.facts");
   const format = useFormatter();
@@ -197,24 +158,61 @@ function Facts() {
       label: t("age.label", { years: RENTAL_POLICY.minLicenseYears }),
     },
   ];
-  // Rules instead of boxes: vertical between columns, horizontal between the two rows on
-  // phones (same cut, turned a quarter).
   return (
-    <dl id="facts" className="grid scroll-mt-20 grid-cols-2 border-y md:grid-cols-4">
-      {facts.map((f) => (
-        <div
-          key={f.label}
-          className="flex flex-col gap-2 py-4 pr-3 max-md:even:border-l max-md:even:pl-4 max-md:nth-[-n+2]:border-b md:py-8 md:not-first:border-l md:not-first:pl-6"
-        >
-          <LineIcon name={f.icon} className="text-accent order-first mb-1 size-6 md:size-7" />
+    <dl
+      id="facts"
+      className="grid scroll-mt-20 grid-cols-2 gap-x-6 gap-y-8 pt-12 md:grid-cols-4 md:pt-16"
+    >
+      {facts.map((f, i) => (
+        <div key={f.label} className={`reveal flex items-start gap-4 ${REVEAL_STEP[i]}`}>
+          <LineIcon name={f.icon} className="text-link size-8 shrink-0" />
           {/* Value first visually, label first for screen readers (dt before dd). */}
-          <dt className="text-muted order-2 text-xs">{f.label}</dt>
-          <dd className="order-1 text-[clamp(1.75rem,1.2rem+1.6vw,2.75rem)] leading-none tracking-tight tabular-nums">
-            {f.value}
-          </dd>
+          <div className="flex flex-col gap-1">
+            <dt className="text-muted order-2 text-sm">{f.label}</dt>
+            <dd className="font-display order-1 text-[clamp(2rem,1.4rem+1.6vw,3rem)] tabular-nums">
+              {f.value}
+            </dd>
+          </div>
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Shortcuts by vehicle kind, each with its lowest daily rate: a car search in one tap. */
+async function Categories() {
+  await connection();
+  const [t, tc, format, categories] = await Promise.all([
+    getTranslations("Home.categories"),
+    getTranslations("Cars"),
+    getFormatter(),
+    listCategoryPrices(),
+  ]);
+  if (categories.length < 2) return null;
+  return (
+    <section className="reveal space-y-8 pt-16 md:pt-24">
+      <SectionHead label={t("label")} title={t("title")} />
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {categories.map((c) => (
+          <li key={c.category} className="max-sm:last:odd:col-span-2">
+            <Link
+              href={{ pathname: "/cars", query: { category: c.category } }}
+              className="group bg-surface rounded-card hover:shadow-raised flex h-full flex-col gap-3 p-4 transition-shadow md:p-5"
+            >
+              <LineIcon
+                name={c.category}
+                className="text-link size-12 transition-transform duration-300 motion-safe:group-hover:translate-x-1 md:size-14"
+              />
+              <span className="font-display text-2xl">{tc(`category.${c.category}`)}</span>
+              <span className="text-muted mt-auto text-sm">
+                {t("from", { price: formatCents(format, c.fromCents) })}
+                <span className="block text-xs">{t("count", { count: c.count })}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -250,7 +248,7 @@ async function Fleet() {
   if (free.length === 0) {
     return (
       <>
-        <div className="border-foreground border-t pt-4">{header}</div>
+        <div className="border-t pt-6">{header}</div>
         <p className="mt-8 text-lg">{t("noneToday")}</p>
         {seeAll}
       </>
@@ -271,6 +269,7 @@ async function Fleet() {
             href={`/cars/${v.id}`}
             name={`${v.brand} ${v.model}`}
             category={tc(`category.${v.category}`)}
+            kind={v.category}
             imageUrl={v.imageUrl}
             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 85vw"
             specs={[
@@ -290,60 +289,53 @@ async function Fleet() {
   );
 }
 
-/** Shortcuts by vehicle kind, each with its lowest daily rate: a car search in one tap. */
-async function Categories() {
-  await connection();
-  const [t, tc, format, categories] = await Promise.all([
-    getTranslations("Home.categories"),
-    getTranslations("Cars"),
-    getFormatter(),
-    listCategoryPrices(),
-  ]);
-  if (categories.length < 2) return null;
+/** The three steps of a rental, in the order the customer lives them: a white card ringed in orange. */
+function HowItWorks() {
+  const t = useTranslations("Home.steps");
+  const steps = (["dates", "book", "pay"] as const).map((key) => ({
+    key,
+    title: t(`${key}.title`),
+    text: t(`${key}.text`),
+  }));
   return (
-    <section className="space-y-8 pt-16 md:pt-24">
-      <SectionHead label={t("label")} title={t("title")} />
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {categories.map((c) => (
-          <li key={c.category} className="max-sm:last:odd:col-span-2">
-            <Link
-              href={{ pathname: "/cars", query: { category: c.category } }}
-              className="group bg-surface rounded-card hover:border-foreground flex h-full flex-col gap-3 border border-transparent p-4 transition motion-safe:hover:-translate-y-0.5 md:p-5"
+    <section className="bg-background text-foreground rounded-panel border-accent flex flex-col border-2 p-6 sm:p-10 lg:flex-[1.45]">
+      <p className={`${LABEL} text-link`}>{t("label")}</p>
+      <h2 className="font-display mt-2 max-w-[16ch] text-[clamp(2.25rem,1.5rem+2.6vw,3.75rem)]">
+        {t("title")}
+      </h2>
+      <ol className="mt-8 grid gap-6 sm:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.key}>
+            {/* The list gives the order; the figure is a visual cue. */}
+            <span
+              aria-hidden="true"
+              className="badge-slant font-display text-link inline-block px-3 py-1 text-2xl"
             >
-              <LineIcon
-                name={c.category}
-                className="text-accent size-12 transition-transform duration-300 motion-safe:group-hover:translate-x-1 md:size-14"
-              />
-              <span className="font-semibold">{tc(`category.${c.category}`)}</span>
-              <span className="text-muted mt-auto text-sm">
-                {t("from", { price: formatCents(format, c.fromCents) })}
-                <span className="block text-xs">{t("count", { count: c.count })}</span>
-              </span>
-            </Link>
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
+            <p className="text-muted mt-1 text-sm">{s.text}</p>
           </li>
         ))}
-      </ul>
+      </ol>
     </section>
   );
 }
 
-/** Last screen before the footer: one invitation, on the dark band, the orange kept for the button. */
+/** Last screen before the footer: one invitation in heavy capitals, the orange kept for the button. */
 function ClosingCall() {
   const t = useTranslations("Home.closing");
-  const em = (chunks: ReactNode) => <em>{chunks}</em>;
+  const em = (chunks: ReactNode) => <em className="text-link">{chunks}</em>;
   return (
-    <section className="bg-inverse text-inverse-foreground mx-[calc(50%-50vw)] -mb-8">
-      <div className="wrap flex flex-col items-start gap-6 py-14 md:flex-row md:items-center md:justify-between md:py-16">
-        <div className="space-y-2">
-          <h2 className="text-[clamp(1.75rem,1.3rem+1.8vw,2.75rem)] leading-tight">
+    <section className="reveal mt-16 border-t pt-12 pb-4 md:mt-24 md:pt-16">
+      <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="space-y-3">
+          <h2 className="font-display max-w-[18ch] text-[clamp(2.5rem,1.5rem+3.4vw,4.5rem)] [&_em]:font-[inherit] [&_em]:not-italic">
             {t.rich("title", { em })}
           </h2>
-          <p className="text-inverse-muted max-w-[44ch] md:text-lg">{t("text")}</p>
+          <p className="text-muted max-w-[44ch] md:text-lg">{t("text")}</p>
         </div>
-        <Link
-          href="/cars"
-          className="bg-primary text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 shrink-0 items-center gap-2 px-6 text-sm font-semibold transition motion-safe:hover:-translate-y-px"
-        >
+        <Link href="/cars" className={`${BUTTON_PRIMARY} shrink-0`}>
           {t("button")}
           <span aria-hidden="true">→</span>
         </Link>

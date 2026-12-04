@@ -9,7 +9,8 @@ import {
 } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, FIELD_PICKER, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { BUTTON_SECONDARY, FIELD_PICKER, SECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import {
@@ -37,8 +38,8 @@ export default async function AdminPaymentsPage({
 }: PageProps<"/[locale]/admin/payments">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-6">
-      <h1 className={PAGE_TITLE}>{t("payments")}</h1>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("payments")} />
       <Suspense fallback={<Loading />}>
         <Invoices searchParams={searchParams} />
       </Suspense>
@@ -69,7 +70,7 @@ async function Invoices({
       <form
         method="get"
         action="/api/admin/invoices"
-        className="bg-surface rounded-card flex flex-wrap items-end gap-4 p-4"
+        className={`${PANEL_BODY} flex flex-wrap items-end gap-4`}
       >
         <h2 className={`${SECTION_TITLE} w-full`}>{t("export.title")}</h2>
         <input type="hidden" name="locale" value={locale} />
@@ -79,7 +80,7 @@ async function Invoices({
         <Field label={t("export.to")}>
           <DateField name="to" after="from" className={FIELD_PICKER} />
         </Field>
-        <button type="submit" className={BUTTON_PRIMARY}>
+        <button type="submit" className={BUTTON_SECONDARY}>
           {t("export.submit")}
         </button>
       </form>
@@ -96,43 +97,45 @@ async function Invoices({
       </FilterForm>
       <ResultCount count={invoices.length} capped={SHOWN} />
       {invoices.length === 0 ? (
-        <p className="text-muted text-sm">
+        <p className={`${PANEL} text-muted p-6 text-center`}>
           {isFiltered(filter) ? ta("filters.empty") : t("list.empty")}
         </p>
       ) : (
-        <DataTable
-          headers={[
-            t("list.columns.number"),
-            t("list.columns.kind"),
-            t("list.columns.date"),
-            t("list.columns.booking"),
-            { label: t("list.columns.customer"), hideBelow: "sm" },
-            { label: t("list.columns.total"), numeric: true },
-          ]}
-          rows={invoices.map((i) => [
-            <Link
-              key="n"
-              href={`/admin/invoices/${i.id}`}
-              className="text-link font-mono underline"
-            >
-              {i.number}
-            </Link>,
-            t(`kind.${i.kind}`),
-            format.dateTime(i.issuedAt, { dateStyle: "medium" }),
-            <Link
-              key="b"
-              href={`/admin/bookings/${i.booking.id}`}
-              className="text-link font-mono underline"
-            >
-              {i.booking.reference}
-            </Link>,
-            // Frozen at issue: the name printed on the invoice.
-            parseInvoiceContent(i.content).buyer.name,
-            <span key="t" className="tabular-nums">
-              {formatCents(format, i.totalCents)}
-            </span>,
-          ])}
-        />
+        <div className={`${PANEL} overflow-hidden px-4 py-2`}>
+          <DataTable
+            headers={[
+              t("list.columns.number"),
+              t("list.columns.kind"),
+              t("list.columns.date"),
+              t("list.columns.booking"),
+              { label: t("list.columns.customer"), hideBelow: "sm" },
+              { label: t("list.columns.total"), numeric: true },
+            ]}
+            rows={invoices.map((i) => [
+              <Link
+                key="n"
+                href={`/admin/invoices/${i.id}`}
+                className="text-link font-mono underline"
+              >
+                {i.number}
+              </Link>,
+              t(`kind.${i.kind}`),
+              format.dateTime(i.issuedAt, { dateStyle: "medium" }),
+              <Link
+                key="b"
+                href={`/admin/bookings/${i.booking.id}`}
+                className="text-link font-mono underline"
+              >
+                {i.booking.reference}
+              </Link>,
+              // Frozen at issue: the name printed on the invoice.
+              parseInvoiceContent(i.content).buyer.name,
+              <span key="t" className="tabular-nums">
+                {formatCents(format, i.totalCents)}
+              </span>,
+            ])}
+          />
+        </div>
       )}
     </>
   );

@@ -29,7 +29,7 @@ export async function generateMetadata() {
 export default async function CalendarAccessPage() {
   const t = await getTranslations("CalendarAccess");
   return (
-    <section className="space-y-8">
+    <section className="space-y-4 md:space-y-6">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
       <Suspense fallback={<Loading />}>
         <Content />
@@ -48,17 +48,24 @@ async function Content() {
     getOwnCalendarRequest(user.id),
   ]);
   if (!googleCalendarConfigured()) {
-    return <p className="text-danger">{t("off")}</p>;
+    return (
+      <p className="border-l-danger bg-background rounded-card shadow-card text-danger max-w-3xl border border-l-4 p-4">
+        {t("off")}
+      </p>
+    );
   }
   return (
     <NextIntlClientProvider messages={{ CalendarAccess, Admin }}>
       {!owner && (
-        <section aria-labelledby="calendar-mine" className="space-y-3">
+        <section
+          aria-labelledby="calendar-mine"
+          className="bg-background rounded-card shadow-card max-w-3xl space-y-3 border p-4 sm:p-5"
+        >
           <h2 id="calendar-mine" className={SECTION_TITLE}>
             {t("mine")}
           </h2>
           {own ? (
-            <div className="bg-surface rounded-card max-w-2xl space-y-3 p-4">
+            <div className="bg-surface rounded-card space-y-3 p-4">
               <p role="status">
                 {t("pending", { email: own.email, date: formatDateTime(format, own.createdAt) })}
               </p>
@@ -87,15 +94,18 @@ async function OwnerSections() {
     listCalendarAccess(),
   ]);
   return (
-    <div className="space-y-8">
-      <section aria-labelledby="calendar-requests" className="space-y-3">
+    <div className="space-y-4 md:space-y-6">
+      <section
+        aria-labelledby="calendar-requests"
+        className="bg-background rounded-card shadow-card max-w-3xl space-y-3 border p-4 sm:p-5"
+      >
         <h2 id="calendar-requests" className={SECTION_TITLE}>
           {t("requests")}
         </h2>
         {requests.length === 0 ? (
           <p className="text-muted">{t("noRequest")}</p>
         ) : (
-          <ul className="max-w-3xl divide-y border-y">
+          <ul className="divide-y border-t">
             {requests.map((r) => (
               <li key={r.id} className="space-y-3 py-4">
                 <p>
@@ -125,7 +135,10 @@ async function OwnerSections() {
         )}
       </section>
 
-      <section aria-labelledby="calendar-shared" className="space-y-3">
+      <section
+        aria-labelledby="calendar-shared"
+        className="bg-background rounded-card shadow-card max-w-3xl space-y-3 border p-4 sm:p-5"
+      >
         <h2 id="calendar-shared" className={SECTION_TITLE}>
           {t("shared")}
         </h2>
@@ -136,7 +149,7 @@ async function OwnerSections() {
         ) : access.length === 0 ? (
           <p className="text-muted">{t("noAccess")}</p>
         ) : (
-          <ul className="max-w-3xl divide-y border-y">
+          <ul className="divide-y border-t">
             {access.map((a) => (
               <li key={a.ruleId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <p>
@@ -157,7 +170,10 @@ async function OwnerSections() {
         )}
       </section>
 
-      <section aria-labelledby="calendar-add" className="space-y-3">
+      <section
+        aria-labelledby="calendar-add"
+        className="bg-background rounded-card shadow-card max-w-3xl space-y-3 border p-4 sm:p-5"
+      >
         <h2 id="calendar-add" className={SECTION_TITLE}>
           {t("add")}
         </h2>

@@ -36,23 +36,13 @@ export async function UserMenu() {
   const { Nav, StaffAlerts } = await getMessages();
   return (
     <>
-      {/* Phones: the tab bar has "My account" and the profile menu has the back office. */}
-      {staff && (
-        <Link href="/admin" className={`${NAV_LINK} max-sm:hidden`}>
-          {t("admin")}
-        </Link>
-      )}
+      {/* The back office and the customer area are in the profile menu (owner: no duplicates in
+          the header); phones also have the tab bar. */}
       {isDeveloper(session.user) && (
         <Link href="/developer" className={NAV_LINK}>
           {/* Phones: a short label, the header must not run off the screen. */}
           <span className="max-sm:hidden">{t("dev")}</span>
           <span className="sm:hidden">{t("devShort")}</span>
-        </Link>
-      )}
-      {/* The way in to the customer area (current rental, bookings, details): always named. */}
-      {!isDeveloper(session.user) && (
-        <Link href="/account" className={`${NAV_LINK} max-sm:hidden`}>
-          {t("account")}
         </Link>
       )}
       <NextIntlClientProvider messages={{ Nav, StaffAlerts }}>

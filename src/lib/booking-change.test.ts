@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   checkReschedule,
+  checkVehicleChange,
   earlyReturnEnd,
   readNewDailyRate,
   repriceBooking,
@@ -78,5 +79,36 @@ describe("earlyReturnEnd", () => {
   it("keeps the planned dates when back on time, late, or before the start", () => {
     expect(earlyReturnEnd(booking, d("2027-01-02T09:00:00Z"))).toBeNull();
     expect(earlyReturnEnd(booking, d("2025-12-31T09:00:00Z"))).toBeNull();
+  });
+});
+
+describe("checkVehicleChange", () => {
+  const booking = {
+    status: "CONFIRMED",
+    pickedUp: false,
+    extended: false,
+    vehicleId: "a",
+    youngDriver: false,
+  };
+  const car = { id: "b", youngDriverDepositCents: null };
+
+  it("allows another car before the keys go out", () => {
+    expect(checkVehicleChange(booking, car)).toBeNull();
+  });
+
+  it("refuses once the car is out, after an extension, or a closed booking", () => {
+    expect(checkVehicleChange({ ...booking, pickedUp: true }, car)).toBe("rescheduleClosed");
+    expect(checkVehicleChange({ ...booking, extended: true }, car)).toBe("rescheduleExtended");
+    expect(checkVehicleChange({ ...booking, status: "CANCELLED" }, car)).toBe("rescheduleClosed");
+  });
+
+  it("refuses the same car", () => {
+    expect(checkVehicleChange(booking, { ...car, id: "a" })).toBe("vehicleChangeSame");
+  });
+
+  it("keeps a young driver on cars that take young drivers", () => {
+    const young = { ...booking, youngDriver: true };
+    expect(checkVehicleChange(young, car)).toBe("vehicleChangeYoungDriver");
+    expect(checkVehicleChange(young, { ...car, youngDriverDepositCents: 120_000 })).toBeNull();
   });
 });

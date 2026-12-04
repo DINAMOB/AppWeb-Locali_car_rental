@@ -8,8 +8,8 @@ function subscribeScroll(onChange: () => void) {
 }
 
 /**
- * Home page "scroll down" cue: a mouse whose wheel glows and rolls, pinned to the bottom of the
- * screen so it shows whatever the screen height or zoom. It fades in shortly after the page,
+ * Home page "scroll down" cue: a mouse whose wheel glows and rolls, at the foot of the title band
+ * (absolute: a cue pinned to the screen covered the headline on short screens). It fades in shortly after the page,
  * and leaves as soon as the visitor scrolls. Not on phones: the hero is short there and the next
  * section already shows.
  */
@@ -28,7 +28,7 @@ export function ScrollCue({ label, target }: { label: string; target: string }) 
       }}
       aria-hidden={scrolled}
       tabIndex={scrolled ? -1 : undefined}
-      className={`text-inverse-foreground hover:text-inverse-accent bg-inverse/70 shadow-raised focus-visible:outline-inverse-foreground focus-visible:ring-accent motion-safe:animate-cue-in fixed bottom-6 left-1/2 z-20 flex min-h-11 -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase backdrop-blur-sm transition-[opacity,translate,color] duration-300 focus-visible:shadow-none focus-visible:ring-2 max-md:hidden print:hidden ${
+      className={`text-inverse-foreground hover:text-inverse-accent bg-inverse/70 shadow-raised focus-visible:outline-inverse-foreground focus-visible:ring-accent motion-safe:animate-cue-in absolute bottom-6 left-1/2 z-20 flex min-h-11 -translate-x-1/2 items-center gap-3 rounded-full px-4 py-2 text-xs font-medium tracking-[0.12em] uppercase backdrop-blur-sm transition-[opacity,translate,color] duration-300 focus-visible:shadow-none focus-visible:ring-2 max-md:hidden print:hidden ${
         scrolled ? "pointer-events-none translate-y-4 opacity-0" : "opacity-100"
       }`}
     >

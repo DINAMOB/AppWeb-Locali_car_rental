@@ -3,7 +3,8 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { HelpSections, type HelpSection } from "@/components/help-sections";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK } from "@/components/ui";
+import { ConsolePageHead } from "@/components/admin/console-panel";
 import { Link } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/auth";
 
@@ -29,14 +30,13 @@ async function Guide() {
     getMessages(),
   ]);
   return (
-    <article className="max-w-4xl space-y-8">
-      <div className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("admin.title")}</h1>
+    <article className="max-w-4xl space-y-5">
+      <ConsolePageHead title={t("admin.title")}>
         <Link href="/admin/tutorial" className={ACTION_LINK}>
           {tt("title")}
           <span aria-hidden="true">→</span>
         </Link>
-      </div>
+      </ConsolePageHead>
       {/* The search runs in the browser: it needs only its few texts. */}
       <NextIntlClientProvider messages={{ HelpSearch }}>
         <HelpSections sections={t.raw("admin.sections") as HelpSection[]} />

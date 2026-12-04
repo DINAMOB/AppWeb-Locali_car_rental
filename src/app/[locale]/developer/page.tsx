@@ -3,18 +3,14 @@ import { Suspense } from "react";
 import { MaintenanceSwitch } from "@/components/developer/maintenance-switch";
 import { InfoList } from "@/components/info-list";
 import { Loading } from "@/components/loading";
-import {
-  BUTTON_SECONDARY,
-  DESCRIPTION,
-  FIELD_CONTROL,
-  PAGE_TITLE,
-  SUBSECTION_TITLE,
-} from "@/components/ui";
+import { BUTTON_SECONDARY, FIELD_CONTROL, SUBSECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 import { Field } from "@/components/field";
 import { formatDateTime } from "@/lib/date-format";
 import { PROBLEM_STATUSES, type ProblemStatus } from "@/lib/problem-report";
 import { requireDeveloper } from "@/server/auth";
 import { listAllProblemReports } from "@/server/problem-reports";
+import { LeftBehindFlag } from "@/components/left-behind-flag";
 import { setProblemStatusAction } from "./actions";
 
 export async function generateMetadata() {
@@ -22,11 +18,11 @@ export async function generateMetadata() {
   return { title: t("developer"), robots: { index: false } };
 }
 
-/** Status colours: new needs a look (danger), in progress the accent, fixed quiet. */
+/** Status colours (D42): new needs a look (red), in progress (blue), fixed (green). */
 const STATUS_CLASS: Record<ProblemStatus, string> = {
-  NEW: "border-danger text-danger",
-  IN_PROGRESS: "border-accent",
-  FIXED: "border-line text-muted",
+  NEW: "border-danger text-danger bg-danger/10",
+  IN_PROGRESS: "border-info text-info bg-info/10",
+  FIXED: "border-success text-success bg-success/10",
 };
 
 // Developer space: the team's problem reports, nothing else. Developer accounts are not staff:
@@ -35,11 +31,9 @@ export default async function DevPage() {
   const t = await getTranslations("Support");
   return (
     // data-console: no public footer or tab bar here (globals.css), this account cannot book.
-    <section data-console className="max-w-4xl space-y-8">
-      <header className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("developer")}</h1>
-        <p className={DESCRIPTION}>{t("developerScope")}</p>
-      </header>
+    <section data-console className="max-w-4xl space-y-5">
+      <LeftBehindFlag name="console" />
+      <ConsolePageHead title={t("developer")} description={t("developerScope")} />
       <Suspense fallback={<Loading />}>
         <DeveloperOnly />
       </Suspense>
@@ -67,7 +61,7 @@ async function Reports() {
   return (
     <div className="space-y-4">
       {all.length > 0 && (
-        <p className="font-medium">
+        <p className="font-medium tabular-nums">
           {t("developerIntro", {
             open: all.filter((r) => r.status !== "FIXED").length,
             total: all.length,
@@ -75,14 +69,17 @@ async function Reports() {
         </p>
       )}
       {all.length === 0 ? (
-        <p className={DESCRIPTION}>{t("allEmpty")}</p>
+        <p className={`${PANEL} text-muted p-6 text-center`}>{t("allEmpty")}</p>
       ) : (
         <ul className="space-y-4">
           {all.map((r) => (
-            <li key={r.id} className="rounded-card space-y-3 border p-4">
+            <li
+              key={r.id}
+              className={`${PANEL} space-y-3 p-4 sm:p-5 ${r.status === "NEW" ? "border-l-danger border-l-4" : ""}`}
+            >
               <div className="flex flex-wrap items-center gap-3">
                 <span
-                  className={`rounded-control inline-flex items-center border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}
                 >
                   {t(`status.${r.status}`)}
                 </span>
@@ -108,7 +105,7 @@ async function Reports() {
                 // New key once saved: the fields show the saved status, not the previous one.
                 key={`${r.status}-${r.devNote ?? ""}`}
                 action={setProblemStatusAction.bind(null, r.id)}
-                className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end"
+                className="grid gap-3 border-t pt-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end"
               >
                 <Field label={t("statusLabel")}>
                   <select name="status" defaultValue={r.status} className={FIELD_CONTROL}>

@@ -10,7 +10,7 @@ import {
 } from "@/components/admin/agenda";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { Loading } from "@/components/loading";
-import { LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import { getAdminAccess } from "@/server/auth";
@@ -35,11 +35,36 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
             <Today />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <HeaderActions />
+        </Suspense>
       </header>
       <Suspense fallback={<Loading />}>
         <Tabs searchParams={searchParams} />
       </Suspense>
     </section>
+  );
+}
+
+/** The two daily moves, top right like an app dashboard: open the planning, book a car. */
+async function HeaderActions() {
+  const { can } = await getAdminAccess();
+  if (!can("BOOKINGS")) return null;
+  const t = await getTranslations("Dashboard");
+  return (
+    // Phones keep the first screen for the figures; the "+" button books from anywhere.
+    <div className="flex flex-wrap gap-2 max-md:hidden">
+      <Link href="/admin/planning" className={`${BUTTON_SECONDARY} shadow-card`}>
+        <TileIcon d={ICONS.calendar} className="size-5" />
+        {t("openPlanning")}
+      </Link>
+      <Link href="/admin/bookings/new" className={BUTTON_PRIMARY}>
+        <span aria-hidden="true" className="text-lg leading-none">
+          +
+        </span>
+        {t("newBooking")}
+      </Link>
+    </div>
   );
 }
 
@@ -53,51 +78,100 @@ async function Today() {
   );
 }
 
-/** Colour codes of the back office: green free, blue busy, amber waiting, red to act on now. */
+/*
+ * Colour codes of the back office (D42): green free, blue busy, amber waiting, red to act on now.
+ * Each figure carries its tone in a round icon badge, a flat tint in the card corner and its
+ * gauge; the words always say the state, the colour only ranks it.
+ */
 type Tone = "good" | "busy" | "wait" | "warn" | "quiet";
-const TONE: Record<Tone, string> = {
-  good: "border-l-success",
-  busy: "border-l-info",
-  wait: "border-l-warning",
-  warn: "border-l-danger",
-  quiet: "border-l-line",
+const TONE: Record<Tone, { tint: string; badge: string; bar: string }> = {
+  good: { tint: "bg-success/12", badge: "bg-success text-success-foreground", bar: "bg-success" },
+  busy: { tint: "bg-info/12", badge: "bg-info text-info-foreground", bar: "bg-info" },
+  wait: { tint: "bg-warning/14", badge: "bg-warning text-warning-foreground", bar: "bg-warning" },
+  warn: { tint: "bg-danger/12", badge: "bg-danger text-danger-foreground", bar: "bg-danger" },
+  quiet: { tint: "bg-surface", badge: "bg-surface text-foreground border", bar: "bg-selected" },
 };
 
 /**
- * One figure: big number, what it counts, a hint; the whole tile opens its page. Phones: three
- * small tiles a row and no hint (except an alert), so the figures fit on the first screen.
+ * One figure, as an app dashboard card: icon badge, big number, what it counts, a gauge for the
+ * rates and a hint; the whole card opens its page ("Détail ›"). Phones: three compact cards a
+ * row, no badge and no hint (except an alert), so the fleet fits on the first screen.
  */
 function Tile({
   label,
   value,
   hint,
   href,
+  detail,
+  icon,
+  gauge,
   tone = "quiet",
 }: {
   label: string;
   value: ReactNode;
   hint?: ReactNode;
   href?: string;
+  /** "Détail" corner text, shown when the card opens a page. */
+  detail: string;
+  icon: string;
+  /** 0 to 100: draws a bar under the figure. */
+  gauge?: number;
   tone?: Tone;
 }) {
+  const c = TONE[tone];
   const body = (
     <>
-      <span className={`${LABEL} text-muted block`}>{label}</span>
-      <span className="mt-1 block text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-3xl">
-        {value}
+      {/* The tone washes in from the corner as a flat disc: no gradient (D42). */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -top-12 -left-12 size-32 rounded-full sm:size-40 ${c.tint}`}
+      />
+      <span className="relative block">
+        <span
+          aria-hidden="true"
+          className={`mb-3 grid size-11 place-items-center rounded-full max-sm:hidden ${c.badge}`}
+        >
+          <TileIcon d={icon} className="size-5" />
+        </span>
+        <span className="block text-xl leading-tight font-bold tracking-tight whitespace-nowrap tabular-nums min-[25rem]:text-2xl sm:text-3xl">
+          {value}
+        </span>
+        <span className="block text-xs leading-snug font-medium sm:text-sm">{label}</span>
+        {gauge !== undefined && (
+          <span
+            aria-hidden="true"
+            className="bg-line mt-2 block h-1.5 overflow-hidden rounded-full sm:mt-3"
+          >
+            <span
+              className={`block h-full rounded-full ${c.bar}`}
+              style={{ width: `${Math.max(0, Math.min(100, gauge))}%` }}
+            />
+          </span>
+        )}
+        {hint && (
+          <span
+            className={`text-muted mt-1 block text-sm sm:mt-2 ${tone === "warn" ? "max-sm:line-clamp-2" : "max-sm:hidden"}`}
+          >
+            {hint}
+          </span>
+        )}
       </span>
-      {hint && (
-        <span className={`text-muted mt-1 block text-sm ${tone === "warn" ? "" : "max-sm:hidden"}`}>
-          {hint}
+      {href && (
+        <span className="text-muted group-hover:text-foreground absolute top-4 right-4 text-xs font-medium transition-colors max-sm:hidden">
+          {detail} <span aria-hidden="true">›</span>
         </span>
       )}
     </>
   );
-  const box = `bg-surface rounded-card block h-full border-l-4 p-2.5 sm:p-4 ${TONE[tone]}`;
+  const box =
+    "bg-background rounded-card shadow-card relative block h-full overflow-hidden border p-2.5 sm:p-5";
   return (
     <li>
       {href ? (
-        <Link href={href} className={`${box} hover:shadow-card transition-shadow`}>
+        <Link
+          href={href}
+          className={`${box} group hover:shadow-raised transition-[box-shadow,translate] motion-safe:hover:-translate-y-0.5`}
+        >
           {body}
         </Link>
       ) : (
@@ -107,8 +181,39 @@ function Tile({
   );
 }
 
-const GRID = "grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5";
-const GRID_6 = "grid grid-cols-3 gap-2 sm:gap-3 2xl:grid-cols-6";
+const GRID = "grid grid-cols-3 gap-2 sm:gap-4 xl:grid-cols-5";
+
+/** Line icons of the figures (24 px grid, stroke = currentColor). */
+const ICONS = {
+  available: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.5 2.5L16 9.5",
+  rented: "M5 17h14v-5l-2-5H7l-2 5zM5 12h14M7.5 17v2M16.5 17v2M8 14.5h.01M16 14.5h.01",
+  garage: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z",
+  stopped: "M12 4 2.5 20h19zM12 10v4M12 17h.01",
+  // Half dial drawn on y 8-16: centred in its round badge (owner).
+  gauge: "M4 16a8 8 0 1 1 16 0M12 16l4-5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  week: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 15h8",
+  revenue: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+  deposit: "M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6zM12 9v4M12 16h.01",
+  requests: "M4 13h4l1.5 2.5h5L16 13h4M4 13l2-8h12l2 8v6H4z",
+};
+
+function TileIcon({ d, className }: { d: string; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={`${className} shrink-0`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
 
 async function Figures() {
   const { can } = await getAdminAccess();
@@ -121,6 +226,7 @@ async function Figures() {
   const fleet = can("FLEET") ? true : undefined;
   const bookingsHref = can("BOOKINGS") ? "/admin/bookings" : undefined;
   const percent = (n: number) => format.number(n / 100, { style: "percent" });
+  const occupancyNow = d.fleet.total ? Math.round((d.fleet.rented / d.fleet.total) * 100) : 0;
 
   return (
     <div className="space-y-5 md:space-y-8">
@@ -130,6 +236,8 @@ async function Figures() {
         </h2>
         <ul className={GRID}>
           <Tile
+            detail={t("detail")}
+            icon={ICONS.available}
             label={t("available")}
             // Every figure opens the list it counts, already filtered.
             value={d.fleet.available}
@@ -138,6 +246,8 @@ async function Figures() {
             tone="good"
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.rented}
             label={t("rented")}
             value={d.fleet.rented}
             hint={d.overdue > 0 ? t("overdue", { count: d.overdue }) : t("rentedHint")}
@@ -145,12 +255,16 @@ async function Figures() {
             tone={d.overdue > 0 ? "warn" : "busy"}
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.garage}
             label={t("atGarage")}
             value={d.fleet.atGarage}
             hint={t("atGarageHint")}
             href={fleet && "/admin/vehicles?state=atGarage"}
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.stopped}
             label={t("stopped")}
             value={d.fleet.stopped}
             hint={t("stoppedHint")}
@@ -158,8 +272,12 @@ async function Figures() {
             tone={d.fleet.stopped > 0 ? "warn" : "quiet"}
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.gauge}
             label={t("occupancyNow")}
-            value={percent(d.fleet.total ? Math.round((d.fleet.rented / d.fleet.total) * 100) : 0)}
+            gauge={occupancyNow}
+            tone="busy"
+            value={percent(occupancyNow)}
             hint={t("occupancyNowHint", { rented: d.fleet.rented, total: d.fleet.total })}
           />
         </ul>
@@ -169,21 +287,31 @@ async function Figures() {
         <h2 id="activity" className={SECTION_TITLE}>
           {t("activity")}
         </h2>
-        <ul className={GRID_6}>
+        <ul className={GRID}>
           <Tile
+            detail={t("detail")}
+            icon={ICONS.calendar}
             label={t("occupancyMonth")}
+            gauge={d.occupancyMonth}
+            tone="busy"
             value={percent(d.occupancyMonth)}
             hint={t("occupancyMonthHint")}
             href={can("BOOKINGS") ? "/admin/planning?days=31" : undefined}
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.week}
             label={t("occupancyWeek")}
+            gauge={d.occupancyWeek}
+            tone="busy"
             value={percent(d.occupancyWeek)}
             hint={t("occupancyWeekHint")}
             href={can("BOOKINGS") ? "/admin/planning" : undefined}
           />
           {can("PAYMENTS") && (
             <Tile
+              detail={t("detail")}
+              icon={ICONS.revenue}
               label={t("revenueMonth")}
               value={formatCents(format, d.revenueMonthCents)}
               hint={t("revenueMonthHint", { count: d.invoicesMonth })}
@@ -191,6 +319,8 @@ async function Figures() {
             />
           )}
           <Tile
+            detail={t("detail")}
+            icon={ICONS.deposit}
             label={t("pendingDeposit")}
             value={d.pendingDeposit}
             hint={t("pendingDepositHint")}
@@ -198,6 +328,8 @@ async function Figures() {
             tone={d.pendingDeposit > 0 ? "wait" : "quiet"}
           />
           <Tile
+            detail={t("detail")}
+            icon={ICONS.requests}
             label={t("requests")}
             value={d.requests}
             hint={t("requestsHint")}

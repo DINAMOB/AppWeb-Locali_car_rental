@@ -19,6 +19,10 @@ import {
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
+import { PANEL, PANEL_BODY } from "@/components/admin/console-panel";
+import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
+import { VehicleImage } from "@/components/vehicle-image";
+import { vehicleState } from "@/lib/vehicle-state";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import type { CarPart } from "@/lib/damage-plan";
@@ -100,6 +104,14 @@ async function VehicleFile({
   );
   const openEnd = (await getTranslations("Common"))("openEnd");
   const when = (d: Date) => formatDateTime(format, d);
+  const tc = await getTranslations("Cars");
+  // What the car is doing now, same badge as the fleet list.
+  const state = vehicleState({
+    active: vehicle.active,
+    inService: maintenance?.inService ?? vehicle.inService,
+    out: !!current,
+    atGarage: calendar.appointments.some((a) => a.startAt <= now && a.endAt > now),
+  });
 
   const place = (d: { part: CarPart | null; location: string }) =>
     [d.part && t(`parts.${d.part}`), d.location].filter(Boolean).join(" · ");
@@ -119,43 +131,56 @@ async function VehicleFile({
       .join(" · ");
 
   return (
-    <article className="space-y-8">
+    <article className="space-y-5">
       <header className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className={PAGE_TITLE}>
-              {vehicle.brand} {vehicle.model}
-            </h1>
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold">
-                {vehicle.plate}
-              </span>
-              <span className="text-muted">{vehicle.year}</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
-              {ta("vehicleForm.edit")}
-            </Link>
-            <Link href="/admin/planning" className={BUTTON_SECONDARY}>
-              {tp("openPlanning")}
-            </Link>
-            {maintenance && (
-              <ActionButton
-                variant={maintenance.inService ? "danger" : "primary"}
-                label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
-                confirm={tag(
-                  maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
-                )}
-                action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
-              />
-            )}
+        {/* The car: photo, name, plate and what it is doing now, its main actions. */}
+        <div
+          className={`${PANEL} grid gap-4 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-4`}
+        >
+          <VehicleImage
+            src={vehicle.imageUrl}
+            kind={vehicle.category}
+            sizes="(min-width: 640px) 16rem, 100vw"
+            priority
+          />
+          <div className="min-w-0 space-y-3 max-sm:px-1 max-sm:pb-1">
+            <div className="space-y-2">
+              <p className={`${LABEL} text-muted`}>{tc(`category.${vehicle.category}`)}</p>
+              <h1 className={PAGE_TITLE}>
+                {vehicle.brand} {vehicle.model}
+              </h1>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold tracking-wide">
+                  {vehicle.plate}
+                </span>
+                <span className="text-muted tabular-nums">{vehicle.year}</span>
+                <VehicleStateBadge state={state} label={ta(`vehicleState.${state}`)} />
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
+                {ta("vehicleForm.edit")}
+              </Link>
+              <Link href="/admin/planning" className={BUTTON_SECONDARY}>
+                {tp("openPlanning")}
+              </Link>
+              {maintenance && (
+                <ActionButton
+                  variant={maintenance.inService ? "danger" : "primary"}
+                  label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
+                  confirm={tag(
+                    maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
+                  )}
+                  action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
+                />
+              )}
+            </div>
           </div>
         </div>
         {vehicle.retiredAt && (
           <div
             role="status"
-            className="border-danger bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 border-l-4 p-4"
+            className={`${PANEL} border-l-danger flex flex-wrap items-center justify-between gap-3 border-l-4 p-4`}
           >
             <p className="font-medium">
               {tr("retiredOn", { date: format.dateTime(vehicle.retiredAt, DAY) })}
@@ -169,7 +194,10 @@ async function VehicleFile({
           </div>
         )}
         {!isStorageConfigured() && (
-          <p role="note" className="border-danger text-danger border-l-4 py-2 pl-4 text-sm">
+          <p
+            role="note"
+            className={`${PANEL} border-l-danger text-danger border-l-4 px-4 py-3 text-sm`}
+          >
             {t("errors.storageUnavailable")}
           </p>
         )}
@@ -177,7 +205,7 @@ async function VehicleFile({
 
       {/* The car at a glance: four tiles, red when something needs doing. */}
       {maintenance && (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Tile title={tt("price")}>
             <p className="text-2xl font-semibold tabular-nums">
               {formatCents(format, vehicle.dailyRateCents)}
@@ -264,7 +292,7 @@ async function VehicleFile({
         </ul>
       )}
 
-      <section id="calendar" className="rounded-card scroll-mt-20 space-y-5 border p-4 sm:p-6">
+      <section id="calendar" className={`${PANEL_BODY} scroll-mt-20 space-y-5`}>
         <div className="space-y-2">
           <h2 className={SECTION_TITLE}>{tap("title")}</h2>
         </div>
@@ -280,7 +308,7 @@ async function VehicleFile({
           {calendar.upcoming.length === 0 ? (
             <p className="text-muted text-sm">{tap("noUpcoming")}</p>
           ) : (
-            <ul className="divide-y border-y">
+            <ul className="divide-y border-t">
               {calendar.upcoming.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                   <span className="text-danger font-medium">{tap(`kind.${a.kind}`)}</span>
@@ -313,7 +341,7 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section data-tour="damages" className="rounded-card space-y-5 border p-4 sm:p-6">
+      <section data-tour="damages" className={`${PANEL_BODY} space-y-5`}>
         <h2 className={SECTION_TITLE}>
           {t("openDamages")}{" "}
           <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>
@@ -333,7 +361,7 @@ async function VehicleFile({
         </details>
       </section>
 
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
+      <section className={`${PANEL_BODY} space-y-5`}>
         <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
         <details className="group">
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addRepair")}</summary>
@@ -384,7 +412,7 @@ async function VehicleFile({
       <VehicleDiscounts vehicle={vehicle} now={now} />
 
       {fixed.length > 0 && (
-        <section className="rounded-card space-y-5 border p-4 sm:p-6">
+        <section className={`${PANEL_BODY} space-y-5`}>
           <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
           {fixed.map((d) => (
             <DamageItem
@@ -396,12 +424,12 @@ async function VehicleFile({
         </section>
       )}
 
-      <section className="rounded-card space-y-5 border p-4 sm:p-6">
+      <section className={`${PANEL_BODY} space-y-5`}>
         <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
         {vehicle.bookings.length === 0 ? (
           <p className="text-muted">{t("noInspection")}</p>
         ) : (
-          <ul className="divide-y border-y">
+          <ul className="divide-y border-t">
             {vehicle.bookings.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
                 <Link href={`/admin/bookings/${b.id}`} className="text-link font-mono underline">
@@ -423,7 +451,7 @@ async function VehicleFile({
       </section>
 
       {/* Papers of the car (D35): registration, inspection report, insurance; supplier invoices. */}
-      <section className="rounded-card space-y-8 border p-4 sm:p-6">
+      <section className={`${PANEL_BODY} space-y-8`}>
         <ScanSection kind="VEHICLE_DOCUMENT" targetId={vehicle.id} level={2} />
         <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
       </section>
@@ -432,7 +460,7 @@ async function VehicleFile({
       {(removal === "delete" || removal === "retire") && (
         <section
           aria-labelledby="removal"
-          className="rounded-card border-danger space-y-3 border p-4 sm:p-6"
+          className={`${PANEL_BODY} border-l-danger space-y-3 border-l-4`}
         >
           <h2 id="removal" className={SECTION_TITLE}>
             {tr(removal === "delete" ? "deleteTitle" : "retireTitle")}
@@ -472,9 +500,7 @@ function Tile({
   children: React.ReactNode;
 }) {
   return (
-    <li
-      className={`bg-surface rounded-card space-y-2 border-l-4 p-4 ${warn ? "border-l-danger" : "border-l-line"}`}
-    >
+    <li className={`${PANEL} space-y-2 p-4 ${warn ? "border-l-danger border-l-4" : ""}`}>
       <p className={`${LABEL} ${warn ? "text-danger" : "text-muted"}`}>{title}</p>
       {children}
     </li>
@@ -512,7 +538,7 @@ async function VehicleDiscounts({
     d.vehicleId ? t("vehicleOnly") : d.category ? tc(`category.${d.category}`) : t("scopeAll");
   const label = `${vehicle.brand} ${vehicle.model} (${vehicle.plate})`;
   return (
-    <section id="discounts" className="rounded-card scroll-mt-20 space-y-4 border p-4 sm:p-6">
+    <section id="discounts" className={`${PANEL_BODY} scroll-mt-20 space-y-4`}>
       <h2 className={SECTION_TITLE}>
         {t("vehicleTitle")}{" "}
         <span className="text-muted text-base font-normal">({running.length})</span>
@@ -520,10 +546,10 @@ async function VehicleDiscounts({
       {running.length === 0 ? (
         <p className="text-muted text-sm">{t("vehicleNone")}</p>
       ) : (
-        <ul className="divide-y border-y">
+        <ul className="divide-y border-t">
           {running.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-              <span className="bg-selected text-selected-foreground rounded-control px-2 py-1 font-semibold tabular-nums">
+              <span className="bg-primary text-primary-foreground rounded-control px-2 py-1 font-semibold tabular-nums">
                 −{d.percent} %
               </span>
               <span className="font-medium">{d.name}</span>

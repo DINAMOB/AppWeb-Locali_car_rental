@@ -489,3 +489,22 @@ demandes en attente.
 
 Le bandeau est retiré partout, admin compris (il remplace la règle de D42). Une page se met à jour quand on la
 recharge ou qu'on suit un lien. La séquence `live_version` reste : elle relance l'écriture de Google Agenda.
+
+### D45. Tout le front en « Plein phare », palette sobre — Pris (04/12/2026)
+
+Le site, l'espace client et le back-office reprennent la structure de la branche `UX` (« Plein phare » :
+photo et panneau de recherche, titres en capitales condensées, cartes arrondies, back-office façon application
+avec menu latéral repliable) **dans la palette sobre de D42** : pas de mangue, de crème ni de dégradé, orange en
+aplat pour les actions et les accents seulement. D'où deux écarts avec `UX` : le bandeau du titre de l'accueil
+est encre (fin du titre en orange) et la carte de l'agence est gris clair à filet orange. Sur téléphone, l'admin
+garde le tiroir de D42. Détails : `DESIGN.md`, `docs/charte-graphique.md`.
+
+### D46. Changer le véhicule d'une réservation — Pris (05/12/2026)
+
+Avant la remise des clés, l'agence peut passer une réservation sur une autre voiture libre (fiche réservation,
+« Changer de véhicule », `changeBookingVehicle`). Le prix est **au choix de l'agence** : gardé tel que convenu (par
+défaut) ou recalculé au tarif du nouveau véhicule avec le pourcentage de remise de la réservation ; un véhicule de
+courtoisie SAV garde le tarif du partenaire. La caution devient celle du nouveau véhicule. Un avenant (ancien et
+nouveau véhicule, prix, caution) est ajouté au contrat et le client signe à nouveau ; une facture déjà émise est
+corrigée par avoir. Mêmes garde-fous qu'une réservation : verrou des deux véhicules, véhicule apte à sortir, rendez-vous
+vérifiés, contrainte `Booking_no_overlap`. Jeune conducteur : seulement vers un véhicule qui l'accepte.

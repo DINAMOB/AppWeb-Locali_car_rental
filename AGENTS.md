@@ -106,7 +106,7 @@ formes) dans `docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
 Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV_LINK`,
 `ACTION_LINK`) ; composants `SectionHead` et `VehicleCard`.
 
-- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
+- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1 ; orange clair des boutons #F5834B, 2,6:1) : les boutons portent du texte encre
   via `text-primary-foreground`. Ne pas écrire `text-white`.
 - **États du back-office** : `success` (vert), `info` (bleu), `warning` (ambre), `danger` (rouge), D42.
   Uniquement pour un état, jamais décoratif ; le mot dit toujours l'état. Pas de dégradé.
@@ -253,8 +253,8 @@ Conséquences :
   `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
-- Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false ; seule l'agence le remet
-  à true. Hors service = jamais proposé, pas de remise des clés.
+- Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false, sauf si l'agence coche
+  « prêt à repartir » sur ce même retour ; seule l'agence le remet à true. Hors service = jamais proposé, pas de remise des clés.
 - Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
   copié sur le contrat (schéma 5) ; ni alerte ni blocage.
 - E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
@@ -269,7 +269,8 @@ Conséquences :
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
   pour le document courant, l'ancienne reste en base.
 - Avenants (`ContractAmendment`, `src/lib/contract-amendment.ts`) : conducteur additionnel, lieux, clause libre,
-  numérotés par contrat, jamais modifiés. Pas de changement de véhicule par avenant ; le prix ne change que par
+  numérotés par contrat, jamais modifiés. Changement de véhicule avant la remise des clés (D46,
+  `changeBookingVehicle`) : avenant, prix gardé ou au tarif du nouveau véhicule au choix de l'agence ; le prix ne change que par
   l'avenant « nouvelles dates / prix par jour » écrit par `rescheduleBooking` (D36), avant la remise des clés ;
   un nouveau prix par jour demande un motif et remplace les remises (comme D31).
 - Changements après coup (D36, `src/lib/booking-change.ts`, `src/server/booking-changes.ts`) : nouvelles dates avant

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { AmendContractState } from "@/app/[locale]/admin/bookings/[id]/contract/actions";
-import { BUTTON_PRIMARY, FIELD_CONTROL, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, DISCLOSURE, FIELD_CONTROL, LABEL } from "@/components/ui";
 import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 import { useFieldError } from "@/lib/form-errors";
@@ -38,13 +38,11 @@ export function AmendmentForm({
 
   return (
     <details
-      className="rounded-card border p-4 sm:p-5 print:hidden"
+      className="bg-background rounded-card shadow-card border p-4 sm:p-5 print:hidden"
       // Kept open once used: closing it would hide the error or the confirmation.
       open={state.error || state.done ? true : undefined}
     >
-      <summary className="cursor-pointer py-1.5 text-lg font-semibold">
-        {t(driverOnly ? "addDriver" : "title")}
-      </summary>
+      <summary className={`${DISCLOSURE} text-lg`}>{t(driverOnly ? "addDriver" : "title")}</summary>
       <form
         ref={form}
         onSubmit={(e) => {

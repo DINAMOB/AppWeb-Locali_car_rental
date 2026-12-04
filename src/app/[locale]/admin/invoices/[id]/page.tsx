@@ -8,6 +8,7 @@ import { parseInvoiceContent } from "@/lib/invoice";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { getInvoice } from "@/server/invoices";
+import { PANEL } from "@/components/admin/console-panel";
 
 export async function generateMetadata() {
   const t = await getTranslations("Invoice");
@@ -37,9 +38,14 @@ async function StaffInvoice({
     details: { booking: invoice.booking.id },
   });
   return (
-    <InvoiceDocument
-      content={parseInvoiceContent(invoice.content)}
-      backHref={`/admin/bookings/${invoice.booking.id}`}
-    />
+    // The document on a white sheet over the console ground; printed without the sheet.
+    <div
+      className={`${PANEL} max-w-3xl p-4 sm:p-8 print:max-w-none print:border-0 print:p-0 print:shadow-none`}
+    >
+      <InvoiceDocument
+        content={parseInvoiceContent(invoice.content)}
+        backHref={`/admin/bookings/${invoice.booking.id}`}
+      />
+    </div>
   );
 }

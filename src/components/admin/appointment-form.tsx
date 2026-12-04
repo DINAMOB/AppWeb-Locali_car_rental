@@ -39,7 +39,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
         const formData = new FormData(e.currentTarget);
         startTransition(() => action(formData));
       }}
-      className="bg-surface rounded-card space-y-4 p-4 sm:p-6"
+      className="bg-surface rounded-card space-y-4 border p-4 sm:p-6"
     >
       <Field label={t("kindLabel")}>
         <select name="kind" defaultValue="TECHNICAL_INSPECTION" className={INPUT}>

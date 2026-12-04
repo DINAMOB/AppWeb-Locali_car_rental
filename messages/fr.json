@@ -417,6 +417,9 @@
       "rescheduleClosed": "Dates modifiables seulement avant la remise des clés. Ensuite : prolongation ou retour anticipé.",
       "rescheduleExtended": "Cette réservation a déjà été prolongée : ses dates ne se modifient plus ici.",
       "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
+      "vehicleChangeSame": "C'est déjà le véhicule de cette réservation.",
+      "vehicleChangeUnavailable": "Ce véhicule n'est pas libre sur ces dates ou ne peut pas sortir.",
+      "vehicleChangeYoungDriver": "Ce véhicule n'accepte pas les jeunes conducteurs.",
       "rescheduleSame": "Ce sont déjà les dates de la réservation.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
       "rateNoteRequired": "Indiquez pourquoi le prix par jour change.",
@@ -431,9 +434,18 @@
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
       "cancelledOn": "Annulée le {date} : {reason}.",
       "discount": "remise {percent} % ({amount})",
-      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant de confirmer.",
+      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant d'encaisser.",
       "discountRequestLink": "Répondre à la demande",
-      "createdByStaff": "Réservation prise par l'agence : {name}."
+      "createdByStaff": "Réservation prise par l'agence : {name}.",
+      "discountRequestTitle": "Demande de remise du client",
+      "discountAccept": "Accepter la remise",
+      "discountAcceptConfirm": "Accepter la remise ? Le nouveau total s'applique à la réservation.",
+      "discountReject": "Refuser",
+      "discountRejectConfirm": "Refuser la demande de remise ?",
+      "offerTitle": "Une remise est disponible",
+      "offerLine": "Remise de {percent} % : nouveau total {total} au lieu de {previous}.",
+      "offerApply": "Appliquer la remise",
+      "offerApplyConfirm": "Appliquer cette remise à la réservation ? Le nouveau total s'applique et figure au contrat."
     },
     "licenseCheck": {
       "intro": "Comparez avec le permis original (même nom, catégorie B, photo ressemblante) avant de valider. Les contrôles d'âge et d'ancienneté sont calculés à partir de ce que le client a saisi. Votre nom et la date sont gardés comme preuve ; un permis refusé est effacé et le client reçoit le motif par e-mail.",
@@ -517,7 +529,8 @@
       "insurerName": "Assureur",
       "insurancePolicyNumber": "N° de contrat",
       "insuranceExcess": "Franchise (€)",
-      "insuranceExcessHint": "Reste à la charge du client en cas de sinistre ; recopiée sur le contrat."
+      "insuranceExcessHint": "Reste à la charge du client en cas de sinistre ; recopiée sur le contrat.",
+      "pricingSection": "Tarifs et cautions"
     },
     "reasonForm": {
       "reason": "Motif",
@@ -728,6 +741,8 @@
     },
     "menu": "Menu",
     "menuClose": "Fermer",
+    "menuCollapse": "Réduire le menu",
+    "menuExpand": "Déployer le menu",
     "breadcrumb": "Fil d'Ariane",
     "vehicleAlerts": {
       "column": "À surveiller",
@@ -804,6 +819,16 @@
       "return": "Retour",
       "plannedEnd": "Fin prévue : {date} (retour anticipé)",
       "rescheduleTitle": "Modifier les dates ou le prix par jour",
+      "changeVehicleTitle": "Changer de véhicule",
+      "changeVehicleHint": "Avant la remise des clés. Un avenant est ajouté au contrat et le client le signe à nouveau. La caution devient celle du nouveau véhicule.",
+      "changeVehicleField": "Nouveau véhicule",
+      "changeVehicleNone": "Aucun autre véhicule n'est libre sur ces dates.",
+      "changeVehicleOption": "{name} · {plate} · {rate} / jour",
+      "changeVehicleReprice": "Appliquer le tarif du nouveau véhicule",
+      "changeVehicleRepriceHint": "Sinon, le client garde le prix convenu ({total}).",
+      "changeVehicleSubmit": "Changer de véhicule",
+      "changeVehicleConfirm": "Changer le véhicule de cette réservation ? Un avenant sera ajouté au contrat.",
+      "changeVehicleDone": "Véhicule changé, avenant ajouté au contrat.",
       "rescheduleHint": "Erreur de saisie, vol décalé, prix convenu avec le client… Possible tant que les clés ne sont pas remises. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et le client le signe à nouveau.",
       "rescheduleConfirm": "Enregistrer ces changements ? Le prix sera recalculé et un avenant ajouté au contrat.",
       "rescheduleSubmit": "Enregistrer les changements",
@@ -821,7 +846,8 @@
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
       "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
-      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client"
+      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
+      "problems": "À régler sur cette réservation"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -870,6 +896,16 @@
       "hint": "S'applique aux prochaines réservations. Celles déjà prises gardent leur prix.",
       "save": "Enregistrer le tarif",
       "saved": "Tarif enregistré."
+    },
+    "bookingGroups": {
+      "label": "Filtrer par situation",
+      "all": "Toutes",
+      "toHandle": "À traiter",
+      "today": "Aujourd'hui",
+      "upcoming": "À venir",
+      "ongoing": "En cours",
+      "completed": "Terminées",
+      "cancelled": "Annulées"
     }
   },
   "NotFound": {
@@ -977,7 +1013,8 @@
       "intro": "En cas de litige non résolu avec nous, vous pouvez recourir gratuitement au médiateur de la consommation suivant :",
       "name": "Médiateur",
       "website": "Site web"
-    }
+    },
+    "contents": "Sommaire"
   },
   "Terms": {
     "title": "Conditions générales de location",
@@ -1614,6 +1651,7 @@
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
+      "partnerMissing": "Le partenaire SAV n'est pas renseigné : complétez sa fiche (Gestion › Partenaire SAV) pour émettre sa facture, puis réenregistrez le retour.",
       "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
       "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés.",
       "damagePlaceMissing": "Indiquez où est le dégât : sur le plan, dans la liste ou en quelques mots."
@@ -1679,7 +1717,9 @@
     "pickupMileageWrong": "Le kilométrage relevé au départ était faux (erreur de saisie) : enregistrer le retour quand même. Le relevé du départ reste visible, marqué comme erroné.",
     "mileageWrong": "Relevé erroné (constaté au retour)",
     "earlyReturn": "Retour anticipé : la location se termine maintenant, au lieu du {date}.",
-    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû."
+    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû.",
+    "backInService": "Le véhicule est prêt à repartir : le remettre en service maintenant",
+    "backInServiceHint": "Sinon il reste hors service jusqu'à ce que vous le remettiez en service depuis sa fiche (nettoyage, vérifications)."
   },
   "Reasons": {
     "cancel": {
@@ -2168,7 +2208,6 @@
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
       "signForAgency": "Signer pour l'agence",
       "signForAgencyConfirm": "Signer ce contrat au nom de l'agence ? La signature et l'empreinte du document seront enregistrées.",
-      "readThenSign": "Lire le contrat et les conditions, puis signer en bas de page",
       "signTitle": "Signer le contrat",
       "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
       "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",
@@ -2231,8 +2270,14 @@
       "scheduleLine": "du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
       "scheduleTotal": "Nouveau total TTC",
       "scheduleRate": "Nouveau prix par jour",
-      "scheduleTotalLine": "{total}, au lieu de {previous}"
-    }
+      "scheduleTotalLine": "{total}, au lieu de {previous}",
+      "vehicle": "Nouveau véhicule",
+      "vehicleLine": "{name} ({plate}), à la place de {previousName} ({previousPlate})",
+      "vehiclePrice": "Prix et caution",
+      "vehiclePriceLine": "total TTC {total} (au lieu de {previous}), {rate} par jour, caution {deposit}"
+    },
+    "termsOpen": "Lire les conditions générales acceptées",
+    "termsClose": "Fermer"
   },
   "Audit": {
     "title": "Journal d'audit",
@@ -2274,6 +2319,7 @@
         "depositRelease": "Caution libérée",
         "depositCapture": "Caution retenue",
         "reschedule": "Dates modifiées",
+        "changeVehicle": "Véhicule changé",
         "partnerOrder": "Bon de commande SAV validé"
       },
       "license": {
@@ -2877,6 +2923,8 @@
     "matches": "Clients trouvés",
     "choose": "Choisir",
     "newClient": "Nouveau client",
+    "clearClient": "Effacer la saisie",
+    "changeClient": "Changer de client",
     "emailOptional": "E-mail",
     "phoneOptional": "Téléphone",
     "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",
@@ -3451,6 +3499,7 @@
   },
   "Dashboard": {
     "title": "Tableau de bord",
+    "detail": "Détail",
     "newBooking": "Nouvelle réservation",
     "openPlanning": "Planning",
     "fleetNow": "Flotte en ce moment · {total, plural, =0 {aucun véhicule proposé} one {# véhicule proposé} other {# véhicules proposés}}",
@@ -4097,6 +4146,7 @@
     "dates": "Dates",
     "order": "Bon n° {number} · {plate}",
     "openFile": "Ouvrir la réservation",
+    "handOver": "Remettre le véhicule",
     "receive": "Valider la réception",
     "receiveHint": "L'état des lieux de retour vaut réception : la facture part alors au partenaire.",
     "invoice": "Facture {number}",
