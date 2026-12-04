@@ -269,7 +269,8 @@ Conséquences :
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
   pour le document courant, l'ancienne reste en base.
 - Avenants (`ContractAmendment`, `src/lib/contract-amendment.ts`) : conducteur additionnel, lieux, clause libre,
-  numérotés par contrat, jamais modifiés. Pas de changement de véhicule par avenant ; le prix ne change que par
+  numérotés par contrat, jamais modifiés. Changement de véhicule avant la remise des clés (D46,
+  `changeBookingVehicle`) : avenant, prix gardé ou au tarif du nouveau véhicule au choix de l'agence ; le prix ne change que par
   l'avenant « nouvelles dates / prix par jour » écrit par `rescheduleBooking` (D36), avant la remise des clés ;
   un nouveau prix par jour demande un motif et remplace les remises (comme D31).
 - Changements après coup (D36, `src/lib/booking-change.ts`, `src/server/booking-changes.ts`) : nouvelles dates avant

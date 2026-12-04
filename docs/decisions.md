@@ -498,3 +498,13 @@ avec menu latéral repliable) **dans la palette sobre de D42** : pas de mangue, 
 aplat pour les actions et les accents seulement. D'où deux écarts avec `UX` : le bandeau du titre de l'accueil
 est encre (fin du titre en orange) et la carte de l'agence est gris clair à filet orange. Sur téléphone, l'admin
 garde le tiroir de D42. Détails : `DESIGN.md`, `docs/charte-graphique.md`.
+
+### D46. Changer le véhicule d'une réservation — Pris (05/12/2026)
+
+Avant la remise des clés, l'agence peut passer une réservation sur une autre voiture libre (fiche réservation,
+« Changer de véhicule », `changeBookingVehicle`). Le prix est **au choix de l'agence** : gardé tel que convenu (par
+défaut) ou recalculé au tarif du nouveau véhicule avec le pourcentage de remise de la réservation ; un véhicule de
+courtoisie SAV garde le tarif du partenaire. La caution devient celle du nouveau véhicule. Un avenant (ancien et
+nouveau véhicule, prix, caution) est ajouté au contrat et le client signe à nouveau ; une facture déjà émise est
+corrigée par avoir. Mêmes garde-fous qu'une réservation : verrou des deux véhicules, véhicule apte à sortir, rendez-vous
+vérifiés, contrainte `Booking_no_overlap`. Jeune conducteur : seulement vers un véhicule qui l'accepte.
