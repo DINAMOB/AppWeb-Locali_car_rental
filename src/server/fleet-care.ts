@@ -243,6 +243,7 @@ export async function recordInspection(
                 select: { id: true },
               },
               _count: { select: { extensions: { where: { status: "APPROVED" } } } },
+              inspections: { where: { kind: "PICKUP" }, select: { createdAt: true } },
             },
           });
           // Back before the planned end (D36): the rental ends now, the planned end is kept.
@@ -252,12 +253,18 @@ export async function recordInspection(
           // A courtesy car lent without an end (SAV): the reception is its end, priced on the
           // real days at the partner rate before the invoice below.
           if (terms.endAt === null) {
-            const price = repriceBooking(terms, { start: terms.startAt, end: now });
+            // Handed over before its planned start (car ready early): the loan began at the
+            // handover, never ends before it starts (Booking_endAt_after_startAt).
+            const pickedAt = terms.inspections[0]?.createdAt;
+            const start = pickedAt && pickedAt < terms.startAt ? pickedAt : terms.startAt;
+            const end = now > start ? now : new Date(start.getTime() + 60_000);
+            const price = repriceBooking(terms, { start, end });
             await tx.booking.update({
               where: { id: bookingId },
               data: {
                 status: "COMPLETED",
-                endAt: now,
+                ...(start !== terms.startAt && { startAt: start }),
+                endAt: end,
                 totalCents: price.totalCents,
                 discountCents: price.discountCents,
               },
