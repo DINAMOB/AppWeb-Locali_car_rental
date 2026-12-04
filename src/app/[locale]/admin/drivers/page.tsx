@@ -12,7 +12,7 @@ import {
 } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
 import { normalizePlate } from "@/lib/vehicle-form";
 import { logAuditAfterResponse } from "@/server/audit";
@@ -72,7 +72,7 @@ async function Lookup({
       },
     });
   }
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   // @db.Date values: midnight UTC, formatted in UTC so the day does not shift.
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });
 

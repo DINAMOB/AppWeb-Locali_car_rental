@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
+import { PushAlertsToggle } from "./admin/push-alerts-toggle";
 import { SignOutButton } from "./sign-out-button";
 
 /** Up to two initials from the name ("Camille Hoarau" -> "CH"). */
@@ -29,10 +30,13 @@ export function ProfileMenu({
   name,
   email,
   staff,
+  pushKey,
 }: {
   name: string;
   email: string;
   staff: boolean;
+  /** Booking alerts on this device (D39): staff with the Bookings right only. */
+  pushKey: string | null;
 }) {
   const t = useTranslations("Nav");
   const [open, setOpen] = useState(false);
@@ -150,6 +154,7 @@ export function ProfileMenu({
             </li>
           )}
         </ul>
+        {pushKey && <PushAlertsToggle publicKey={pushKey} />}
         <div className="border-t px-4 pt-2">
           <SignOutButton label={t("signOut")} />
         </div>

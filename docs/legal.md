@@ -241,8 +241,8 @@ Reste ouvert :
       au déploiement, ne pas conserver les paramètres d'URL dans les journaux d'accès de l'hébergeur.
       Le motif libre d'un refus de permis part dans l'e-mail au client : ne jamais y recopier le numéro
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
-      consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom, date, IP, empreinte
-      du document). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les
+      consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom et prénom, signature dessinée, date, IP, empreinte
+      du document ; signée sur place : nom du membre de l'équipe témoin). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les
       personnes ni l'intérieur personnel du client
 
 ### Après le lancement

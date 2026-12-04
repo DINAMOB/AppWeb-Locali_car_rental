@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { formatDateTimeSeconds } from "@/lib/date-format";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
@@ -26,13 +27,6 @@ export async function generateMetadata() {
   const t = await getTranslations("Audit");
   return { title: t("title") };
 }
-
-/** Seconds shown: several lines can share the same minute. */
-const TIME_FORMAT = {
-  dateStyle: "short",
-  timeStyle: "medium",
-  hourCycle: "h23",
-} as const satisfies Intl.DateTimeFormatOptions;
 
 export default async function AdminAuditPage({ searchParams }: PageProps<"/[locale]/admin/audit">) {
   const t = await getTranslations("Audit");
@@ -203,7 +197,7 @@ async function AuditList({
           ]}
           rows={rows.map((r) => [
             <span key="time" className="whitespace-nowrap tabular-nums">
-              {format.dateTime(r.createdAt, TIME_FORMAT)}
+              {formatDateTimeSeconds(format, r.createdAt)}
             </span>,
             r.actorName,
             actionLabel(r.action),

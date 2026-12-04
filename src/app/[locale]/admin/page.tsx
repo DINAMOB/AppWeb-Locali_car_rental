@@ -1,6 +1,5 @@
 import { connection } from "next/server";
-import { NextIntlClientProvider } from "next-intl";
-import { getFormatter, getMessages, getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
 import {
   AdminAgenda,
@@ -16,8 +15,6 @@ import { Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import { getAdminAccess } from "@/server/auth";
 import { getRentalDashboard } from "@/server/dashboard";
-import { vapidPublicKey } from "@/server/staff-alerts";
-import { PushAlertsToggle } from "@/components/admin/push-alerts-toggle";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -42,23 +39,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
       <Suspense fallback={<Loading />}>
         <Tabs searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={null}>
-        <PushAlerts />
-      </Suspense>
     </section>
-  );
-}
-
-/** Booking alerts on this phone (D39): staff who take bookings, when the server has the keys. */
-async function PushAlerts() {
-  const { can } = await getAdminAccess();
-  const publicKey = vapidPublicKey();
-  if (!can("BOOKINGS") || !publicKey) return null;
-  const { StaffAlerts } = await getMessages();
-  return (
-    <NextIntlClientProvider messages={{ StaffAlerts }}>
-      <PushAlertsToggle publicKey={publicKey} />
-    </NextIntlClientProvider>
   );
 }
 

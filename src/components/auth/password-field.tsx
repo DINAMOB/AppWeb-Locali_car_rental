@@ -36,7 +36,7 @@ export function PasswordField({
           aria-pressed={visible}
           aria-label={t("showPassword")}
           title={t(visible ? "hidePassword" : "showPassword")}
-          className="text-muted hover:text-foreground focus-visible:ring-accent absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded focus-visible:ring-4 focus-visible:outline-none"
+          className="text-muted hover:text-foreground focus-visible:ring-accent absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded focus-visible:ring-2 focus-visible:outline-none"
         >
           <EyeIcon crossed={visible} />
         </button>

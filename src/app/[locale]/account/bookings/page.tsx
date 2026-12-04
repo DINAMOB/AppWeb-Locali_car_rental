@@ -13,7 +13,7 @@ import { formatCents } from "@/lib/money";
 import { requireUser } from "@/server/auth";
 import { listUserBookings } from "@/server/bookings";
 import { contractsToSign } from "@/server/contracts";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 
 export async function generateMetadata() {
   const t = await getTranslations("Account");
@@ -46,7 +46,7 @@ async function BookingList() {
   const now = new Date();
   const tp = await getTranslations("BookingPhase");
 
-  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const date = (d: Date) => formatDateTime(format, d);
   // Upcoming: still to happen or under way, and not cancelled. The rest is history.
   // Under way first (out, late, leaving today), then the soonest pick-up.
   const rank = (b: (typeof bookings)[number]) => {

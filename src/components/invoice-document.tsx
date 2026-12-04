@@ -4,7 +4,7 @@ import { PrintButton } from "@/components/print-button";
 import { ScrollX } from "@/components/scroll-x";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import type { InvoiceContent } from "@/lib/invoice";
 import { formatCents } from "@/lib/money";
 
@@ -157,8 +157,8 @@ export async function InvoiceDocument({
                       : t("line", {
                           vehicle: `${vehicle.brand} ${vehicle.model}`,
                           plate: vehicle.plate,
-                          start: format.dateTime(new Date(booking.startAt), DATE_TIME_FORMAT),
-                          end: format.dateTime(new Date(booking.endAt), DATE_TIME_FORMAT),
+                          start: formatDateTime(format, new Date(booking.startAt)),
+                          end: formatDateTime(format, new Date(booking.endAt)),
                         })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">

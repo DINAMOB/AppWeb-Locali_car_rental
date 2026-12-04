@@ -18,7 +18,7 @@ import { Loading } from "@/components/loading";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { PhaseBadge } from "@/components/status-badge";
 import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
@@ -97,7 +97,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   const canExtend =
     isExtendable({ status: booking.status, returned }) &&
     !extensions.some((e) => e.status === "REQUESTED");
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   // Rental payments only (an extension billed apart has its own), against the current total.
   const paidCents = booking.payments
     .filter((p) => p.extensionId === null)
@@ -220,6 +220,9 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </h1>
           <PhaseBadge phase={phase} label={tphase(phase)} />
         </div>
+        <p className="text-muted text-sm">
+          {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
+        </p>
         {/* Who, when, which car, how much: one grid, each fact under its label. */}
         <dl className="bg-surface rounded-card grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0">
@@ -345,7 +348,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {booking.cancelledAt && booking.cancelReason && (
           <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
             {ta("bookingActions.cancelledOn", {
-              date: format.dateTime(booking.cancelledAt, DATE_TIME_FORMAT),
+              date: formatDateTime(format, booking.cancelledAt),
               reason: tr(`cancel.${booking.cancelReason as (typeof CANCEL_REASONS)[number]}`),
             })}
             {booking.cancelNote && (
@@ -443,7 +446,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <p>
               {ta("cancelRequest.asked", {
                 name: booking.user.name,
-                date: format.dateTime(cancellationRequest.createdAt, DATE_TIME_FORMAT),
+                date: formatDateTime(format, cancellationRequest.createdAt),
               })}
             </p>
             {cancellationRequest.message && (
@@ -500,7 +503,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 booking.depositHeldUntil < booking.endAt
                   ? "deposit.holdEndsEarly"
                   : "deposit.holdEnds",
-                { date: format.dateTime(booking.depositHeldUntil, DATE_TIME_FORMAT) },
+                { date: formatDateTime(format, booking.depositHeldUntil) },
               )}
             </p>
           )}
@@ -601,11 +604,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           <p key={p.id} className="text-sm">
             {p.method === "ONLINE"
               ? ta("payment.recordedOnline", {
-                  date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
+                  date: formatDateTime(format, p.paidAt),
                   amount: formatCents(format, p.amountCents),
                 })
               : ta("payment.recorded", {
-                  date: format.dateTime(p.paidAt, DATE_TIME_FORMAT),
+                  date: formatDateTime(format, p.paidAt),
                   amount: formatCents(format, p.amountCents),
                   method: ta(`payment.method.${p.method}`),
                   name: p.recordedByName,

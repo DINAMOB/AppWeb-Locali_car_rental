@@ -33,7 +33,7 @@ export default function SignByLinkPage({ params, searchParams }: PageProps<"/[lo
  */
 async function SignByLink({ params, searchParams }: PageProps<"/[locale]/sign/[id]">) {
   await connection();
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id, locale }, query] = await Promise.all([params, searchParams]);
   const token = typeof query.t === "string" ? query.t : undefined;
   if (!z.uuid().safeParse(id).success) notFound();
   if (!isValidDocumentToken("contract-sign", id, token, env.BETTER_AUTH_SECRET)) notFound();
@@ -50,13 +50,24 @@ async function SignByLink({ params, searchParams }: PageProps<"/[locale]/sign/[i
       signing={
         file.canSign && !file.signatures.customer ? (
           <SignContractForm
-            action={signContractByLinkAction.bind(null, file.id, token ?? "", file.digest ?? "")}
+            action={signContractByLinkAction.bind(
+              null,
+              file.id,
+              token ?? "",
+              file.digest ?? "",
+              locale,
+            )}
             labels={{
-              name: t("name"),
+              firstName: t("firstName"),
+              lastName: t("lastName"),
               consent: t("consent"),
               submit: t("submit"),
               error: t("error"),
               changed: t("changed"),
+              draw: t("drawLabel"),
+              drawHint: t("drawHint"),
+              clear: t("drawClear"),
+              drawRequired: t("drawRequired"),
             }}
           />
         ) : undefined

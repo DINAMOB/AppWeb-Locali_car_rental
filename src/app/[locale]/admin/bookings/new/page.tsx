@@ -33,7 +33,7 @@ import { resolveDelivery } from "@/server/delivery";
 import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
 import { getServicePartner } from "@/server/service-partner";
 import { hasRealEmail } from "@/lib/client-email";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTimeRange } from "@/lib/date-format";
 import {
   calendarDay,
   checkDriverEligibility,
@@ -674,7 +674,7 @@ async function AgencySummary({
     { term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model} (${vehicle.plate})` },
     {
       term: t("period"),
-      value: format.dateTimeRange(search.start, search.end, DATE_TIME_FORMAT),
+      value: formatDateTimeRange(format, search.start, search.end),
     },
     { term: tb("daysBilled"), value: tb("days", { days: quote.days }) },
     {

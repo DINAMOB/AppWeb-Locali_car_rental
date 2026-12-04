@@ -1,6 +1,8 @@
-import { getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getSession } from "@/server/auth";
+import { getSession, staffRouteAllowed } from "@/server/auth";
+import { vapidPublicKey } from "@/server/staff-alerts";
 import { isAdmin, isDeveloper } from "@/server/roles";
 import { ProfileMenu } from "./profile-menu";
 import { BUTTON_PRIMARY_SMALL, NAV_LINK } from "./ui";
@@ -27,6 +29,11 @@ export async function UserMenu() {
   }
 
   const staff = isAdmin(session.user);
+  // Booking alerts (D39) in the profile menu: staff who take bookings, when the server has the keys.
+  const publicKey = vapidPublicKey();
+  const pushKey =
+    staff && publicKey && (await staffRouteAllowed(session, ["BOOKINGS"])) ? publicKey : null;
+  const { Nav, StaffAlerts } = await getMessages();
   return (
     <>
       {/* Phones: the tab bar has "My account" and the profile menu has the back office. */}
@@ -48,7 +55,14 @@ export async function UserMenu() {
           {t("account")}
         </Link>
       )}
-      <ProfileMenu name={session.user.name} email={session.user.email} staff={staff} />
+      <NextIntlClientProvider messages={{ Nav, StaffAlerts }}>
+        <ProfileMenu
+          name={session.user.name}
+          email={session.user.email}
+          staff={staff}
+          pushKey={pushKey}
+        />
+      </NextIntlClientProvider>
     </>
   );
 }

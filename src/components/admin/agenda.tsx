@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
@@ -134,8 +135,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   const open = agenda.today.filter((i) => !i.done).length;
   const urgent =
     agenda.late.length + extensionRequests.length + cancelRequests.length + discountRequests.length;
-  const dateTime = (d: Date) =>
-    format.dateTime(d, { dateStyle: "medium", timeStyle: "short", hourCycle: "h23" });
+  const dateTime = (d: Date) => formatDateTime(format, d);
   /** "il y a 2 jours", "il y a 3 heures": how late, the first thing staff needs. */
   const since = (d: Date) => format.relativeTime(d, now);
 

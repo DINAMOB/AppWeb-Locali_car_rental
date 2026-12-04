@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { subscribePushAction, unsubscribePushAction } from "@/app/[locale]/admin/push-actions";
 
 type Status = "loading" | "unsupported" | "denied" | "off" | "on" | "failed";
@@ -25,8 +24,9 @@ const supported = () =>
   "Notification" in window;
 
 /**
- * Booking alerts on this phone or computer (D39). Off until the staff member asks: the browser
- * then asks for the permission. Never turned on behind their back.
+ * Booking alerts on this phone or computer (D39), one line of the profile menu (owner request).
+ * Off until the staff member asks: the browser then asks for the permission. Never turned on
+ * behind their back. The same alerts also go by email.
  */
 export function PushAlertsToggle({ publicKey }: { publicKey: string }) {
   const t = useTranslations("StaffAlerts");
@@ -84,44 +84,29 @@ export function PushAlertsToggle({ publicKey }: { publicKey: string }) {
     }
   }
 
+  const hint =
+    status === "on"
+      ? t("enabled")
+      : status === "denied" || status === "unsupported" || status === "failed"
+        ? t(status)
+        : t("menuHint");
+  const blocked = status === "denied" || status === "unsupported";
   return (
-    <section
-      aria-labelledby="push-alerts"
-      className="bg-surface rounded-card space-y-3 p-4 print:hidden"
-    >
-      <h2 id="push-alerts" className="font-semibold">
-        {t("title")}
-      </h2>
-      <p className="text-muted text-sm">{t("intro")}</p>
-      {status === "on" ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p role="status" className="text-sm font-medium">
-            {t("enabled")}
-          </p>
-          <button type="button" onClick={disable} className={BUTTON_SECONDARY}>
-            {t("disable")}
-          </button>
-        </div>
-      ) : status === "unsupported" || status === "denied" ? (
-        <p className="text-sm">{t(status)}</p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={enable}
-            disabled={status === "loading"}
-            className={BUTTON_PRIMARY}
-          >
-            {t("enable")}
-          </button>
-          {status === "failed" && (
-            <span role="alert" className="text-danger text-sm">
-              {t("failed")}
-            </span>
-          )}
-        </div>
-      )}
-      <p className="text-muted text-xs">{t("emailNote")}</p>
-    </section>
+    <div className="border-t py-1 print:hidden">
+      <button
+        type="button"
+        onClick={status === "on" ? disable : enable}
+        disabled={status === "loading" || blocked}
+        className="hover:bg-surface flex min-h-11 w-full flex-col items-start justify-center px-4 py-2 text-left text-sm disabled:hover:bg-transparent"
+      >
+        <span>{status === "on" ? t("disable") : t("enable")}</span>
+        <span
+          role={status === "failed" ? "alert" : undefined}
+          className={`text-xs font-normal ${status === "failed" ? "text-danger" : "text-muted"}`}
+        >
+          {hint}
+        </span>
+      </button>
+    </div>
   );
 }

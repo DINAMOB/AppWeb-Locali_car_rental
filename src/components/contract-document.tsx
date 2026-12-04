@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
+import { SignatureImage } from "@/components/signature-image";
 import {
   ACTION_LINK,
   BUTTON_PRIMARY,
@@ -15,7 +16,7 @@ import {
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { ContractContent } from "@/lib/contract";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
 import type { ContractFile } from "@/server/contracts";
 
@@ -74,7 +75,7 @@ export async function ContractDocument({
       {file.discountRequests.map((a, i) => (
         <p key={`discount-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
           {t("amendment", {
-            date: a.decidedAt ? format.dateTime(a.decidedAt, DATE_TIME_FORMAT) : "",
+            date: a.decidedAt ? formatDateTime(format, a.decidedAt) : "",
             percent: a.percent,
             total: formatCents(format, a.totalCents),
             previous: formatCents(format, a.previousTotalCents),
@@ -84,8 +85,8 @@ export async function ContractDocument({
       {file.extensions.map((e, i) => (
         <p key={`extension-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
           {t("extensionAmendment", {
-            date: e.decidedAt ? format.dateTime(e.decidedAt, DATE_TIME_FORMAT) : "",
-            end: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
+            date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
+            end: formatDateTime(format, e.newEndAt),
             extra: formatCents(format, e.extraCents),
             total: formatCents(format, e.totalCents),
           })}
@@ -100,7 +101,7 @@ export async function ContractDocument({
           <p className="font-medium">
             {t("change.heading", {
               number: a.number,
-              date: format.dateTime(a.createdAt, DATE_TIME_FORMAT),
+              date: formatDateTime(format, a.createdAt),
               name: a.createdByName,
             })}
           </p>
@@ -136,11 +137,8 @@ export async function ContractDocument({
                     <dt className={INFO_TERM}>{t("change.schedule")}</dt>
                     <dd className={`${INFO_VALUE} tabular-nums`}>
                       {t("change.scheduleLine", {
-                        start: format.dateTime(
-                          new Date(a.content.schedule.startAt),
-                          DATE_TIME_FORMAT,
-                        ),
-                        end: format.dateTime(new Date(a.content.schedule.endAt), DATE_TIME_FORMAT),
+                        start: formatDateTime(format, new Date(a.content.schedule.startAt)),
+                        end: formatDateTime(format, new Date(a.content.schedule.endAt)),
                         days: a.content.schedule.days,
                       })}
                     </dd>
@@ -183,10 +181,21 @@ export async function ContractDocument({
                 <dt className={INFO_TERM}>{t(`signature.${side}`)}</dt>
                 <dd className={`${INFO_VALUE} text-right`}>
                   {signature ? (
-                    t("signature.signed", {
-                      name: signature.signerName,
-                      date: format.dateTime(signature.signedAt, DATE_TIME_FORMAT),
-                    })
+                    <>
+                      {t("signature.signed", {
+                        name: signature.signerName,
+                        date: formatDateTime(format, signature.signedAt),
+                      })}
+                      {signature.witnessName && (
+                        <span className="text-muted block text-xs font-normal">
+                          {t("signature.signedOnSite", { witness: signature.witnessName })}
+                        </span>
+                      )}
+                      <SignatureImage
+                        drawing={signature.drawing}
+                        label={t("signature.drawn", { name: signature.signerName })}
+                      />
+                    </>
                   ) : (
                     <span className="text-danger">{t("signature.missing")}</span>
                   )}
@@ -246,7 +255,7 @@ async function ContractBody({
     getTranslations("Cars"),
     getFormatter(),
   ]);
-  const instant = (iso: string) => format.dateTime(new Date(iso), DATE_TIME_FORMAT);
+  const instant = (iso: string) => formatDateTime(format, new Date(iso));
   const orMissing = (value: string | null, missing = t("notProvided")): ReactNode =>
     value ?? <span className="text-danger">{missing}</span>;
   const toComplete = (value: string | null) => orMissing(value, t("toComplete"));
@@ -254,9 +263,7 @@ async function ContractBody({
   return (
     <>
       <div className="space-y-4">
-        <p className="text-sm">
-          {t("issuedOn", { date: format.dateTime(issuedAt, DATE_TIME_FORMAT) })}
-        </p>
+        <p className="text-sm">{t("issuedOn", { date: formatDateTime(format, issuedAt) })}</p>
         <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
         <PrintButton label={t("print")} />
       </div>
@@ -540,7 +547,7 @@ export async function ContractCard({
         <span aria-hidden="true" className="text-link mr-1">
           ✓
         </span>
-        {t("signedOn", { date: format.dateTime(s.signedAt, DATE_TIME_FORMAT) })}
+        {t("signedOn", { date: formatDateTime(format, s.signedAt) })}
       </span>
     ) : (
       <span

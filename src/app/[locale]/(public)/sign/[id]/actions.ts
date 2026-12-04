@@ -3,15 +3,15 @@
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { getLocale } from "next-intl/server";
+import { toLocale } from "@/i18n/routing";
 import { redirect } from "@/i18n/navigation";
 import type { SignContractState } from "@/components/sign-contract-form";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
 import { signContract, signatureContext } from "@/server/contracts";
-
-const name = z.string().trim().min(2).max(120);
+import { parseDrawing } from "@/lib/signature-drawing";
+import { parseSignerName } from "@/lib/signer-name";
 
 /**
  * Signing from the email link, without an account (D34). Bound to the booking, the link's token
@@ -22,14 +22,17 @@ export async function signContractByLinkAction(
   bookingId: string,
   token: string,
   shownDigest: string,
+  pageLocale: string,
   _prev: SignContractState,
   formData: FormData,
 ): Promise<SignContractState> {
-  const typed = name.safeParse(formData.get("name"));
+  const typed = parseSignerName(formData);
+  const drawing = parseDrawing(formData.get("drawing"));
   if (
     !z.uuid().safeParse(bookingId).success ||
     !isValidDocumentToken("contract-sign", bookingId, token, env.BETTER_AUTH_SECRET) ||
-    !typed.success ||
+    !typed ||
+    !drawing ||
     formData.get("consent") !== "on"
   ) {
     return { error: "invalid" };
@@ -44,8 +47,9 @@ export async function signContractByLinkAction(
     {
       role: "CUSTOMER",
       signerId: booking.userId,
-      signerName: typed.data,
+      signerName: typed,
       ownerId: booking.userId,
+      drawing,
     },
     shownDigest,
     signatureContext(await headers()),
@@ -58,6 +62,6 @@ export async function signContractByLinkAction(
   }
   return redirect({
     href: `/sign/${bookingId}?t=${encodeURIComponent(token)}&signed=1`,
-    locale: await getLocale(),
+    locale: toLocale(pageLocale),
   });
 }

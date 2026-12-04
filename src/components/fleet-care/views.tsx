@@ -1,7 +1,7 @@
 import { useFormatter, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { INFO_TERM, INFO_VALUE, LABEL, SECTION_TITLE, SUBSECTION_TITLE } from "@/components/ui";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { damageMark, type CarPart } from "@/lib/damage-plan";
 import { DamagePlan } from "./damage-plan";
 import { FUEL_EIGHTHS_MAX, type DamageSeverity, type InspectionKind } from "@/lib/fleet-care";
@@ -184,7 +184,7 @@ export function InspectionView({
       <h2 className={SECTION_TITLE}>
         {t(`kind.${inspection.kind}`)}
         <span className="text-muted ml-3 text-sm font-normal">
-          {format.dateTime(inspection.createdAt, DATE_TIME_FORMAT)}
+          {formatDateTime(format, inspection.createdAt)}
         </span>
       </h2>
       <dl className="border-t">

@@ -5,6 +5,18 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { BUTTON_PRIMARY_SMALL } from "./ui";
 
+/**
+ * Pages where the notice never shows (owner request): the agency booking, whose own steps write
+ * (a new customer, their driver details) and reload it anyway, and the customer signing on site.
+ */
+const QUIET_PAGES = [
+  /^\/[a-z]{2}\/admin\/bookings\/new$/,
+  /^\/[a-z]{2}\/admin\/bookings\/[^/]+\/contract\/on-site$/,
+];
+
+/** Read when checking, not with usePathname: that would need a Suspense boundary in every layout. */
+const quietPage = () => QUIET_PAGES.some((page) => page.test(window.location.pathname));
+
 /** How often an open, visible page asks whether something changed. */
 const POLL_MS = 10_000;
 
@@ -35,7 +47,8 @@ export function LiveUpdates() {
         if (!response.ok) return;
         const live = (await response.json()) as { v: string };
         latest.current = live.v;
-        if (seen.current !== null && live.v !== seen.current) setChanged(true);
+        if (quietPage()) setChanged(false);
+        else if (seen.current !== null && live.v !== seen.current) setChanged(true);
         seen.current ??= live.v;
       } catch {
         // Offline or server restarting: the next check tries again.

@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/date-format";
 import { NextIntlClientProvider } from "next-intl";
 import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { deleteScanAction, saveScanAction } from "@/app/[locale]/admin/scans/actions";
@@ -66,10 +67,7 @@ export async function ScanSection({
                 <p className="text-muted text-xs">
                   {t("meta", {
                     pages: s.pageCount,
-                    date: format.dateTime(s.createdAt, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    }),
+                    date: formatDateTime(format, s.createdAt),
                     name: s.createdByName,
                   })}
                 </p>

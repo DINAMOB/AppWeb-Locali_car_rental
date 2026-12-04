@@ -1,7 +1,7 @@
 import "server-only";
 import { createFormatter, createTranslator } from "next-intl";
 import { routing, type Locale } from "@/i18n/routing";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { discountDaysText, durationKind } from "@/lib/discount";
 import { documentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
@@ -382,7 +382,7 @@ export function depositReminderEmail(
 ) {
   const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
-  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const date = (d: Date) => formatDateTime(format, d);
   const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
   return build(
     stage === 1
@@ -428,7 +428,7 @@ export function bookingReceivedEmail(
   });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
   const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
-  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const date = (d: Date) => formatDateTime(format, d);
   const join = (parts: (string | null)[], separator: string) =>
     parts.filter((p): p is string => !!p).join(separator);
   const sellerText = join([seller.companyName, seller.legalForm, seller.address], ", ");
@@ -541,7 +541,7 @@ export function extensionDecidedEmail(
     approved
       ? [
           t("detail", {
-            end: format.dateTime(d.newEndAt, DATE_TIME_FORMAT),
+            end: formatDateTime(format, d.newEndAt),
             extra: formatCents(format, d.extraCents),
           }),
         ]

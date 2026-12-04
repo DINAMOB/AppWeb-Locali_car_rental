@@ -123,7 +123,14 @@ const contractView = {
       content: true,
       createdAt: true,
       signatures: {
-        select: { role: true, signerName: true, signedAt: true, digest: true },
+        select: {
+          role: true,
+          signerName: true,
+          signedAt: true,
+          digest: true,
+          drawing: true,
+          witnessName: true,
+        },
         orderBy: { signedAt: "asc" },
       },
       amendments: {
@@ -169,7 +176,12 @@ function contractDigest({ content, amendments, extensions, changes }: SignedTerm
 }
 
 /** A signature counts only for the document as it stands now. */
-export type SignatureView = { signerName: string; signedAt: Date };
+export type SignatureView = {
+  signerName: string;
+  signedAt: Date;
+  drawing: string | null;
+  witnessName: string | null;
+};
 
 function toView(booking: ContractView | null) {
   if (!booking) return null;
@@ -243,12 +255,21 @@ export function signatureContext(headers: Headers) {
  */
 export async function signContract(
   bookingId: string,
-  signer: { role: "CUSTOMER" | "AGENCY"; signerId: string; signerName: string; ownerId?: string },
+  signer: {
+    role: "CUSTOMER" | "AGENCY";
+    signerId: string;
+    signerName: string;
+    ownerId?: string;
+    /** Drawn signature, checked by parseDrawing (src/lib/signature-drawing.ts). */
+    drawing: string;
+    /** Signed on site: the staff member who handed over the device. */
+    witnessName?: string;
+  },
   shownDigest: string,
   context: { ipAddress: string | null; userAgent: string | null },
   now: Date,
 ): Promise<"signed" | "changed" | "unavailable"> {
-  const { role, signerId, signerName, ownerId } = signer;
+  const { role, signerId, signerName, ownerId, drawing, witnessName } = signer;
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, ...(ownerId !== undefined && { userId: ownerId }) },
     select: contractView,
@@ -265,6 +286,8 @@ export async function signContract(
       role,
       signerId,
       signerName,
+      drawing,
+      witnessName: witnessName ?? null,
       signedAt: now,
       ...context,
       digest: view.digest,
@@ -379,4 +402,13 @@ export async function getRentalPlaces(bookingId: string) {
     pickup: frozen?.pickup ?? AGENCY.address,
     dropoff: frozen?.return ?? AGENCY.address,
   });
+}
+
+/** Who signs for the customer, and whether a link can reach them by email (staff pages). */
+export async function contractCustomer(bookingId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { user: { select: { name: true, email: true } } },
+  });
+  return booking && { name: booking.user.name, email: booking.user.email };
 }

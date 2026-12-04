@@ -1,6 +1,6 @@
 "use server";
 
-import { getLocale } from "next-intl/server";
+import { toLocale } from "@/i18n/routing";
 import { z } from "zod";
 import { redirect } from "@/i18n/navigation";
 import { isValidDocumentToken } from "@/lib/document-token";
@@ -12,8 +12,12 @@ import { alertStaff } from "@/server/staff-alerts";
  * The visitor clicks "Confirm" on the page opened from the email (D37). Bound to the booking and
  * the link's token, checked again here: the id alone confirms nothing.
  */
-export async function confirmBookingByLinkAction(bookingId: string, token: string) {
-  const locale = await getLocale();
+export async function confirmBookingByLinkAction(
+  bookingId: string,
+  token: string,
+  pageLocale: string,
+) {
+  const locale = toLocale(pageLocale);
   if (
     !z.uuid().safeParse(bookingId).success ||
     !isValidDocumentToken("booking-confirm", bookingId, token, env.BETTER_AUTH_SECRET)

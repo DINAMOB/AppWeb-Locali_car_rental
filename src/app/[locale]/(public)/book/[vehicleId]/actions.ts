@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
@@ -17,7 +16,6 @@ import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { parseBookingExtras } from "@/lib/booking-extras";
 import { createGuestBooking, type GuestBookingError } from "@/server/guest-booking";
-import { allowAttempt, clientIp } from "@/server/rate-limit";
 import { alertStaff } from "@/server/staff-alerts";
 
 /** Translation keys under Booking.errors (and Driver.errors for the driver fields). */
@@ -27,7 +25,6 @@ export type BookingFormError =
   | DriverFormError
   | "invalidForm"
   | "termsRequired"
-  | "tooManyAttempts"
   | "emailNotVerified"
   | AgencyRateError
   | "orderNumberRequired"
@@ -135,10 +132,6 @@ export async function createBookingAction(
   });
 }
 
-/** Guest bookings per connection (IP) and hour. */
-const GUEST_ATTEMPTS = 3;
-const GUEST_WINDOW_MS = 60 * 60_000;
-
 /**
  * A visitor without an account orders: name, email and driver details typed on the page. The
  * account is created for them (src/server/guest-booking.ts); the booking is held until they
@@ -152,13 +145,7 @@ export async function createGuestBookingAction(
 ): Promise<BookingFormState> {
   // Signed in meanwhile (another tab): the page offers the normal order on reload.
   if (await getSession()) return { error: "invalidForm" };
-  // Anti-bot, as strict as a real customer allows (owner request): a few guest bookings per
-  // connection and hour. No limit per email address any more.
-  if (
-    !allowAttempt(`guest-booking:${clientIp(await headers())}`, GUEST_ATTEMPTS, GUEST_WINDOW_MS)
-  ) {
-    return { error: "tooManyAttempts" };
-  }
+  // No limit on guest bookings (owner request, 2026-12-04).
   const now = new Date();
   const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;

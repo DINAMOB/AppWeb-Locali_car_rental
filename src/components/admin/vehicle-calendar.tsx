@@ -1,3 +1,4 @@
+import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -57,7 +58,7 @@ export async function VehicleCalendar({
     format.dateTime(new Date(`${day}T12:00:00Z`), { weekday: "short", timeZone: "UTC" });
   const fullDay = (day: string) =>
     format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" });
-  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
+  const when = (d: Date) => formatDateTime(format, d);
   const time = (d: Date) => format.dateTime(d, { timeStyle: "short", hourCycle: "h23" });
   // Bookings (cancelled ones left out) and appointments, laid out together week by week.
   const events = [

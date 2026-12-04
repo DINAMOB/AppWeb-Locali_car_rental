@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Loading } from "@/components/loading";
 import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTimeRange } from "@/lib/date-format";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { bookingLinkState } from "@/server/booking-confirmation";
@@ -37,7 +37,7 @@ export default function ConfirmBookingPage({
  */
 async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confirm/[id]">) {
   await connection();
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id, locale }, query] = await Promise.all([params, searchParams]);
   const token = typeof query.t === "string" ? query.t : undefined;
   if (!z.uuid().safeParse(id).success) notFound();
   if (!isValidDocumentToken("booking-confirm", id, token, env.BETTER_AUTH_SECRET)) notFound();
@@ -54,10 +54,13 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
       <p className="text-muted font-mono text-sm tracking-widest">{booking.reference}</p>
       <p>
         {booking.vehicle.brand} {booking.vehicle.model} ·{" "}
-        {format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}
+        {formatDateTimeRange(format, booking.startAt, booking.endAt)}
       </p>
       {booking.state === "toConfirm" ? (
-        <form action={confirmBookingByLinkAction.bind(null, id, token ?? "")} className="space-y-3">
+        <form
+          action={confirmBookingByLinkAction.bind(null, id, token ?? "", locale)}
+          className="space-y-3"
+        >
           <p>{t("intro")}</p>
           <button type="submit" className={`${BUTTON_PRIMARY} max-sm:w-full`}>
             {t("button")}

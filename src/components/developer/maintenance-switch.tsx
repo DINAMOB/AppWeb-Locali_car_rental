@@ -3,7 +3,7 @@ import { setMaintenanceAction } from "@/app/[locale]/developer/actions";
 import { InfoList } from "@/components/info-list";
 import { BUTTON_DANGER_SOLID, BUTTON_PRIMARY, DESCRIPTION, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { getMaintenance } from "@/server/site-settings";
 
 // Maintenance switch, in the developer space only: a deployment or a fix is the developer's call,
@@ -26,7 +26,7 @@ export async function MaintenanceSwitch() {
     ],
   ];
   if (state.on && state.since) {
-    rows.push([t("since"), format.dateTime(state.since, DATE_TIME_FORMAT)]);
+    rows.push([t("since"), formatDateTime(format, state.since)]);
     rows.push([t("by"), state.byName ?? "—"]);
   }
   return (

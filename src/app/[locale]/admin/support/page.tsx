@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ProblemReportForm } from "@/components/admin/problem-report-form";
 import { Loading } from "@/components/loading";
 import { DESCRIPTION, INFO_TERM, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import type { ProblemStatus } from "@/lib/problem-report";
 import { requireAdmin } from "@/server/auth";
 import { listAdminSections } from "@/server/admin-nav";
@@ -51,7 +51,7 @@ async function Reports() {
     getFormatter(),
     listOwnProblemReports(user.id),
   ]);
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   const badge = (status: ProblemStatus) => (
     <span
       className={`rounded-control inline-flex items-center border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}
