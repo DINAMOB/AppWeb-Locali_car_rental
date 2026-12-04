@@ -114,6 +114,7 @@ Ce ne sont pas des pages : elles sont appelées par l'application, un navigateur
 | --------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `/api/auth/*`                     | Tout le monde                                           | Connexion, inscription, déconnexion, mot de passe, Google, double authentification (Better Auth)           |
 | `/api/vehicles/{id}/availability` | Tout le monde                                           | Véhicule libre ou non sur des dates (`?start=&startTime=&end=&endTime=`), pour la simulation               |
+| `/api/health`                     | Contrôle de santé du conteneur                          | « ok » quand l'app et la base répondent (`docker-compose.prod.yml`)                                        |
 | `/api/newsletter/unsubscribe`     | Clients de messagerie (lien signé)                      | Désabonnement en un clic (`POST`, en-tête `List-Unsubscribe-Post`)                                         |
 | `/api/address?q=`                 | Utilisateur connecté                                    | Suggestions d'adresses (Base Adresse Nationale, IGN) pour la fiche conducteur ; liste vide en cas d'erreur |
 | `/api/scans/{id}`                 | Personnel avec le droit Flotte                          | PDF d'un papier du véhicule (facture fournisseur, carte grise, PV…, D35), jamais mis en cache              |

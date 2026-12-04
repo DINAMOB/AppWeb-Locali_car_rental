@@ -58,10 +58,10 @@ services:
       # Resized images: kept across releases, so no visitor waits for a photo to be re-encoded
       # (AVIF takes seconds) after each deploy.
       - image-cache:/app/.next/cache/images
-    # /api/live reads the database: "unhealthy" in `docker compose ps` when the app or the base
+    # /api/health reads the database: "unhealthy" in `docker compose ps` when the app or the base
     # stops answering. wget comes with the Alpine image.
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/live"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
