@@ -259,7 +259,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         <div className="grid items-start gap-8 2xl:grid-cols-2">
           <section
             aria-labelledby="summary-priority"
-            className={`rounded-card space-y-3 border p-4 sm:p-5 ${urgent > 0 ? "border-danger" : ""}`}
+            className={`bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5 ${urgent > 0 ? "border-danger" : ""}`}
           >
             <h2
               id="summary-priority"
@@ -283,7 +283,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           </section>
           <section
             aria-labelledby="summary-today"
-            className="rounded-card space-y-3 border p-4 sm:p-5"
+            className="bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5"
           >
             <h2 id="summary-today" className="text-lg font-semibold">
               {t("today", { count: open })}
@@ -330,7 +330,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "today" && (
         <section
           aria-labelledby="today"
-          className="rounded-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
+          className="bg-background rounded-card shadow-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
         >
           <h2 id="today" className={`${SECTION_TITLE} flex flex-wrap items-baseline gap-x-3`}>
             {t("today", { count: open })}
@@ -405,7 +405,10 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       )}
 
       {part === "today" && agenda.upcoming.length > 0 && (
-        <section aria-labelledby="upcoming" className="rounded-card space-y-5 border p-4 sm:p-5">
+        <section
+          aria-labelledby="upcoming"
+          className="bg-background rounded-card shadow-card space-y-5 border p-4 sm:p-5"
+        >
           <h2 id="upcoming" className={SECTION_TITLE}>
             {t("upcoming")}
           </h2>
@@ -646,7 +649,7 @@ export async function FleetWatch({ now }: { now: Date }) {
           key={c}
           id={`fleet-${c}`}
           aria-labelledby={`fleet-${c}-title`}
-          className="rounded-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
+          className="bg-background rounded-card shadow-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
         >
           <h2 id={`fleet-${c}-title`} className="flex items-baseline gap-2 text-lg font-semibold">
             {t(`fleetWatch.categories.${c}`)}
@@ -721,7 +724,10 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
   }
   const groupTitle = "text-muted border-b pb-1 text-sm font-semibold";
   return (
-    <section aria-labelledby="fleet" className="rounded-card space-y-5 border p-4 sm:p-5">
+    <section
+      aria-labelledby="fleet"
+      className="bg-background rounded-card shadow-card space-y-5 border p-4 sm:p-5"
+    >
       <h2 id="fleet" className="text-lg font-semibold">
         {t("maintenance")}{" "}
         <span className="text-muted text-base font-normal tabular-nums">({cars})</span>

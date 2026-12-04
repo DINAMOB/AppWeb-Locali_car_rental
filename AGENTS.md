@@ -106,7 +106,7 @@ formes) dans `docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
 Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV_LINK`,
 `ACTION_LINK`) ; composants `SectionHead` et `VehicleCard`.
 
-- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
+- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1 ; orange clair des boutons #F5834B, 2,6:1) : les boutons portent du texte encre
   via `text-primary-foreground`. Ne pas écrire `text-white`.
 - **Mangue** (#FBB117) : sur fond sombre uniquement (`text-inverse-accent`), illisible sur blanc.
 - **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).

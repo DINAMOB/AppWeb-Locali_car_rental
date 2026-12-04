@@ -6,20 +6,28 @@ Les valeurs font foi dans [`src/app/globals.css`](../src/app/globals.css) ; ce d
 menu) sont dans [`src/components/ui.ts`](../src/components/ui.ts).
 
 Système repris de l'ancienne application Apps Script (et du site vitrine) : blanc franc, encre,
-un seul orange. Filets plutôt que boîtes, peu d'arrondis, ombres douces.
+un seul orange. Filets plutôt que boîtes, peu d'arrondis.
+
+**Univers « Plein phare » (novembre 2026)** : le site prend les codes d'un showroom de loueur
+premium : en-tête et pied de page noirs, grande photo pleine largeur avec le panneau de recherche
+blanc posé dessus, titre en capitales condensées très grasses sur un bandeau orange, cartes
+arrondies, boutons pleins, pastilles détourées et badges inclinés. Les règles détaillées et le
+contrat de direction sont dans [`DESIGN.md`](../DESIGN.md) ; ce document reste la référence des
+couleurs et des contrastes.
 
 ## 1. Couleurs
 
 ### Palette
 
-| Nom          | Hex                    | Usage                                                  |
-| ------------ | ---------------------- | ------------------------------------------------------ |
-| Encre        | `#1E2A36`              | Texte, sélection, bandes sombres (hero, pied de page)  |
-| Crème        | `#F3F0E8`              | Surfaces douces (tuiles, fond des photos)              |
-| Orange       | `#F2641E`              | Signature : boutons (texte encre), filets, focus       |
-| Orange dense | `#B84C17`              | Liens et texte orange sur blanc ou crème               |
-| Mangue       | `#FBB117`              | Fonds sombres uniquement (titres du pied, mot du hero) |
-| Dégradé      | orange → mangue (105°) | Boutons d'action principaux, barre de progression      |
+| Nom          | Hex       | Usage                                           |
+| ------------ | --------- | ----------------------------------------------- |
+| Encre        | `#1E2A36` | Texte, sélection, cartes sombres                |
+| Crème        | `#F3F0E8` | Surfaces douces (tuiles, fond des photos)       |
+| Orange       | `#F2641E` | Filets, onglet actif, focus (3,2:1 sur blanc)   |
+| Orange clair | `#F5834B` | Signature : boutons, bandeau, carte de l'agence |
+| Orange dense | `#B84C17` | Liens et texte orange sur blanc ou crème        |
+| Mangue       | `#FBB117` | Fonds sombres ; survol des boutons orange       |
+| Nuit         | `#0E141A` | En-tête et pied de page, dans les deux thèmes   |
 
 Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
 
@@ -28,21 +36,23 @@ Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
 Dans le code, on utilise **toujours le jeton sémantique**, jamais le hex ni `brand-*` :
 changer une teinte se fait alors à un seul endroit.
 
-| Rôle                                  | Jeton Tailwind                              | Clair                                                                         |
-| ------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| Texte principal                       | `text-foreground` (par défaut)              | Encre                                                                         |
-| Texte secondaire                      | `text-muted`                                | `#5D666E`                                                                     |
-| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Dégradé, texte encre, en minuscules (`text-sm` gras) comme les autres boutons |
-| Lien, étiquette d'accent              | `text-link`                                 | Orange dense                                                                  |
-| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc                                                            |
-| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange                                                                        |
-| Surface douce                         | `bg-surface`                                | Crème                                                                         |
-| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %                                                                  |
-| Contour de champ de saisie            | `border-field`                              | `#7D858D`                                                                     |
-| Erreur                                | `text-danger`                               | `#A3231A`                                                                     |
-| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc                                                            |
-| Bande sombre (hero, pied de page)     | `bg-inverse text-inverse-foreground`        | Encre, texte blanc                                                            |
-| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue                                                             |
+| Rôle                                  | Jeton Tailwind                              | Clair               |
+| ------------------------------------- | ------------------------------------------- | ------------------- |
+| Texte principal                       | `text-foreground` (par défaut)              | Encre               |
+| Texte secondaire                      | `text-muted`                                | `#5D666E`           |
+| Bouton principal                      | `BUTTON_PRIMARY` (`ui.ts`)                  | Orange, texte encre |
+| Lien, étiquette d'accent              | `text-link`                                 | Orange dense        |
+| Élément sélectionné (pastille active) | `bg-selected text-selected-foreground`      | Encre, texte blanc  |
+| Accent (filets, onglet actif, focus)  | `border-accent`, `bg-accent`                | Orange              |
+| Surface douce                         | `bg-surface`                                | Crème               |
+| Séparateurs                           | bordure par défaut (`border-line`)          | Encre à 16 %        |
+| Contour de champ de saisie            | `border-field`                              | `#7D858D`           |
+| Erreur                                | `text-danger`                               | `#A3231A`           |
+| Bouton de suppression (plein)         | `bg-danger text-danger-foreground`          | Rouge, texte blanc  |
+| Bande sombre (pied de page)           | `bg-inverse text-inverse-foreground`        | Encre, texte blanc  |
+| Survol du bouton principal            | `bg-primary-hover`                          | Mangue              |
+| En-tête et pied de page               | classe `dark-island` + `bg-inverse`         | Nuit, texte crème   |
+| Texte secondaire / titre sur bande    | `text-inverse-muted`, `text-inverse-accent` | `#C0C3C7`, mangue   |
 
 ### Contrastes mesurés (WCAG)
 
@@ -66,8 +76,10 @@ Seuils : **4,5:1** pour le texte courant, **3:1** pour les gros titres et les co
 ### Règles
 
 - ✅ Les boutons portent du texte **encre** (`text-primary-foreground`), jamais blanc.
-- ✅ Le dégradé est réservé aux actions principales (rechercher, réserver, s'inscrire) et aux
-  éléments décoratifs sans texte. Le reste de l'interface est en aplats.
+- ✅ Tout est en aplats : le dégradé orange → mangue (`bg-brand-gradient`) n'est plus employé
+  par les boutons.
+- ✅ `dark-island` (`globals.css`) donne les valeurs sombres à un bloc et à ses enfants, quel que
+  soit le thème (en-tête, pied de page) : ne pas écrire `dark:` pour autant.
 - ❌ La mangue ne s'emploie que sur fond sombre (`text-inverse-accent`).
 - ❌ Pas d'`opacity-*` pour éclaircir un texte : utiliser `text-muted`.
 - ✅ Les états (sélectionné, actif) ne reposent jamais sur la couleur seule : aplat plein,
@@ -86,7 +98,7 @@ L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres 
 | Fond             | blanc              | `#141C24`          | —                  |
 | Texte            | encre              | crème `#F3F0E8`    | 15:1               |
 | Texte secondaire | `#5D666E`          | `#B3B6B8`          | 8,4:1              |
-| Bouton principal | dégradé, encre     | dégradé, `#141C24` | 5,4:1              |
+| Bouton principal | orange, encre      | orange, `#141C24`  | 5,4:1              |
 | Lien             | orange dense       | mangue             | 9,3:1              |
 | Sélection        | encre, texte blanc | crème, texte encre | 12,8:1             |
 | Surface          | crème              | encre              | texte 12,8:1       |
@@ -97,10 +109,11 @@ L'application Apps Script n'avait pas de mode sombre : ces valeurs sont propres 
 
 ### Polices
 
-| Usage                                     | Police                           | Chargement                        |
-| ----------------------------------------- | -------------------------------- | --------------------------------- |
-| Tout le texte (titres, texte, étiquettes) | **Poppins** (400, 500, 600, 700) | `next/font/google`, auto-hébergée |
-| Références `LOC-XXXXXX`, immatriculations | **Geist Mono**                   | `next/font/google`, auto-hébergée |
+| Usage                                                                   | Police                                        | Chargement                        |
+| ----------------------------------------------------------------------- | --------------------------------------------- | --------------------------------- |
+| Titres de page (`h1`), titres de section, prix, badges (`font-display`) | **Barlow Condensed** (700, 800), en capitales | `next/font/google`, auto-hébergée |
+| Tout le reste (texte, étiquettes, petits titres)                        | **Poppins** (400, 500, 600)                   | `next/font/google`, auto-hébergée |
+| Références `LOC-XXXXXX`, immatriculations                               | **Geist Mono**                                | `next/font/google`, auto-hébergée |
 
 Poppins est la police libre la plus proche du tracé du logo. `next/font` télécharge les
 polices au build et les sert depuis le site : aucune requête vers Google côté visiteur (pas de
@@ -108,18 +121,20 @@ cookie, rien à déclarer dans la politique de confidentialité).
 
 ### Échelle
 
-| Élément                                  | Classes                                                       |
-| ---------------------------------------- | ------------------------------------------------------------- |
-| Titre du hero (une seule fois)           | `text-[clamp(2.25rem,1.4rem+3.2vw,4.5rem)]`                   |
-| Titre de section, fiche véhicule         | `SectionHead` ou `text-[clamp(2rem,1.4rem+2.6vw,3.375rem)]`   |
-| Titre de page de résultats               | `SectionHead compact`                                         |
-| Titre de carte                           | `text-xl`                                                     |
-| Prix                                     | `text-3xl` (carte) à `text-5xl` (fiche), `tabular-nums`       |
-| Texte courant                            | taille par défaut (16 px)                                     |
-| Texte d'appoint, tableaux                | `text-sm`                                                     |
-| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, interlettrage large |
+| Élément                                  | Classes                                                     |
+| ---------------------------------------- | ----------------------------------------------------------- |
+| Titre de l'accueil (une fois)            | `text-[clamp(2.75rem,1.1rem+5.4vw,6.5rem)]`, bandeau orange |
+| Titre de section, fiche véhicule         | `SectionHead` ou `text-[clamp(2rem,1.4rem+2.6vw,3.375rem)]` |
+| Titre de page de résultats               | `SectionHead compact`                                       |
+| Nom du véhicule (carte)                  | `font-display text-3xl`                                     |
+| Prix                                     | `text-4xl` (carte) à `text-5xl` (fiche), `tabular-nums`     |
+| Texte courant                            | taille par défaut (16 px)                                   |
+| Texte d'appoint, tableaux                | `text-sm`                                                   |
+| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, demi-gras         |
 
-Les titres sont en graisse 600, légèrement resserrés (réglé dans `globals.css`).
+Les `h1` sont en Barlow Condensed 800, en capitales (réglé dans `globals.css`) ; les autres
+titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres : un `<em>` porte
+`not-italic` et se distingue par la couleur.
 
 ### Règles
 
@@ -131,20 +146,22 @@ Les titres sont en graisse 600, légèrement resserrés (réglé dans `globals.c
 
 ## 3. Formes
 
-| Jeton             | Valeur | Usage                                  |
-| ----------------- | ------ | -------------------------------------- |
-| `rounded-control` | 8 px   | Boutons, petits éléments               |
-| `rounded-card`    | 14 px  | Champs, photos, cartes, tuiles         |
-| `rounded-panel`   | 22 px  | Panneaux (recherche du hero), fenêtres |
-| `rounded-full`    | —      | Pastilles de filtre                    |
-| `shadow-card`     | douce  | Carte survolée, bouton principal       |
-| `shadow-raised`   | forte  | Panneau posé sur une photo             |
+| Jeton             | Valeur | Usage                                           |
+| ----------------- | ------ | ----------------------------------------------- |
+| `rounded-control` | 12 px  | Boutons, champs, petits éléments                |
+| `rounded-card`    | 16 px  | Cartes véhicule, photos, panneau de recherche   |
+| `rounded-panel`   | 24 px  | Grandes cartes de l'accueil, fenêtres           |
+| `rounded-full`    | —      | Pastilles, boutons détourés, flèches            |
+| `badge-slant`     | —      | Badge incliné détouré (horaires, numéros)       |
+| `shadow-raised`   | forte  | Panneau de recherche, carte survolée, flottants |
 
-- **Ouverture de section** (`SectionHead`) : filet encre pleine largeur, étiquette orange,
-  titre, chapô.
-- **Carte véhicule** (`VehicleCard`) : photo avec la catégorie en étiquette encre dans le coin,
-  nom, caractéristiques séparées par des points médians, prix en grand sous un filet qui passe
-  à l'orange au survol. Toute la carte est cliquable.
+- **Ouverture de section** (`SectionHead`) : petite étiquette grise, titre en Barlow
+  Condensed, chapô.
+- **Carte véhicule** (`VehicleCard`) : carte crème arrondie, catégorie, nom en capitales, la
+  voiture posée sur le fond de la carte, caractéristiques en pastilles, prix en grand et flèche
+  orange ronde. Ombre au survol. Toute la carte est cliquable.
+- **Bouton détouré** (`BUTTON_PILL`) : pastille bordée de la couleur du texte, sur les cartes
+  sombres ou orange.
 - **Lien d'action** (`ACTION_LINK`) : souligné, le trait se retire au survol.
 - Les animations (soulèvement des cartes, défilement) sont coupées pour qui a demandé moins de
   mouvement (`motion-safe:`).

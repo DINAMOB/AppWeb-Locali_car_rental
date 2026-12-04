@@ -4,9 +4,11 @@
  * Locali palette, taken from the Apps Script application (same system as the showcase site).
  * Roles were picked from measured contrast (WCAG AA = 4.5:1 for text), see
  * docs/charte-graphique.md:
- *   ink        #1E2A36  text (14.6:1 on white), selected states, dark bands (hero, footer)
+ *   ink        #1E2A36  text (14.6:1 on white), selected states, header and footer bands
  *   cream      #F3F0E8  soft surfaces (ink 12.8:1 on it)
- *   orange     #F2641E  signature: buttons (ink text 4.6:1), accents. NEVER behind white text (3.2:1).
+ *   orange     #F2641E  accents: rules, focus, active tab (3.2:1 on white, the non-text minimum).
+ *   orange-light #F5834B  signature fills: buttons, the home band, the agency card (ink text 5.7:1).
+ *              NEVER behind white text (3.2:1 and 2.6:1).
  *   orange-ink #B84C17  links, orange text on white (5.1:1) or cream (4.5:1)
  *   mango      #FBB117  dark backgrounds only (7.9:1 on ink); unreadable on white (1.8:1)
  */
@@ -14,6 +16,7 @@
   --color-brand-ink: #1e2a36;
   --color-brand-cream: #f3f0e8;
   --color-brand-orange: #f2641e;
+  --color-brand-orange-light: #f5834b;
   --color-brand-orange-ink: #b84c17;
   --color-brand-mango: #fbb117;
 
@@ -22,13 +25,17 @@
   --color-background: #ffffff;
   --color-foreground: var(--color-brand-ink);
   --color-muted: #5d666e; /* secondary text: 5.9:1 on background, 5.1:1 on surface */
-  --color-primary: var(--color-brand-orange);
+  /* Fills are the lighter orange; thin accents keep the full orange (focus must reach 3:1). */
+  --color-primary: var(--color-brand-orange-light);
   --color-primary-foreground: var(--color-brand-ink);
+  --color-primary-hover: var(--color-brand-mango); /* ink text 7.9:1 on it */
   --color-accent: var(--color-brand-orange); /* non-text only */
   --color-selected: var(--color-brand-ink);
   --color-selected-foreground: #ffffff;
   --color-link: var(--color-brand-orange-ink);
   --color-surface: var(--color-brand-cream);
+  /* Back office page ground: white panels sit on it (admin console, data-console). */
+  --color-canvas: #f6f5f1;
   --color-line: #dbdddf; /* decorative separators (ink at 16 %) */
   --color-field: #7d858d; /* input borders, 3.7:1: enough for UI outlines, not for text */
   --color-field-background: #ffffff;
@@ -44,9 +51,9 @@
   --color-scan-background: #ffffff;
 
   /* Three radii, no more: beyond that nobody knows which one to use. */
-  --radius-control: 0.5rem; /* buttons, chips, small boxes */
-  --radius-card: 0.875rem; /* fields, photos, cards */
-  --radius-panel: 1.375rem; /* panels, dialogs */
+  --radius-control: 0.75rem; /* buttons, fields, small boxes */
+  --radius-card: 1rem; /* cards, photos, the search panel */
+  --radius-panel: 1.5rem; /* large feature cards, dialogs */
 
   /* Soft, ink-tinted shadows: they set a surface down, they do not make it float. */
   --shadow-card: 0 1px 2px rgb(30 42 54 / 0.06), 0 8px 24px rgb(30 42 54 / 0.06);
@@ -64,6 +71,68 @@
 @theme inline {
   --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow-condensed);
+}
+
+/*
+ * "Plein phare" (DESIGN.md): a rental showroom. Heavy condensed capitals for page titles (h1,
+ * below), section titles, prices and badges. No italic face: emphasis is colour (the home title slants its second half on an ink band).
+ */
+@utility font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  line-height: 0.9;
+}
+
+/*
+ * Slanted badge (opening hours, step numbers): a parallelogram outline, like a sticker on a
+ * showroom windscreen. ::before draws the outline so the text stays upright. Colour = currentColor.
+ */
+@utility badge-slant {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 2px solid currentColor;
+    transform: skewX(-8deg);
+  }
+}
+
+/*
+ * Scroll reveal (home sections): the block rises and fades in while it enters the screen,
+ * driven by the scroll itself (CSS scroll-driven animation, no JavaScript): scrolling back up
+ * plays it backwards. --reveal-step (0, 1, 2…) staggers neighbours that enter together.
+ * Browsers without view timelines (Firefox for now) and visitors who reduce motion get the
+ * blocks in place, unchanged. Not for items of a horizontal scroller: the timeline would follow
+ * that scroller, not the page.
+ */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-step, 0) * 3rem) entry
+        calc(12rem + var(--reveal-step, 0) * 3rem);
+    }
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
 /* Home diagonal marquee (showcase-carousel.tsx, no longer on the home page): each row holds
@@ -208,14 +277,31 @@ body:has([data-settings]) [data-account-nav] {
  * own menu and bottom bar.
  */
 body:has([data-console]) {
+  /* A tinted ground under white panels (side menu, figures), like an app dashboard. */
+  background-color: var(--color-canvas);
+  /* Work pages: plain bold sentence-case titles, not the showroom's condensed capitals. */
+  & #main h1 {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
   & [data-site-footer],
   & [data-public-tabs] {
     display: none;
   }
   & #main {
-    max-width: 112rem;
+    max-width: none;
     padding-inline: clamp(1rem, 3vw, 2.5rem);
     padding-top: 1.5rem;
+  }
+  /* From md up the side menu docks to the left edge, under the header: no page gutter, the
+     content column brings its own (admin/layout.tsx). */
+  @media (width >= 48rem) {
+    & #main {
+      padding: 0;
+    }
   }
 }
 
@@ -240,6 +326,7 @@ body:has([data-console]) {
     --color-selected-foreground: var(--color-brand-ink);
     --color-link: var(--color-brand-mango);
     --color-surface: var(--color-brand-ink);
+    --color-canvas: #0e141a;
     --color-line: #2e3b48;
     --color-field: #6b7884;
     --color-field-background: #1a242e;
@@ -261,6 +348,7 @@ body:has([data-console]) {
       --color-selected-foreground: var(--color-brand-ink);
       --color-link: var(--color-brand-mango);
       --color-surface: var(--color-brand-ink);
+      --color-canvas: #0e141a;
       --color-line: #2e3b48;
       --color-field: #6b7884;
       --color-field-background: #1a242e;
@@ -273,6 +361,29 @@ body:has([data-console]) {
     }
   }
 
+  /* A dark island whatever the theme (header and footer; not "scheme-dark", a Tailwind
+     utility): dark values for this element and its children. Declared before the logo rules
+     that read it. */
+  .dark-island {
+    --color-background: #141c24;
+    --color-foreground: var(--color-brand-cream);
+    --color-muted: #b3b6b8;
+    --color-primary-foreground: #141c24;
+    --color-selected: var(--color-brand-cream);
+    --color-selected-foreground: var(--color-brand-ink);
+    --color-link: var(--color-brand-mango);
+    --color-surface: var(--color-brand-ink);
+    --color-line: #2e3b48;
+    --color-field: #6b7884;
+    --color-field-background: #1a242e;
+    --color-danger: #f28b82;
+    --color-danger-foreground: #141c24;
+    --color-inverse: #0e141a;
+    --color-inverse-foreground: var(--color-brand-cream);
+    --color-inverse-muted: #c0c3c7;
+    color-scheme: dark;
+  }
+
   /* Logo: colour version on light backgrounds, transparent one (logo-dark.png) on dark
      ones. Both are in the page; the theme picks one, so the right logo shows from the
      first paint, before any script runs. */
@@ -283,6 +394,12 @@ body:has([data-console]) {
     display: none;
   }
   [data-theme="dark"] .logo-on-dark {
+    display: block;
+  }
+  .dark-island .logo-on-light {
+    display: none;
+  }
+  .dark-island .logo-on-dark {
     display: block;
   }
   @media (prefers-color-scheme: dark) {
@@ -336,10 +453,23 @@ body:has([data-console]) {
     font-weight: 600;
   }
 
-  /* Emphasis in titles: the one italic face, loaded on its own and not preloaded. */
-  :is(h1, h2) em {
+  /* Emphasis in section titles: the one italic face, loaded on its own and not preloaded. */
+  h2 em {
     font-family: var(--font-poppins-italic), var(--font-sans), sans-serif;
     font-style: italic;
+  }
+
+  /* Page titles in heavy condensed capitals (DESIGN.md, Typography). No italic: emphasis in a
+     page title is colour only. */
+  h1 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0;
+    line-height: 0.92;
+  }
+  h1 em {
+    font-style: normal;
   }
 
   /* Native lists (time slots, filters): the open list is drawn by the system, which keeps

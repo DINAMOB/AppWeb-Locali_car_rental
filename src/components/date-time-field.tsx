@@ -303,28 +303,39 @@ export function DateTimeField({
         // Named by its visible text (voice control: "click 26 Nov."), the full date as description.
         aria-describedby={date ? `${id}-full` : undefined}
         onClick={() => (open ? close() : openPanel())}
+        // Tile (home panel, DESIGN.md "Plein phare"): an outlined box, calendar icon, date and
+        // time side by side; in a narrow box the time wraps under the date.
         className={
           look === "tile"
-            ? "js-picker group w-full min-w-0 cursor-pointer text-left"
+            ? "js-picker rounded-control border-field bg-field-background hover:border-foreground flex min-h-14 w-full min-w-0 cursor-pointer items-center gap-3 border px-3 text-left transition-colors"
             : "js-picker rounded-control border-field bg-field-background hover:border-foreground flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-left tabular-nums transition-colors"
         }
       >
         <span className="sr-only">{labels.legend}, </span>
         {look === "tile" ? (
           <>
-            <span
-              className={`block text-base font-medium break-words sm:truncate sm:text-xl ${date ? "" : "text-muted"}`}
-            >
-              {shownDate ?? labels.choose}
-            </span>
-            <span className="mt-2 block border-t pt-2 text-sm font-medium tabular-nums sm:text-lg">
-              {time}
+            <CalendarIcon />
+            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3">
+              <span
+                className={`min-w-0 truncate text-base font-medium ${date ? "" : "text-muted"}`}
+              >
+                {shownDate ?? labels.choose}
+              </span>
+              <span className="text-base font-medium tabular-nums">{time}</span>
             </span>
           </>
         ) : (
           <>
+            {/* Date and time apart, without a comma: "déc." already ends with a full stop. */}
             <span className={`truncate ${date ? "" : "text-muted"}`}>
-              {shownDate ? `${shownDate}, ${time}` : labels.choose}
+              {shownDate ? (
+                <>
+                  {shownDate}
+                  <span className="ml-2">{time}</span>
+                </>
+              ) : (
+                labels.choose
+              )}
             </span>
             <CalendarIcon />
           </>

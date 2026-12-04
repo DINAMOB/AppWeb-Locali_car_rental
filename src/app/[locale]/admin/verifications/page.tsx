@@ -58,6 +58,7 @@ async function Tabs({
   return (
     <div className="space-y-6">
       <TabLinks
+        look="pills"
         label={t("verifications")}
         current={tab}
         tabs={[

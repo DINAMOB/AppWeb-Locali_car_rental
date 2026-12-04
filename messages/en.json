@@ -694,6 +694,8 @@
     },
     "menu": "Menu",
     "menuClose": "Close",
+    "menuCollapse": "Collapse menu",
+    "menuExpand": "Expand menu",
     "breadcrumb": "Breadcrumb",
     "homeShort": "Home",
     "vehicleAlerts": {
@@ -3377,6 +3379,7 @@
   },
   "Dashboard": {
     "title": "Dashboard",
+    "detail": "Details",
     "newBooking": "New booking",
     "openPlanning": "Planning",
     "fleetNow": "Fleet right now · {total, plural, =0 {no vehicle offered} one {# vehicle offered} other {# vehicles offered}}",

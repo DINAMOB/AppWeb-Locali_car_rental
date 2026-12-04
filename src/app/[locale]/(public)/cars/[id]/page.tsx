@@ -82,11 +82,12 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
             priority
             wide
             label={t(`category.${vehicle.category}`)}
+            kind={vehicle.category}
           />
         </div>
 
         <div>
-          <h1 className="text-[clamp(2rem,1.4rem+2.6vw,3.375rem)] leading-[1.1] tracking-tight">
+          <h1 className="text-[clamp(2.5rem,1.6rem+3vw,4.5rem)]">
             {vehicle.brand} <em className="text-link">{vehicle.model}</em>
           </h1>
           <div className="mt-4 space-y-1">

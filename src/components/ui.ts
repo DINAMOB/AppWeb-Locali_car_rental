@@ -3,16 +3,16 @@
  * identical everywhere (docs/charte-graphique.md). Colours come from the semantic tokens.
  */
 
-/** Header link: small capitals, an orange rule draws under it on hover. */
+/** Header link: bold, sentence case; an orange rule draws under it on hover. */
 export const NAV_LINK =
-  "relative py-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] text-xs font-medium whitespace-nowrap tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
+  "relative py-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] text-sm font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
 
 /**
- * Main call to action: brand gradient, ink text, lifts slightly on hover. Sentence case like
- * every other button, so a pair of actions (Accept / Refuse) reads as one family.
+ * Main call to action: solid orange, ink text in bold sentence case, mango on hover (DESIGN.md).
+ * Sentence case like every other button, so a pair of actions (Accept / Refuse) reads as one family.
  */
 export const BUTTON_PRIMARY =
-  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-sm font-semibold transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:bg-none disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
+  "bg-primary text-primary-foreground rounded-control hover:bg-primary-hover inline-flex min-h-12 items-center justify-center gap-2 px-6 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted";
 
 /**
  * Secondary action: outlined, quieter than the primary one. Disabled = muted text, never
@@ -30,10 +30,14 @@ export const BUTTON_DANGER_SOLID =
 
 /** Small version, for the header. */
 export const BUTTON_PRIMARY_SMALL =
-  "bg-primary bg-brand-gradient text-primary-foreground rounded-control shadow-card inline-flex min-h-10 items-center px-4 text-sm font-semibold";
+  "bg-primary text-primary-foreground rounded-control hover:bg-primary-hover inline-flex min-h-10 items-center px-4 text-sm font-semibold transition-colors";
+
+/** Outlined pill on a dark or orange feature card ("Directions", "See the fleet"). */
+export const BUTTON_PILL =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-current px-5 text-sm font-semibold transition-colors hover:bg-current/15";
 
 /** Field title, category, small heading: capitals with wide letter spacing. */
-export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
+export const LABEL = "text-xs font-semibold tracking-[0.06em] uppercase";
 
 /** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
 export const ACTION_LINK =

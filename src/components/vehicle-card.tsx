@@ -1,16 +1,20 @@
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import type { VehicleCategory } from "@/lib/rental-search";
 import { VehicleImage } from "./vehicle-image";
+import { LABEL } from "./ui";
 
 /**
- * Vehicle card of the fleet list and the home carousel. The whole card opens the vehicle
- * page: the link stays on the name (a label that makes sense out of context) and its
- * ::after covers the card.
+ * Vehicle card of the fleet list and the home carousel (DESIGN.md, "Plein phare"): the car on
+ * the cream showroom floor, its name in heavy capitals, specs as chips, the price in large type
+ * and an orange arrow. The whole card opens the vehicle page: the link stays on the name (a
+ * label that makes sense out of context) and its ::after covers the card.
  */
 export function VehicleCard({
   href,
   name,
   category,
+  kind,
   imageUrl,
   sizes,
   specs,
@@ -23,46 +27,35 @@ export function VehicleCard({
   href: string;
   name: string;
   category: string;
+  /** Category key: the drawn silhouette when there is no photo. */
+  kind?: VehicleCategory;
   imageUrl: string | null;
   /** See VehicleImage. */
   sizes: string;
-  /** Seats, gearbox, fuel…: one line, separated by middle dots. */
+  /** Seats, gearbox, fuel…: one chip each. */
   specs: string[];
-  /** Amount in large type ("45 €"), and what it covers underneath ("per day"). */
+  /** Amount in large type ("45 €"), and what it covers next to it ("per day"). */
   price: string;
   priceNote: string;
-  /** What a renter checks before choosing: deposit, mileage… Small tags above the price. */
+  /** What a renter checks before choosing: deposit, mileage… Outlined chips after the specs. */
   facts?: string[];
   /**
-   * Phones: photo on the left, details on the right, so a long list stays short to scroll
+   * Phones: the car on the left, details on the right, so a long list stays short to scroll
    * (the fleet list). The home carousel keeps the tall card.
    */
   compactOnPhone?: boolean;
   /** Under the name: the rating. */
   children?: ReactNode;
 }) {
+  const compact = (classes: string) => (compactOnPhone ? classes : "");
   return (
     <article
-      className={`group rounded-card ease-brand hover:shadow-card relative flex h-full flex-col p-4 transition duration-300 motion-safe:hover:-translate-y-[3px] ${
-        compactOnPhone
-          ? "max-sm:grid max-sm:grid-cols-[8rem_minmax(0,1fr)] max-sm:gap-x-4 max-sm:border max-sm:p-3 max-sm:hover:translate-y-0"
-          : ""
-      }`}
+      className={`group bg-surface rounded-card hover:shadow-raised relative flex h-full flex-col overflow-hidden p-5 transition-shadow duration-300 ${compact(
+        "max-sm:grid max-sm:grid-cols-[7.5rem_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-4 max-sm:p-4",
+      )}`}
     >
-      <div className={compactOnPhone ? "max-sm:row-span-5 max-sm:self-start" : undefined}>
-        <VehicleImage src={imageUrl} sizes={sizes} label={compactOnPhone ? undefined : category} />
-        {compactOnPhone && (
-          <p className="text-muted mt-2 text-xs font-medium tracking-[0.1em] uppercase sm:hidden">
-            {category}
-          </p>
-        )}
-      </div>
-      {compactOnPhone && (
-        <p className="text-muted -mb-2 hidden pt-4 text-xs font-medium tracking-[0.1em] uppercase sm:block">
-          {category}
-        </p>
-      )}
-      <h3 className={`mt-4 text-xl ${compactOnPhone ? "max-sm:mt-0 max-sm:text-lg" : ""}`}>
+      <p className={`${LABEL} text-muted ${compact("max-sm:col-start-2")}`}>{category}</p>
+      <h3 className={`font-display mt-1 text-3xl ${compact("max-sm:col-start-2 max-sm:text-2xl")}`}>
         <Link
           href={href}
           className="group-hover:text-link transition-colors after:absolute after:inset-0"
@@ -70,29 +63,54 @@ export function VehicleCard({
           {name}
         </Link>
       </h3>
-      {/* Always there, even without a rating: the specs line stays at the same height. */}
-      <div className={`mt-2 min-h-5 ${compactOnPhone ? "max-sm:mt-1 max-sm:min-h-0" : ""}`}>
-        {children}
-      </div>
-      <p className={`text-muted mt-2 text-xs ${facts.length ? "mb-2" : "mb-4"}`}>
-        {specs.join(" · ")}
-      </p>
-      {facts.length > 0 && (
-        <ul className="mb-4 flex flex-wrap gap-1.5">
-          {facts.map((f) => (
-            <li key={f} className="bg-surface rounded-control px-2 py-0.5 text-xs font-medium">
-              {f}
-            </li>
-          ))}
-        </ul>
+      {/* The rating and the car let clicks through to the name link's ::after, which covers the
+          card: the stars (positioned) and the car's zoom (a transform) paint above it, and were
+          the spots of the card that opened nothing. Neither holds a control. */}
+      {children && (
+        <div className={`pointer-events-none mt-2 ${compact("max-sm:col-start-2")}`}>
+          {children}
+        </div>
       )}
-      <div className="group-hover:border-accent mt-auto border-t pt-3 transition-colors duration-300">
-        <p
-          className={`text-3xl/none font-semibold tracking-tight tabular-nums ${compactOnPhone ? "max-sm:text-2xl/none" : ""}`}
-        >
-          {price}
+      <div
+        className={`ease-brand pointer-events-none mt-3 transition-transform duration-500 motion-safe:group-hover:scale-[1.03] ${compact(
+          "max-sm:col-start-1 max-sm:row-span-4 max-sm:row-start-1 max-sm:mt-0 max-sm:self-center",
+        )}`}
+      >
+        <VehicleImage src={imageUrl} sizes={sizes} kind={kind} bare />
+      </div>
+      <ul className={`mt-3 flex flex-wrap gap-2 ${compact("max-sm:col-start-2 max-sm:gap-1.5")}`}>
+        {specs.map((s) => (
+          <li key={s} className="bg-background rounded-full px-3 py-1 text-xs font-medium">
+            {s}
+          </li>
+        ))}
+        {facts.map((f) => (
+          <li key={f} className="border-field rounded-full border px-3 py-1 text-xs font-medium">
+            {f}
+          </li>
+        ))}
+      </ul>
+      <div
+        className={`mt-auto flex items-end justify-between gap-4 pt-5 ${compact("max-sm:col-span-2 max-sm:pt-4")}`}
+      >
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="font-display text-4xl/none tabular-nums">{price}</span>
+          <span className="text-muted text-sm">{priceNote}</span>
         </p>
-        <p className="text-muted mt-2 text-xs">{priceNote}</p>
+        <span
+          aria-hidden="true"
+          className="bg-primary text-primary-foreground group-hover:bg-primary-hover grid size-11 shrink-0 place-items-center rounded-full transition-colors"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path d="M2 8h12M9 3l5 5-5 5" />
+          </svg>
+        </span>
       </div>
     </article>
   );

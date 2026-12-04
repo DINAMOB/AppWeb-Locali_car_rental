@@ -135,6 +135,7 @@ async function Discounts({
 
   const tabs = (
     <TabLinks
+      look="pills"
       label={t("title")}
       current={tab}
       tabs={[
