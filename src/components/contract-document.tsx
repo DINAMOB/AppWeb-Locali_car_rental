@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { TermsDialog } from "./terms-dialog";
 import type { ReactNode } from "react";
 import { DraftNotice, LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
@@ -291,6 +292,24 @@ async function ContractBody({
     getFormatter(),
   ]);
   const instant = (iso: string) => formatDateTime(format, new Date(iso));
+  const termsVersion = t("termsVersion", {
+    version: c.terms.version,
+    date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
+  });
+  /** The articles; in the dialog each one folds behind a "+", in print all open. */
+  const termsBody = (printed: boolean) => (
+    <>
+      {printed && <p className="text-muted text-sm">{termsVersion}</p>}
+      {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
+      {c.terms.sections.map((s) => (
+        <LegalSection key={s.key} title={s.title} level={3} foldable={!printed}>
+          {s.paragraphs.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </LegalSection>
+      ))}
+    </>
+  );
   const orMissing = (value: string | null, missing = t("notProvided")): ReactNode =>
     value ?? <span className="text-danger">{missing}</span>;
   const toComplete = (value: string | null) => orMissing(value, t("toComplete"));
@@ -515,24 +534,18 @@ async function ContractBody({
         </p>
       </Block>
 
-      {/* The terms exactly as frozen, in the language the customer read them in. */}
-      {/* Each article behind a "+" on screen (owner request); always printed in full. */}
-      <section lang={locale} className="space-y-4 border-t pt-8 print:break-before-page">
+      {/* The terms exactly as frozen, in the language the customer read them in. On screen
+          behind one link, in a dialog (owner request); printed in full after the contract. */}
+      <section lang={locale} className="space-y-3 border-t pt-8 print:hidden">
         <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
-        <p className="text-muted text-sm">
-          {t("termsVersion", {
-            version: c.terms.version,
-            date: format.dateTime(new Date(c.terms.date), { dateStyle: "long" }),
-          })}
-        </p>
-        {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
-        {c.terms.sections.map((s) => (
-          <LegalSection key={s.key} title={s.title} level={3} foldable>
-            {s.paragraphs.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </LegalSection>
-        ))}
+        <p className="text-muted text-sm">{termsVersion}</p>
+        <TermsDialog label={t("termsOpen")} title={c.terms.title} closeLabel={t("termsClose")}>
+          {termsBody(false)}
+        </TermsDialog>
+      </section>
+      <section lang={locale} className="hidden space-y-4 print:block print:break-before-page">
+        <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
+        {termsBody(true)}
       </section>
     </>
   );

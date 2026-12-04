@@ -2273,7 +2273,9 @@
       "vehicleLine": "{name} ({plate}), à la place de {previousName} ({previousPlate})",
       "vehiclePrice": "Prix et caution",
       "vehiclePriceLine": "total TTC {total} (au lieu de {previous}), {rate} par jour, caution {deposit}"
-    }
+    },
+    "termsOpen": "Lire les conditions générales acceptées",
+    "termsClose": "Fermer"
   },
   "Audit": {
     "title": "Journal d'audit",

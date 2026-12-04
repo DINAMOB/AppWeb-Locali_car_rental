@@ -2273,7 +2273,9 @@
       "vehicleLine": "{name} ({plate}), instead of {previousName} ({previousPlate})",
       "vehiclePrice": "Price and deposit",
       "vehiclePriceLine": "total incl. VAT {total} (instead of {previous}), {rate} per day, deposit {deposit}"
-    }
+    },
+    "termsOpen": "Read the accepted terms and conditions",
+    "termsClose": "Close"
   },
   "Audit": {
     "title": "Audit log",
