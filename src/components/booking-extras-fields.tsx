@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Field } from "@/components/field";
 import { FIELD_CONTROL } from "@/components/ui";
-import { CUSTOMER_NOTE_MAX } from "@/lib/booking-extras";
+import { CUSTOMER_NOTE_MAX, FLIGHT_NUMBER_MAX, FLIGHT_NUMBER_PATTERN } from "@/lib/booking-extras";
 
 /** Optional flight number and note of a booking form (parseBookingExtras reads them). */
 export function BookingExtrasFields() {
@@ -11,10 +11,13 @@ export function BookingExtrasFields() {
       <Field label={t("flightNumber")} hint={t("flightNumberHint")}>
         <input
           name="flightNumber"
-          maxLength={12}
+          maxLength={FLIGHT_NUMBER_MAX}
+          pattern={FLIGHT_NUMBER_PATTERN}
+          placeholder={t("flightNumberExample")}
           autoCapitalize="characters"
+          spellCheck={false}
           autoComplete="off"
-          className={FIELD_CONTROL}
+          className={`${FIELD_CONTROL} font-mono uppercase`}
         />
       </Field>
       <Field label={t("customerNote")} className="sm:col-span-2">

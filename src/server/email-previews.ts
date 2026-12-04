@@ -113,6 +113,7 @@ export function buildEmailPreview(
         partner: "Citroën Exemple",
         invoice: { id: BOOKING_ID, number: "F-2026-000042", totalCents: 12_000 },
         orderNumber: "OR-12345",
+        plate: "AB-123-CD",
         reference: REFERENCE,
         driver: NAME,
       });

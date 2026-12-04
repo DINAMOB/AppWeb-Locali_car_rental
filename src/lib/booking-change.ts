@@ -63,7 +63,13 @@ export function readNewDailyRate(
  * CONFIRMED) and never extended (an extension already moved the return and has its own price).
  */
 export function checkReschedule(
-  booking: { status: string; pickedUp: boolean; extended: boolean; startAt: Date; endAt: Date },
+  booking: {
+    status: string;
+    pickedUp: boolean;
+    extended: boolean;
+    startAt: Date;
+    endAt: Date | null;
+  },
   period: { start: Date; end: Date },
   /** A new daily rate typed with the dates (owner request): the change is not "the same". */
   rateChanged = false,
@@ -74,7 +80,7 @@ export function checkReschedule(
   if (!(period.end > period.start)) return "rescheduleInvalid";
   if (
     period.start.getTime() === booking.startAt.getTime() &&
-    period.end.getTime() === booking.endAt.getTime() &&
+    period.end.getTime() === booking.endAt?.getTime() &&
     !rateChanged
   ) {
     return "rescheduleSame";

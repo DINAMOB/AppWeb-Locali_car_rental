@@ -27,7 +27,7 @@ export async function generateMetadata() {
 export default async function AdminPage({ searchParams }: PageProps<"/[locale]/admin">) {
   const t = await getTranslations("Dashboard");
   return (
-    <section className="space-y-8">
+    <section className="space-y-4 md:space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <h1 className={PAGE_TITLE}>{t("title")}</h1>
@@ -47,21 +47,26 @@ async function Today() {
   await connection(); // "today" must not be frozen at prerender
   const format = await getFormatter();
   return (
-    <p className="text-muted first-letter:uppercase">
+    <p className="text-muted text-sm first-letter:uppercase md:text-base">
       {format.dateTime(new Date(), { dateStyle: "full" })}
     </p>
   );
 }
 
-type Tone = "good" | "busy" | "warn" | "quiet";
+/** Colour codes of the back office: green free, blue busy, amber waiting, red to act on now. */
+type Tone = "good" | "busy" | "wait" | "warn" | "quiet";
 const TONE: Record<Tone, string> = {
-  good: "border-l-accent",
-  busy: "border-l-foreground",
+  good: "border-l-success",
+  busy: "border-l-info",
+  wait: "border-l-warning",
   warn: "border-l-danger",
   quiet: "border-l-line",
 };
 
-/** One figure: big number, what it counts, a hint; the whole tile opens its page. */
+/**
+ * One figure: big number, what it counts, a hint; the whole tile opens its page. Phones: three
+ * small tiles a row and no hint (except an alert), so the figures fit on the first screen.
+ */
 function Tile({
   label,
   value,
@@ -78,13 +83,17 @@ function Tile({
   const body = (
     <>
       <span className={`${LABEL} text-muted block`}>{label}</span>
-      <span className="mt-1 block text-3xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+      <span className="mt-1 block text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums sm:text-3xl">
         {value}
       </span>
-      {hint && <span className="text-muted mt-1 block text-sm">{hint}</span>}
+      {hint && (
+        <span className={`text-muted mt-1 block text-sm ${tone === "warn" ? "" : "max-sm:hidden"}`}>
+          {hint}
+        </span>
+      )}
     </>
   );
-  const box = `bg-surface rounded-card block h-full border-l-4 p-4 ${TONE[tone]}`;
+  const box = `bg-surface rounded-card block h-full border-l-4 p-2.5 sm:p-4 ${TONE[tone]}`;
   return (
     <li>
       {href ? (
@@ -98,8 +107,8 @@ function Tile({
   );
 }
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5";
-const GRID_6 = "grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6";
+const GRID = "grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-5";
+const GRID_6 = "grid grid-cols-3 gap-2 sm:gap-3 2xl:grid-cols-6";
 
 async function Figures() {
   const { can } = await getAdminAccess();
@@ -114,8 +123,8 @@ async function Figures() {
   const percent = (n: number) => format.number(n / 100, { style: "percent" });
 
   return (
-    <div className="space-y-8">
-      <section aria-labelledby="fleet-now" className="space-y-3">
+    <div className="space-y-5 md:space-y-8">
+      <section aria-labelledby="fleet-now" className="space-y-2 md:space-y-3">
         <h2 id="fleet-now" className={SECTION_TITLE}>
           {t("fleetNow", { total: d.fleet.total })}
         </h2>
@@ -156,7 +165,7 @@ async function Figures() {
         </ul>
       </section>
 
-      <section aria-labelledby="activity" className="space-y-3">
+      <section aria-labelledby="activity" className="space-y-2 md:space-y-3">
         <h2 id="activity" className={SECTION_TITLE}>
           {t("activity")}
         </h2>
@@ -186,14 +195,14 @@ async function Figures() {
             value={d.pendingDeposit}
             hint={t("pendingDepositHint")}
             href={bookingsHref && "/admin/bookings?status=PENDING"}
-            tone={d.pendingDeposit > 0 ? "warn" : "quiet"}
+            tone={d.pendingDeposit > 0 ? "wait" : "quiet"}
           />
           <Tile
             label={t("requests")}
             value={d.requests}
             hint={t("requestsHint")}
             href={bookingsHref && "/admin?tab=priority"}
-            tone={d.requests > 0 ? "warn" : "quiet"}
+            tone={d.requests > 0 ? "wait" : "quiet"}
           />
         </ul>
       </section>
@@ -226,7 +235,7 @@ async function Tabs({
   ]);
   const tab = pickTab(query.tab, visible);
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 md:space-y-8">
       <TabLinks
         tour="dashboard-tabs"
         label={t("title")}
@@ -242,7 +251,7 @@ async function Tabs({
       {tab === "priority" && <AdminAgenda now={now} part="priority" />}
       {tab === "fleet" && <FleetWatch now={now} />}
       {tab === "general" && (
-        <div className="space-y-10">
+        <div className="space-y-6 md:space-y-10">
           <Figures />
           {bookings && <AdminAgenda now={now} part="summary" />}
           <Maintenance limit={3} />

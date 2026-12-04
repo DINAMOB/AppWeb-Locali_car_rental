@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { endOrOpen } from "@/lib/open-end";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
@@ -44,7 +45,7 @@ async function BookingList() {
 
   await connection(); // "now" decides which rentals are over, at request time
   const now = new Date();
-  const tp = await getTranslations("BookingPhase");
+  const [tp, tc] = await Promise.all([getTranslations("BookingPhase"), getTranslations("Common")]);
 
   const date = (d: Date) => formatDateTime(format, d);
   // Upcoming: still to happen or under way, and not cancelled. The rest is history.
@@ -60,7 +61,7 @@ async function BookingList() {
   const upcoming = bookings
     .filter(
       (b) =>
-        (b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED")) ||
+        (endOrOpen(b.endAt) >= now && (b.status === "PENDING" || b.status === "CONFIRMED")) ||
         phaseOf(b, now) === "overdue",
     )
     .sort((a, b) => rank(a) - rank(b) || a.startAt.getTime() - b.startAt.getTime());
@@ -93,7 +94,10 @@ async function BookingList() {
                 <p className="font-semibold tabular-nums">{formatCents(format, b.totalCents)}</p>
               </div>
               <p className="text-sm">
-                {t("period", { start: date(b.startAt), end: date(b.endAt) })}
+                {t("period", {
+                  start: date(b.startAt),
+                  end: b.endAt ? date(b.endAt) : tc("openEnd"),
+                })}
               </p>
               {/* Every booking has its page (details, condition reports once recorded). */}
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1">

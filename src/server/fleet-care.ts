@@ -141,6 +141,7 @@ export async function recordInspection(
       where: { id: bookingId },
       select: {
         status: true,
+        startAt: true,
         endAt: true,
         depositStatus: true,
         billedToPartner: true,
@@ -173,7 +174,8 @@ export async function recordInspection(
         vehicleInService: booking.vehicle.inService,
         inspectionValid: inspectionCovers(
           booking.vehicle.technicalInspectionDueOn,
-          agencyToday(booking.endAt),
+          // Open end (SAV): the inspection must cover the day the car leaves at least.
+          agencyToday(booking.endAt ?? booking.startAt),
         ),
       },
       kind,
@@ -238,24 +240,42 @@ export async function recordInspection(
           // Repriced on the real days only when staff asks and nothing was extended (an
           // extension has its own invoice); the invoice is then corrected.
           const now = new Date();
-          const end = earlyReturnEnd(terms, now);
-          const price =
-            end && input.repriceEarly && terms._count.extensions === 0
-              ? repriceBooking(terms, { start: terms.startAt, end })
-              : null;
-          await tx.booking.update({
-            where: { id: bookingId },
-            data: {
-              status: "COMPLETED",
-              ...(end && { endAt: end, plannedEndAt: terms.endAt }),
-              ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
-            },
-          });
+          // A courtesy car lent without an end (SAV): the reception is its end, priced on the
+          // real days at the partner rate before the invoice below.
+          if (terms.endAt === null) {
+            const price = repriceBooking(terms, { start: terms.startAt, end: now });
+            await tx.booking.update({
+              where: { id: bookingId },
+              data: {
+                status: "COMPLETED",
+                endAt: now,
+                totalCents: price.totalCents,
+                discountCents: price.discountCents,
+              },
+            });
+          } else {
+            const end = earlyReturnEnd({ startAt: terms.startAt, endAt: terms.endAt }, now);
+            const price =
+              end && input.repriceEarly && terms._count.extensions === 0
+                ? repriceBooking(terms, { start: terms.startAt, end })
+                : null;
+            await tx.booking.update({
+              where: { id: bookingId },
+              data: {
+                status: "COMPLETED",
+                ...(end && { endAt: end, plannedEndAt: terms.endAt }),
+                ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
+              },
+            });
+            if (price && !(terms.billedToPartner && terms.invoices.length === 0)) {
+              await reissueInvoice(tx, bookingId, now);
+            }
+          }
           // A courtesy car is invoiced to the partner at its reception (D40), on the real days.
           if (terms.billedToPartner && terms.invoices.length === 0) {
             await issueInvoice(tx, bookingId, now);
             partnerInvoiced = true;
-          } else if (price) await reissueInvoice(tx, bookingId, now);
+          }
           // Back at the agency, not ready yet: staff puts it back in service (cleaning, checks).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
@@ -378,6 +398,18 @@ export function getVehicleFile(vehicleId: string) {
       },
     },
   });
+}
+
+/** Garages already typed on any vehicle, most used first: suggestions of the repair form. */
+export async function listKnownGarages(): Promise<string[]> {
+  const rows = await prisma.repair.groupBy({
+    by: ["garage"],
+    where: { garage: { not: null } },
+    _count: { garage: true },
+    orderBy: { _count: { garage: "desc" } },
+    take: 50,
+  });
+  return rows.flatMap((r) => (r.garage ? [r.garage] : []));
 }
 
 /** Admin inspection page: the booking, its vehicle, customer and both reports. */

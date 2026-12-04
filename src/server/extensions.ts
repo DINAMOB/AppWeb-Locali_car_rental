@@ -40,14 +40,17 @@ const bookingFields = {
 } as const;
 
 type BookingRow = Prisma.BookingGetPayload<{ select: typeof bookingFields }>;
+/** A booking with a planned return: a courtesy car lent without an end (SAV) is never extended. */
+type Dated = BookingRow & { endAt: Date };
+const dated = (b: BookingRow | null): b is Dated => b !== null && b.endAt !== null;
 
-const extendable = (b: BookingRow) => ({
+const extendable = (b: Dated) => ({
   ...b,
   returned: b.inspections.some((i) => i.kind === "RETURN"),
 });
 
 /** Where the extension stands before anyone decides: a refusal here is shown right away. */
-async function precheck(b: BookingRow, newEnd: Date, now: Date): Promise<Result> {
+async function precheck(b: Dated, newEnd: Date, now: Date): Promise<Result> {
   const booking = extendable(b);
   if (!isExtendable(booking)) return { ok: false, error: "extensionClosed" };
   if (b.extensions.length > 0) return { ok: false, error: "extensionPending" };
@@ -65,7 +68,7 @@ async function precheck(b: BookingRow, newEnd: Date, now: Date): Promise<Result>
  */
 async function apply(
   tx: Tx,
-  b: BookingRow,
+  b: Dated,
   newEnd: Date,
   decide: (extension: {
     price: ReturnType<typeof extensionPrice>;
@@ -120,7 +123,7 @@ export async function requestExtension(
     where: { id: bookingId, userId },
     select: bookingFields,
   });
-  if (!b) return { ok: false, error: "extensionClosed" };
+  if (!dated(b)) return { ok: false, error: "extensionClosed" };
   // The customer asks before the planned return; after it, the car is late: staff handles it.
   if (now >= b.endAt) return { ok: false, error: "extensionClosed" };
   const check = await precheck(b, newEnd, now);
@@ -174,7 +177,7 @@ export async function extendByStaff(
   now: Date,
 ): Promise<Result> {
   const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: bookingFields });
-  if (!b) return { ok: false, error: "extensionClosed" };
+  if (!dated(b)) return { ok: false, error: "extensionClosed" };
   // Staff may regularise a late return: the planned end may already be past.
   const check = await precheck(b, newEnd, newEnd < now ? newEnd : now);
   if (!check.ok) return check;
@@ -225,7 +228,7 @@ export async function decideExtension(
     select: bookingFields,
   });
   // The booking changed since the request (another extension, a new price): ask again.
-  if (!b || b.endAt.getTime() !== request.previousEndAt.getTime()) {
+  if (!dated(b) || b.endAt.getTime() !== request.previousEndAt.getTime()) {
     return { ok: false, error: "statusChanged" };
   }
   const result = await inTransaction((tx) =>

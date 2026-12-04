@@ -1,5 +1,7 @@
 import { connection } from "next/server";
+import { LineIcon, type LineIconName } from "@/components/line-icon";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { endOrOpen } from "@/lib/open-end";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -37,7 +39,7 @@ async function Dashboard() {
   ]);
   await connection(); // "now" decides which rental comes next, at request time
   const now = new Date();
-  const tp = await getTranslations("BookingPhase");
+  const [tp, tc] = await Promise.all([getTranslations("BookingPhase"), getTranslations("Common")]);
   // A car the customer has now (handed over, not back: COMPLETED comes with the return
   // inspection), even past its return date; else the soonest rental to come (newest first).
   // Leaving today comes first (the customer is on the way), then a car they have now.
@@ -49,17 +51,17 @@ async function Dashboard() {
     leavingToday ??
     ongoing ??
     bookings.findLast(
-      (b) => b.endAt >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
+      (b) => endOrOpen(b.endAt) >= now && (b.status === "PENDING" || b.status === "CONFIRMED"),
     );
-  const overdue = !!ongoing && ongoing.endAt < now;
+  const overdue = !!ongoing && ongoing.endAt !== null && ongoing.endAt < now;
 
   const nextToSign = next ? (await contractsToSign(user.id, [next.id])).has(next.id) : false;
 
-  const shortcuts = [
-    { href: "/account/bookings", label: t("bookings") },
-    { href: "/account/documents", label: t("documents") },
-    { href: "/account/profile", label: t("profile") },
-    { href: "/account/security", label: ts("navLabel") },
+  const shortcuts: { href: string; label: string; icon: LineIconName }[] = [
+    { href: "/account/bookings", label: t("bookings"), icon: "calendar" },
+    { href: "/account/documents", label: t("documents"), icon: "document" },
+    { href: "/account/profile", label: t("profile"), icon: "user" },
+    { href: "/account/security", label: ts("navLabel"), icon: "lock" },
   ];
 
   return (
@@ -97,11 +99,13 @@ async function Dashboard() {
                   role={overdue ? "alert" : undefined}
                 >
                   {t(overdue ? "returnOverdue" : "returnDue", {
-                    date: formatDateTime(format, next.endAt),
+                    date: formatDateTime(format, next.endAt ?? tc("openEnd")),
                   })}
                 </p>
               ) : (
-                <p className="text-sm">{formatDateTimeRange(format, next.startAt, next.endAt)}</p>
+                <p className="text-sm">
+                  {formatDateTimeRange(format, next.startAt, next.endAt ?? tc("openEnd"))}
+                </p>
               )}
               <p className="text-muted font-mono text-xs tracking-widest">{next.reference}</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
@@ -134,7 +138,10 @@ async function Dashboard() {
                 href={s.href}
                 className="rounded-card bg-surface hover:border-accent flex min-h-14 items-center justify-between gap-3 border border-transparent px-4 font-medium transition-colors"
               >
-                {s.label}
+                <span className="flex items-center gap-3">
+                  <LineIcon name={s.icon} className="text-accent size-5" />
+                  {s.label}
+                </span>
                 <span aria-hidden="true">→</span>
               </Link>
             </li>

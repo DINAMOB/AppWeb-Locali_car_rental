@@ -23,6 +23,10 @@ services:
       POSTGRES_DB: locali
     volumes:
       - db-data:/var/lib/postgresql
+    # Limits (security review 2026-12-04): a flood that fills one service never takes the
+    # whole server down with it (4 GB VPS, docs/deploy-ovh.md).
+    mem_limit: 1g
+    cpus: 1.0
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U locali -d locali"]
       interval: 5s
@@ -40,7 +44,11 @@ services:
     restart: unless-stopped
     logging: *logging
     env_file: .env.production
+    mem_limit: 1536m
+    cpus: 1.5
     environment:
+      # Node collects its memory before Docker's limit stops the container.
+      NODE_OPTIONS: --max-old-space-size=1024
       # Built here so the password is written once (hex, nothing to escape in the URL).
       DATABASE_URL: postgresql://locali:${POSTGRES_PASSWORD}@db:5432/locali
       # Photos kept on this server while no S3 bucket is configured (S3_BUCKET wins when set).
@@ -80,7 +88,10 @@ services:
 
   # HTTPS with automatic Let's Encrypt certificates for DOMAIN and www.DOMAIN.
   caddy:
-    image: caddy:2.10.2-alpine
+    # Stock Caddy + rate limit module (deploy/caddy/Dockerfile).
+    build: ./deploy/caddy
+    image: locali-caddy
+    mem_limit: 256m
     restart: unless-stopped
     logging: *logging
     environment:

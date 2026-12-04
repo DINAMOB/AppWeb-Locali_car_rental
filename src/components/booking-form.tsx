@@ -1,11 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useRef, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useRef, type ReactNode } from "react";
 import type {
   BookingFormError,
   BookingFormState,
 } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { BUTTON_PRIMARY } from "@/components/ui";
+import { ELAPSED_FIELD, HONEYPOT_FIELD } from "@/lib/bot-check";
 import { useFieldError } from "@/lib/form-errors";
 
 /**
@@ -35,6 +36,11 @@ export function BookingForm({
   const [state, run, pending] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
   useFieldError(form, state, errorFields);
+  // When the form appeared: the server refuses an order sent faster than a person can (bot-check).
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
   return (
     <form
       ref={form}
@@ -42,6 +48,7 @@ export function BookingForm({
       onSubmit={(e) => {
         e.preventDefault();
         const formData = new FormData(e.currentTarget);
+        formData.set(ELAPSED_FIELD, String(Date.now() - openedAt.current));
         startTransition(() => run(formData));
       }}
       className="space-y-5"
@@ -50,6 +57,10 @@ export function BookingForm({
         <input key={name} type="hidden" name={name} value={value} />
       ))}
       <input type="hidden" name="expectedTotalCents" value={expectedTotalCents} />
+      {/* Robot trap (bot-check): off screen, out of the tab order, hidden from screen readers. */}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
+      </div>
       {children}
       <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full`}>
         {pending ? labels.submitting : labels.submit}

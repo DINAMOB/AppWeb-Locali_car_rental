@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { isValidDocumentToken } from "@/lib/document-token";
+import { env } from "@/lib/env";
 import { SCAN_PERMISSION } from "@/lib/document-scan";
 import { staffRouteAllowed } from "@/server/auth";
 import { getScan } from "@/server/scans";
@@ -8,15 +10,23 @@ import { getObject, StorageUnavailableError } from "@/server/storage";
 
 /**
  * Serves a scanned document (PDF) to staff holding the right for its kind (SCAN_PERMISSION).
- * Anyone else, and an unknown id, gets a plain 404 (vehicle papers only, D35).
+ * The partner order form also opens with its signed link (?t=, "partner-order"), sent to the
+ * partner with its invoice. Anyone else, and an unknown id, gets a plain 404 (D35).
  */
 export async function GET(request: NextRequest, ctx: RouteContext<"/api/scans/[id]">) {
   const { id } = await ctx.params;
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session || !z.uuid().safeParse(id).success) return notFound();
+  if (!z.uuid().safeParse(id).success) return notFound();
+  const token = request.nextUrl.searchParams.get("t") ?? undefined;
+  const byLink = isValidDocumentToken("partner-order", id, token, env.BETTER_AUTH_SECRET);
   const scan = await getScan(id);
-  if (!scan || !(await staffRouteAllowed(session, [SCAN_PERMISSION[scan.kind]]))) {
-    return notFound();
+  if (!scan) return notFound();
+  if (byLink) {
+    if (scan.kind !== "SERVICE_ORDER") return notFound();
+  } else {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session || !(await staffRouteAllowed(session, [SCAN_PERMISSION[scan.kind]]))) {
+      return notFound();
+    }
   }
 
   try {

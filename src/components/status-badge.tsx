@@ -4,12 +4,13 @@ import type { BookingStatus } from "@/generated/prisma/enums";
 import type { BookingPhase } from "@/lib/booking-status";
 
 /**
- * Same looks as the planning (vehicle-calendar.tsx): dashed orange = waiting, ink = confirmed.
+ * Same codes as the planning (vehicle-calendar.tsx): dashed amber = waiting, blue = confirmed,
+ * green = out, red = late.
  * The text always says the status: colour is never the only clue (docs/charte-graphique.md).
  */
 const STYLE: Record<BookingStatus, string> = {
-  PENDING: "border-accent border-dashed text-foreground",
-  CONFIRMED: "bg-selected text-selected-foreground border-transparent",
+  PENDING: "border-warning border-dashed text-warning bg-warning/10",
+  CONFIRMED: "border-info text-info bg-info/10",
   COMPLETED: "bg-surface text-muted border-transparent",
   CANCELLED: "border-danger text-danger",
 };
@@ -26,12 +27,12 @@ export function StatusBadge({ status, label }: { status: BookingStatus; label: s
 }
 
 const PHASE_STYLE: Record<BookingPhase, string> = {
-  pending: "border-accent border-dashed text-foreground",
-  upcoming: "border-line text-foreground",
-  pickupToday: "border-accent bg-background text-foreground font-semibold",
-  ongoing: "bg-selected text-selected-foreground border-transparent",
-  returnToday: "bg-selected text-selected-foreground border-transparent",
-  overdue: "border-danger text-danger font-semibold",
+  pending: "border-warning border-dashed text-warning bg-warning/10",
+  upcoming: "border-info text-info",
+  pickupToday: "border-info text-info bg-info/10 font-semibold",
+  ongoing: "border-success text-success bg-success/10",
+  returnToday: "border-success text-success bg-success/10 font-semibold",
+  overdue: "border-danger text-danger bg-danger/10 font-semibold",
   noShow: "border-danger text-danger",
   completed: "bg-surface text-muted border-transparent",
   cancelled: "border-line text-muted line-through",

@@ -72,7 +72,8 @@ async function Lookup({
       },
     });
   }
-  const when = (d: Date) => formatDateTime(format, d);
+  const openEnd = (await getTranslations("Common"))("openEnd");
+  const when = (d: Date | null) => formatDateTime(format, d ?? openEnd);
   // @db.Date values: midnight UTC, formatted in UTC so the day does not shift.
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });
 
@@ -134,7 +135,7 @@ async function Lookup({
                   {b.driverLicenseNumber ?? b.user.licenseNumber ?? "—"}
                 </dd>
               </dl>
-              {b.driverName === null && <p className="text-danger text-xs">{t("noSnapshot")}</p>}
+              {b.driverName === null && <p className="text-danger text-sm">{t("noSnapshot")}</p>}
             </li>
           ))}
         </ul>

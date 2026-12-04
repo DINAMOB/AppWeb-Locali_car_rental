@@ -105,7 +105,7 @@ export function Checklist({ items }: { items: { label: string; done: boolean; no
             <span className={`block first-letter:uppercase ${i.done ? "" : "font-medium"}`}>
               {i.label}
             </span>
-            {i.note && <span className="text-muted block text-xs">{i.note}</span>}
+            {i.note && <span className="text-muted block text-sm">{i.note}</span>}
           </span>
         </li>
       ))}

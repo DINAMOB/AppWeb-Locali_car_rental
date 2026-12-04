@@ -5,7 +5,7 @@ import { Tip } from "@/components/tip";
  */
 const TONE = {
   danger: "border-danger text-danger",
-  soon: "border-accent text-foreground",
+  soon: "border-warning text-warning",
   ok: "border-line text-muted",
 } as const;
 

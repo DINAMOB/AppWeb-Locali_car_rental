@@ -10,6 +10,7 @@ export const APPOINTMENT_KINDS = [
   "INSURANCE",
   "SERVICE",
   "REPAIR",
+  "UNAVAILABLE",
   "OTHER",
 ] as const;
 export type AppointmentKind = (typeof APPOINTMENT_KINDS)[number];

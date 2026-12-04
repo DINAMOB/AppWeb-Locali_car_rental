@@ -1,12 +1,58 @@
 # Reverse proxy in front of the Next.js server (docker-compose.prod.yml, docs/deploy-ovh.md).
 # Caddy gets and renews the HTTPS certificates by itself once DNS points to the server.
 
+{
+	# rate_limit comes from a module (deploy/caddy/Dockerfile): place it before the handlers.
+	order rate_limit before basic_auth
+}
+
 {$DOMAIN} {
 	encode zstd gzip
 
-	# Photo forms send up to 16 MB (serverActions.bodySizeLimit in next.config.ts).
-	request_body {
+	# Photo forms send up to 16 MB (serverActions.bodySizeLimit in next.config.ts), all in the
+	# back office. Everywhere else a visitor posts text only: 1 MB, so nobody fills the app's
+	# memory with large anonymous requests (security review 2026-12-04).
+	@uploads path_regexp ^/[a-z]{2}/admin(/|$)
+	@noUploads not path_regexp ^/[a-z]{2}/admin(/|$)
+	request_body @uploads {
 		max_size 20MB
+	}
+	request_body @noUploads {
+		max_size 1MB
+	}
+
+	# Requests per client address, answered 429 past the limit, before they reach the app.
+	# Generous: mobile networks put many customers behind one address. Static files are free.
+	rate_limit {
+		# Pages, Server Actions and API: about 15 page loads a minute with their data.
+		zone app {
+			match {
+				not path /_next/static/* /_next/image* /api/vehicle-photos/* /brand/* /icons/* /ocr/* /favicon.ico /sw.js
+			}
+			key {remote_host}
+			events 300
+			window 1m
+		}
+		# Availability, address and live checks: each one reads the database.
+		zone api {
+			match {
+				path /api/*
+				not path /api/vehicle-photos/* /api/auth/*
+			}
+			key {remote_host}
+			events 120
+			window 1m
+		}
+		# Orders, signatures and sign-in forms (POST): a person sends a few a minute.
+		zone posts {
+			match {
+				method POST
+				not path_regexp ^/[a-z]{2}/admin(/|$)
+			}
+			key {remote_host}
+			events 30
+			window 1m
+		}
 	}
 
 	# Hard switch on the server, for work with the app stopped (docs/deploy-ovh.md §8):

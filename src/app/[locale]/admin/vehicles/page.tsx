@@ -108,6 +108,7 @@ async function VehicleTable({
   ]);
   const alertsOf = new Map(maintenance.map((m) => [m.vehicle.id, m.alerts]));
   const th = await getTranslations("Hints");
+  const openEnd = (await getTranslations("Common"))("openEnd");
   const day = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" });
 
@@ -115,7 +116,8 @@ async function VehicleTable({
   const alertList = (v: (typeof vehicles)[number]) => {
     const list: { tone: PillTone; text: string }[] = [];
     const out = v.bookings[0];
-    if (out && out.endAt < now) list.push({ tone: "danger", text: t("vehicleAlerts.lateReturn") });
+    if (out && out.endAt && out.endAt < now)
+      list.push({ tone: "danger", text: t("vehicleAlerts.lateReturn") });
     const major = v.damages.filter((d) => d.severity === "MAJOR").length;
     if (major > 0) list.push({ tone: "danger", text: t("vehicleAlerts.majorDamage") });
     const other = v.damages.length - major;
@@ -178,7 +180,7 @@ async function VehicleTable({
       atGarage: !!garage,
     });
     const detail = out
-      ? t("vehicleState.returnOn", { date: formatDateTime(format, out.endAt) })
+      ? t("vehicleState.returnOn", { date: formatDateTime(format, out.endAt ?? openEnd) })
       : garage
         ? t("vehicleState.backOn", {
             kind: ta(garage.kind),

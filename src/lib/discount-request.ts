@@ -12,7 +12,7 @@ const DAY_MS = 86_400_000;
 type RequestableBooking = {
   status: BookingStatus;
   startAt: Date;
-  endAt: Date;
+  endAt: Date | null;
   dailyRateCents: number;
   depositCents: number;
   totalCents: number;
@@ -31,7 +31,8 @@ export function offerRequestDeadline(booking: { startAt: Date }): Date {
  * customer (listVehicleDiscounts), an offer they already asked for left out.
  */
 export function offerForBooking(booking: RequestableBooking, rules: DiscountRule[], now: Date) {
-  if (booking.status !== "PENDING") return null;
+  // A courtesy car lent without an end (SAV) has no price to improve.
+  if (booking.status !== "PENDING" || booking.endAt === null) return null;
   const deadline = offerRequestDeadline(booking);
   if (now >= deadline) return null;
   const quote = quoteRental(booking, { start: booking.startAt, end: booking.endAt }, rules);

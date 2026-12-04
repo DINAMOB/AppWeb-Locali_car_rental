@@ -1,4 +1,5 @@
 import "server-only";
+import { endsAfter } from "@/lib/open-end";
 import { prisma } from "@/lib/prisma";
 import type { FuelType, VehicleCategory } from "@/lib/rental-search";
 import { expireStaleBookings } from "./bookings";
@@ -49,7 +50,7 @@ export async function getPlanning(filter: {
             {
               status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
               startAt: { lt: to },
-              endAt: { gt: from },
+              ...endsAfter(from),
             },
             // Out and not back: on the planning until its return is recorded.
             {

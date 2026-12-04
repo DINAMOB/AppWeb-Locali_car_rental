@@ -112,7 +112,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <Suspense fallback={null}>
             <NewBookingFab />
           </Suspense>
-          {/* Says when the page is out of date; never refreshes on its own. */}
+          {/* Says when a back-office page is out of date; never refreshes on its own. */}
           <LiveUpdates />
           <TipLayer />
         </NextIntlClientProvider>

@@ -1,4 +1,5 @@
 import "server-only";
+import { endOrOpen, endsAfter } from "@/lib/open-end";
 import { cache } from "react";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
@@ -6,6 +7,7 @@ import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib
 import { prisma } from "@/lib/prisma";
 import { operationalVehicle } from "./appointments";
 import { expireStaleBookings } from "./bookings";
+import { lapseCutoff } from "@/lib/booking-lapse";
 import { platePattern } from "@/lib/admin-filters";
 import type { AdminVehicleFilter } from "@/lib/admin-vehicle-filter";
 import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
@@ -13,9 +15,11 @@ import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
 /**
  * Active vehicles, optionally limited to one fuel, category and gearbox, and to those free on a
  * period. "Free" mirrors the DB constraint Booking_no_overlap: no PENDING or
- * CONFIRMED booking intersecting [start, end). Expired unpaid bookings are released first
- * (expireStaleBookings), so they do not hide a vehicle. Callers run at request time
- * (after connection()), which makes "now" below the real current time.
+ * CONFIRMED booking intersecting [start, end). Expired or lapsed PENDING bookings are ignored
+ * without being cancelled here: a public search writes nothing, so a robot hammering it cannot
+ * load the database (security review 2026-12-04); expireStaleBookings releases them on insert
+ * and in the cron. Callers run at request time (after connection()), which makes "now" below
+ * the real current time.
  */
 export async function listAvailableVehicles(filter: {
   fuel?: FuelType;
@@ -24,14 +28,13 @@ export async function listAvailableVehicles(filter: {
   period?: { start: Date; end: Date };
 }) {
   const { fuel, category, transmission, period } = filter;
-  if (period) await expireStaleBookings(new Date());
   return prisma.vehicle.findMany({
     where: {
       active: true,
       fuel,
       category,
       transmission,
-      ...(period && freeDuring(period)),
+      ...(period && freeDuring(period, new Date())),
     },
     orderBy: { dailyRateCents: "asc" },
   });
@@ -43,13 +46,34 @@ export async function listAvailableVehicles(filter: {
  * back at the agency and fit to go out (operationalVehicle): a car not returned yet is not
  * offered, even after its planned return.
  */
-function freeDuring(period: { start: Date; end: Date }, exceptBookingId?: string, history = false) {
-  const overlap = { startAt: { lt: period.end }, endAt: { gt: period.start } };
+function freeDuring(
+  /** end null: from the start on, for a courtesy car lent without an end (SAV). */
+  period: { start: Date; end: Date | null },
+  now: Date,
+  exceptBookingId?: string,
+  history = false,
+) {
+  const end = endOrOpen(period.end);
+  const overlap = { startAt: { lt: end }, endAt: { gt: period.start } };
+  // A courtesy car lent without an end (SAV) holds the car from its start on, like the constraint.
+  const bookingOverlap = { startAt: { lt: end }, AND: [endsAfter(period.start)] };
+  // A PENDING booking past its confirmation window or lapsed (expireStaleBookings) holds nothing,
+  // even before it is cancelled.
+  const holding = {
+    OR: [
+      { status: "CONFIRMED" as const },
+      {
+        status: "PENDING" as const,
+        startAt: { gte: lapseCutoff(now) },
+        OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
+      },
+    ],
+  };
   return {
     // A rental already over (paper rental typed in afterwards, D28): today's state of the car
     // says nothing about that period.
     ...(history ? {} : operationalVehicle(exceptBookingId)),
-    bookings: { none: { status: { in: ["PENDING" as const, "CONFIRMED" as const] }, ...overlap } },
+    bookings: { none: { ...holding, ...bookingOverlap } },
     // Staff appointments (technical inspection, garage…) block the car as well.
     appointments: { none: overlap },
   };
@@ -58,16 +82,19 @@ function freeDuring(period: { start: Date; end: Date }, exceptBookingId?: string
 /**
  * Whether this active vehicle can be booked on the period (same rule as the search).
  * `exceptBookingId`: the booking being extended, whose car is out by definition.
+ * `readOnly`: public pages and API, which must not write (see listAvailableVehicles); the
+ * others release stale bookings first, as the database constraint does not know about them.
  */
 export async function isVehicleFree(
   vehicleId: string,
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   exceptBookingId?: string,
-  { history = false }: { history?: boolean } = {},
+  { history = false, readOnly = false }: { history?: boolean; readOnly?: boolean } = {},
 ) {
-  await expireStaleBookings(new Date());
+  const now = new Date();
+  if (!readOnly) await expireStaleBookings(now);
   const found = await prisma.vehicle.count({
-    where: { id: vehicleId, active: true, ...freeDuring(period, exceptBookingId, history) },
+    where: { id: vehicleId, active: true, ...freeDuring(period, now, exceptBookingId, history) },
   });
   return found === 1;
 }
@@ -79,6 +106,25 @@ export function listFleetOptions(): Promise<FleetOption[]> {
     distinct: ["fuel", "category", "transmission"],
     select: { fuel: true, category: true, transmission: true },
   });
+}
+
+/** Lowest daily rate of each category of the active fleet, cheapest category first (home). */
+export async function listCategoryPrices(): Promise<
+  { category: VehicleCategory; fromCents: number; count: number }[]
+> {
+  const rows = await prisma.vehicle.groupBy({
+    by: ["category"],
+    where: { active: true },
+    _min: { dailyRateCents: true },
+    _count: { _all: true },
+  });
+  return rows
+    .map((r) => ({
+      category: r.category,
+      fromCents: r._min.dailyRateCents ?? 0,
+      count: r._count._all,
+    }))
+    .sort((a, b) => a.fromCents - b.fromCents);
 }
 
 /** Vehicles shown in the home carousel. */

@@ -5,6 +5,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import type { Locale } from "@/i18n/routing";
 import { noEmailAddress } from "@/lib/client-email";
+import { isValidPhone } from "@/lib/driver-form";
 import { prisma } from "@/lib/prisma";
 
 // Customers the agency deals with directly (counter, phone). Callers have run requireAdmin().
@@ -70,11 +71,13 @@ const newClient = z.object({
   name: z.string().trim().min(1).max(100),
   // Empty: a customer without an email (paper booking), who gets a placeholder address.
   email: z.union([z.email(), z.literal("")]),
+  // Empty, or the same formats as the customer's driver details (lib/driver-form.ts).
   phone: z
     .string()
     .trim()
     .max(30)
-    .regex(/^[+\d\s.()-]*$/),
+    .transform((v) => v.replace(/\s+/g, " "))
+    .refine((v) => v === "" || isValidPhone(v)),
 });
 
 /**

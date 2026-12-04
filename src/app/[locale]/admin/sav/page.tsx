@@ -69,7 +69,7 @@ async function Sav() {
   );
 }
 
-function SavCard({
+async function SavCard({
   booking: b,
   stage,
   t,
@@ -81,6 +81,7 @@ function SavCard({
   format: Awaited<ReturnType<typeof getFormatter>>;
 }) {
   const invoice = b.invoices[0];
+  const openEnd = (await getTranslations("Common"))("openEnd");
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -88,7 +89,7 @@ function SavCard({
           {b.reference}
         </Link>
         <span className="text-muted text-sm tabular-nums">
-          {formatDateTimeRange(format, b.startAt, b.endAt)}
+          {formatDateTimeRange(format, b.startAt, b.endAt ?? openEnd)}
         </span>
       </div>
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -132,7 +133,7 @@ function SavCard({
           <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
             {t("receive")}
           </Link>
-          <p className="text-muted text-xs">{t("receiveHint")}</p>
+          <p className="text-muted text-sm">{t("receiveHint")}</p>
         </div>
       )}
       {invoice && (

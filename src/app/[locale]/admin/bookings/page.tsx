@@ -68,11 +68,14 @@ async function BookingTable({
     listAllBookings(filter).then((list) => sortForDesk(list, now)),
   ]);
   const tp = await getTranslations("BookingPhase");
+  const openEnd = (await getTranslations("Common"))("openEnd");
   // Start and end on their own lines: a range wraps unevenly in a narrow column.
-  const range = (start: Date, end: Date) => (
+  const range = (start: Date, end: Date | null) => (
     <>
       <span className="block whitespace-nowrap">{formatDateTime(format, start)}</span>
-      <span className="text-muted block whitespace-nowrap">{formatDateTime(format, end)}</span>
+      <span className="text-muted block whitespace-nowrap">
+        {formatDateTime(format, end ?? openEnd)}
+      </span>
     </>
   );
   return (
@@ -108,7 +111,7 @@ async function BookingTable({
                       {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plate}
                     </span>
                     <span className="flex items-baseline justify-between gap-2 text-sm">
-                      <span>{formatDateTimeRange(format, b.startAt, b.endAt)}</span>
+                      <span>{formatDateTimeRange(format, b.startAt, b.endAt ?? openEnd)}</span>
                       <span className="font-semibold tabular-nums">
                         {formatCents(format, b.totalCents)}
                       </span>

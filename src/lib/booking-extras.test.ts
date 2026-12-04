@@ -12,7 +12,12 @@ describe("booking extras", () => {
     expect(normalizeFlightNumber(" af 652 ")).toBe("AF652");
     expect(normalizeFlightNumber("UU-975")).toBe("UU975");
     expect(normalizeFlightNumber("")).toBeNull();
+    expect(normalizeFlightNumber("U2 1234")).toBe("U21234");
+    expect(normalizeFlightNumber("TX4")).toBe("TX4");
     expect(normalizeFlightNumber("vol de Paris")).toBe("invalid");
+    expect(normalizeFlightNumber("ABC")).toBe("invalid");
+    expect(normalizeFlightNumber("12345678")).toBe("invalid");
+    expect(normalizeFlightNumber("AF12345")).toBe("invalid");
   });
   it("keeps an optional note and refuses a novel", () => {
     expect(parseBookingExtras(form({}))).toEqual({ flightNumber: null, customerNote: null });
