@@ -314,7 +314,7 @@ async function RecentList({
     <section className="space-y-4">
       {search}
       <h2 className="sr-only">{t("licenseCheck.recent")}</h2>
-      <div className={`${PANEL} overflow-hidden`}>
+      <div className={`${PANEL} overflow-hidden px-4 py-2`}>
         <DataTable
           headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
           rows={recent.map((u) => [

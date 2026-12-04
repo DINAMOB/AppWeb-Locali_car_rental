@@ -18,9 +18,15 @@ export function DataTable({
   headers,
   rows,
   label,
+  rowLink = false,
 }: {
   headers: Column[];
   rows: ReactNode[][];
+  /**
+   * The link in each row's first cell opens from anywhere on the row (owner request): its hit
+   * area stretches over the row. Other links and buttons of the row stay on top, clickable.
+   */
+  rowLink?: boolean;
   /** Name of the scrollable region, when the table can be wider than the screen. */
   label?: string;
 }) {
@@ -59,9 +65,15 @@ export function DataTable({
         </thead>
         <tbody>
           {rows.map((cells, i) => (
-            <tr key={i} className="hover:bg-surface border-b transition-colors last:border-0">
+            <tr
+              key={i}
+              className={`hover:bg-surface border-b transition-colors last:border-0 ${rowLink ? "relative cursor-pointer" : ""}`}
+            >
               {cells.map((cell, j) => (
-                <td key={j} className={cellClass(j)}>
+                <td
+                  key={j}
+                  className={`${cellClass(j)} ${rowLink && j === 0 ? "[&_a]:!static [&_a]:before:!inset-0" : ""}`}
+                >
                   {cell}
                 </td>
               ))}

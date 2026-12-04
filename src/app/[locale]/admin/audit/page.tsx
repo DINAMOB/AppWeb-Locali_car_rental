@@ -183,7 +183,7 @@ async function AuditList({
       {rows.length === 0 ? (
         <p className={`${PANEL} text-muted p-6 text-center`}>{t("empty")}</p>
       ) : (
-        <div className={`${PANEL} overflow-hidden`}>
+        <div className={`${PANEL} overflow-hidden px-4 py-2`}>
           <DataTable
             headers={[
               t("columns.time"),

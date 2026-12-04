@@ -284,8 +284,9 @@ async function VehicleTable({
       {rows.length === 0 ? (
         <p className={`${PANEL} text-muted p-6 text-center`}>{t("vehicleFilters.empty")}</p>
       ) : (
-        <div data-tour="vehicle-list" className={`${PANEL} overflow-hidden`}>
+        <div data-tour="vehicle-list" className={`${PANEL} overflow-hidden px-4 py-2`}>
           <DataTable
+            rowLink
             headers={[
               t("columns.vehicle"),
               t("columns.plate"),

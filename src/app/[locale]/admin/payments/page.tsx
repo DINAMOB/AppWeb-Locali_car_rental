@@ -101,7 +101,7 @@ async function Invoices({
           {isFiltered(filter) ? ta("filters.empty") : t("list.empty")}
         </p>
       ) : (
-        <div className={`${PANEL} overflow-hidden`}>
+        <div className={`${PANEL} overflow-hidden px-4 py-2`}>
           <DataTable
             headers={[
               t("list.columns.number"),

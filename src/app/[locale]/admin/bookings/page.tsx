@@ -181,6 +181,7 @@ async function BookingTable({
           </ul>
           <div className="bg-background rounded-card shadow-card border px-4 py-2 max-md:hidden">
             <DataTable
+              rowLink
               label={t("bookings")}
               headers={[
                 t("columns.reference"),
