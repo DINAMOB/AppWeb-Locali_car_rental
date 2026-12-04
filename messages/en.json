@@ -401,7 +401,9 @@
       "rescheduleClosed": "Dates can be changed only before the keys are handed over. After that: extension or early return.",
       "rescheduleExtended": "This booking was already extended: its dates are no longer changed here.",
       "rescheduleUnavailable": "The vehicle is not free on these dates (another booking or appointment).",
-      "rescheduleSame": "These are already the booking's dates."
+      "rescheduleSame": "These are already the booking's dates.",
+      "invalidRate": "The daily rate is not valid: an amount in euros, for example 39.50.",
+      "rateNoteRequired": "Say why the daily rate changes."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -779,11 +781,11 @@
       "departure": "Pick-up",
       "return": "Return",
       "plannedEnd": "Planned end: {date} (early return)",
-      "rescheduleTitle": "Change the dates",
-      "rescheduleHint": "Typo, flight moved… Possible until the keys are handed over. The price is recalculated at the agreed rate ({rate} per day, same discount); an amendment is added to the contract and the customer signs again.",
-      "rescheduleConfirm": "Save these new dates? The price will be recalculated and an amendment added to the contract.",
-      "rescheduleSubmit": "Save the new dates",
-      "rescheduleDone": "Dates changed.",
+      "rescheduleTitle": "Change the dates or the daily rate",
+      "rescheduleHint": "Typing mistake, flight moved, price agreed with the customer… Possible until the keys go out. The price is worked out again (current rate: {rate} a day); a new daily rate replaces discounts. An amendment is added to the contract and the customer signs again.",
+      "rescheduleConfirm": "Save these changes? The price will be worked out again and an amendment added to the contract.",
+      "rescheduleSubmit": "Save the changes",
+      "rescheduleDone": "Booking changed.",
       "correctInvoice": "Correct the invoice",
       "correctInvoiceConfirm": "Cancel the invoice with a credit note and issue a new one from the booking as it is now (dates, price, driver)? An issued invoice is never edited: that is the accounting rule.",
       "correctInvoiceHint": "An invoice is never edited: a credit note cancels it and a new invoice replaces it, from the booking as it is now. Change the booking first if needed.",
@@ -793,7 +795,9 @@
       "customerNote": "Customer notes",
       "delivery": "Delivery and collection: {amount}",
       "deliveryUnverified": "An address could not be checked by the API: flat fee or typed amount.",
-      "issuedOn": "Booking made on {date}"
+      "issuedOn": "Booking made on {date}",
+      "rescheduleRate": "Daily rate (€)",
+      "rescheduleRateNote": "Reason for the new rate"
     },
     "account": {
       "manage": "Manage the account",
@@ -2192,6 +2196,7 @@
       "schedule": "New dates",
       "scheduleLine": "from {start} to {end} ({days, plural, one {# day} other {# days}})",
       "scheduleTotal": "New total incl. VAT",
+      "scheduleRate": "New daily rate",
       "scheduleTotalLine": "{total}, instead of {previous}"
     }
   },

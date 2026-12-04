@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { checkReschedule, earlyReturnEnd, repriceBooking } from "./booking-change";
+import {
+  checkReschedule,
+  earlyReturnEnd,
+  readNewDailyRate,
+  repriceBooking,
+} from "./booking-change";
 
 const d = (iso: string) => new Date(iso);
 const open = {
@@ -38,9 +43,29 @@ describe("checkReschedule", () => {
     expect(checkReschedule({ ...open, status: "CANCELLED" }, period)).toBe("rescheduleClosed");
     expect(checkReschedule({ ...open, extended: true }, period)).toBe("rescheduleExtended");
     expect(checkReschedule(open, { start: open.startAt, end: open.endAt })).toBe("rescheduleSame");
+    // Same dates with a new daily rate: a change.
+    expect(checkReschedule(open, { start: open.startAt, end: open.endAt }, true)).toBeNull();
     expect(checkReschedule(open, { start: period.end, end: period.start })).toBe(
       "rescheduleInvalid",
     );
+  });
+});
+
+describe("readNewDailyRate", () => {
+  it("keeps the agreed rate when the field is empty or unchanged", () => {
+    expect(readNewDailyRate("", "", 2900)).toEqual({ ok: true, value: null });
+    expect(readNewDailyRate("29,00", "", 2900)).toEqual({ ok: true, value: null });
+  });
+  it("takes a new rate with its reason", () => {
+    expect(readNewDailyRate("25", " regular customer ", 2900)).toEqual({
+      ok: true,
+      value: { dailyRateCents: 2500, note: "regular customer" },
+    });
+  });
+  it("refuses a new rate without a reason, or a wrong amount", () => {
+    expect(readNewDailyRate("25", "  ", 2900)).toEqual({ ok: false, error: "rateNoteRequired" });
+    expect(readNewDailyRate("abc", "x", 2900)).toEqual({ ok: false, error: "invalidRate" });
+    expect(readNewDailyRate("0", "x", 2900)).toEqual({ ok: false, error: "invalidRate" });
   });
 });
 

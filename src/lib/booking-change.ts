@@ -1,8 +1,9 @@
 // Changes staff makes to a booking after it was taken (D36): new dates before the keys go out
-// (customer mistake, flight moved) and an early return. Pure: Server Actions and tests.
+// (customer mistake, flight moved) or a new daily rate, and an early return. Pure: Server Actions and tests.
 // The price goes through quoteRental with the rate and the discount percent agreed on the
 // booking: a rule changed since never applies to it, a new one neither.
 
+import { MAX_RATE_NOTE_LENGTH, readAgencyRate } from "./agency-rate";
 import { discountAmountCents } from "./discount";
 import { quoteRental } from "./rental-quote";
 
@@ -12,6 +13,8 @@ export type BookingChangeError =
   | "rescheduleClosed"
   | "rescheduleExtended"
   | "rescheduleUnavailable"
+  | "invalidRate"
+  | "rateNoteRequired"
   | "statusChanged";
 
 type Agreed = {
@@ -37,12 +40,33 @@ export function repriceBooking(booking: Agreed, period: { start: Date; end: Date
 }
 
 /**
+ * New daily rate typed with the dates, in euros: unchanged (empty, or the booking's own rate) is
+ * null. Changed: a positive amount and a reason (as at the counter, D31).
+ */
+export function readNewDailyRate(
+  raw: string,
+  note: string,
+  currentCents: number,
+):
+  | { ok: true; value: { dailyRateCents: number; note: string } | null }
+  | { ok: false; error: "invalidRate" | "rateNoteRequired" } {
+  const rate = readAgencyRate(raw, currentCents);
+  if (!rate.ok) return rate;
+  if (rate.cents === null) return { ok: true, value: null };
+  const reason = note.trim().slice(0, MAX_RATE_NOTE_LENGTH);
+  if (!reason) return { ok: false, error: "rateNoteRequired" };
+  return { ok: true, value: { dailyRateCents: rate.cents, note: reason } };
+}
+
+/**
  * New dates are possible while the car has not gone out, on a booking still on (PENDING or
  * CONFIRMED) and never extended (an extension already moved the return and has its own price).
  */
 export function checkReschedule(
   booking: { status: string; pickedUp: boolean; extended: boolean; startAt: Date; endAt: Date },
   period: { start: Date; end: Date },
+  /** A new daily rate typed with the dates (owner request): the change is not "the same". */
+  rateChanged = false,
 ): BookingChangeError | null {
   if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return "rescheduleClosed";
   if (booking.pickedUp) return "rescheduleClosed";
@@ -50,7 +74,8 @@ export function checkReschedule(
   if (!(period.end > period.start)) return "rescheduleInvalid";
   if (
     period.start.getTime() === booking.startAt.getTime() &&
-    period.end.getTime() === booking.endAt.getTime()
+    period.end.getTime() === booking.endAt.getTime() &&
+    !rateChanged
   ) {
     return "rescheduleSame";
   }

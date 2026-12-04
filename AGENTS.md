@@ -255,7 +255,8 @@ Conséquences :
   pour le document courant, l'ancienne reste en base.
 - Avenants (`ContractAmendment`, `src/lib/contract-amendment.ts`) : conducteur additionnel, lieux, clause libre,
   numérotés par contrat, jamais modifiés. Pas de changement de véhicule par avenant ; le prix ne change que par
-  l'avenant « nouvelles dates » écrit par `rescheduleBooking` (D36), jamais saisi.
+  l'avenant « nouvelles dates / prix par jour » écrit par `rescheduleBooking` (D36), avant la remise des clés ;
+  un nouveau prix par jour demande un motif et remplace les remises (comme D31).
 - Changements après coup (D36, `src/lib/booking-change.ts`, `src/server/booking-changes.ts`) : nouvelles dates avant
   la remise des clés, retour anticipé (`plannedEndAt`), facture corrigée par avoir + nouvelle facture
   (`reissueInvoice`, `Invoice.voidedAt`). Toute lecture de « la facture » ou de « payé » filtre `voidedAt: null`.

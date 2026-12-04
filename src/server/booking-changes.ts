@@ -13,7 +13,8 @@ import { reissueInvoice } from "./invoices";
 type Actor = { id: string; name: string };
 
 /**
- * New dates before the keys go out: price at the agreed rate and discount percent, contract
+ * New dates, or a new daily rate, before the keys go out: price at the agreed rate and discount
+ * percent (or at the new rate, without discount), contract
  * amendment (the signed version stays as it was; the customer signs the new one), and, when
  * already invoiced (courtesy car billed to the partner), the invoice corrected.
  */
@@ -28,16 +29,20 @@ type RescheduleResult =
     }
   | { ok: false; error: BookingChangeError };
 
+/** New daily rate with its reason (owner request); null: the agreed rate stays. */
+type NewRate = { dailyRateCents: number; note: string } | null;
+
 export async function rescheduleBooking(
   bookingId: string,
   period: { start: Date; end: Date },
   actor: Actor,
   now: Date,
+  rate: NewRate = null,
 ): Promise<RescheduleResult> {
   // A manual amendment saved at the same instant may take the same number (P2002): once more.
   for (let attempt = 0; ; attempt++) {
     try {
-      return await reschedule(bookingId, period, actor, now);
+      return await reschedule(bookingId, period, actor, now, rate);
     } catch (e) {
       if ((e as { code?: string }).code !== "P2002" || attempt === 1) throw e;
     }
@@ -49,6 +54,7 @@ async function reschedule(
   period: { start: Date; end: Date },
   actor: Actor,
   now: Date,
+  rate: NewRate,
 ): Promise<RescheduleResult> {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -81,6 +87,7 @@ async function reschedule(
           endAt: b.endAt,
         },
         period,
+        rate !== null && rate.dailyRateCents !== b.dailyRateCents,
       );
       if (error) return { ok: false as const, error };
 
@@ -88,7 +95,11 @@ async function reschedule(
       if (await hasAppointmentOverlap(tx, b.vehicleId, period.start, period.end)) {
         return { ok: false as const, error: "rescheduleUnavailable" as const };
       }
-      const price = repriceBooking(b, period);
+      // An agreed rate replaces the tariff and the discounts (D31): no discount on top of it.
+      const agreed = rate
+        ? { ...b, dailyRateCents: rate.dailyRateCents, discountPercent: null }
+        : b;
+      const price = repriceBooking(agreed, period);
       await tx.booking.update({
         where: { id: bookingId },
         data: {
@@ -96,6 +107,12 @@ async function reschedule(
           endAt: period.end,
           totalCents: price.totalCents,
           discountCents: price.discountCents,
+          ...(rate && {
+            dailyRateCents: rate.dailyRateCents,
+            dailyRateNote: rate.note,
+            discountPercent: null,
+            discountId: null,
+          }),
         },
       });
       await addAmendment(tx, bookingId, actor, {
@@ -109,6 +126,10 @@ async function reschedule(
           days: price.days,
           totalCents: price.totalCents,
           previousTotalCents: b.totalCents,
+          ...(rate && {
+            dailyRateCents: rate.dailyRateCents,
+            previousDailyRateCents: b.dailyRateCents,
+          }),
         },
       });
       const corrected = await reissueInvoice(tx, bookingId, now); // null: not invoiced yet
