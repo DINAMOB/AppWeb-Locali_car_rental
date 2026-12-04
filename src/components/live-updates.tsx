@@ -2,14 +2,20 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { BUTTON_PRIMARY_SMALL } from "./ui";
 
 /**
  * Pages where the notice never shows (owner request): the agency booking, whose own steps write
  * (a new customer, their driver details) and reload it anyway, and the customer signing on site.
  */
-const QUIET_PAGES = [/^\/admin\/bookings\/new$/, /^\/admin\/bookings\/[^/]+\/contract\/on-site$/];
+const QUIET_PAGES = [
+  /^\/[a-z]{2}\/admin\/bookings\/new$/,
+  /^\/[a-z]{2}\/admin\/bookings\/[^/]+\/contract\/on-site$/,
+];
+
+/** Read when checking, not with usePathname: that would need a Suspense boundary in every layout. */
+const quietPage = () => QUIET_PAGES.some((page) => page.test(window.location.pathname));
 
 /** How often an open, visible page asks whether something changed. */
 const POLL_MS = 10_000;
@@ -26,8 +32,6 @@ const POLL_MS = 10_000;
 export function LiveUpdates() {
   const t = useTranslations("Live");
   const router = useRouter();
-  const pathname = usePathname();
-  const quiet = QUIET_PAGES.some((page) => page.test(pathname));
   const [changed, setChanged] = useState(false);
   const seen = useRef<string | null>(null);
   /** Last version the server reported: "later" waits for a change after it. */
@@ -43,7 +47,8 @@ export function LiveUpdates() {
         if (!response.ok) return;
         const live = (await response.json()) as { v: string };
         latest.current = live.v;
-        if (seen.current !== null && live.v !== seen.current) setChanged(true);
+        if (quietPage()) setChanged(false);
+        else if (seen.current !== null && live.v !== seen.current) setChanged(true);
         seen.current ??= live.v;
       } catch {
         // Offline or server restarting: the next check tries again.
@@ -63,7 +68,7 @@ export function LiveUpdates() {
   // The live region is always there, only its content changes: screen readers announce it.
   return (
     <div role="status">
-      {changed && !quiet && (
+      {changed && (
         <div className="bg-inverse text-inverse-foreground rounded-card shadow-raised fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-wrap items-center gap-3 p-3 text-sm sm:right-6 sm:left-auto sm:max-w-md md:bottom-6 print:hidden">
           <p className="min-w-0 flex-1">{t("changed")}</p>
           <button
