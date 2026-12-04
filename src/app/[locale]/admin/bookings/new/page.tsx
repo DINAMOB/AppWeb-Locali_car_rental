@@ -522,7 +522,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                   {t("openEndHint")}
                 </p>
               </fieldset>
-              <OpenEndToggle checkboxName={PARTNER_PARAM} fieldId="end-field" hintId="end-hint" />
+              <OpenEndToggle
+                checkboxName={PARTNER_PARAM}
+                fieldId="end-field"
+                hintId="end-hint"
+                exclusiveWith={PAPER_PARAM}
+              />
             </div>
             <label className="flex items-start gap-3">
               <input
