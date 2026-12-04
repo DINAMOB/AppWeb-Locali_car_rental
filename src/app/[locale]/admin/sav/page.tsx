@@ -152,30 +152,33 @@ async function SavCard({
           }}
         />
       )}
-      {/* Ready: hand the car over from here, straight to the pickup check (owner request). */}
-      {stage === "ready" && (
-        <Link href={`/admin/bookings/${b.id}#inspection-PICKUP`} className={BUTTON_PRIMARY}>
-          {t("handOver")}
-        </Link>
-      )}
-      {stage === "out" && (
-        <div className="space-y-1">
-          <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
-            {t("receive")}
+      {/* The card's actions, spaced: a button never touches the link beside it. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        {/* Ready: hand the car over from here, straight to the pickup check (owner request). */}
+        {stage === "ready" && (
+          <Link href={`/admin/bookings/${b.id}#inspection-PICKUP`} className={BUTTON_PRIMARY}>
+            {t("handOver")}
           </Link>
-          <p className="text-muted text-sm">{t("receiveHint")}</p>
-        </div>
-      )}
-      {invoice && (
-        <Link href={`/admin/invoices/${invoice.id}`} className={ACTION_LINK}>
-          {t("invoice", { number: invoice.number })}
-        </Link>
-      )}
-      {stage !== "order" && stage !== "out" && !invoice && (
-        <Link href={`/admin/bookings/${b.id}`} className={ACTION_LINK}>
-          {t("openFile")}
-        </Link>
-      )}
+        )}
+        {stage === "out" && (
+          <div className="space-y-1">
+            <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
+              {t("receive")}
+            </Link>
+            <p className="text-muted text-sm">{t("receiveHint")}</p>
+          </div>
+        )}
+        {invoice && (
+          <Link href={`/admin/invoices/${invoice.id}`} className={ACTION_LINK}>
+            {t("invoice", { number: invoice.number })}
+          </Link>
+        )}
+        {stage !== "order" && stage !== "out" && !invoice && (
+          <Link href={`/admin/bookings/${b.id}`} className={ACTION_LINK}>
+            {t("openFile")}
+          </Link>
+        )}
+      </div>
     </>
   );
 }

@@ -33,6 +33,8 @@ import { cancellationFeeCents } from "@/lib/cancellation-request";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { RescheduleForm } from "@/components/admin/reschedule-form";
+import { VehicleChangeForm } from "@/components/admin/vehicle-change-form";
+import { listReplacementVehicles } from "@/server/vehicles";
 import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract, getRentalPlaces } from "@/server/contracts";
 import { listBookingExtensions } from "@/server/extensions";
@@ -50,6 +52,7 @@ import {
   verifyBookingLicenseAction,
   correctInvoiceAction,
   rescheduleBookingAction,
+  changeBookingVehicleAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
 import { RentalPlaces } from "@/components/rental-places";
@@ -116,6 +119,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
     (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
     !pickedUp &&
     extensions.length === 0;
+  // Another car until the keys go out (owner request): the free ones on the booking's period.
+  const replacements = reschedulable
+    ? await listReplacementVehicles(
+        { start: booking.startAt, end: booking.endAt },
+        booking.vehicle.id,
+      )
+    : [];
   const extensionErrors = Object.fromEntries(
     (
       [
@@ -176,13 +186,36 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                   }
                 : { href: `../users/${booking.user.id}` }),
             },
-            {
-              key: "deposit",
-              label: ta("bookingFile.stepDeposit"),
-              done: isDepositSecured(booking.depositStatus),
-              href: "#deposit",
-            },
-            { key: "payment", label: ta("bookingFile.stepPayment"), done: paid, href: "#payment" },
+            // SAV courtesy car: no deposit, the partner pays at the reception (D34, D40), as
+            // checkInspectable counts it: neither step is asked.
+            ...(booking.billedToPartner
+              ? []
+              : [
+                  {
+                    key: "deposit",
+                    label: ta("bookingFile.stepDeposit"),
+                    done: isDepositSecured(booking.depositStatus),
+                    // Taken at the counter (D32): the button right in the step (owner request).
+                    ...(needsDeposit(booking)
+                      ? {
+                          action: (
+                            <ActionButton
+                              variant="primary"
+                              label={ta("deposit.allowOnSite")}
+                              confirm={ta("deposit.allowOnSiteConfirm")}
+                              action={allowOnSiteDepositAction.bind(null, booking.id)}
+                            />
+                          ),
+                        }
+                      : { href: "#deposit" }),
+                  },
+                  {
+                    key: "payment",
+                    label: ta("bookingFile.stepPayment"),
+                    done: paid,
+                    href: "#payment",
+                  },
+                ]),
             {
               key: "vehicle",
               label: ta("bookingFile.stepVehicle"),
@@ -806,6 +839,49 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                         "rescheduleUnavailable",
                         "invalidRate",
                         "rateNoteRequired",
+                        "statusChanged",
+                      ] as const
+                    ).map((k) => [k, ta(`errors.${k}`)]),
+                  ),
+                }}
+              />
+            </details>
+          )}
+          {reschedulable && (
+            <details id="change-vehicle" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
+              <summary className={`${DISCLOSURE} text-base`}>
+                {ta("bookingFile.changeVehicleTitle")}
+              </summary>
+              <p className="text-muted">{ta("bookingFile.changeVehicleHint")}</p>
+              <VehicleChangeForm
+                action={changeBookingVehicleAction.bind(null, booking.id, locale)}
+                vehicles={replacements.map((v) => ({
+                  id: v.id,
+                  label: ta("bookingFile.changeVehicleOption", {
+                    name: `${v.brand} ${v.model}`,
+                    plate: v.plate,
+                    rate: formatCents(format, v.dailyRateCents),
+                  }),
+                }))}
+                canReprice={!booking.billedToPartner && booking.endAt !== null}
+                labels={{
+                  vehicle: ta("bookingFile.changeVehicleField"),
+                  none: ta("bookingFile.changeVehicleNone"),
+                  reprice: ta("bookingFile.changeVehicleReprice"),
+                  repriceHint: ta("bookingFile.changeVehicleRepriceHint", {
+                    total: formatCents(format, booking.totalCents),
+                  }),
+                  submit: ta("bookingFile.changeVehicleSubmit"),
+                  confirm: ta("bookingFile.changeVehicleConfirm"),
+                  done: ta("bookingFile.changeVehicleDone"),
+                  errors: Object.fromEntries(
+                    (
+                      [
+                        "vehicleChangeSame",
+                        "vehicleChangeUnavailable",
+                        "vehicleChangeYoungDriver",
+                        "rescheduleClosed",
+                        "rescheduleExtended",
                         "statusChanged",
                       ] as const
                     ).map((k) => [k, ta(`errors.${k}`)]),

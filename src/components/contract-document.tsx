@@ -169,6 +169,32 @@ export async function ContractDocument({
                   )}
                 </>
               )}
+              {a.content.vehicle && (
+                <>
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.vehicle")}</dt>
+                    <dd className={INFO_VALUE}>
+                      {t("change.vehicleLine", {
+                        name: a.content.vehicle.name,
+                        plate: a.content.vehicle.plate,
+                        previousName: a.content.vehicle.previousName,
+                        previousPlate: a.content.vehicle.previousPlate,
+                      })}
+                    </dd>
+                  </div>
+                  <div className="contents">
+                    <dt className={INFO_TERM}>{t("change.vehiclePrice")}</dt>
+                    <dd className={`${INFO_VALUE} tabular-nums`}>
+                      {t("change.vehiclePriceLine", {
+                        total: formatCents(format, a.content.vehicle.totalCents),
+                        previous: formatCents(format, a.content.vehicle.previousTotalCents),
+                        rate: formatCents(format, a.content.vehicle.dailyRateCents),
+                        deposit: formatCents(format, a.content.vehicle.depositCents),
+                      })}
+                    </dd>
+                  </div>
+                </>
+              )}
               {a.content.clause && (
                 <div className="contents">
                   <dt className={INFO_TERM}>{t("change.clause")}</dt>

@@ -99,6 +99,25 @@ export async function isVehicleFree(
   return found === 1;
 }
 
+/**
+ * Cars a booking could move to (owner request, changeBookingVehicle): free on its period by the
+ * search's own rule, its current car left out. The change re-checks it under lock.
+ */
+export function listReplacementVehicles(
+  period: { start: Date; end: Date | null },
+  currentVehicleId: string,
+) {
+  return prisma.vehicle.findMany({
+    where: {
+      active: true,
+      id: { not: currentVehicleId },
+      ...freeDuring(period, new Date()),
+    },
+    select: { id: true, brand: true, model: true, plate: true, dailyRateCents: true },
+    orderBy: [{ brand: "asc" }, { model: "asc" }],
+  });
+}
+
 /** Combinations that actually exist in the active fleet: an empty filter is never offered. */
 export function listFleetOptions(): Promise<FleetOption[]> {
   return prisma.vehicle.findMany({

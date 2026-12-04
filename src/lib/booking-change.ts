@@ -15,7 +15,10 @@ export type BookingChangeError =
   | "rescheduleUnavailable"
   | "invalidRate"
   | "rateNoteRequired"
-  | "statusChanged";
+  | "statusChanged"
+  | "vehicleChangeSame"
+  | "vehicleChangeUnavailable"
+  | "vehicleChangeYoungDriver";
 
 type Agreed = {
   dailyRateCents: number;
@@ -84,6 +87,30 @@ export function checkReschedule(
     !rateChanged
   ) {
     return "rescheduleSame";
+  }
+  return null;
+}
+
+/**
+ * Another car for a booking (owner request), on the same rule as new dates: still on, not gone
+ * out, never extended. A young driver needs a car that takes young drivers (driverLimits).
+ */
+export function checkVehicleChange(
+  booking: {
+    status: string;
+    pickedUp: boolean;
+    extended: boolean;
+    vehicleId: string;
+    youngDriver: boolean;
+  },
+  vehicle: { id: string; youngDriverDepositCents: number | null },
+): BookingChangeError | null {
+  if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return "rescheduleClosed";
+  if (booking.pickedUp) return "rescheduleClosed";
+  if (booking.extended) return "rescheduleExtended";
+  if (vehicle.id === booking.vehicleId) return "vehicleChangeSame";
+  if (booking.youngDriver && vehicle.youngDriverDepositCents === null) {
+    return "vehicleChangeYoungDriver";
   }
   return null;
 }

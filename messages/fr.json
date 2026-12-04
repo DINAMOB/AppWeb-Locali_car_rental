@@ -417,6 +417,9 @@
       "rescheduleClosed": "Dates modifiables seulement avant la remise des clés. Ensuite : prolongation ou retour anticipé.",
       "rescheduleExtended": "Cette réservation a déjà été prolongée : ses dates ne se modifient plus ici.",
       "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
+      "vehicleChangeSame": "C'est déjà le véhicule de cette réservation.",
+      "vehicleChangeUnavailable": "Ce véhicule n'est pas libre sur ces dates ou ne peut pas sortir.",
+      "vehicleChangeYoungDriver": "Ce véhicule n'accepte pas les jeunes conducteurs.",
       "rescheduleSame": "Ce sont déjà les dates de la réservation.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
       "rateNoteRequired": "Indiquez pourquoi le prix par jour change.",
@@ -807,6 +810,16 @@
       "return": "Retour",
       "plannedEnd": "Fin prévue : {date} (retour anticipé)",
       "rescheduleTitle": "Modifier les dates ou le prix par jour",
+      "changeVehicleTitle": "Changer de véhicule",
+      "changeVehicleHint": "Avant la remise des clés. Un avenant est ajouté au contrat et le client le signe à nouveau. La caution devient celle du nouveau véhicule.",
+      "changeVehicleField": "Nouveau véhicule",
+      "changeVehicleNone": "Aucun autre véhicule n'est libre sur ces dates.",
+      "changeVehicleOption": "{name} · {plate} · {rate} / jour",
+      "changeVehicleReprice": "Appliquer le tarif du nouveau véhicule",
+      "changeVehicleRepriceHint": "Sinon, le client garde le prix convenu ({total}).",
+      "changeVehicleSubmit": "Changer de véhicule",
+      "changeVehicleConfirm": "Changer le véhicule de cette réservation ? Un avenant sera ajouté au contrat.",
+      "changeVehicleDone": "Véhicule changé, avenant ajouté au contrat.",
       "rescheduleHint": "Erreur de saisie, vol décalé, prix convenu avec le client… Possible tant que les clés ne sont pas remises. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et le client le signe à nouveau.",
       "rescheduleConfirm": "Enregistrer ces changements ? Le prix sera recalculé et un avenant ajouté au contrat.",
       "rescheduleSubmit": "Enregistrer les changements",
@@ -2236,7 +2249,11 @@
       "scheduleLine": "du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
       "scheduleTotal": "Nouveau total TTC",
       "scheduleRate": "Nouveau prix par jour",
-      "scheduleTotalLine": "{total}, au lieu de {previous}"
+      "scheduleTotalLine": "{total}, au lieu de {previous}",
+      "vehicle": "Nouveau véhicule",
+      "vehicleLine": "{name} ({plate}), à la place de {previousName} ({previousPlate})",
+      "vehiclePrice": "Prix et caution",
+      "vehiclePriceLine": "total TTC {total} (au lieu de {previous}), {rate} par jour, caution {deposit}"
     }
   },
   "Audit": {
@@ -2279,6 +2296,7 @@
         "depositRelease": "Caution libérée",
         "depositCapture": "Caution retenue",
         "reschedule": "Dates modifiées",
+        "changeVehicle": "Véhicule changé",
         "partnerOrder": "Bon de commande SAV validé"
       },
       "license": {
