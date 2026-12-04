@@ -18,7 +18,7 @@ import { fleetCalendarEvents, fleetCalendarWindow } from "./agenda";
 
 const API = "https://www.googleapis.com/calendar/v3/calendars";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-/** Events, and the calendar's sharing (D42: staff added from /admin/calendar). */
+/** Events, and the calendar's sharing (D43: staff added from /admin/calendar). */
 const SCOPE = [
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.acls",
@@ -161,7 +161,7 @@ type SyncState = {
   failedAt: Date | null;
 };
 
-// Sharing (D42). The service account needs "Make changes and manage sharing" on the calendar;
+// Sharing (D43). The service account needs "Make changes and manage sharing" on the calendar;
 // with "Make changes to events" only, Google answers 403 and the owner is told so.
 
 export type CalendarRole = "reader" | "writer";

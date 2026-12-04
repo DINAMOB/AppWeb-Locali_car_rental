@@ -87,7 +87,7 @@ export function FleetCarousel({
 
       <div className="bg-line mt-6 h-0.5" aria-hidden="true">
         <span
-          className="bg-brand-gradient ease-brand block h-full origin-left transition-transform duration-300"
+          className="bg-accent ease-brand block h-full origin-left transition-transform duration-300"
           style={{ transform: `scaleX(${Math.max(progress, 0.08)})` }}
         />
       </div>

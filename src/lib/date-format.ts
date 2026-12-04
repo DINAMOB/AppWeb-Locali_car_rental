@@ -19,12 +19,19 @@ type Options = {
 };
 type DateFormatter = { dateTime: (value: Date, options: Options) => string };
 
-export function formatDateTime(format: DateFormatter, value: Date): string {
+/** A string is shown as given: the "open end" text of a courtesy car not back yet (src/lib/open-end.ts). */
+export function formatDateTime(format: DateFormatter, value: Date | string): string {
+  if (typeof value === "string") return value;
   return `${format.dateTime(value, DATE_PART)} ${format.dateTime(value, TIME_PART)}`;
 }
 
 /** "4 déc. 2026 10:00 – 6 déc. 2026 18:00"; on one day, "4 déc. 2026 10:00 – 18:00". */
-export function formatDateTimeRange(format: DateFormatter, start: Date, end: Date): string {
+export function formatDateTimeRange(
+  format: DateFormatter,
+  start: Date,
+  end: Date | string,
+): string {
+  if (typeof end === "string") return `${formatDateTime(format, start)} – ${end}`;
   const sameDay = format.dateTime(start, DATE_PART) === format.dateTime(end, DATE_PART);
   const to = sameDay ? format.dateTime(end, TIME_PART) : formatDateTime(format, end);
   return `${formatDateTime(format, start)} – ${to}`;

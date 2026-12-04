@@ -1,5 +1,6 @@
 import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
+import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -45,7 +46,7 @@ import { getSession } from "@/server/auth";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
-import { getActiveVehicle } from "@/server/vehicles";
+import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 import { createBookingAction, createGuestBookingAction, type BookingFormError } from "./actions";
 
 export async function generateMetadata() {
@@ -95,6 +96,7 @@ const GUEST_FORM_ERRORS = [
   "invalidLicenseNumber",
   "invalidIssueDate",
   "invalidExpiryDate",
+  "tooManyAttempts",
 ] as const satisfies readonly BookingFormError[];
 
 /** The field behind each error of the visitor's form, brought back in red (lib/form-errors.ts). */
@@ -162,6 +164,24 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           {/* The vehicle page has the date picker. */}
           <Link href={{ pathname: `/cars/${vehicleId}`, query: period }} className={ACTION_LINK}>
             {t("chooseDatesLink")}
+          </Link>
+        </p>
+      </article>
+    );
+  }
+
+  // Taken meanwhile (old link, back button): say so before the customer fills the form. Only a
+  // hint: the order itself is still decided by the database (Booking_no_overlap).
+  if (!(await isVehicleFree(vehicle.id, search, undefined, { readOnly: true }))) {
+    return (
+      <article className="max-w-2xl space-y-6">
+        {header}
+        <p role="alert" className="text-danger">
+          {t("errors.unavailable")}
+        </p>
+        <p>
+          <Link href={{ pathname: "/cars", query: period }} className={ACTION_LINK}>
+            {t("seeFreeCars")}
           </Link>
         </p>
       </article>
@@ -274,6 +294,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
               </p>
             )}
           </form>
+          {/* Phone: the conditions come next and are long; the form is one tap away. They stay
+              shown in full (pre-contract information), only skipping them is offered. */}
+          <p className="lg:hidden">
+            <a href="#driver" className={ACTION_LINK}>
+              {t("toDriverForm")}
+              <span aria-hidden="true">↓</span>
+            </a>
+          </p>
         </section>
 
         <div className="min-w-0 space-y-10">
@@ -364,13 +392,21 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   errorFields={GUEST_ERROR_FIELDS}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Field label={t("guest.name")}>
+                    <Field label={t("guest.firstName")}>
                       <input
-                        name="name"
+                        name={FIRST_NAME_FIELD}
                         required
-                        minLength={2}
-                        maxLength={100}
-                        autoComplete="name"
+                        maxLength={50}
+                        autoComplete="given-name"
+                        className={FIELD_CONTROL}
+                      />
+                    </Field>
+                    <Field label={t("guest.lastName")}>
+                      <input
+                        name={LAST_NAME_FIELD}
+                        required
+                        maxLength={50}
+                        autoComplete="family-name"
                         className={FIELD_CONTROL}
                       />
                     </Field>
@@ -467,7 +503,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   <BookingExtrasFields />
                   <TermsCheckbox version={terms.version} />
                 </BookingForm>
-                <p className="text-muted text-xs">{t("afterSubmit")}</p>
+                <p className="text-muted text-sm">{t("afterSubmit")}</p>
               </>
             )}
           </section>

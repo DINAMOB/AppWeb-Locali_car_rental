@@ -90,12 +90,13 @@ export const auth = betterAuth({
       sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
     },
   },
-  // Active in production only (Better Auth default), per IP. Generous on sign-in: an agency or a
+  // Active in production only (Better Auth default), per IP. Sign-in: 50 tries, then wait out the
+  // 5-minute window (meeting of 2026-12-04). Generous: an agency or a
   // family shares one address. Kept in memory: each server instance counts on its own, and no
   // IP address is stored. Behind a proxy, it must set x-forwarded-for.
   rateLimit: {
     customRules: {
-      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-in/email": { window: 300, max: 50 },
       "/sign-up/email": { window: 60, max: 5 },
       "/request-password-reset": { window: 300, max: 5 },
       "/send-verification-email": { window: 300, max: 5 },

@@ -689,7 +689,7 @@ function GuidedForm({
             </li>
           ))}
         </ul>
-        <p className="text-muted text-xs">{g("summaryNote")}</p>
+        <p className="text-muted text-sm">{g("summaryNote")}</p>
         <Field label={t("columns.name")} hint={t("nameHint")} className="border-t pt-4">
           <input
             required

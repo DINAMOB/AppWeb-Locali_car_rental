@@ -1,10 +1,11 @@
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { endOrOpen } from "@/lib/open-end";
 import { Fragment, Suspense, type CSSProperties } from "react";
 import { Loading } from "@/components/loading";
 import { ScrollX } from "@/components/scroll-x";
 import { Tip } from "@/components/tip";
-import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { agencyToday } from "@/lib/fleet-care";
@@ -38,15 +39,15 @@ const INPUT = "rounded-control border-field bg-field-background w-full border px
 
 type ShownStatus = "PENDING" | "CONFIRMED" | "COMPLETED";
 
-/** Bar colours by status: confirmed = solid ink, pending = dashed orange outline (not paid
+/** Bar colours by status: confirmed = solid blue, pending = dashed amber outline (not paid
  *  yet, still blocks the slot), completed = quiet grey. Text colours paired with each. */
 /** Staff appointment (technical inspection, garage…): the car is not available. */
 const APPOINTMENT_BAR = "bg-background text-danger border-danger";
 
 const BAR: Record<ShownStatus | "OVERDUE", string> = {
   OVERDUE: "bg-background text-danger border-danger",
-  CONFIRMED: "bg-selected text-selected-foreground border-selected",
-  PENDING: "bg-background text-foreground border-accent border-dashed",
+  CONFIRMED: "bg-info text-info-foreground border-info",
+  PENDING: "bg-background text-warning border-warning border-dashed",
   COMPLETED: "bg-surface text-muted border-line",
 };
 
@@ -122,7 +123,8 @@ async function Planning({
   const vehicles = candidates.filter((v) => inPlanningView(params.view, v));
   // Midday agency time: formatted in Indian/Reunion, the date cannot shift.
   const noon = (day: string) => agencyDateTime(day, "12:00")!;
-  const when = (d: Date) => formatDateTime(format, d);
+  const openEnd = (await getTranslations("Common"))("openEnd");
+  const when = (d: Date | null) => formatDateTime(format, d ?? openEnd);
   const nav =
     "rounded-control border-field inline-flex min-h-10 items-center border px-3 text-sm hover:underline";
 
@@ -135,7 +137,9 @@ async function Planning({
         b.status === "CONFIRMED" &&
         b.inspections.some((i) => i.kind === "PICKUP") &&
         !b.inspections.some((i) => i.kind === "RETURN");
-      const shownEnd = out && b.endAt < now ? agencyDateTime(addDays(today, 1), "00:00")! : b.endAt;
+      // No end yet (courtesy car, SAV): drawn to the edge of the window.
+      const end = endOrOpen(b.endAt);
+      const shownEnd = out && end < now ? agencyDateTime(addDays(today, 1), "00:00")! : end;
       const span = bookingSpan(params, b.startAt, shownEnd);
       return span ? [{ booking: b, span }] : [];
     });
@@ -208,7 +212,7 @@ async function Planning({
           aria-labelledby="planning-discounts"
           className="bg-surface rounded-card space-y-2 p-3"
         >
-          <h2 id="planning-discounts" className="text-sm font-semibold">
+          <h2 id="planning-discounts" className={SECTION_TITLE}>
             {t("discountsTitle", { count: discounts.length })}
           </h2>
           {discounts.length === 0 ? (
@@ -301,6 +305,13 @@ async function Planning({
                       {v.brand} {v.model}
                     </Link>
                     <span className="text-muted block font-mono text-xs">{v.plate}</span>
+                    {/* Unavailable for dates to come (meeting of 2026-12-04): the vehicle's form. */}
+                    <Link
+                      href={`/admin/vehicles/${v.id}?block=1#block`}
+                      className="text-link block text-xs underline-offset-2 hover:underline print:hidden"
+                    >
+                      {t("block")}
+                    </Link>
                     {params.discounts &&
                       (() => {
                         const own = discountsOf(v);
@@ -316,9 +327,7 @@ async function Planning({
                         );
                       })()}
                     {!v.active && (
-                      <span className={`${LABEL} text-muted block text-[0.625rem]`}>
-                        {t("inactive")}
-                      </span>
+                      <span className={`${LABEL} text-muted block`}>{t("inactive")}</span>
                     )}
                     {v._count.damages === 0 && blockedReason(v) && (
                       <Link
@@ -353,6 +362,7 @@ async function Planning({
                     const status = b.status as ShownStatus;
                     const overdue =
                       b.status === "CONFIRMED" &&
+                      b.endAt !== null &&
                       b.endAt < now &&
                       b.inspections.some((i) => i.kind === "PICKUP") &&
                       !b.inspections.some((i) => i.kind === "RETURN");

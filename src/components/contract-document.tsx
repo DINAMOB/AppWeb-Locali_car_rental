@@ -218,7 +218,7 @@ export async function ContractDocument({
               </div>
             ))}
           </dl>
-          <p className="text-muted text-xs">{t("signature.note")}</p>
+          <p className="text-muted text-sm">{t("signature.note")}</p>
           {signing && signingFirst && (
             <div id="sign" className="bg-surface rounded-card space-y-4 p-4 print:hidden">
               {signing}
@@ -406,11 +406,16 @@ async function ContractBody({
             [
               t("period.end"),
               <>
-                {instant(c.period.endAt)}
+                {c.period.endAt ? instant(c.period.endAt) : t("period.openEnd")}
                 <span className="text-muted block text-xs">{t("period.timeZone")}</span>
               </>,
             ],
-            [t("period.daysBilled"), t("period.days", { days: c.period.daysBilled })],
+            [
+              t("period.daysBilled"),
+              c.period.daysBilled === null
+                ? t("period.atReturn")
+                : t("period.days", { days: c.period.daysBilled }),
+            ],
             ...(c.places
               ? ([
                   [t("period.pickupPlace"), toComplete(c.places.pickup)],
@@ -447,7 +452,11 @@ async function ContractBody({
             [
               t("price.total"),
               <>
-                <span className="font-semibold">{formatCents(format, c.price.totalCents)}</span>
+                <span className="font-semibold">
+                  {c.period.endAt === null
+                    ? t("price.totalAtReturn")
+                    : formatCents(format, c.price.totalCents)}
+                </span>
                 <span className="text-muted block text-xs">{c.notes.totalNote}</span>
               </>,
             ],
@@ -499,7 +508,7 @@ async function ContractBody({
             <span className="group-open:hidden">+</span>
             <span className="hidden group-open:inline">−</span>
           </span>
-          <h2 className="text-2xl font-semibold">{c.terms.title}</h2>
+          <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
         </summary>
         <p className="text-muted text-sm">
           {t("termsVersion", {

@@ -384,8 +384,8 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
   await prisma.bookingExtension.create({
     data: {
       bookingId: ongoing.id,
-      previousEndAt: ongoing.endAt,
-      newEndAt: new Date(ongoing.endAt.getTime() + 2 * DAY),
+      previousEndAt: ongoing.endAt!,
+      newEndAt: new Date(ongoing.endAt!.getTime() + 2 * DAY),
       extraDays: 2,
       discountCents: 0,
       extraCents: 2 * ongoing.dailyRateCents,
@@ -463,7 +463,7 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
       severity: "MINOR",
       inspectionId: doneReturn.id,
       reportedById: adminId,
-      reportedAt: done.endAt,
+      reportedAt: done.endAt!,
     },
   });
   // Back this morning, not checked yet: out of service until the agency puts it back.
@@ -499,7 +499,7 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
       severity: "MAJOR",
       inspectionId: crashedReturn.id,
       reportedById: adminId,
-      reportedAt: crashed.endAt,
+      reportedAt: crashed.endAt!,
     },
   });
   // Cancelled at the customer's request.

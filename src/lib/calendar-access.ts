@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Form values of the calendar access page (D42). Pure: tested without Google.
+// Form values of the calendar access page (D43). Pure: tested without Google.
 
 export const CALENDAR_ROLES = ["reader", "writer"] as const;
 export type CalendarRoleValue = (typeof CALENDAR_ROLES)[number];

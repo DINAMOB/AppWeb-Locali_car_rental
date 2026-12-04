@@ -46,10 +46,10 @@ async function AdminShell({ children }: { children: ReactNode }) {
       }}
     >
       {/* data-console: globals.css hides the public footer and tab bar and widens the page. */}
-      <div data-console className="flex flex-col gap-6 md:flex-row md:gap-8">
+      <div data-console className="flex flex-col gap-3 md:flex-row md:gap-8">
         <ConsoleNav title={t("title")} groups={groups} />
         <PageTracker />
-        <div className="min-w-0 flex-1 space-y-6 max-md:pb-16">
+        <div className="min-w-0 flex-1 space-y-4 md:space-y-6">
           <ConsoleBreadcrumb title={t("title")} groups={groups} />
           {/* Staff must not forget that customers cannot reach the site. */}
           {maintenance.on && (

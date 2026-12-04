@@ -18,7 +18,7 @@ const ROW_ACTION =
   "rounded-control border-field bg-field-background hover:border-foreground inline-flex min-h-10 items-center gap-2 border px-3 text-sm font-medium whitespace-nowrap transition-colors";
 /** Same shape, filled: what is late is the first thing to do. */
 const ROW_ACTION_URGENT =
-  "rounded-control bg-primary bg-brand-gradient text-primary-foreground shadow-card inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap";
+  "rounded-control bg-primary text-primary-foreground shadow-card inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap";
 /** A visible link inside a row (phone, vehicle file). */
 const ROW_LINK = "text-link underline underline-offset-2 hover:no-underline";
 
@@ -263,7 +263,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           >
             <h2
               id="summary-priority"
-              className={`flex items-center gap-2 text-lg font-semibold ${urgent > 0 ? "text-danger" : ""}`}
+              className={`${SECTION_TITLE} flex items-center gap-2 ${urgent > 0 ? "text-danger" : ""}`}
             >
               {urgent > 0 ? <AlertIcon /> : <CheckIcon />}
               {urgent > 0 ? t("toHandle", { count: urgent }) : t("nothingUrgent")}
@@ -285,7 +285,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             aria-labelledby="summary-today"
             className="rounded-card space-y-3 border p-4 sm:p-5"
           >
-            <h2 id="summary-today" className="text-lg font-semibold">
+            <h2 id="summary-today" className={SECTION_TITLE}>
               {t("today", { count: open })}
             </h2>
             {agenda.today.length === 0 ? (
@@ -315,7 +315,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           aria-labelledby="to-handle"
           className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5"
         >
-          <h2 id="to-handle" className="text-danger flex items-center gap-2 text-xl font-semibold">
+          <h2 id="to-handle" className={`${SECTION_TITLE} text-danger flex items-center gap-2`}>
             <AlertIcon />
             {t("toHandle", { count: urgent })}
           </h2>
@@ -430,7 +430,8 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       )}
 
       {part === "today" && (
-        <details className="group border-t pt-4">
+        // Opened by itself when the sync fails: an alert never stays folded away.
+        <details open={!!synced?.failing} className="group border-t pt-4">
           <summary className="hover:text-link cursor-pointer py-2.5 font-medium">
             {t("calendarTitle")}
           </summary>
@@ -648,7 +649,7 @@ export async function FleetWatch({ now }: { now: Date }) {
           aria-labelledby={`fleet-${c}-title`}
           className="rounded-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
         >
-          <h2 id={`fleet-${c}-title`} className="flex items-baseline gap-2 text-lg font-semibold">
+          <h2 id={`fleet-${c}-title`} className={`${SECTION_TITLE} flex items-baseline gap-2`}>
             {t(`fleetWatch.categories.${c}`)}
             <span className="text-muted text-base font-normal tabular-nums">
               ({rows[c].length})
@@ -722,7 +723,7 @@ export async function FleetMaintenance({ now, limit }: { now: Date; limit?: numb
   const groupTitle = "text-muted border-b pb-1 text-sm font-semibold";
   return (
     <section aria-labelledby="fleet" className="rounded-card space-y-5 border p-4 sm:p-5">
-      <h2 id="fleet" className="text-lg font-semibold">
+      <h2 id="fleet" className={SECTION_TITLE}>
         {t("maintenance")}{" "}
         <span className="text-muted text-base font-normal tabular-nums">({cars})</span>
       </h2>

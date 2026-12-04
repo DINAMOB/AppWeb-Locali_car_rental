@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { StartTourButton } from "@/components/admin/start-tour-button";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { allowedSteps, TOURS } from "@/lib/admin-tours";
 import { getAdminAccess } from "@/server/auth";
@@ -34,7 +34,7 @@ async function Tours() {
           const steps = allowedSteps(tour, can);
           return (
             <li key={tour.id} className="rounded-card flex flex-col gap-3 border p-5">
-              <h2 className="text-lg font-semibold">
+              <h2 className={SECTION_TITLE}>
                 {t(`tours.${tour.id}.title` as Parameters<typeof t>[0])}
               </h2>
               <p className="text-muted flex-1 text-sm">

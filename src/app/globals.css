@@ -1,43 +1,52 @@
 @import "tailwindcss";
 
 /*
- * Locali palette, taken from the Apps Script application (same system as the showcase site).
+ * Locali palette. Sober since the meeting of 2026-12-04 (orange and warm tones "looked like
+ * Halloween"): white, cool neutral greys, ink, and one orange, flat, for actions and accents only.
  * Roles were picked from measured contrast (WCAG AA = 4.5:1 for text), see
  * docs/charte-graphique.md:
  *   ink        #1E2A36  text (14.6:1 on white), selected states, dark bands (hero, footer)
- *   cream      #F3F0E8  soft surfaces (ink 12.8:1 on it)
+ *   mist       #F4F5F7  soft surfaces, cool neutral grey (ink 13.4:1 on it)
  *   orange     #F2641E  signature: buttons (ink text 4.6:1), accents. NEVER behind white text (3.2:1).
- *   orange-ink #B84C17  links, orange text on white (5.1:1) or cream (4.5:1)
- *   mango      #FBB117  dark backgrounds only (7.9:1 on ink); unreadable on white (1.8:1)
+ *   orange-ink #B84C17  links, orange text on white (5.1:1) or mist (4.7:1)
+ *   silver     #E8EAED  text on dark backgrounds (dark mode, 14.3:1 on #141C24)
  */
 @theme {
   --color-brand-ink: #1e2a36;
-  --color-brand-cream: #f3f0e8;
+  --color-brand-mist: #f4f5f7;
+  --color-brand-silver: #e8eaed;
   --color-brand-orange: #f2641e;
   --color-brand-orange-ink: #b84c17;
-  --color-brand-mango: #fbb117;
 
   /* Semantic tokens: use these in components, not the brand-* ones. Light values here,
      dark values in the [data-theme] blocks below. */
   --color-background: #ffffff;
   --color-foreground: var(--color-brand-ink);
-  --color-muted: #5d666e; /* secondary text: 5.9:1 on background, 5.1:1 on surface */
+  --color-muted: #5d666e; /* secondary text: 5.9:1 on background, 5.4:1 on surface */
   --color-primary: var(--color-brand-orange);
   --color-primary-foreground: var(--color-brand-ink);
   --color-accent: var(--color-brand-orange); /* non-text only */
   --color-selected: var(--color-brand-ink);
   --color-selected-foreground: #ffffff;
   --color-link: var(--color-brand-orange-ink);
-  --color-surface: var(--color-brand-cream);
+  --color-surface: var(--color-brand-mist);
   --color-line: #dbdddf; /* decorative separators (ink at 16 %) */
   --color-field: #7d858d; /* input borders, 3.7:1: enough for UI outlines, not for text */
   --color-field-background: #ffffff;
   --color-danger: #a3231a;
   --color-danger-foreground: #ffffff; /* on bg-danger: 7.5:1 */
+  /* Status codes of the back office (meeting of 2026-12-04): the words always say it, the
+     colour sorts at a glance. As text: 4.9 to 6.4:1 on white and mist; white on the solid. */
+  --color-success: #1f7a45;
+  --color-success-foreground: #ffffff;
+  --color-info: #1f5fa8;
+  --color-info-foreground: #ffffff;
+  --color-warning: #9a5b00;
+  --color-warning-foreground: #ffffff;
   --color-inverse: var(--color-brand-ink);
   --color-inverse-foreground: #ffffff;
   --color-inverse-muted: #c0c3c7; /* 8.3:1 on inverse */
-  --color-inverse-accent: var(--color-brand-mango); /* titles on inverse */
+  --color-inverse-accent: var(--color-brand-orange); /* titles on inverse: 4.6:1 */
   /* QR codes: dark on light in every theme, or some phone cameras cannot read them. Never
      redefined in the dark blocks. */
   --color-scan: var(--color-brand-ink);
@@ -53,12 +62,6 @@
   --shadow-raised: 0 2px 4px rgb(30 42 54 / 0.08), 0 16px 40px rgb(30 42 54 / 0.1);
 
   --ease-brand: cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-
-/* The brand gradient, on main calls to action only (with bg-primary as the fallback colour).
-   Ink text on it: 4.6:1 at the orange end, 7.9:1 at the mango end. */
-@utility bg-brand-gradient {
-  background-image: linear-gradient(105deg, var(--color-brand-orange), var(--color-brand-mango));
 }
 
 @theme inline {
@@ -205,7 +208,7 @@ body:has([data-settings]) [data-account-nav] {
 /*
  * Back office console (admin/layout.tsx, data-console): a work tool, not a showcase. The page
  * uses the width of the screen, the public footer and phone tab bar give way to the console's
- * own menu and bottom bar.
+ * own menu.
  */
 body:has([data-console]) {
   & [data-site-footer],
@@ -216,6 +219,10 @@ body:has([data-console]) {
     max-width: 112rem;
     padding-inline: clamp(1rem, 3vw, 2.5rem);
     padding-top: 1.5rem;
+    /* Phones only: the figures come first, the computer layout is unchanged. */
+    @media (width < 48rem) {
+      padding-top: 0.75rem;
+    }
   }
 }
 
@@ -223,7 +230,7 @@ body:has([data-console]) {
  * Dark theme. Two triggers, same values:
  *  - explicit choice: <html data-theme="dark"> (set by ThemeSwitcher, stored in localStorage)
  *  - "system" choice (no data-theme): follows the OS setting
- * Contrasts on #141C24: text 15:1, mango links 9.3:1, ink text on orange buttons 5.4:1.
+ * Contrasts on #141C24: text 14.3:1, orange links 5.4:1, ink text on orange buttons 5.4:1.
  */
 @layer base {
   /* Must come before the dark blocks: same specificity, last one wins. */
@@ -233,20 +240,27 @@ body:has([data-console]) {
 
   [data-theme="dark"] {
     --color-background: #141c24;
-    --color-foreground: var(--color-brand-cream);
+    --color-foreground: var(--color-brand-silver);
     --color-muted: #b3b6b8; /* 8.4:1 on background, 7.2:1 on surface */
     --color-primary-foreground: #141c24;
-    --color-selected: var(--color-brand-cream);
+    --color-selected: var(--color-brand-silver);
     --color-selected-foreground: var(--color-brand-ink);
-    --color-link: var(--color-brand-mango);
+    --color-link: var(--color-brand-orange); /* 5.4:1 on #141C24 */
     --color-surface: var(--color-brand-ink);
     --color-line: #2e3b48;
     --color-field: #6b7884;
     --color-field-background: #1a242e;
     --color-danger: #f28b82;
     --color-danger-foreground: #141c24;
+    /* 8 to 10:1 on #141C24 */
+    --color-success: #6fcf97;
+    --color-success-foreground: #141c24;
+    --color-info: #8ab4f8;
+    --color-info-foreground: #141c24;
+    --color-warning: #f5c04f;
+    --color-warning-foreground: #141c24;
     --color-inverse: #0e141a;
-    --color-inverse-foreground: var(--color-brand-cream);
+    --color-inverse-foreground: var(--color-brand-silver);
     --color-inverse-muted: #c0c3c7;
     color-scheme: dark; /* native date/time pickers, scrollbars */
   }
@@ -254,20 +268,26 @@ body:has([data-console]) {
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --color-background: #141c24;
-      --color-foreground: var(--color-brand-cream);
+      --color-foreground: var(--color-brand-silver);
       --color-muted: #b3b6b8;
       --color-primary-foreground: #141c24;
-      --color-selected: var(--color-brand-cream);
+      --color-selected: var(--color-brand-silver);
       --color-selected-foreground: var(--color-brand-ink);
-      --color-link: var(--color-brand-mango);
+      --color-link: var(--color-brand-orange); /* 5.4:1 on #141C24 */
       --color-surface: var(--color-brand-ink);
       --color-line: #2e3b48;
       --color-field: #6b7884;
       --color-field-background: #1a242e;
       --color-danger: #f28b82;
       --color-danger-foreground: #141c24;
+      --color-success: #6fcf97;
+      --color-success-foreground: #141c24;
+      --color-info: #8ab4f8;
+      --color-info-foreground: #141c24;
+      --color-warning: #f5c04f;
+      --color-warning-foreground: #141c24;
       --color-inverse: #0e141a;
-      --color-inverse-foreground: var(--color-brand-cream);
+      --color-inverse-foreground: var(--color-brand-silver);
       --color-inverse-muted: #c0c3c7;
       color-scheme: dark;
     }
@@ -377,10 +397,16 @@ body:has([data-console]) {
       --color-foreground: var(--color-brand-ink);
       --color-muted: #5d666e;
       --color-link: var(--color-brand-orange-ink);
-      --color-surface: var(--color-brand-cream);
+      --color-surface: var(--color-brand-mist);
       --color-line: #dbdddf;
       --color-danger: #a3231a;
       --color-danger-foreground: #ffffff;
+      --color-success: #1f7a45;
+      --color-success-foreground: #ffffff;
+      --color-info: #1f5fa8;
+      --color-info-foreground: #ffffff;
+      --color-warning: #9a5b00;
+      --color-warning-foreground: #ffffff;
       color-scheme: light;
     }
   }

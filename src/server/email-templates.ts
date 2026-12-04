@@ -357,7 +357,8 @@ export type BookingReceivedDetails = {
   id: string;
   reference: string;
   startAt: Date;
-  endAt: Date;
+  /** Null: courtesy car lent without an end (SAV). */
+  endAt: Date | null;
   totalCents: number;
   depositCents: number;
   discountCents: number;
@@ -443,11 +444,13 @@ export function bookingReceivedEmail(
     { name, reference: booking.reference, url: `${site}/account/bookings/${booking.id}` },
     [
       t("vehicle", { vehicle: `${booking.vehicle.brand} ${booking.vehicle.model}` }),
-      t("dates", {
-        start: date(booking.startAt),
-        end: date(booking.endAt),
-        days: rentalDays(booking.startAt, booking.endAt),
-      }),
+      booking.endAt
+        ? t("dates", {
+            start: date(booking.startAt),
+            end: date(booking.endAt),
+            days: rentalDays(booking.startAt, booking.endAt),
+          })
+        : t("datesOpen", { start: date(booking.startAt) }),
       t("total", { total: formatCents(format, booking.totalCents) }),
       ...(booking.discountPercent === null
         ? []
@@ -582,6 +585,8 @@ export function partnerInvoiceEmail(
     partner: string;
     invoice: { id: string; number: string; totalCents: number };
     orderNumber: string;
+    /** Plate of the customer car in repair, from the order form (D40). */
+    plate: string;
     reference: string;
     driver: string;
   },
@@ -603,6 +608,7 @@ export function partnerInvoiceEmail(
       t("partnerInvoice.details", {
         number: d.invoice.number,
         order: d.orderNumber,
+        plate: d.plate,
         driver: d.driver,
         total: formatCents(format, d.invoice.totalCents),
       }),

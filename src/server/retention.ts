@@ -1,4 +1,5 @@
 import "server-only";
+import { endedBefore } from "@/lib/open-end";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -126,7 +127,16 @@ async function purgeInactiveAccounts(c: RetentionCutoffs, now: Date, dryRun: boo
     // Profile edits and, once its session is purged, the last sign-in (purgeExpiredSessions).
     updatedAt: { lt: since },
     sessions: { none: { updatedAt: { gte: since } } },
-    bookings: { none: { OR: [{ createdAt: { gte: since } }, { endAt: { gte: since } }] } },
+    bookings: {
+      none: {
+        OR: [
+          { createdAt: { gte: since } },
+          { endAt: { gte: since } },
+          // A courtesy car lent without an end (SAV) and not back yet.
+          { endAt: null, status: { in: ["PENDING", "CONFIRMED"] } },
+        ],
+      },
+    },
   };
   if (dryRun) return prisma.user.count({ where });
   let done = 0;
@@ -177,7 +187,7 @@ async function purgeLicenseData(c: RetentionCutoffs, dryRun: boolean) {
     ],
   };
   const bookingWhere: Prisma.BookingWhereInput = {
-    endAt: { lt: c.license },
+    AND: [endedBefore(c.license)],
     status: { in: ["CANCELLED", "COMPLETED"] }, // never the driver of a rental still open
     OR: [
       { driverLicenseNumber: { not: null } },
@@ -313,7 +323,7 @@ async function purgeConditionReports(c: RetentionCutoffs, dryRun: boolean) {
 
 /** Rental contracts RETENTION.contractYears after the end of the rental. */
 async function purgeContracts(c: RetentionCutoffs, dryRun: boolean) {
-  const where = { booking: { endAt: { lt: c.contracts } } };
+  const where = { booking: endedBefore(c.contracts) };
   if (dryRun) return prisma.rentalContract.count({ where });
   return inBatches(async () => {
     const batch = ids(
@@ -368,7 +378,7 @@ async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
       // Licence and identity photos (D41): like the licence data, a year after the rental.
       {
         kind: { in: ["DRIVER_LICENSE" as const, "IDENTITY_DOCUMENT" as const] },
-        booking: { endAt: { lt: c.license } },
+        booking: endedBefore(c.license),
       },
     ],
   };
@@ -407,6 +417,10 @@ async function eraseArchivedAccounts(c: RetentionCutoffs, dryRun: boolean) {
       none: {
         OR: [
           { endAt: { gte: c.contracts } },
+          {
+            endAt: null,
+            OR: [{ status: { not: "CANCELLED" } }, { startAt: { gte: c.contracts } }],
+          },
           { invoices: { some: {} } },
           { contract: { isNot: null } },
         ],

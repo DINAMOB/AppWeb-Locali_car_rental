@@ -3,13 +3,13 @@ import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
 import { getFormatter, getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { BackToListLink } from "@/components/back-to-list-link";
 import { Loading } from "@/components/loading";
 import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
 import { ACTION_LINK, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { VehicleQuote } from "@/components/vehicle-quote";
-import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { formatCents } from "@/lib/money";
 import { parseRentalSearch } from "@/lib/rental-search";
@@ -48,7 +48,9 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
   const session = await getSession(); // a discount can be reserved for this customer
   const [summaries, free, discounts] = await Promise.all([
     getRatingSummaries([vehicle.id]),
-    search.kind === "valid" ? isVehicleFree(vehicle.id, search) : null,
+    search.kind === "valid"
+      ? isVehicleFree(vehicle.id, search, undefined, { readOnly: true })
+      : null,
     listVehicleDiscounts(vehicle, session?.user.id ?? null, new Date()),
   ]);
   const rating = summaries.get(vehicle.id);
@@ -66,10 +68,10 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
   return (
     <article>
       <p className="mb-8">
-        <Link href="/cars" className={ACTION_LINK}>
+        <BackToListLink className={ACTION_LINK}>
           <span aria-hidden="true">←</span>
           {t("back")}
-        </Link>
+        </BackToListLink>
       </p>
 
       {/* A real page rather than a dialog: a customer opens two and compares. */}

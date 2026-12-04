@@ -2,6 +2,7 @@ import { formatDateTime } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { endOrOpen } from "@/lib/open-end";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -31,7 +32,7 @@ import { DailyRateForm } from "@/components/admin/daily-rate-form";
 import { ScanSection } from "@/components/admin/scan-section";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
-import { getVehicleFile } from "@/server/fleet-care";
+import { getVehicleFile, listKnownGarages } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
 import { vehicleRemovalKind } from "@/server/vehicle-removal";
 import {
@@ -86,16 +87,18 @@ async function VehicleFile({
     listMaintenance(now, id),
   ]);
   if (!vehicle) notFound();
-  const [removal, tr, locale] = await Promise.all([
+  const [removal, tr, locale, garages] = await Promise.all([
     vehicleRemovalKind(id),
     getTranslations("Admin.vehicleRemoval"),
     getLocale(),
+    listKnownGarages(),
   ]);
   const today = agencyToday(now);
   // Who has the car right now (a confirmed booking under way), for the "Service" tile.
   const current = calendar.bookings.find(
-    (b) => b.status === "CONFIRMED" && b.startAt <= now && b.endAt > now,
+    (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
   );
+  const openEnd = (await getTranslations("Common"))("openEnd");
   const when = (d: Date) => formatDateTime(format, d);
 
   const place = (d: { part: CarPart | null; location: string }) =>
@@ -200,7 +203,7 @@ async function VehicleFile({
               <p className="text-sm">
                 {tt("rentedBy", {
                   name: current.user.name,
-                  date: formatDateTime(format, current.endAt),
+                  date: formatDateTime(format, current.endAt ?? openEnd),
                 })}
               </p>
             )}
@@ -301,7 +304,8 @@ async function VehicleFile({
             </ul>
           )}
         </div>
-        <details className="group">
+        {/* Opened from the planning's "block dates" link (?block=1). */}
+        <details id="block" className="group scroll-mt-20" open={query.block === "1"}>
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{tap("add")}</summary>
           <div className="mt-4">
             <AppointmentForm vehicleId={vehicle.id} today={today} />
@@ -337,6 +341,7 @@ async function VehicleFile({
             <RepairForm
               vehicleId={vehicle.id}
               today={today}
+              garages={garages}
               openDamages={open.map((d) => ({
                 id: d.id,
                 label: `${place(d)} — ${d.description}`,

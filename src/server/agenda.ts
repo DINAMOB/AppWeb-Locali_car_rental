@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { agencyDateTime } from "@/lib/rental-search";
 import fr from "../../messages/fr.json";
 import { expireStaleBookings } from "./bookings";
+import { endsAfter } from "@/lib/open-end";
 
 const DAY_MS = 86_400_000;
 /** Days listed after today on the dashboard. */
@@ -153,7 +154,7 @@ export async function fleetCalendarEvents(
     prisma.booking.findMany({
       where: {
         status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
-        endAt: { gte: from },
+        ...endsAfter(from, true),
         startAt: { lt: to },
       },
       select: {
@@ -193,12 +194,17 @@ export async function fleetCalendarEvents(
           url,
           ...moment(b.startAt),
         },
-        {
-          uid: `booking-${b.id}-end@locali`,
-          summary: t("return", values),
-          url,
-          ...moment(b.endAt),
-        },
+        // A courtesy car lent without an end (SAV) has no return to show yet.
+        ...(b.endAt
+          ? [
+              {
+                uid: `booking-${b.id}-end@locali`,
+                summary: t("return", values),
+                url,
+                ...moment(b.endAt),
+              },
+            ]
+          : []),
       ];
     }),
     ...appointments.map((a): CalendarEvent => ({

@@ -10,7 +10,7 @@ import {
   type CalendarShareError,
 } from "./google-calendar";
 
-// The fleet calendar in staff's own Google Calendar (D42): a staff member asks from the profile
+// The fleet calendar in staff's own Google Calendar (D43): a staff member asks from the profile
 // menu, the owner grants or withdraws on /admin/calendar. Google keeps who has access; the site
 // keeps only the pending requests. Callers have run requireAdmin / requireOwner.
 

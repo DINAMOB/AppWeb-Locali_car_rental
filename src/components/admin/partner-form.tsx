@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useRef } from "react";
+import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
 import { useFieldError } from "@/lib/form-errors";
@@ -32,9 +33,10 @@ export function PartnerForm({
   const field = (name: keyof typeof values, opts: { required?: boolean; type?: string } = {}) => (
     <Field label={t(`fields.${name}`)} className={name === "dailyRate" ? "max-w-40" : ""}>
       {name === "address" ? (
-        <textarea
+        <AddressField
           name={name}
-          rows={3}
+          required={false}
+          fillForm={false}
           maxLength={300}
           defaultValue={values[name]}
           className={FIELD_CONTROL}

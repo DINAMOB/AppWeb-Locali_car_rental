@@ -162,9 +162,13 @@ dc build
 dc --profile tools build tools   # le conteneur des migrations (profil à part : pas reconstruit par « dc build »)
 dc run --rm tools     # nouvelles migrations, s'il y en a
 dc restart caddy      # si deploy/Caddyfile a changé
-dc up -d              # remplace l'app ; quelques secondes d'interruption
+dc up -d              # remplace l'app (et Caddy si deploy/caddy/Dockerfile a changé) ; quelques secondes d'interruption
 docker image prune -f
 ```
+
+Caddy est construit avec le module de limite de débit (`deploy/caddy/Dockerfile`) : un visiteur trop
+rapide reçoit `429`. Seuils dans `deploy/Caddyfile` (`rate_limit`). Envois de plus de 1 Mo refusés
+hors `/admin`. Limites mémoire/CPU des conteneurs dans `docker-compose.prod.yml`.
 
 Pendant une mise à jour, personne n'a rien à faire : la page suivante ouverte charge la nouvelle
 version, et un formulaire en cours de saisie s'envoie normalement après le déploiement, à condition
@@ -242,7 +246,7 @@ Mise en place (une fois, 15 minutes) :
 3. Google Agenda (compte de l'agence) : créer un agenda « Locali : flotte » (Autres agendas, +, Créer).
    Dans ses paramètres : **Partager avec des personnes → Ajouter** l'adresse du compte de service
    (`…@….iam.gserviceaccount.com`), droit **Apporter des modifications et gérer le partage** (sans le partage, la page
-   `/admin/calendar` ne peut pas ajouter l'équipe : D42). Plus bas,
+   `/admin/calendar` ne peut pas ajouter l'équipe : D43). Plus bas,
    **Intégrer l'agenda → ID de l'agenda** (`…@group.calendar.google.com`).
 4. Dans `.env.production` (section 9 bis) :
    - `GOOGLE_CALENDAR_ID` : l'ID de l'agenda ;

@@ -20,7 +20,8 @@
       "beforeLinked": "La date de fin ne peut pas être avant la date de début.",
       "close": "Fermer"
     },
-    "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers »."
+    "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers ».",
+    "openEnd": "Fin indéterminée"
   },
   "Nav": {
     "home": "Accueil",
@@ -104,7 +105,18 @@
         "text": "Vous payez la location au comptoir, à la remise des clés."
       }
     },
-    "scrollCue": "Découvrir"
+    "scrollCue": "Découvrir",
+    "categories": {
+      "label": "Par type",
+      "title": "Quel véhicule pour votre séjour ?",
+      "from": "dès {price} / jour",
+      "count": "{count, plural, one {# véhicule} other {# véhicules}}"
+    },
+    "closing": {
+      "title": "Prêt à prendre <em>la route</em> ?",
+      "text": "Choisissez vos dates : vous voyez tout de suite les voitures libres et leur prix total.",
+      "button": "Voir les voitures"
+    }
   },
   "Cars": {
     "title": "Nos voitures",
@@ -219,7 +231,9 @@
     "testAccountDeveloper": "Développeur",
     "passwordRequired": "Saisissez votre mot de passe.",
     "tooManyAttempts": "Trop de tentatives. Patientez une minute avant de réessayer.",
-    "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code."
+    "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.",
+    "firstName": "Prénom",
+    "lastName": "Nom"
   },
   "Account": {
     "title": "Mon compte",
@@ -643,6 +657,8 @@
       "driverName": "Nom et prénom",
       "driverLicenseNumber": "N° de permis",
       "driverIdNumber": "N° de pièce d'identité",
+      "driverLicenseExample": "Ex. 123456789012",
+      "driverIdExample": "Ex. 12AB34567",
       "driverHint": "Les trois champs, après contrôle des originaux au comptoir. Aucune copie n'est conservée.",
       "places": "Lieux",
       "pickupPlace": "Nouveau lieu de départ",
@@ -654,6 +670,8 @@
       "errors": {
         "amendmentEmpty": "Remplissez au moins un changement : conducteur, lieu ou clause.",
         "driverIncomplete": "Pour ajouter un conducteur, renseignez son nom, son n° de permis et son n° de pièce d'identité.",
+        "driverLicenseInvalid": "Numéro de permis invalide : 6 à 20 lettres ou chiffres, tel qu'inscrit en case 5.",
+        "driverIdInvalid": "Numéro de pièce d'identité invalide : 5 à 20 lettres ou chiffres.",
         "unavailable": "Cette réservation ne peut plus recevoir d'avenant (annulée ou terminée). Rechargez la page."
       },
       "addDriver": "Ajouter un conducteur",
@@ -711,7 +729,6 @@
     "menu": "Menu",
     "menuClose": "Fermer",
     "breadcrumb": "Fil d'Ariane",
-    "homeShort": "Accueil",
     "vehicleAlerts": {
       "column": "À surveiller",
       "ok": "RAS",
@@ -904,7 +921,7 @@
     "account": "Mon compte"
   },
   "Footer": {
-    "tagline": "La location de voiture, sans le comptoir.",
+    "tagline": "La location de voiture, simplement.",
     "site": "Le site",
     "book": "Réserver",
     "account": "Mon espace",
@@ -975,7 +992,7 @@
       "booking": {
         "title": "Réservation et prix",
         "p1": "La réservation est faite sur ce site ou auprès de l'agence, pour un véhicule et des dates précises. Une référence de réservation (LOC-XXXXXX) et un numéro de contrat sont alors communiqués. Avant de réserver, le Locataire accepte les présentes conditions ; la version acceptée est conservée avec sa réservation.",
-        "p2": "Réservation sans compte : le Locataire qui réserve sans être connecté indique ses coordonnées et ses informations de conducteur ; un compte client est alors créé automatiquement à son nom. Un e-mail lui est envoyé : la réservation n'est maintenue que s'il clique sur le lien de cet e-mail dans l'heure, lien qui lui permet aussi de choisir son mot de passe. À défaut, la réservation est annulée et le véhicule libéré.",
+        "p2": "Réservation sans compte : le Locataire qui réserve sans être connecté indique ses coordonnées et ses informations de conducteur ; un compte client est alors créé automatiquement à son nom. Un e-mail lui est envoyé : la réservation n'est maintenue que s'il clique sur le lien de cet e-mail dans les 20 minutes, lien qui lui permet aussi de choisir son mot de passe. À défaut, la réservation est annulée et le véhicule libéré.",
         "p3": "Une réservation reste en attente tant que le dépôt de garantie n'est pas constitué (article 11) ; elle bloque le véhicule pendant ce temps. Un même client ne peut pas avoir plus de 3 réservations en attente à la fois ; les réservations prises par l'agence ne sont pas comptées.",
         "p4": "Les prix sont indiqués en euros TTC, par jour de location. Toute tranche de 24 heures entamée est facturée comme un jour complet ; les heures indiquées sont celles de l'agence (heure de La Réunion). Le kilométrage est illimité, sans frais de réservation. Le prix de la location se règle au comptoir de l'agence, à la remise du véhicule : aucun paiement n'est demandé en ligne à la commande. Une facture est émise lors du règlement (article 14).",
         "p5": "Remises : une remise peut s'appliquer automatiquement (selon le véhicule, sa catégorie, la durée ou les dates de location), être réservée à un client, ou dépendre d'un code promo saisi sur la page de réservation. Les remises ne se cumulent pas : la plus avantageuse pour le Locataire est retenue. Elles s'apprécient à la date de départ de la location, et non à la date de la commande. La remise retenue figure sur le récapitulatif, le contrat et la facture ; une modification ultérieure des offres ne change pas une réservation déjà faite.",
@@ -1123,7 +1140,7 @@
         "data": "Réservation sans compte : nom, e-mail et informations de conducteur saisis sur la page de réservation",
         "purpose": "Créer votre compte et vous envoyer le lien qui confirme la réservation et permet de choisir un mot de passe",
         "basis": "Mesures précontractuelles ; contrat",
-        "duration": "Comme le compte. Sans clic sur le lien dans l'heure, la réservation est annulée ; le compte reste, vous pouvez le supprimer"
+        "duration": "Comme le compte. Sans clic sur le lien dans les 20 minutes, la réservation est annulée ; le compte reste, vous pouvez le supprimer"
       },
       "password": {
         "data": "Mot de passe (chiffré, illisible pour nous)",
@@ -1362,7 +1379,8 @@
       "cancellation": "Annulation : de droit jusqu'à {hours} h avant le départ, avec des frais de {percent} % du total. Sans nouvelles {grace} h après l'heure de départ prévue, la réservation est annulée avec les mêmes frais.",
       "seller": "Loueur : {seller}.",
       "contact": "Contact de l'agence : {contact}.",
-      "mediator": "Médiateur de la consommation, en cas de litige non résolu avec l'agence : {mediator}."
+      "mediator": "Médiateur de la consommation, en cas de litige non résolu avec l'agence : {mediator}.",
+      "datesOpen": "Départ le {start}, retour indéterminé : jusqu'à la restitution du véhicule."
     },
     "bookingConfirmed": {
       "subject": "Votre réservation {reference} est confirmée",
@@ -1427,8 +1445,8 @@
     "guestBookingConfirm": {
       "subject": "Confirmez votre réservation {reference}",
       "title": "Confirmez votre réservation",
-      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans l'heure et choisissez votre mot de passe : vous pourrez ensuite suivre votre réservation et signer votre contrat en ligne.",
-      "note": "Sans confirmation dans l'heure, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
+      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans les 20 minutes et choisissez votre mot de passe : vous pourrez ensuite suivre votre réservation et signer votre contrat en ligne.",
+      "note": "Sans confirmation dans les 20 minutes, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
       "button": "Confirmer ma réservation"
     },
     "depositReminder": {
@@ -1493,9 +1511,9 @@
       "subject": "Facture véhicule de courtoisie — réservation {reference}",
       "title": "Facture véhicule de courtoisie",
       "body": "Bonjour, voici la facture du véhicule de courtoisie prêté pour la réservation {reference} :",
-      "button": "Ouvrir la facture et le contrat",
-      "details": "Facture {number}, bon de commande {order}, véhicule prêté à {driver}. Total TTC : {total}.",
-      "note": "La facture et le contrat signé du véhicule de courtoisie s'impriment ou s'enregistrent en PDF depuis le lien. Ce lien ouvre ces documents seulement."
+      "button": "Ouvrir la facture, le contrat et le bon de commande",
+      "details": "Facture {number}, bon de commande {order} (véhicule du client {plate}), véhicule de courtoisie prêté à {driver}. Total TTC : {total}.",
+      "note": "La facture, le contrat signé et le bon de commande du véhicule de courtoisie s'ouvrent, s'impriment ou s'enregistrent en PDF depuis le lien. Ce lien ouvre ces documents seulement."
     },
     "customerInvoice": {
       "subject": "Votre facture — réservation {reference}",
@@ -1509,8 +1527,8 @@
     "bookingLinkConfirm": {
       "subject": "Confirmez votre réservation {reference}",
       "title": "Confirmez votre réservation",
-      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans l'heure.",
-      "note": "Sans confirmation dans l'heure, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
+      "body": "Bonjour {name}, merci pour votre réservation {reference}. Pour la confirmer, cliquez sur le bouton ci-dessous dans les 20 minutes.",
+      "note": "Sans confirmation dans les 20 minutes, la réservation est annulée et le véhicule libéré. Si vous n'avez rien réservé, ignorez cet e-mail.",
       "button": "Confirmer ma réservation"
     },
     "staffNewBooking": {
@@ -1697,7 +1715,7 @@
     "country": "Pays",
     "license": "Permis de conduire",
     "licenseNumber": "Numéro de permis",
-    "licenseNumberHint": "Case 5 du permis. Vide : relevé au comptoir.",
+    "licenseNumberHint": "Case 5 du permis, ex. 123456789012. Vide : relevé au comptoir.",
     "licenseIssuedOn": "Date d'obtention",
     "licenseIssuedOnHint": "Case 10 du permis.",
     "licenseExpiresOn": "Date d'expiration",
@@ -1710,7 +1728,7 @@
       "invalidPhone": "Numéro de téléphone invalide.",
       "invalidBirthDate": "Date de naissance invalide.",
       "invalidAddress": "Indiquez votre adresse.",
-      "invalidPostalCode": "Indiquez votre code postal.",
+      "invalidPostalCode": "Code postal invalide : 5 chiffres en France (ex. 97400).",
       "invalidCity": "Indiquez votre ville.",
       "invalidCountry": "Indiquez votre pays.",
       "invalidLicenseNumber": "Numéro de permis invalide : 6 à 20 lettres ou chiffres.",
@@ -1730,7 +1748,7 @@
     },
     "idDocument": "Pièce d'identité",
     "idDocumentNumber": "N° de carte d'identité ou de passeport",
-    "idDocumentNumberHint": "Vide : relevé au comptoir.",
+    "idDocumentNumberHint": "Lettres et chiffres, ex. 12AB34567. Vide : relevé au comptoir.",
     "missing": "À compléter : {parts}.",
     "parts": {
       "phone": "téléphone",
@@ -1771,7 +1789,7 @@
     "driverFix": "Compléter mes informations de conducteur",
     "submit": "Commander avec obligation de paiement",
     "submitting": "Envoi…",
-    "afterSubmit": "Votre réservation sera en attente jusqu'au blocage de la caution. Vous recevrez un récapitulatif par e-mail.",
+    "afterSubmit": "Votre réservation est confirmée dès l'envoi. Caution et paiement au comptoir, à la remise des clés. Vous recevrez un récapitulatif par e-mail.",
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "errors": {
       "invalidForm": "Le formulaire est incomplet. Rechargez la page et réessayez.",
@@ -1788,7 +1806,7 @@
       "invalidPhone": "Numéro de téléphone invalide.",
       "invalidBirthDate": "Date de naissance invalide.",
       "invalidAddress": "Indiquez votre adresse.",
-      "invalidPostalCode": "Indiquez votre code postal.",
+      "invalidPostalCode": "Code postal invalide : 5 chiffres en France (ex. 97400).",
       "invalidCity": "Indiquez votre ville.",
       "invalidCountry": "Indiquez votre pays.",
       "invalidLicenseNumber": "Numéro de permis invalide : 6 à 20 lettres ou chiffres.",
@@ -1808,16 +1826,19 @@
       "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
       "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
       "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV.",
-      "invalidExtras": "Numéro de vol non valide (lettres et chiffres, ex. : AF652) ou remarque trop longue (500 caractères au plus).",
+      "invalidExtras": "Numéro de vol non valide : code de la compagnie puis numéro (ex. AF652, UU975), ou remarque trop longue (500 caractères au plus).",
       "invalidDeliveryFee": "Montant de livraison non valide (en euros, ex. : 48,60).",
-      "signInToBook": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées)."
+      "signInToBook": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
+      "tooManyAttempts": "Trop de réservations envoyées depuis cette connexion. Réessayez dans une heure ou appelez l'agence."
     },
     "booked": {
       "title": "Réservation reçue",
-      "text": "Votre réservation {reference} est enregistrée. Elle reste en attente jusqu'au blocage de la caution ; un récapitulatif vous a été envoyé par e-mail.",
+      "text": "Votre réservation {reference} est enregistrée. Elle est confirmée ; un récapitulatif vous a été envoyé par e-mail.",
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et votre carte bancaire : le total se règle à la récupération du véhicule."
     },
     "chooseDatesLink": "Choisir mes dates",
+    "seeFreeCars": "Voir les voitures libres sur ces dates",
+    "toDriverForm": "Remplir mes informations",
     "discount": "Remise {percent} %",
     "offerRequest": {
       "title": "Une nouvelle offre s'applique à votre réservation",
@@ -1880,20 +1901,22 @@
       "name": "Nom et prénom",
       "email": "Adresse e-mail",
       "emailHint": "Le lien de confirmation y est envoyé.",
-      "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
+      "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans les 20 minutes. Sans confirmation, elle est annulée et le véhicule libéré.",
       "youngDriverNote": "Jeune conducteur (moins de {age} ans ou moins de {years} ans de permis) : seuls certains véhicules l'acceptent, avec une caution plus élevée.",
       "help": "Comment ça marche ?",
-      "createAccount": "Créer mon compte client"
+      "createAccount": "Créer mon compte client",
+      "firstName": "Prénom",
+      "lastName": "Nom"
     },
     "received": {
       "title": "Réservation enregistrée",
       "reference": "Référence : {reference}",
       "step1": "Ouvrez l'e-mail « Confirmez votre réservation » que nous venons de vous envoyer.",
-      "step2": "Cliquez sur le bouton dans l'heure et choisissez votre mot de passe : la réservation est confirmée.",
+      "step2": "Cliquez sur le bouton dans les 20 minutes et choisissez votre mot de passe : la réservation est confirmée.",
       "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
       "spam": "Rien reçu ? Regardez dans les indésirables. Sinon, utilisez « Mot de passe oublié » sur la page de connexion avec la même adresse : le lien reçu confirme aussi la réservation.",
       "signIn": "Aller à la connexion",
-      "linkStep2": "Cliquez sur « Confirmer ma réservation » dans l'heure : le véhicule vous est réservé.",
+      "linkStep2": "Cliquez sur « Confirmer ma réservation » dans les 20 minutes : le véhicule vous est réservé.",
       "linkStep3": "Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir.",
       "linkSpam": "Rien reçu ? Regardez dans les indésirables, ou appelez l'agence avec votre référence.",
       "cars": "Voir les véhicules"
@@ -1917,7 +1940,8 @@
     },
     "extras": {
       "flightNumber": "N° de vol",
-      "flightNumberHint": "Si vous arrivez en avion : l'agence voit un éventuel retard.",
+      "flightNumberHint": "Si vous arrivez en avion : l'agence voit un éventuel retard.",
+      "flightNumberExample": "Ex. AF652",
       "customerNote": "Remarques pour l'agence",
       "customerNoteHint": "Siège bébé, heure d'arrivée, demande particulière…"
     },
@@ -2042,6 +2066,8 @@
     "buyerVat": "TVA : {number}",
     "orderNumber": "Bon de commande : {number}",
     "orderDriver": "Véhicule de courtoisie prêté à : {name}",
+    "orderPlate": "Véhicule du client en réparation : {plate}",
+    "partnerOrderScan": "Bon de commande scanné (PDF)",
     "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande.",
     "deliveryLine": "Livraison et reprise",
     "deliveryLineKm": "Livraison et reprise ({km} km)"
@@ -2095,7 +2121,9 @@
       "pickupPlace": "Lieu de départ",
       "returnPlace": "Lieu de retour",
       "delivery": "Option livraison / récupération",
-      "deliveryNone": "Néant"
+      "deliveryNone": "Néant",
+      "openEnd": "Indéterminée : jusqu'à la restitution du véhicule",
+      "atReturn": "Calculés à la restitution"
     },
     "price": {
       "title": "Prix et paiement",
@@ -2107,7 +2135,8 @@
       "discount": "Remise {percent} %",
       "youngDriver": "Caution majorée : jeune conducteur.",
       "delivery": "Livraison et reprise",
-      "deliveryKm": "Livraison et reprise ({km} km)"
+      "deliveryKm": "Livraison et reprise ({km} km)",
+      "totalAtReturn": "Calculé à la restitution, facturé au partenaire"
     },
     "driver": {
       "title": "Conducteur",
@@ -2530,7 +2559,8 @@
     "overdue": "Retour en retard : véhicule toujours dehors",
     "overdueShort": "En retard",
     "notInService": "À remettre en service",
-    "inspectionOverdue": "Contrôle technique dépassé"
+    "inspectionOverdue": "Contrôle technique dépassé",
+    "block": "Bloquer des dates"
   },
   "Appointments": {
     "title": "Disponibilités",
@@ -2549,6 +2579,7 @@
       "INSURANCE": "Assurance",
       "SERVICE": "Entretien",
       "REPAIR": "Garage",
+      "UNAVAILABLE": "Indisponible",
       "OTHER": "Autre"
     },
     "add": "Ajouter un rendez-vous",
@@ -2824,7 +2855,7 @@
     "summaryStep": "3. Récapitulatif",
     "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
-    "invalidClient": "Vérifiez le nom et l'adresse e-mail.",
+    "invalidClient": "Vérifiez le nom, l'adresse e-mail et le téléphone (6 chiffres au moins).",
     "name": "Nom complet",
     "noAccountNote": "Le client recevra un e-mail pour choisir son mot de passe : l'agence ne le connaît jamais. Vérifiez l'adresse avec lui avant de valider.",
     "createClient": "Créer le compte client",
@@ -2886,7 +2917,11 @@
       "row": "Livraison et reprise",
       "distance": "{place} : {km} km depuis l'agence (route).",
       "unverified": "{place} : adresse non vérifiable par l'API des adresses. Gardée telle quelle ; seul le forfait est compté, ajustez le montant si besoin."
-    }
+    },
+    "daysAtReturn": "Calculés à la restitution",
+    "openEndHint": "Location SAV : laissez vide si la date de retour n'est pas connue. Le véhicule reste bloqué jusqu'à sa réception.",
+    "firstName": "Prénom",
+    "lastName": "Nom"
   },
   "Agenda": {
     "late": "En retard",
@@ -3033,7 +3068,7 @@
           },
           {
             "q": "Puis-je réserver sans créer de compte ?",
-            "a": "Oui. Sur la page de réservation, remplissez vos coordonnées et votre permis ; créer un compte est une case facultative. Vous recevez un e-mail « Confirmez votre réservation » : cliquez sur le bouton dans l'heure. Sans ce clic, la réservation est annulée et le véhicule libéré."
+            "a": "Oui. Sur la page de réservation, remplissez vos coordonnées et votre permis ; créer un compte est une case facultative. Vous recevez un e-mail « Confirmez votre réservation » : cliquez sur le bouton dans les 20 minutes. Sans ce clic, la réservation est annulée et le véhicule libéré."
           },
           {
             "q": "J'ai déjà un compte avec cette adresse",
@@ -3150,7 +3185,7 @@
           "items": [
             {
               "q": "Une réservation arrive",
-              "a": "Elle est « Confirmée » dès sa création et bloque le véhicule ; la caution se prend au comptoir. Seule une réservation faite en ligne reste « En attente » jusqu'à ce que le client clique sur le lien reçu par e-mail : sans ce clic dans l'heure, elle est annulée (« non confirmée à temps »). Une alerte (e-mail, notification) prévient l'équipe."
+              "a": "Elle est « Confirmée » dès sa création et bloque le véhicule ; la caution se prend au comptoir. Seule une réservation faite en ligne reste « En attente » jusqu'à ce que le client clique sur le lien reçu par e-mail : sans ce clic dans les 20 minutes, elle est annulée (« non confirmée à temps »). Une alerte (e-mail, notification) prévient l'équipe."
             },
             {
               "q": "Prendre une réservation au comptoir ou par téléphone",
@@ -3510,7 +3545,7 @@
     "discount": "Remise de {percent} % incluse ({amount})",
     "paidAt": "Réglé à l'agence au départ.",
     "deposit": "Caution",
-    "depositNote": "Bloquée, pas débitée ; rendue au retour.",
+    "depositNote": "Empreinte sur votre carte au comptoir, pas débitée ; libérée au retour.",
     "agency": "Joindre l'agence",
     "agencyNote": "Donnez votre référence {reference}.",
     "bringTitle": "À apporter au départ :",
@@ -3518,7 +3553,7 @@
   },
   "Hints": {
     "phase": {
-      "pending": "Réservée en ligne, en attente du clic du client sur le lien reçu par e-mail : sans ce clic dans l'heure, la réservation est annulée et la voiture libérée.",
+      "pending": "Réservée en ligne, en attente du clic du client sur le lien reçu par e-mail : sans ce clic dans les 20 minutes, la réservation est annulée et la voiture libérée.",
       "upcoming": "Caution déposée, le départ est un autre jour.",
       "pickupToday": "Le client vient chercher le véhicule aujourd'hui.",
       "ongoing": "Clés remises, le véhicule est chez le client.",
@@ -3769,7 +3804,7 @@
           },
           "noShow": {
             "title": "Client absent",
-            "body": "Un client absent n'est jamais annulé tout seul : appelez-le, puis annulez vous-même depuis sa réservation avec le motif « non-présentation » (article 11 des CGL). Seule une réservation faite en ligne sans lien confirmé expire seule, au bout d'une heure."
+            "body": "Un client absent n'est jamais annulé tout seul : appelez-le, puis annulez vous-même depuis sa réservation avec le motif « non-présentation » (article 11 des CGL). Seule une réservation faite en ligne sans lien confirmé expire seule, au bout de 20 minutes."
           },
           "damage": {
             "title": "Dégât au retour",
@@ -3918,25 +3953,6 @@
     "driverPapers": {
       "title": "Permis et pièce d'identité"
     }
-  },
-  "BookingRecap": {
-    "title": "Récapitulatif de la réservation",
-    "created": "Réservation {reference} créée.",
-    "customer": "Client",
-    "period": "Période",
-    "places": "Lieux",
-    "noDeposit": "Aucune (véhicule de courtoisie)",
-    "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
-    "next": "Étape suivante",
-    "nextSign": "Signez le contrat pour l’agence, puis envoyez-le au client par e-mail ou faites-le signer sur place. La signature est la dernière étape avant la remise des clés.",
-    "nextAgencySigned": "Le contrat est signé pour l’agence par {name}. Au tour du client : faites-le signer sur place ou envoyez-lui le lien par e-mail.",
-    "signContract": "Signer le contrat pour l’agence",
-    "openFile": "Ouvrir la fiche de la réservation",
-    "print": "Imprimer",
-    "nextSigned": "Le contrat est signé par l’agence ({name}) et par le client.",
-    "signOnSite": "Faire signer le client sur place",
-    "sendLink": "Envoyer le lien au client par e-mail",
-    "linkSent": "Lien envoyé au client."
   },
   "Changelog": {
     "nav": "Nouveautés",

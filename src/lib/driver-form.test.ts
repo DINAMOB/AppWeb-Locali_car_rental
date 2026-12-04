@@ -71,6 +71,16 @@ describe("parseDriverForm", () => {
     expect(r.ok && r.value.country).toBe("France");
     expect(err({ country: " " })).toBe("invalidCountry");
   });
+  it("wants five digits for a French postcode, any short code elsewhere", () => {
+    const r = parseDriverForm(form({ ...ok, postalCode: " 974 00 " }), TODAY);
+    expect(r.ok && r.value.postalCode).toBe("97400");
+    expect(err({ postalCode: "9740" })).toBe("invalidPostalCode");
+    expect(err({ postalCode: "abcde" })).toBe("invalidPostalCode");
+    expect(err({ postalCode: "97400", country: "La Réunion" })).toBeNull();
+    expect(err({ postalCode: "974", country: "Réunion" })).toBe("invalidPostalCode");
+    expect(err({ postalCode: "SW1A 1AA", country: "Royaume-Uni" })).toBeNull();
+    expect(err({ postalCode: "1000", country: "Belgique" })).toBeNull();
+  });
   it("accepts the usual phone notations", () => {
     expect(err({ phone: "0692.12.34.56" })).toBeNull();
     expect(err({ phone: "06-92-12-34-56" })).toBeNull();

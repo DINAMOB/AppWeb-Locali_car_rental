@@ -257,7 +257,7 @@ export function DateField({
         <CalendarIcon />
       </button>
       {tooEarly && (
-        <span role="alert" className="text-danger block pt-1 text-xs">
+        <span role="alert" className="text-danger block pt-1 text-sm">
           {t("beforeLinked")}
         </span>
       )}

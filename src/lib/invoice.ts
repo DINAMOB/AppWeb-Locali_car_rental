@@ -85,8 +85,11 @@ export type InvoiceContent = {
    * partner who pays for a courtesy car (D34).
    */
   buyer: { name: string; email: string; address: Nullable; vatNumber?: Nullable };
-  /** Partner invoice only: its purchase-order number and who drove the courtesy car. */
-  order?: { number: string; driver: string } | null;
+  /**
+   * Partner invoice only: its purchase-order number, who drove the courtesy car and the plate of
+   * the customer car in repair (plate: added 2026-12-04, absent from earlier invoices).
+   */
+  order?: { number: string; driver: string; plate?: string } | null;
   booking: { reference: string; startAt: string; endAt: string };
   vehicle: { brand: string; model: string; plate: string };
   /**
@@ -133,7 +136,7 @@ export type InvoiceSource = {
   vatRateBp?: number;
   paymentMethod?: PaymentMethod;
   /** Billed to the after-sales partner: paid later on this invoice, not at the counter. */
-  order?: { number: string; driver: string } | null;
+  order?: { number: string; driver: string; plate?: string } | null;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */

@@ -1,5 +1,7 @@
 "use server";
 
+import { headers } from "next/headers";
+import { FIRST_NAME_FIELD, joinPersonName, LAST_NAME_FIELD } from "@/lib/person-name";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
@@ -17,6 +19,13 @@ import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { parseBookingExtras } from "@/lib/booking-extras";
 import { createGuestBooking, type GuestBookingError } from "@/server/guest-booking";
 import { alertStaff } from "@/server/staff-alerts";
+import { isLikelyBot } from "@/lib/bot-check";
+import { allowAttempt, clientIp } from "@/server/rate-limit";
+
+/** Guest bookings allowed per connection (IP) and per email address in an hour. */
+const GUEST_PER_IP = 6;
+const GUEST_PER_EMAIL = 3;
+const HOUR_MS = 60 * 60_000;
 
 /** Translation keys under Booking.errors (and Driver.errors for the driver fields). */
 export type BookingFormError =
@@ -28,6 +37,7 @@ export type BookingFormError =
   | "emailNotVerified"
   | AgencyRateError
   | "orderNumberRequired"
+  | "tooManyAttempts"
   | "invalidExtras"
   | "invalidDeliveryFee";
 export type BookingFormState = { error?: BookingFormError };
@@ -145,7 +155,9 @@ export async function createGuestBookingAction(
 ): Promise<BookingFormState> {
   // Signed in meanwhile (another tab): the page offers the normal order on reload.
   if (await getSession()) return { error: "invalidForm" };
-  // No limit on guest bookings (owner request, 2026-12-04).
+  // Anti-bot (security review 2026-12-04): a robot fills the hidden field or posts at once.
+  // Same answer as a stale form, so it learns nothing.
+  if (isLikelyBot(formData)) return { error: "invalidForm" };
   const now = new Date();
   const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
@@ -158,9 +170,25 @@ export async function createGuestBookingAction(
     return typeof value === "string" ? value : "";
   };
   const email = text("email").trim().toLowerCase();
+  // Counted once the form is valid, so typing mistakes never use up a customer's attempts.
+  // Generous per connection (mobile networks share addresses), tighter per email address.
+  const ip = clientIp(await headers());
+  if (
+    !allowAttempt(`guest-booking:ip:${ip}`, GUEST_PER_IP, HOUR_MS) ||
+    !allowAttempt(`guest-booking:email:${email}`, GUEST_PER_EMAIL, HOUR_MS)
+  ) {
+    return { error: "tooManyAttempts" };
+  }
   const createAccount = formData.get("createAccount") === "on";
   const result = await createGuestBooking(
-    { name: text("name"), email, createAccount, driver: driver.value, vehicleId, ...order },
+    {
+      name: joinPersonName(text(FIRST_NAME_FIELD), text(LAST_NAME_FIELD)),
+      email,
+      createAccount,
+      driver: driver.value,
+      vehicleId,
+      ...order,
+    },
     locale,
     now,
   );
@@ -175,7 +203,15 @@ export async function createGuestBookingAction(
   return redirect({
     href: {
       pathname: "/book/received",
-      query: { reference: booking.reference, ...(createAccount && { account: "1" }) },
+      // What was ordered, restated on the page (echoed back, no database read there).
+      query: {
+        reference: booking.reference,
+        vehicle: vehicleId,
+        start: booking.startAt.toISOString(),
+        end: order.period.end.toISOString(),
+        total: String(booking.totalCents),
+        ...(createAccount && { account: "1" }),
+      },
     },
     locale,
   });

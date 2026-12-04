@@ -9,7 +9,11 @@ import { Field } from "@/components/field";
 import { useFieldError } from "@/lib/form-errors";
 
 const INPUT = FIELD_CONTROL;
-const ERROR_FIELDS = { driverIncomplete: "driverName" };
+const ERROR_FIELDS = {
+  driverIncomplete: "driverName",
+  driverLicenseInvalid: "driverLicenseNumber",
+  driverIdInvalid: "driverIdNumber",
+};
 
 /**
  * Staff form of a contract amendment: an added driver (with the documents checked at the
@@ -63,19 +67,21 @@ export function AmendmentForm({
             <Field label={t("driverLicenseNumber")}>
               <input
                 name="driverLicenseNumber"
-                maxLength={120}
+                maxLength={30}
+                placeholder={t("driverLicenseExample")}
                 autoComplete="off"
                 spellCheck={false}
-                className={INPUT}
+                className={`${INPUT} font-mono uppercase`}
               />
             </Field>
             <Field label={t("driverIdNumber")}>
               <input
                 name="driverIdNumber"
-                maxLength={120}
+                maxLength={30}
+                placeholder={t("driverIdExample")}
                 autoComplete="off"
                 spellCheck={false}
-                className={INPUT}
+                className={`${INPUT} font-mono uppercase`}
               />
             </Field>
           </div>

@@ -94,6 +94,22 @@ export type RentalSearch =
   | ({ kind: "valid"; start: Date; end: Date; days: number } & VehicleFilter)
   | { kind: "invalid"; error: "invalidDates" | "endBeforeStart" | "startInPast" };
 
+/**
+ * A courtesy car (SAV) whose return is not known: the start alone, the end left empty (staff only,
+ * the caller checked it is a partner booking). Same rules as parseRentalSearch for the start.
+ */
+export function parseOpenStart(
+  params: Record<string, string | string[] | undefined>,
+  now: Date,
+): { kind: "open"; start: Date } | { kind: "invalid"; error: "invalidDates" | "startInPast" } {
+  const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+  const day = first(params.start);
+  const start = day ? agencyDateTime(day, first(params.startTime) ?? DEFAULT_PICKUP_TIME) : null;
+  if (!start) return { kind: "invalid", error: "invalidDates" };
+  if (start < now) return { kind: "invalid", error: "startInPast" };
+  return { kind: "open", start };
+}
+
 /** Reads ?start=&startTime=&end=&endTime=&fuel=&category=&transmission= from the URL. */
 export function parseRentalSearch(
   params: Record<string, string | string[] | undefined>,

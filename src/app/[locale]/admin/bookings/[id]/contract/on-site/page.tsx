@@ -6,7 +6,7 @@ import { z } from "zod";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
 import { SignContractForm } from "@/components/sign-contract-form";
-import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
 import { Link, redirect } from "@/i18n/navigation";
 import { requireAdmin } from "@/server/auth";
 import { getContract } from "@/server/contracts";
@@ -50,7 +50,7 @@ async function OnSiteSign({
       <div className="wrap space-y-6 py-4">
         <div className="bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
           <div className="space-y-1">
-            <h1 className={SECTION_TITLE}>{t("onSiteTitle")}</h1>
+            <h1 className={PAGE_TITLE}>{t("onSiteTitle")}</h1>
             <p className="text-muted text-sm">{t("onSiteIntro")}</p>
           </div>
           <Link href={`/admin/bookings/${id}/contract`} className={ACTION_LINK}>

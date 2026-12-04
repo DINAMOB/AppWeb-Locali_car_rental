@@ -1,4 +1,5 @@
 import "server-only";
+import { endsAfter } from "@/lib/open-end";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AppointmentInput } from "@/lib/appointments";
 import { prisma } from "@/lib/prisma";
@@ -73,7 +74,8 @@ export async function createAppointment(
         vehicleId,
         status: { in: ["PENDING", "CONFIRMED"] },
         startAt: { lt: input.endAt },
-        endAt: { gt: input.startAt },
+        // A courtesy car lent without an end (SAV) holds the car until its reception.
+        ...endsAfter(input.startAt),
       },
       select: { reference: true },
       orderBy: { startAt: "asc" },
@@ -110,7 +112,12 @@ export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date
   const overlap = { startAt: { lt: to }, endAt: { gt: from } };
   const [bookings, appointments, upcoming] = await Promise.all([
     prisma.booking.findMany({
-      where: { vehicleId, status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] }, ...overlap },
+      where: {
+        vehicleId,
+        status: { in: ["PENDING", "CONFIRMED", "COMPLETED"] },
+        startAt: { lt: to },
+        ...endsAfter(from),
+      },
       select: {
         id: true,
         reference: true,

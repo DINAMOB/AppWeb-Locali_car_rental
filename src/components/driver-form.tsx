@@ -14,7 +14,7 @@ import {
   FIELD_WIDTH,
 } from "@/components/ui";
 import { Field } from "@/components/field";
-import { DRIVER_ERROR_FIELDS } from "@/lib/driver-form";
+import { DOCUMENT_NUMBER_PATTERN, DRIVER_ERROR_FIELDS, PHONE_PATTERN } from "@/lib/driver-form";
 import { useFieldError } from "@/lib/form-errors";
 import { DateField } from "@/components/date-field";
 import { AddressField } from "@/components/address-field";
@@ -104,6 +104,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
               type="tel"
               required
               maxLength={30}
+              pattern={PHONE_PATTERN}
               autoComplete="tel"
               defaultValue={values.phone ?? ""}
               className={INPUT}
@@ -169,6 +170,8 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
           <input
             name="licenseNumber"
             maxLength={30}
+            pattern={DOCUMENT_NUMBER_PATTERN}
+            spellCheck={false}
             autoComplete="off"
             defaultValue={values.licenseNumber ?? ""}
             className={`${INPUT} font-mono uppercase`}
@@ -207,6 +210,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
           <input
             name="idDocumentNumber"
             maxLength={30}
+            pattern={DOCUMENT_NUMBER_PATTERN}
             autoComplete="off"
             spellCheck={false}
             defaultValue={values.idDocumentNumber ?? ""}

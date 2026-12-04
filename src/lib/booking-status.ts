@@ -1,5 +1,6 @@
 // Booking status changes made by staff. Pure: usable in Server Actions and tests.
 import { agencyDay } from "./driver";
+import { endOrOpen } from "./open-end";
 // COMPLETED is not here: the return condition report sets it (src/server/fleet-care.ts).
 
 export type BookingStatus = "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED";
@@ -46,7 +47,13 @@ export const BOOKING_PHASES = [
 export type BookingPhase = (typeof BOOKING_PHASES)[number];
 
 export function bookingPhase(
-  b: { status: BookingStatus; startAt: Date; endAt: Date; pickedUp: boolean; returned: boolean },
+  b: {
+    status: BookingStatus;
+    startAt: Date;
+    endAt: Date | null;
+    pickedUp: boolean;
+    returned: boolean;
+  },
   now: Date,
   dayOf: (d: Date) => string,
 ): BookingPhase {
@@ -55,6 +62,8 @@ export function bookingPhase(
   if (b.status === "PENDING") return "pending";
   const today = dayOf(now);
   if (b.pickedUp) {
+    // A courtesy car with no end yet (SAV) is simply out until its reception.
+    if (b.endAt === null) return "ongoing";
     if (b.endAt < now) return "overdue";
     return dayOf(b.endAt) === today ? "returnToday" : "ongoing";
   }
@@ -64,7 +73,7 @@ export function bookingPhase(
 
 /** bookingPhase from a booking with its condition report kinds, in agency days. */
 export function phaseOf(
-  b: { status: BookingStatus; startAt: Date; endAt: Date; inspections: { kind: string }[] },
+  b: { status: BookingStatus; startAt: Date; endAt: Date | null; inspections: { kind: string }[] },
   now: Date,
 ): BookingPhase {
   return bookingPhase(
@@ -97,7 +106,12 @@ const DESK_RANK: Record<BookingPhase, number> = {
  * finished and cancelled ones from the newest. Pure; `now` from the caller.
  */
 export function sortForDesk<
-  T extends { status: BookingStatus; startAt: Date; endAt: Date; inspections: { kind: string }[] },
+  T extends {
+    status: BookingStatus;
+    startAt: Date;
+    endAt: Date | null;
+    inspections: { kind: string }[];
+  },
 >(bookings: T[], now: Date): T[] {
   const keyed = bookings.map((b) => ({ b, rank: DESK_RANK[phaseOf(b, now)] }));
   const time = (x: { b: T; rank: number }) =>
@@ -106,7 +120,7 @@ export function sortForDesk<
       : x.rank === DESK_RANK.ongoing ||
           x.rank === DESK_RANK.returnToday ||
           x.rank === DESK_RANK.overdue
-        ? x.b.endAt.getTime()
+        ? endOrOpen(x.b.endAt).getTime()
         : x.b.startAt.getTime();
   return keyed.sort((x, y) => x.rank - y.rank || time(x) - time(y)).map((x) => x.b);
 }

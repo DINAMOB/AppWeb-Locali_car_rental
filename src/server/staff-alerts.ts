@@ -97,7 +97,10 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
     const dates = formatDateTimeRange(
       intlFormatter(locale, "Indian/Reunion"),
       booking.startAt,
-      booking.endAt,
+      booking.endAt ??
+        createTranslator({ locale, messages: emailMessages(locale), namespace: "Common" })(
+          "openEnd",
+        ),
     );
     return staffAlertEmail(s.email, locale, kind, {
       reference: booking.reference,

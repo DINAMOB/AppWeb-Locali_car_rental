@@ -52,7 +52,11 @@ export type ContractContent = {
     excessCents: number | null;
   } | null;
   /** Instants in UTC; shown in the agency time zone. */
-  period: { startAt: string; endAt: string; daysBilled: number };
+  /**
+   * endAt and daysBilled null: a courtesy car lent without an end (SAV), the days and the price
+   * are set at its reception (migration sav_open_end).
+   */
+  period: { startAt: string; endAt: string | null; daysBilled: number | null };
   price: {
     currency: typeof CURRENCY;
     dailyRateCents: number;
@@ -163,7 +167,7 @@ export type ContractInput = {
   booking: {
     reference: string;
     startAt: Date;
-    endAt: Date;
+    endAt: Date | null;
     dailyRateCents: number;
     discountCents: number;
     discountPercent: number | null;
@@ -233,8 +237,8 @@ export function buildContractContent(input: ContractInput): ContractContent {
       : null,
     period: {
       startAt: booking.startAt.toISOString(),
-      endAt: booking.endAt.toISOString(),
-      daysBilled: rentalDays(booking.startAt, booking.endAt),
+      endAt: booking.endAt?.toISOString() ?? null,
+      daysBilled: booking.endAt ? rentalDays(booking.startAt, booking.endAt) : null,
     },
     price: {
       currency: CURRENCY,
