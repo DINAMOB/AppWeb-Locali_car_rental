@@ -34,6 +34,10 @@ export type AdminActionError =
   | "nameTaken"
   | "roleInUse"
   | "unknownRole"
+  | "invalidEmail"
+  | "calendarOff"
+  | "calendarForbidden"
+  | "calendarFailed"
   | ExtensionError;
 
 /** Outcome of a form that stays on the page: an error, or done (shown as a confirmation). */

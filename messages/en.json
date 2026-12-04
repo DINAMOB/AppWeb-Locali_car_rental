@@ -49,7 +49,9 @@
       "documents": "My documents",
       "documentsHint": "Driving licence",
       "help": "Help",
-      "accountHint": "My rental, my bookings, my details"
+      "accountHint": "My rental, my bookings, my details",
+      "calendar": "Schedule in my calendar",
+      "calendarHint": "See departures and returns in Google Calendar"
     },
     "dev": "Developer space",
     "mainNav": "Main navigation",
@@ -403,7 +405,11 @@
       "rescheduleUnavailable": "The vehicle is not free on these dates (another booking or appointment).",
       "rescheduleSame": "These are already the booking's dates.",
       "invalidRate": "The daily rate is not valid: an amount in euros, for example 39.50.",
-      "rateNoteRequired": "Say why the daily rate changes."
+      "rateNoteRequired": "Say why the daily rate changes.",
+      "invalidEmail": "Invalid email address.",
+      "calendarOff": "Google Calendar is not set up on this server.",
+      "calendarForbidden": "Google refuses: in the calendar settings, give the service account the “Make changes and manage sharing” right.",
+      "calendarFailed": "Google is not answering. Try again in a few minutes."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -2321,6 +2327,11 @@
       },
       "partner": {
         "update": "After-sales partner updated"
+      },
+      "calendar": {
+        "request": "Asked for the schedule in their calendar",
+        "share": "Calendar shared",
+        "unshare": "Calendar access withdrawn"
       }
     },
     "targets": {
@@ -4093,6 +4104,39 @@
       "plateRequired": "Give the plate of the customer's car (for example AB-123-CD).",
       "notPending": "This booking no longer waits for an order form.",
       "scanRefused": "Order form validated, but the photo could not be kept."
+    }
+  },
+  "CalendarAccess": {
+    "title": "Schedule in Google Calendar",
+    "off": "Google Calendar is not set up on this server.",
+    "mine": "My access",
+    "email": "Google address (Gmail)",
+    "role": "Right",
+    "roles": {
+      "reader": "See events",
+      "writer": "See and add events",
+      "owner": "Calendar owner"
+    },
+    "request": "Ask for access",
+    "requested": "Request sent to the owner.",
+    "pending": "Request pending for {email}, sent on {date}. Once accepted, Google emails you an invitation.",
+    "cancel": "Cancel the request",
+    "requests": "Pending requests",
+    "noRequest": "No request.",
+    "accept": "Accept (view)",
+    "acceptWriter": "Accept (view and add)",
+    "refuse": "Refuse",
+    "shared": "People who have the calendar",
+    "noAccess": "No one but you.",
+    "remove": "Remove",
+    "removeConfirm": "Remove {email}'s access to the calendar?",
+    "add": "Add someone",
+    "share": "Share the calendar",
+    "shareDone": "Calendar shared. Google emails the invitation.",
+    "errors": {
+      "calendarOff": "Google Calendar is not set up on this server.",
+      "calendarForbidden": "Google refuses: in the calendar settings, give the service account the “Make changes and manage sharing” right.",
+      "calendarFailed": "Google is not answering. Try again in a few minutes."
     }
   }
 }

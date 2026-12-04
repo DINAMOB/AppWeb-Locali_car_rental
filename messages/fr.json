@@ -49,7 +49,9 @@
       "documents": "Mes documents",
       "documentsHint": "Permis de conduire",
       "help": "Aide",
-      "accountHint": "Ma location, mes réservations, mes informations"
+      "accountHint": "Ma location, mes réservations, mes informations",
+      "calendar": "Planning dans mon agenda",
+      "calendarHint": "Voir départs et retours dans Google Agenda"
     },
     "dev": "Espace développeur",
     "mainNav": "Navigation principale",
@@ -403,7 +405,11 @@
       "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
       "rescheduleSame": "Ce sont déjà les dates de la réservation.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
-      "rateNoteRequired": "Indiquez pourquoi le prix par jour change."
+      "rateNoteRequired": "Indiquez pourquoi le prix par jour change.",
+      "invalidEmail": "Adresse e-mail non valide.",
+      "calendarOff": "L'agenda Google n'est pas configuré sur ce serveur.",
+      "calendarForbidden": "Google refuse : dans les paramètres de l'agenda, donnez au compte de service le droit « Modifier et gérer le partage ».",
+      "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -2321,6 +2327,11 @@
       },
       "partner": {
         "update": "Partenaire SAV modifié"
+      },
+      "calendar": {
+        "request": "Planning demandé dans son agenda",
+        "share": "Agenda partagé",
+        "unshare": "Accès à l'agenda retiré"
       }
     },
     "targets": {
@@ -4093,6 +4104,39 @@
       "plateRequired": "Indiquez l'immatriculation du véhicule du client (par exemple AB-123-CD).",
       "notPending": "Cette réservation n'attend plus de bon de commande.",
       "scanRefused": "Bon validé, mais la photo n'a pas pu être gardée."
+    }
+  },
+  "CalendarAccess": {
+    "title": "Planning dans Google Agenda",
+    "off": "L'agenda Google n'est pas configuré sur ce serveur.",
+    "mine": "Mon accès",
+    "email": "Adresse Google (Gmail)",
+    "role": "Droit",
+    "roles": {
+      "reader": "Voir les événements",
+      "writer": "Voir et ajouter des événements",
+      "owner": "Propriétaire de l'agenda"
+    },
+    "request": "Demander l'accès",
+    "requested": "Demande envoyée au propriétaire.",
+    "pending": "Demande en attente pour {email}, envoyée le {date}. Une fois acceptée, Google vous envoie une invitation par e-mail.",
+    "cancel": "Annuler la demande",
+    "requests": "Demandes en attente",
+    "noRequest": "Aucune demande.",
+    "accept": "Accepter (lecture)",
+    "acceptWriter": "Accepter (lecture et ajout)",
+    "refuse": "Refuser",
+    "shared": "Personnes qui ont l'agenda",
+    "noAccess": "Personne d'autre que vous.",
+    "remove": "Retirer",
+    "removeConfirm": "Retirer l'accès à l'agenda de {email} ?",
+    "add": "Ajouter une personne",
+    "share": "Partager l'agenda",
+    "shareDone": "Agenda partagé. Google envoie l'invitation par e-mail.",
+    "errors": {
+      "calendarOff": "L'agenda Google n'est pas configuré sur ce serveur.",
+      "calendarForbidden": "Google refuse : dans les paramètres de l'agenda, donnez au compte de service le droit « Modifier et gérer le partage ».",
+      "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes."
     }
   }
 }

@@ -193,6 +193,7 @@ model User {
   twoFactors         TwoFactor[]
   passkeys           Passkey[]
   auditLogs          AuditLog[]
+  calendarRequest    CalendarAccessRequest?
   termsPublished     TermsVersion[]
   contractAmendments ContractAmendment[]
   accounts           Account[]
@@ -1104,4 +1105,17 @@ model PushSubscription {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+/// A staff member asking for the fleet calendar in their own Google Calendar (owner request,
+/// D42). The owner grants it from /admin/calendar, which shares the calendar with `email` through
+/// the Google API and deletes the request. Who has access is read from Google, not stored here.
+model CalendarAccessRequest {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  /// Google account the calendar is shared with (often the staff member's own email).
+  email     String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }

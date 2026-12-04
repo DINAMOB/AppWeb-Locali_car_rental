@@ -72,6 +72,9 @@ export const AUDIT_ACTIONS = [
   "scan.create",
   "scan.delete",
   "email.update",
+  "calendar.request",
+  "calendar.share",
+  "calendar.unshare",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
