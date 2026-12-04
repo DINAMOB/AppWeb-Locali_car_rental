@@ -216,6 +216,19 @@ async function main() {
     const data = { ...v, ...demoInsurance(v.plate) };
     await prisma.vehicle.upsert({ where: { plate: v.plate }, update: data, create: data });
   }
+  // The after-sales partner (D34): the SAV scenarios' receptions invoice it. Created only when
+  // missing, so details typed in /admin/partner survive a new seed.
+  await prisma.servicePartner.upsert({
+    where: { id: 1 },
+    update: {},
+    create: {
+      id: 1,
+      companyName: "Garage partenaire (démo)",
+      address: "1 rue de l'Exemple, 97400 Saint-Denis",
+      billingEmail: "sav@example.com",
+      dailyRateCents: 2900,
+    },
+  });
 
   const [admin, customer, developer] = TEST_ACCOUNTS;
   // Developer account (/developer): problem reports and maintenance only, never staff.

@@ -434,9 +434,18 @@
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
       "cancelledOn": "Annulée le {date} : {reason}.",
       "discount": "remise {percent} % ({amount})",
-      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant de confirmer.",
+      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant d'encaisser.",
       "discountRequestLink": "Répondre à la demande",
-      "createdByStaff": "Réservation prise par l'agence : {name}."
+      "createdByStaff": "Réservation prise par l'agence : {name}.",
+      "discountRequestTitle": "Demande de remise du client",
+      "discountAccept": "Accepter la remise",
+      "discountAcceptConfirm": "Accepter la remise ? Le nouveau total s'applique à la réservation.",
+      "discountReject": "Refuser",
+      "discountRejectConfirm": "Refuser la demande de remise ?",
+      "offerTitle": "Une remise est disponible",
+      "offerLine": "Remise de {percent} % : nouveau total {total} au lieu de {previous}.",
+      "offerApply": "Appliquer la remise",
+      "offerApplyConfirm": "Appliquer cette remise à la réservation ? Le nouveau total s'applique et figure au contrat."
     },
     "licenseCheck": {
       "intro": "Comparez avec le permis original (même nom, catégorie B, photo ressemblante) avant de valider. Les contrôles d'âge et d'ancienneté sont calculés à partir de ce que le client a saisi. Votre nom et la date sont gardés comme preuve ; un permis refusé est effacé et le client reçoit le motif par e-mail.",
@@ -1632,6 +1641,7 @@
       "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
       "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
       "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
+      "partnerMissing": "Le partenaire SAV n'est pas renseigné : complétez sa fiche (Gestion › Partenaire SAV) pour émettre sa facture, puis réenregistrez le retour.",
       "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
       "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés.",
       "damagePlaceMissing": "Indiquez où est le dégât : sur le plan, dans la liste ou en quelques mots."

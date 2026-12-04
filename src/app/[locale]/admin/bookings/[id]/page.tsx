@@ -34,6 +34,11 @@ import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { RescheduleForm } from "@/components/admin/reschedule-form";
 import { VehicleChangeForm } from "@/components/admin/vehicle-change-form";
+import { findAgencyOffer } from "@/server/discount-requests";
+import {
+  applyAgencyOfferAction,
+  decideDiscountRequestAction,
+} from "@/app/[locale]/admin/discounts/actions";
 import { listReplacementVehicles } from "@/server/vehicles";
 import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract, getRentalPlaces } from "@/server/contracts";
@@ -119,6 +124,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
     (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
     !pickedUp &&
     extensions.length === 0;
+  // A discount the agency could grant now (owner request), read with the booking's customer.
+  const agencyOffer = await findAgencyOffer(booking.id, new Date());
   // Another car until the keys go out (owner request): the free ones on the booking's period.
   const replacements = reschedulable
     ? await listReplacementVehicles(
@@ -296,7 +303,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
   if (cancellationRequest) {
     problems.push({ key: "cancel", label: ta("cancelRequest.title"), href: "#cancel-request" });
   }
-  if (booking.status === "PENDING" && booking.discountRequests[0]) {
+  if (booking.discountRequests[0]) {
     problems.push({
       key: "discount",
       label: ta("bookingActions.discountRequest", {
@@ -305,6 +312,35 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
       }),
       href: "#discount-request",
     });
+  }
+  // What stops the next key handover, from the day before the pick-up on (owner request: seen at
+  // first glance, not only in the check at the bottom). Same rule as the check itself.
+  const nextKind = !pickedUp ? ("PICKUP" as const) : !returned ? ("RETURN" as const) : null;
+  const blocker =
+    booking.status === "CONFIRMED" &&
+    nextKind &&
+    (nextKind === "RETURN" || booking.startAt.getTime() - now.getTime() < 86_400_000)
+      ? checkInspectable(
+          {
+            ...booking,
+            licenseVerified,
+            depositSecured: isDepositSecured(booking.depositStatus),
+            paid: paid || booking.billedToPartner,
+            extensionsPaid,
+            vehicleInService: booking.vehicle.inService,
+            inspectionValid,
+          },
+          nextKind,
+        )
+      : null;
+  const blockerHref: Partial<Record<NonNullable<typeof blocker>, string>> = {
+    licenseNotVerified: "#steps",
+    depositMissing: "#deposit",
+    paymentMissing: `#inspection-${nextKind}`,
+    extensionUnpaid: "#extensions",
+  };
+  if (blocker && blockerHref[blocker]) {
+    problems.push({ key: "handover", label: t(`errors.${blocker}`), href: blockerHref[blocker] });
   }
 
   return (
@@ -621,22 +657,76 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </div>
           </section>
         )}
-        {booking.status === "PENDING" && booking.discountRequests[0] && (
-          <div
+        {/* A customer's discount request: answered right here (owner request), whatever the
+            booking's status: payment waits for the answer. */}
+        {booking.discountRequests[0] && (
+          <section
             id="discount-request"
-            role="note"
-            className="border-l-warning bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border border-l-4 p-3 text-sm sm:px-4"
+            aria-labelledby="discount-request-title"
+            className="border-l-warning bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
           >
-            <p>
+            <h2 id="discount-request-title" className={SECTION_TITLE}>
+              {ta("bookingActions.discountRequestTitle")}
+            </h2>
+            <p className="text-sm">
               {ta("bookingActions.discountRequest", {
                 percent: booking.discountRequests[0].percent,
                 total: formatCents(format, booking.discountRequests[0].totalCents),
               })}
             </p>
-            <Link href="/admin/discounts" className="text-link underline">
-              {ta("bookingActions.discountRequestLink")}
-            </Link>
-          </div>
+            {allowed("MARKETING") ? (
+              <div className="flex flex-wrap gap-3">
+                <ActionButton
+                  variant="primary"
+                  label={ta("bookingActions.discountAccept")}
+                  confirm={ta("bookingActions.discountAcceptConfirm")}
+                  action={decideDiscountRequestAction.bind(
+                    null,
+                    booking.discountRequests[0].id,
+                    true,
+                  )}
+                />
+                <ActionButton
+                  label={ta("bookingActions.discountReject")}
+                  confirm={ta("bookingActions.discountRejectConfirm")}
+                  action={decideDiscountRequestAction.bind(
+                    null,
+                    booking.discountRequests[0].id,
+                    false,
+                  )}
+                />
+              </div>
+            ) : (
+              <Link href="/admin/discounts" className="text-link text-sm underline">
+                {ta("bookingActions.discountRequestLink")}
+              </Link>
+            )}
+          </section>
+        )}
+        {/* A discount the booking could get now: the agency may grant it (owner request). */}
+        {agencyOffer && !booking.discountRequests[0] && allowed("MARKETING") && (
+          <section
+            id="discount-offer"
+            aria-labelledby="discount-offer-title"
+            className="border-l-info bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
+          >
+            <h2 id="discount-offer-title" className={SECTION_TITLE}>
+              {ta("bookingActions.offerTitle")}
+            </h2>
+            <p className="text-sm">
+              {ta("bookingActions.offerLine", {
+                percent: agencyOffer.discount.percent,
+                total: formatCents(format, agencyOffer.totalCents),
+                previous: formatCents(format, agencyOffer.previousTotalCents),
+              })}
+            </p>
+            <ActionButton
+              variant="primary"
+              label={ta("bookingActions.offerApply")}
+              confirm={ta("bookingActions.offerApplyConfirm")}
+              action={applyAgencyOfferAction.bind(null, booking.id)}
+            />
+          </section>
         )}
         <div className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-5`}>
           <div id="deposit" className="scroll-mt-24 space-y-3 text-sm">
@@ -693,7 +783,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           )}
           {(canExtend || extensions.length > 0) && (
             // Folded while nothing is asked: the day's steps stay the first thing in view.
-            <details open={extensions.length > 0} className="space-y-3 border-t pt-4 text-sm">
+            <details
+              id="extensions"
+              open={extensions.length > 0}
+              className="scroll-mt-24 space-y-3 border-t pt-4 text-sm"
+            >
               <summary className={`${DISCLOSURE} text-base`}>{ta("extension.title")}</summary>
               {extensions.map((e) => (
                 <div key={e.id} className="space-y-2">

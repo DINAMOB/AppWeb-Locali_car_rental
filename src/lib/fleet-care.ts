@@ -30,6 +30,7 @@ export type FleetCareError =
   | "depositMissing"
   | "paymentMissing"
   | "extensionUnpaid"
+  | "partnerMissing"
   | "vehicleNotReady"
   | "inspectionExpired"
   | "tooManyPhotos"

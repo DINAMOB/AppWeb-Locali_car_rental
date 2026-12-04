@@ -189,7 +189,8 @@ const ICONS = {
   rented: "M5 17h14v-5l-2-5H7l-2 5zM5 12h14M7.5 17v2M16.5 17v2M8 14.5h.01M16 14.5h.01",
   garage: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z",
   stopped: "M12 4 2.5 20h19zM12 10v4M12 17h.01",
-  gauge: "M4 18a8 8 0 1 1 16 0M12 18l4-5",
+  // Half dial drawn on y 8-16: centred in its round badge (owner).
+  gauge: "M4 16a8 8 0 1 1 16 0M12 16l4-5",
   calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   week: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M8 15h8",
   revenue: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",

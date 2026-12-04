@@ -194,6 +194,15 @@ export async function recordInspection(
   };
   const first = await check(await load());
   if (!first.ok) return first;
+  // A courtesy car's reception invoices the partner (D40): its details must be set first
+  // (/admin/partner), said plainly instead of failing inside the transaction.
+  if (
+    kind === "RETURN" &&
+    (await prisma.booking.count({ where: { id: bookingId, billedToPartner: true } })) === 1 &&
+    !(await prisma.servicePartner.findUnique({ where: { id: 1 }, select: { id: true } }))
+  ) {
+    return { ok: false, error: "partnerMissing" };
+  }
 
   try {
     return await withPhotos(files, (photos) =>
@@ -440,7 +449,7 @@ export function getBookingInspections(bookingId: string) {
       createdByStaffName: true,
       discountRequests: {
         where: { status: "PENDING" },
-        select: { percent: true, totalCents: true },
+        select: { id: true, percent: true, totalCents: true },
       },
       cancelledAt: true,
       cancelReason: true,

@@ -434,9 +434,18 @@
       "amounts": "Rate {rate} / day · deposit {deposit} · total {total}",
       "cancelledOn": "Cancelled on {date}: {reason}.",
       "discount": "{percent}% discount ({amount})",
-      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before confirming.",
+      "discountRequest": "The customer asks for a {percent}% discount (new total: {total}). Answer before taking payment.",
       "discountRequestLink": "Answer the request",
-      "createdByStaff": "Booking taken by the agency: {name}."
+      "createdByStaff": "Booking taken by the agency: {name}.",
+      "discountRequestTitle": "Customer's discount request",
+      "discountAccept": "Accept the discount",
+      "discountAcceptConfirm": "Accept the discount? The new total applies to the booking.",
+      "discountReject": "Refuse",
+      "discountRejectConfirm": "Refuse the discount request?",
+      "offerTitle": "A discount is available",
+      "offerLine": "{percent}% off: new total {total} instead of {previous}.",
+      "offerApply": "Apply the discount",
+      "offerApplyConfirm": "Apply this discount to the booking? The new total applies and shows on the contract."
     },
     "licenseCheck": {
       "intro": "Compare with the original licence (same name, category B, photo matches) before validating. Age and seniority checks are computed from what the customer typed. Your name and the date are kept as proof; a refused licence is erased and the customer gets the reason by email.",
@@ -1632,6 +1641,7 @@
       "depositMissing": "The deposit has not been left: the keys cannot be handed over.",
       "paymentMissing": "The total has not been taken: the keys cannot be handed over.",
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
+      "partnerMissing": "The after-sales partner is not set up: complete its details (Management › After-sales partner) so its invoice can be issued, then record the return again.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
       "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys.",
       "damagePlaceMissing": "Say where the damage is: on the plan, in the list or in a few words."

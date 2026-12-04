@@ -6,7 +6,7 @@ import type { AdminActionState } from "@/lib/admin-action";
 import { parseDiscountForm, type DiscountError } from "@/lib/discount";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { decideDiscountRequest } from "@/server/discount-requests";
+import { applyAgencyOffer, decideDiscountRequest } from "@/server/discount-requests";
 import { createDiscount, setDiscountActive } from "@/server/discounts";
 import { announceDiscount } from "@/server/newsletter";
 
@@ -51,6 +51,22 @@ export async function decideDiscountRequestAction(
     details: { reference: booking.reference, percent },
   });
   // No email (D32): the new price shows on the customer's booking page.
+  refresh();
+  return {};
+}
+
+/** Bound in the booking file: staff grants the discount available on this booking. */
+export async function applyAgencyOfferAction(bookingId: string): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("MARKETING");
+  if (!z.uuid().safeParse(bookingId).success) return { error: "invalidForm" };
+  const applied = await applyAgencyOffer(bookingId, admin.name, new Date());
+  if (!applied) return { error: "statusChanged" };
+  await logAudit(admin, {
+    action: "discount.approve",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { percent: applied.discount.percent, totalCents: applied.totalCents },
+  });
   refresh();
   return {};
 }

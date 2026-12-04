@@ -40,3 +40,27 @@ export function offerForBooking(booking: RequestableBooking, rules: DiscountRule
   if (!quote.discount || totalCents >= booking.totalCents) return null;
   return { discount: quote.discount, totalCents, deadline };
 }
+
+/**
+ * The better price the agency may grant on its own (owner request: "a discount is available",
+ * staff applies it). Unlike the customer's request, a confirmed booking counts (D32: every
+ * booking is confirmed at once) and there is no deadline: until the keys go out and the invoice.
+ * Never on a courtesy car nor on a rate agreed at the counter (it replaces discounts, D31).
+ */
+export function agencyOfferForBooking(
+  booking: RequestableBooking & {
+    pickedUp: boolean;
+    invoiced: boolean;
+    billedToPartner: boolean;
+    agreedRate: boolean;
+  },
+  rules: DiscountRule[],
+) {
+  if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return null;
+  if (booking.endAt === null || booking.pickedUp || booking.invoiced) return null;
+  if (booking.billedToPartner || booking.agreedRate) return null;
+  const quote = quoteRental(booking, { start: booking.startAt, end: booking.endAt }, rules);
+  const totalCents = quote.totalCents + (booking.deliveryFeeCents ?? 0);
+  if (!quote.discount || totalCents >= booking.totalCents) return null;
+  return { discount: quote.discount, totalCents };
+}
