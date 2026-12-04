@@ -106,7 +106,7 @@ formes) dans `docs/charte-graphique.md`. Utiliser les **jetons sémantiques**
 Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV_LINK`,
 `ACTION_LINK`) ; composants `SectionHead` et `VehicleCard`.
 
-- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1) : les boutons portent du texte encre
+- **Jamais de texte blanc sur l'orange** (#F2641E, 3,2:1 ; orange clair des boutons #F5834B, 2,6:1) : les boutons portent du texte encre
   via `text-primary-foreground`. Ne pas écrire `text-white`.
 - **États du back-office** : `success` (vert), `info` (bleu), `warning` (ambre), `danger` (rouge), D42.
   Uniquement pour un état, jamais décoratif ; le mot dit toujours l'état. Pas de dégradé.

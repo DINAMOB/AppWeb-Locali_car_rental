@@ -63,6 +63,7 @@ async function EmailList({
   return (
     <div className="space-y-4">
       <TabLinks
+        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((g) => ({

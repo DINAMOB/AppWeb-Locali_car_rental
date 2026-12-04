@@ -728,6 +728,8 @@
     },
     "menu": "Menu",
     "menuClose": "Fermer",
+    "menuCollapse": "Réduire le menu",
+    "menuExpand": "Déployer le menu",
     "breadcrumb": "Fil d'Ariane",
     "vehicleAlerts": {
       "column": "À surveiller",
@@ -3451,6 +3453,7 @@
   },
   "Dashboard": {
     "title": "Tableau de bord",
+    "detail": "Détail",
     "newBooking": "Nouvelle réservation",
     "openPlanning": "Planning",
     "fleetNow": "Flotte en ce moment · {total, plural, =0 {aucun véhicule proposé} one {# véhicule proposé} other {# véhicules proposés}}",

@@ -74,6 +74,7 @@ async function Tabs({
   return (
     <div className="space-y-8">
       <TabLinks
+        look="pills"
         label={t("users")}
         current={tab}
         tabs={visible.map((k) => ({

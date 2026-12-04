@@ -3,6 +3,7 @@ import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-
 import { getPathname } from "@/i18n/navigation";
 import { VehicleFilters } from "@/components/vehicle-filters";
 import { BUTTON_PRIMARY, LABEL, SECTION_TITLE } from "@/components/ui";
+import { AGENCY } from "@/lib/agency";
 import { formatDateTimeRange } from "@/lib/date-format";
 import {
   DEFAULT_PICKUP_TIME,
@@ -54,9 +55,10 @@ export async function RentalSearchForm({
   /** Agency day "YYYY-MM-DD": earlier days are greyed out in the date picker. */
   minDay?: string;
 }) {
-  const [t, tc, locale, format] = await Promise.all([
+  const [t, tc, ta, locale, format] = await Promise.all([
     getTranslations("Search"),
     getTranslations("Cars"),
+    getTranslations("Agency"),
     getLocale(),
     getFormatter(),
   ]);
@@ -72,7 +74,7 @@ export async function RentalSearchForm({
     close: t("close"),
   });
 
-  /** Home: a cream tile per moment, date on top and time underneath. */
+  /** Home: a label above an outlined box per moment, date and time side by side. */
   const tile = (prefix: "start" | "end", label: string, defaultTime: string) => (
     <fieldset className="bg-surface rounded-card focus-within:border-foreground flex min-w-0 flex-col gap-2 border border-transparent p-2.5 transition-colors sm:p-4">
       {/* float: a legend otherwise sits on the fieldset border. */}
@@ -132,20 +134,29 @@ export async function RentalSearchForm({
         id={EXPRESS_FORM_ID}
         action={action}
         method="get"
-        // Opaque panel: readability must not depend on the photo behind it.
-        className="bg-background text-foreground rounded-panel shadow-raised w-full max-w-[38.75rem] p-5 text-left sm:p-8"
+        aria-label={t("headline")}
+        // The home search panel (DESIGN.md, "Plein phare"): white, rounded, laid over the photo.
+        // One row on large screens: the place, the two moments, the button.
+        className="bg-background text-foreground rounded-card shadow-raised grid w-full gap-3 p-4 text-left sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-stretch lg:gap-4"
       >
-        <p className={`${LABEL} text-link`}>{t("title")}</p>
-        {/* Phones: the label above already says it, and the button must stay on screen. */}
-        <h2 className="mt-3 text-2xl tracking-tight max-sm:sr-only sm:text-3xl">{t("headline")}</h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-          {tile("start", t("pickup"), DEFAULT_PICKUP_TIME)}
-          <span aria-hidden="true" className="text-muted self-center text-xl max-sm:hidden">
-            →
-          </span>
-          {tile("end", t("return"), DEFAULT_RETURN_TIME)}
+        {/* One agency: the place is a fact, not a field. */}
+        <div className="bg-surface rounded-card flex min-w-0 flex-col gap-2 p-2.5 sm:col-span-2 sm:p-4 lg:col-span-1">
+          <p className={LABEL}>{ta("pickupPlace")}</p>
+          <p className="flex min-w-0 items-center gap-2 text-base font-medium">
+            <PinIcon />
+            {AGENCY.address ? (
+              <span className="truncate">{AGENCY.address}</span>
+            ) : (
+              <span className="text-danger truncate">{ta("toComplete")}</span>
+            )}
+          </p>
         </div>
-        <button type="submit" className={`${BUTTON_PRIMARY} mt-5 w-full`}>
+        {tile("start", t("pickup"), DEFAULT_PICKUP_TIME)}
+        {tile("end", t("return"), DEFAULT_RETURN_TIME)}
+        <button
+          type="submit"
+          className={`${BUTTON_PRIMARY} min-h-14 w-full sm:col-span-2 lg:col-span-1 lg:w-auto lg:px-8`}
+        >
           {t("submit")}
         </button>
       </form>
@@ -223,5 +234,21 @@ export async function RentalSearchForm({
         </button>
       </form>
     </div>
+  );
+}
+
+function PinIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="text-link size-5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      aria-hidden="true"
+    >
+      <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" />
+      <circle cx="12" cy="9.5" r="2.5" />
+    </svg>
   );
 }

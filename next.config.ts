@@ -43,6 +43,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   cacheComponents: true,
   experimental: {
+    // Windows: Explorer or a sync tool drops a desktop.ini in every folder under Documents,
+    // which corrupts Turbopack's dev cache ("Failed to open database… invalid digit"). Dev
+    // restarts are a bit slower without it; builds keep their cache.
+    turbopackFileSystemCacheForDev: process.platform !== "win32",
     serverActions: {
       // Photo forms (vehicle file): up to 8 photos, shrunk in the browser to ~300 KB each
       // (photo-picker.tsx). Room for a few that the browser could not shrink.

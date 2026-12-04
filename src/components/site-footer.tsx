@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { LABEL } from "./ui";
 
 // Contact column comes with the agency details: see docs/legal.md, section 7.
+// Night band like the header (DESIGN.md, "Plein phare"): a big heavy tagline, then the links.
 export function SiteFooter() {
   const t = useTranslations("Footer");
   const tn = useTranslations("Nav");
@@ -17,16 +18,18 @@ export function SiteFooter() {
     // Bottom padding on phones: room for the fixed tab bar, in the footer's own colour.
     <footer
       data-site-footer
-      className="bg-inverse text-inverse-muted max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden"
+      className="dark-island bg-inverse text-inverse-muted max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden"
     >
-      <div className="wrap grid gap-10 pt-16 pb-12 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,0.8fr))] md:gap-6 md:pt-24">
-        <div className="space-y-4">
+      <div className="wrap grid gap-10 pt-16 pb-12 sm:grid-cols-2 md:grid-cols-[minmax(0,1.6fr)_repeat(2,minmax(0,0.8fr))] md:gap-6 md:pt-24">
+        <div className="space-y-4 sm:col-span-2 md:col-span-1">
           {/* Transparent logo: the regular one has an opaque white background. */}
           <Link href="/" className="flex items-end gap-3">
             <Image src="/brand/logo-dark.png" alt={tn("logoAlt")} width={66} height={56} />
             <span className={`${LABEL} pb-1`}>{t("place")}</span>
           </Link>
-          <p className="max-w-[32ch] text-sm">{t("tagline")}</p>
+          <p className="font-display text-inverse-foreground max-w-[16ch] text-4xl md:text-5xl">
+            {t("tagline")}
+          </p>
         </div>
         <div className={col}>
           <p className={head}>{t("site")}</p>

@@ -1,10 +1,12 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
+import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
 import { PageTracker } from "@/components/admin/page-tracker";
 import { TourGuide } from "@/components/admin/tour-guide";
 import { ConsoleBreadcrumb, ConsoleNav } from "@/components/admin/console-nav";
+import { CONSOLE_NAV_COOKIE } from "@/lib/console-nav";
 import { listAdminSectionGroups } from "@/server/admin-nav";
 import { getMaintenance } from "@/server/site-settings";
 
@@ -19,13 +21,15 @@ export default function AdminLayout({ children }: LayoutProps<"/[locale]/admin">
 }
 
 async function AdminShell({ children }: { children: ReactNode }) {
-  const [t, messages, tm, maintenance, groups] = await Promise.all([
+  const [t, messages, tm, maintenance, groups, jar] = await Promise.all([
     getTranslations("Admin"),
     getMessages(),
     getTranslations("MaintenanceAdmin"),
     getMaintenance(),
     listAdminSectionGroups(),
+    cookies(),
   ]);
+  const folded = jar.get(CONSOLE_NAV_COOKIE)?.value === "folded";
   const { Admin, Appointments, Cars, Common, Discounts, FleetCare, LegalAdmin, Support, Tutorial } =
     messages;
   return (
@@ -45,11 +49,12 @@ async function AdminShell({ children }: { children: ReactNode }) {
         Tutorial,
       }}
     >
-      {/* data-console: globals.css hides the public footer and tab bar and widens the page. */}
-      <div data-console className="flex flex-col gap-3 md:flex-row md:gap-8">
-        <ConsoleNav title={t("title")} groups={groups} />
+      {/* data-console: globals.css hides the public footer and tab bar and lets the row take
+          the whole width, so the side menu docks to the left edge. */}
+      <div data-console className="flex flex-col gap-6 md:flex-row md:gap-0">
+        <ConsoleNav title={t("title")} groups={groups} initialFolded={folded} />
         <PageTracker />
-        <div className="min-w-0 flex-1 space-y-4 md:space-y-6">
+        <div className="min-w-0 flex-1 space-y-6 md:px-[clamp(1.5rem,3vw,2.5rem)] md:pt-6 md:pb-10">
           <ConsoleBreadcrumb title={t("title")} groups={groups} />
           {/* Staff must not forget that customers cannot reach the site. */}
           {maintenance.on && (

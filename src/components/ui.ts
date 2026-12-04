@@ -3,9 +3,9 @@
  * identical everywhere (docs/charte-graphique.md). Colours come from the semantic tokens.
  */
 
-/** Header link: small capitals, an orange rule draws under it on hover. */
+/** Header link: bold, sentence case; an orange rule draws under it on hover. */
 export const NAV_LINK =
-  "relative py-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] text-xs font-medium whitespace-nowrap tracking-[0.1em] uppercase after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
+  "relative py-2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] text-sm font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-brand hover:after:scale-x-100";
 
 /**
  * Main call to action: flat orange, ink text, lifts slightly on hover. Sentence case like
@@ -32,8 +32,12 @@ export const BUTTON_DANGER_SOLID =
 export const BUTTON_PRIMARY_SMALL =
   "bg-primary text-primary-foreground rounded-control shadow-card inline-flex min-h-10 items-center px-4 text-sm font-semibold";
 
+/** Outlined pill on a dark or orange feature card ("Directions", "See the fleet"). */
+export const BUTTON_PILL =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full border-2 border-current px-5 text-sm font-semibold transition-colors hover:bg-current/15";
+
 /** Field title, category, small heading: capitals with wide letter spacing. */
-export const LABEL = "text-xs font-medium tracking-[0.14em] uppercase";
+export const LABEL = "text-xs font-semibold tracking-[0.06em] uppercase";
 
 /** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
 export const ACTION_LINK =

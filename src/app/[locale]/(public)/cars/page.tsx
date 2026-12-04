@@ -107,6 +107,7 @@ async function SearchResults({
                       href={query ? `/cars/${v.id}?${query}` : `/cars/${v.id}`}
                       name={`${v.brand} ${v.model}`}
                       category={t(`category.${v.category}`)}
+                      kind={v.category}
                       imageUrl={v.imageUrl}
                       sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 35vw, (min-width: 700px) 50vw, 100vw"
                       specs={[

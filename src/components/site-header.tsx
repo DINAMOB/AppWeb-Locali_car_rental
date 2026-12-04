@@ -12,7 +12,9 @@ export function SiteHeader() {
   const t = useTranslations("Nav");
   return (
     // Sticky with an opaque background: content scrolling under it must not show through.
-    <header className="bg-background sticky top-0 z-40 border-b print:hidden">
+    // A dark band in both themes (DESIGN.md, "Plein phare"): dark-island gives its children
+    // the dark tokens, so the menus, switchers and logo follow without a dark: class.
+    <header className="bg-inverse text-foreground dark-island sticky top-0 z-40 border-b print:hidden">
       <nav
         aria-label={t("mainNav")}
         className="wrap flex min-h-15 items-center gap-3 py-2 sm:gap-6"

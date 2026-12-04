@@ -46,12 +46,12 @@ export function FleetCarousel({
   };
 
   const arrow =
-    "rounded-control grid size-11 place-items-center border transition-colors hover:border-foreground hover:text-link disabled:cursor-default disabled:border-line disabled:text-muted disabled:hover:text-muted";
+    "grid size-12 place-items-center rounded-full border-2 border-foreground transition-colors hover:bg-foreground hover:text-background disabled:cursor-default disabled:border-line disabled:text-muted disabled:hover:bg-transparent disabled:hover:text-muted";
 
   return (
     <>
-      {/* One rule over the title and the arrows: they read as one header. */}
-      <div className="border-foreground grid items-end gap-6 border-t pt-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+      {/* Title and arrows on one line: they read as one header. */}
+      <div className="grid items-end gap-6 sm:grid-cols-[minmax(0,1fr)_auto]">
         {header}
         <div className="flex gap-3">
           <button
@@ -102,7 +102,7 @@ function ArrowIcon({ flip = false }: { flip?: boolean }) {
       className={`size-4 ${flip ? "rotate-180" : ""}`}
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.4}
+      strokeWidth={2}
       aria-hidden="true"
     >
       <path d="M2 8h12M9 3l5 5-5 5" />

@@ -30,6 +30,8 @@
   --color-selected-foreground: #ffffff;
   --color-link: var(--color-brand-orange-ink);
   --color-surface: var(--color-brand-mist);
+  /* Back office page ground: white panels sit on it (admin console, data-console). */
+  --color-canvas: #eef0f3;
   --color-line: #dbdddf; /* decorative separators (ink at 16 %) */
   --color-field: #7d858d; /* input borders, 3.7:1: enough for UI outlines, not for text */
   --color-field-background: #ffffff;
@@ -53,9 +55,9 @@
   --color-scan-background: #ffffff;
 
   /* Three radii, no more: beyond that nobody knows which one to use. */
-  --radius-control: 0.5rem; /* buttons, chips, small boxes */
-  --radius-card: 0.875rem; /* fields, photos, cards */
-  --radius-panel: 1.375rem; /* panels, dialogs */
+  --radius-control: 0.75rem; /* buttons, fields, small boxes */
+  --radius-card: 1rem; /* cards, photos, the search panel */
+  --radius-panel: 1.5rem; /* large feature cards, dialogs */
 
   /* Soft, ink-tinted shadows: they set a surface down, they do not make it float. */
   --shadow-card: 0 1px 2px rgb(30 42 54 / 0.06), 0 8px 24px rgb(30 42 54 / 0.06);
@@ -67,6 +69,66 @@
 @theme inline {
   --font-sans: var(--font-poppins);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow-condensed);
+}
+
+/*
+ * "Plein phare" (DESIGN.md): a rental showroom, in the sober palette of D42. Heavy condensed
+ * capitals for page titles (h1, below), section titles, prices and badges. No italic face.
+ */
+@utility font-display {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  line-height: 0.9;
+}
+
+/*
+ * Slanted badge (opening hours, step numbers): a parallelogram outline. ::before draws the
+ * outline so the text stays upright. Colour = currentColor.
+ */
+@utility badge-slant {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 2px solid currentColor;
+    transform: skewX(-8deg);
+  }
+}
+
+/*
+ * Scroll reveal (home sections): the block rises and fades in while it enters the screen,
+ * driven by the scroll (CSS view timeline, no JavaScript). --reveal-step staggers neighbours.
+ * Unsupported browsers and reduced motion get the blocks in place. Never on items of a
+ * horizontal scroller: the timeline would follow that scroller, not the page.
+ */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--reveal-step, 0) * 3rem) entry
+        calc(12rem + var(--reveal-step, 0) * 3rem);
+    }
+  }
+}
+
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
 }
 
 /* Home diagonal marquee (showcase-carousel.tsx, no longer on the home page): each row holds
@@ -211,17 +273,32 @@ body:has([data-settings]) [data-account-nav] {
  * own menu.
  */
 body:has([data-console]) {
+  /* A cool tinted ground under white panels (side menu, figures), like an app dashboard. */
+  background-color: var(--color-canvas);
+  /* Work pages: plain bold sentence-case titles, not the showroom's condensed capitals. */
+  & #main h1 {
+    font-family: var(--font-sans), system-ui, sans-serif;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
   & [data-site-footer],
   & [data-public-tabs] {
     display: none;
   }
   & #main {
-    max-width: 112rem;
+    max-width: none;
     padding-inline: clamp(1rem, 3vw, 2.5rem);
     padding-top: 1.5rem;
-    /* Phones only: the figures come first, the computer layout is unchanged. */
+    /* Phones only: the figures come first. */
     @media (width < 48rem) {
       padding-top: 0.75rem;
+    }
+    /* From md up the side menu docks to the left edge, under the header: no page gutter, the
+       content column brings its own (admin/layout.tsx). */
+    @media (width >= 48rem) {
+      padding: 0;
     }
   }
 }
@@ -247,6 +324,7 @@ body:has([data-console]) {
     --color-selected-foreground: var(--color-brand-ink);
     --color-link: var(--color-brand-orange); /* 5.4:1 on #141C24 */
     --color-surface: var(--color-brand-ink);
+    --color-canvas: #0e141a;
     --color-line: #2e3b48;
     --color-field: #6b7884;
     --color-field-background: #1a242e;
@@ -275,6 +353,7 @@ body:has([data-console]) {
       --color-selected-foreground: var(--color-brand-ink);
       --color-link: var(--color-brand-orange); /* 5.4:1 on #141C24 */
       --color-surface: var(--color-brand-ink);
+      --color-canvas: #0e141a;
       --color-line: #2e3b48;
       --color-field: #6b7884;
       --color-field-background: #1a242e;
@@ -293,6 +372,28 @@ body:has([data-console]) {
     }
   }
 
+  /* A dark island whatever the theme (header and footer bands): dark values for this element
+     and its children. Declared before the logo rules that read it. */
+  .dark-island {
+    --color-background: #141c24;
+    --color-foreground: var(--color-brand-silver);
+    --color-muted: #b3b6b8;
+    --color-primary-foreground: #141c24;
+    --color-selected: var(--color-brand-silver);
+    --color-selected-foreground: var(--color-brand-ink);
+    --color-link: var(--color-brand-orange);
+    --color-surface: var(--color-brand-ink);
+    --color-line: #2e3b48;
+    --color-field: #6b7884;
+    --color-field-background: #1a242e;
+    --color-danger: #f28b82;
+    --color-danger-foreground: #141c24;
+    --color-inverse: #0e141a;
+    --color-inverse-foreground: var(--color-brand-silver);
+    --color-inverse-muted: #c0c3c7;
+    color-scheme: dark;
+  }
+
   /* Logo: colour version on light backgrounds, transparent one (logo-dark.png) on dark
      ones. Both are in the page; the theme picks one, so the right logo shows from the
      first paint, before any script runs. */
@@ -303,6 +404,12 @@ body:has([data-console]) {
     display: none;
   }
   [data-theme="dark"] .logo-on-dark {
+    display: block;
+  }
+  .dark-island .logo-on-light {
+    display: none;
+  }
+  .dark-island .logo-on-dark {
     display: block;
   }
   @media (prefers-color-scheme: dark) {
@@ -356,10 +463,22 @@ body:has([data-console]) {
     font-weight: 600;
   }
 
-  /* Emphasis in titles: the one italic face, loaded on its own and not preloaded. */
-  :is(h1, h2) em {
+  /* Emphasis in section titles: the one italic face, loaded on its own and not preloaded. */
+  h2 em {
     font-family: var(--font-poppins-italic), var(--font-sans), sans-serif;
     font-style: italic;
+  }
+
+  /* Page titles in heavy condensed capitals (DESIGN.md, Typography). Emphasis is colour only. */
+  h1 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0;
+    line-height: 0.92;
+  }
+  h1 em {
+    font-style: normal;
   }
 
   /* Native lists (time slots, filters): the open list is drawn by the system, which keeps

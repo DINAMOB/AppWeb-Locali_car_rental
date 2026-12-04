@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Poppins } from "next/font/google";
+import { Barlow_Condensed, Geist_Mono, Poppins } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
@@ -35,13 +35,16 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
   preload: false,
 });
+// Display face (DESIGN.md, "Plein phare"): condensed showroom capitals for titles and figures.
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-barlow-condensed",
+  subsets: ["latin"],
+  weight: ["700", "800"],
+});
 
-/** Browser bar colour: the header background (--color-background), light and dark. */
+/** Browser bar colour: the header's night band (--color-inverse), the same in both themes. */
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#141c24" },
-  ],
+  themeColor: "#0e141a",
 };
 
 export function generateStaticParams() {
@@ -76,7 +79,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     // suppressHydrationWarning: THEME_INIT_SCRIPT sets data-theme on <html> before React hydrates.
     <html
       lang={locale}
-      className={`${poppins.variable} ${poppinsItalic.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${poppins.variable} ${poppinsItalic.variable} ${geistMono.variable} ${barlowCondensed.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
