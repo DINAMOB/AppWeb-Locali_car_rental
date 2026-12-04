@@ -896,6 +896,16 @@
       "hint": "S'applique aux prochaines réservations. Celles déjà prises gardent leur prix.",
       "save": "Enregistrer le tarif",
       "saved": "Tarif enregistré."
+    },
+    "bookingGroups": {
+      "label": "Filtrer par situation",
+      "all": "Toutes",
+      "toHandle": "À traiter",
+      "today": "Aujourd'hui",
+      "upcoming": "À venir",
+      "ongoing": "En cours",
+      "completed": "Terminées",
+      "cancelled": "Annulées"
     }
   },
   "NotFound": {

@@ -83,7 +83,7 @@ export default function HomePage({ searchParams }: Props) {
         {/* The manifesto band. Sober palette (D42): ink, light text, the second beat of the
             title in orange (large text, 4.6:1 on ink); the orange stays an accent. Bottom room
             on md+: the scroll cue sits over the band's foot. */}
-        <section className="bg-inverse text-inverse-foreground border-accent border-t-4 py-10 text-center md:pt-14 md:pb-28">
+        <section className="bg-inverse text-inverse-foreground border-accent relative border-t-4 py-10 text-center md:pt-14 md:pb-28">
           <div className="wrap">
             <p className={`${LABEL} text-inverse-muted mb-4`}>{t("tag")}</p>
             <h1 className="mx-auto max-w-[18ch] text-[clamp(2.75rem,1.1rem+5.4vw,6.5rem)]">
@@ -95,6 +95,8 @@ export default function HomePage({ searchParams }: Props) {
               {t("subtitle")}
             </p>
           </div>
+          {/* In the band's bottom room, never over the title (owner: it hid the headline). */}
+          <ScrollCue label={t("scrollCue")} target="facts" />
         </section>
       </div>
 
@@ -111,7 +113,6 @@ export default function HomePage({ searchParams }: Props) {
       />
 
       {/* "Discover": at the screen's foot until the visitor scrolls. */}
-      <ScrollCue label={t("scrollCue")} target="facts" />
 
       <Facts />
 

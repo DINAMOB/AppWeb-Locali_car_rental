@@ -896,6 +896,16 @@
       "hint": "Applies to new bookings. Those already taken keep their price.",
       "save": "Save the rate",
       "saved": "Rate saved."
+    },
+    "bookingGroups": {
+      "label": "Filter by situation",
+      "all": "All",
+      "toHandle": "To handle",
+      "today": "Today",
+      "upcoming": "Upcoming",
+      "ongoing": "Ongoing",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
     }
   },
   "NotFound": {
