@@ -2,11 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
 import type { AdminActionState } from "@/lib/admin-action";
 import { COUNTER_PAYMENT_METHODS } from "@/lib/payment";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 /**
  * Staff records a payment taken on site: this confirms the booking and issues the invoice.
@@ -36,9 +35,8 @@ export function PaymentForm({
       }}
       className="flex flex-wrap items-end gap-3"
     >
-      <label className="min-w-40">
-        <span className={`${LABEL} text-muted mb-1 block`}>{t("payment.methodLabel")}</span>
-        <select name="method" required defaultValue="" className={INPUT}>
+      <Field label={t("payment.methodLabel")} className="min-w-40">
+        <select name="method" required defaultValue="" className={FIELD_CONTROL}>
           <option value="" disabled>
             {t("payment.choose")}
           </option>
@@ -48,7 +46,7 @@ export function PaymentForm({
             </option>
           ))}
         </select>
-      </label>
+      </Field>
       <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
         {pending ? t("working") : (label ?? t("payment.submit", { total }))}
       </button>

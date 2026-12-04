@@ -1,11 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, type ReactNode } from "react";
 import type {
   BookingFormError,
   BookingFormState,
 } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { BUTTON_PRIMARY } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 
 /**
  * Order form of the booking page: the period as hidden fields (the Server Action parses it
@@ -18,6 +19,7 @@ export function BookingForm({
   expectedTotalCents,
   labels,
   errors,
+  errorFields = {},
   children,
 }: {
   action: (prev: BookingFormState, formData: FormData) => Promise<BookingFormState>;
@@ -26,11 +28,16 @@ export function BookingForm({
   expectedTotalCents: number;
   labels: { submit: string; submitting: string };
   errors: Partial<Record<BookingFormError, string>>;
+  /** The field behind an error: brought back in red after a refusal (lib/form-errors.ts). */
+  errorFields?: Partial<Record<BookingFormError, string>>;
   children: ReactNode;
 }) {
   const [state, run, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, errorFields);
   return (
     <form
+      ref={form}
       // Not <form action>: React would untick the terms box after a refusal.
       onSubmit={(e) => {
         e.preventDefault();

@@ -8,7 +8,13 @@ import {
   type EmailEditorState,
   type EmailPreview,
 } from "@/app/[locale]/admin/emails/actions";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import {
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  FIELD,
+  FIELD_CONTROL,
+  FIELD_LABEL,
+} from "@/components/ui";
 
 type Field = {
   key: string;
@@ -87,10 +93,25 @@ export function EmailEditor({
           const invalid = issue.key === f.key && !!issue.error;
           return (
             <div key={f.key} className="space-y-1">
+              <label className={FIELD} data-invalid={invalid ? "" : undefined}>
+                <span className={FIELD_LABEL}>{f.label}</span>
+                <textarea
+                  id={id}
+                  name={f.key}
+                  value={value}
+                  onChange={(e) => setTexts((all) => ({ ...all, [f.key]: e.target.value }))}
+                  rows={f.key.endsWith(".subject") || f.key.endsWith(".button") ? 1 : 3}
+                  aria-invalid={invalid || undefined}
+                  aria-describedby={`${id}-values${invalid ? ` ${errorId}` : ""}`}
+                  className={FIELD_CONTROL}
+                />
+              </label>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <label htmlFor={id} className="font-medium">
-                  {f.label}
-                </label>
+                <p id={`${id}-values`} className="text-muted text-xs">
+                  {f.values.length > 0
+                    ? t("values", { values: f.values.map((v) => `{${v}}`).join(", ") })
+                    : t("noValues")}
+                </p>
                 {value !== f.defaultText && (
                   <button
                     type="button"
@@ -101,21 +122,6 @@ export function EmailEditor({
                   </button>
                 )}
               </div>
-              <textarea
-                id={id}
-                name={f.key}
-                value={value}
-                onChange={(e) => setTexts((all) => ({ ...all, [f.key]: e.target.value }))}
-                rows={f.key.endsWith(".subject") || f.key.endsWith(".button") ? 1 : 3}
-                aria-invalid={invalid || undefined}
-                aria-describedby={`${id}-values${invalid ? ` ${errorId}` : ""}`}
-                className="border-field bg-field-background rounded-control aria-invalid:border-danger w-full border px-3 py-2"
-              />
-              <p id={`${id}-values`} className="text-muted text-xs">
-                {f.values.length > 0
-                  ? t("values", { values: f.values.map((v) => `{${v}}`).join(", ") })
-                  : t("noValues")}
-              </p>
             </div>
           );
         })}
@@ -160,12 +166,12 @@ export function EmailEditor({
           </span>
         </div>
         {samples && (
-          <label className="block max-w-md space-y-1 text-sm">
-            <span className="font-medium">{t("previewSample")}</span>
+          <label className={`${FIELD} max-w-md`}>
+            <span className={FIELD_LABEL}>{t("previewSample")}</span>
             <select
               value={sample}
               onChange={(e) => setSample(e.target.value)}
-              className="border-field bg-field-background rounded-control w-full border px-3 py-2"
+              className={FIELD_CONTROL}
             >
               {samples.map((s) => (
                 <option key={s.value} value={s.value}>

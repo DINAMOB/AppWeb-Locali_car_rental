@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState } from "react";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { startTransition, useActionState, useRef } from "react";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 import type { ServicePartnerState } from "@/app/[locale]/admin/partner/actions";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 /** The after-sales partner (D34). The Server Action re-checks the right and every field. */
 export function PartnerForm({
@@ -23,16 +23,21 @@ export function PartnerForm({
 }) {
   const t = useTranslations("Partner");
   const [state, run, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, {
+    invalidName: "companyName",
+    invalidEmail: "billingEmail",
+    invalidRate: "dailyRate",
+  });
   const field = (name: keyof typeof values, opts: { required?: boolean; type?: string } = {}) => (
-    <label className="block">
-      <span className={`${LABEL} text-muted mb-1 block`}>{t(`fields.${name}`)}</span>
+    <Field label={t(`fields.${name}`)} className={name === "dailyRate" ? "max-w-40" : ""}>
       {name === "address" ? (
         <textarea
           name={name}
           rows={3}
           maxLength={300}
           defaultValue={values[name]}
-          className={INPUT}
+          className={FIELD_CONTROL}
         />
       ) : (
         <input
@@ -41,13 +46,14 @@ export function PartnerForm({
           required={opts.required}
           inputMode={name === "dailyRate" ? "decimal" : undefined}
           defaultValue={values[name]}
-          className={`${INPUT} ${name === "dailyRate" ? "max-w-40 tabular-nums" : ""}`}
+          className={`${FIELD_CONTROL} ${name === "dailyRate" ? "tabular-nums" : ""}`}
         />
       )}
-    </label>
+    </Field>
   );
   return (
     <form
+      ref={form}
       // Not <form action>: React would empty the fields after a refusal.
       onSubmit={(e) => {
         e.preventDefault();

@@ -1,30 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DateField } from "@/components/date-field";
 
 // Building blocks of the back office list filters. GET forms: the filters live in the URL, a
 // filtered list can be reloaded or bookmarked, and no JavaScript is needed.
 
+/** QuickSearch's field: no visible label, so it keeps its own frame. */
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
-
-function Field({
-  label,
-  className = "",
-  children,
-}: {
-  label: string;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <label className={`block min-w-0 ${className}`}>
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      {children}
-    </label>
-  );
-}
 
 /** The form frame: fields, then "Filter" and, when something is filtered, "Reset". */
 export async function FilterForm({
@@ -69,7 +54,7 @@ export async function SearchField({ value, placeholder }: { value?: string; plac
         name="q"
         defaultValue={value}
         placeholder={placeholder}
-        className={INPUT}
+        className={FIELD_CONTROL}
       />
     </Field>
   );
@@ -90,7 +75,7 @@ export async function SelectField({
   const t = await getTranslations("Admin.filters");
   return (
     <Field label={label}>
-      <select name={name} defaultValue={value ?? ""} className={INPUT}>
+      <select name={name} defaultValue={value ?? ""} className={FIELD_CONTROL}>
         <option value="">{t("any")}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -108,10 +93,10 @@ export async function DayRangeFields({ from, to }: { from: string; to: string })
   return (
     <>
       <Field label={t("from")}>
-        <DateField name="from" defaultValue={from} />
+        <DateField name="from" defaultValue={from} className={FIELD_PICKER} />
       </Field>
       <Field label={t("to")}>
-        <DateField name="to" defaultValue={to} />
+        <DateField name="to" after="from" defaultValue={to} className={FIELD_PICKER} />
       </Field>
     </>
   );

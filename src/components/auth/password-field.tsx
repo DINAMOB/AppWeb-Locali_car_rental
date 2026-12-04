@@ -17,15 +17,16 @@ export function PasswordField({
   const id = useId();
   return (
     <div className="space-y-1">
-      <label htmlFor={id} className="block">
-        {label}
-      </label>
-      <div className="relative">
+      {/* The frame of a field (globals.css .field), label inside; a div, the button cannot sit in a label. */}
+      <div className="field pr-12">
+        <label htmlFor={id} className="field-label">
+          {label}
+        </label>
         <input
           {...inputProps}
           id={id}
           type={visible ? "text" : "password"}
-          className="border-field bg-field-background rounded-card w-full border py-2 pr-12 pl-3"
+          className="field-control"
         />
         <button
           type="button"

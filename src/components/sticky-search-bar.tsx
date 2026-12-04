@@ -3,7 +3,13 @@
 import { useLocale } from "next-intl";
 import { useEffect, useState } from "react";
 import { getPathname } from "@/i18n/navigation";
-import { BUTTON_PRIMARY_SMALL } from "@/components/ui";
+import {
+  BUTTON_PRIMARY_SMALL,
+  FIELD,
+  FIELD_CONTROL,
+  FIELD_LABEL,
+  FIELD_PICKER,
+} from "@/components/ui";
 import { DateField } from "@/components/date-field";
 
 type Values = { start: string; startTime: string; end: string; endTime: string };
@@ -53,8 +59,35 @@ export function StickySearchBar({
   }, [formId]);
 
   const set = (patch: Partial<Values>) => setValues((v) => ({ ...v, ...patch }));
-  const field =
-    "border-field bg-field-background rounded-control min-h-10 min-w-0 border px-2 text-sm tabular-nums";
+
+  /** A framed box per moment, its name written inside: the date, and the time beside it. */
+  const moment = (prefix: "start" | "end", label: string) => (
+    <fieldset
+      className={`${FIELD} flex min-h-0 min-w-0 flex-1 items-end gap-2 py-1 sm:w-64 sm:flex-none`}
+    >
+      <legend className="sr-only">{label}</legend>
+      <label className="min-w-0 flex-1">
+        <span className={FIELD_LABEL}>{label}</span>
+        <DateField
+          name={prefix}
+          required
+          min={prefix === "end" ? values.start || "today" : "today"}
+          after={prefix === "end" ? "start" : undefined}
+          value={values[prefix]}
+          onChange={(day) => set({ [prefix]: day })}
+          className={`${FIELD_PICKER} text-sm`}
+        />
+      </label>
+      <input
+        type="time"
+        name={`${prefix}Time`}
+        aria-label={`${label} (h)`}
+        value={values[`${prefix}Time`]}
+        onChange={(e) => set({ [`${prefix}Time`]: e.target.value })}
+        className={`${FIELD_CONTROL} w-20 shrink-0 text-sm tabular-nums max-sm:hidden`}
+      />
+    </fieldset>
+  );
 
   return (
     <div
@@ -68,61 +101,19 @@ export function StickySearchBar({
         action={action}
         method="get"
         aria-label={labels.title}
-        className="wrap flex flex-wrap items-end gap-x-3 gap-y-2 py-2 sm:flex-nowrap"
+        className="wrap flex flex-wrap items-center gap-x-3 gap-y-2 py-2 sm:flex-nowrap"
       >
-        <span className="max-sm:hidden sm:self-center">
+        <span className="max-sm:hidden">
           <CalendarIcon />
         </span>
-        <fieldset className="flex min-w-0 flex-1 items-end gap-2 sm:flex-none">
-          <legend className="sr-only">{labels.pickup}</legend>
-          <label className="flex min-w-0 flex-1 flex-col gap-0.5 sm:max-w-44">
-            <span className="text-muted text-xs">{labels.pickup}</span>
-            <DateField
-              name="start"
-              required
-              min="today"
-              value={values.start}
-              onChange={(start) => set({ start })}
-              className={`${field} flex items-center justify-between gap-2 text-left tabular-nums`}
-            />
-          </label>
-          <input
-            type="time"
-            name="startTime"
-            aria-label={`${labels.pickup} (h)`}
-            value={values.startTime}
-            onChange={(e) => set({ startTime: e.target.value })}
-            className={`${field} w-24 max-sm:hidden`}
-          />
-        </fieldset>
-        <span aria-hidden="true" className="text-muted pb-2 max-sm:hidden">
+        {moment("start", labels.pickup)}
+        <span aria-hidden="true" className="text-muted max-sm:hidden">
           →
         </span>
-        <fieldset className="flex min-w-0 flex-1 items-end gap-2 sm:flex-none">
-          <legend className="sr-only">{labels.return}</legend>
-          <label className="flex min-w-0 flex-1 flex-col gap-0.5 sm:max-w-44">
-            <span className="text-muted text-xs">{labels.return}</span>
-            <DateField
-              name="end"
-              required
-              min={values.start || "today"}
-              value={values.end}
-              onChange={(end) => set({ end })}
-              className={`${field} flex items-center justify-between gap-2 text-left tabular-nums`}
-            />
-          </label>
-          <input
-            type="time"
-            name="endTime"
-            aria-label={`${labels.return} (h)`}
-            value={values.endTime}
-            onChange={(e) => set({ endTime: e.target.value })}
-            className={`${field} w-24 max-sm:hidden`}
-          />
-        </fieldset>
+        {moment("end", labels.return)}
         <button
           type="submit"
-          className={`${BUTTON_PRIMARY_SMALL} shrink-0 justify-center max-sm:w-full sm:ml-auto`}
+          className={`${BUTTON_PRIMARY_SMALL} shrink-0 justify-center self-stretch max-sm:w-full sm:ml-auto`}
         >
           {labels.submit}
         </button>

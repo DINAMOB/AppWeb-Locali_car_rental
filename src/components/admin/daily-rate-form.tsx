@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useId } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, LABEL } from "@/components/ui";
+import { startTransition, useActionState, useId, useRef } from "react";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 import type { AdminFormState } from "@/lib/admin-action";
-
-const INPUT = "rounded-control border-field bg-field-background w-32 border px-3 py-2";
 
 /**
  * Quick change of a vehicle's daily rate, folded under the rate on its page. Bookings already
@@ -22,6 +22,8 @@ export function DailyRateForm({
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
   const id = useId();
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, { invalidAmount: "dailyRate", invalidForm: "dailyRate" });
   return (
     <details className="group">
       <summary
@@ -30,6 +32,7 @@ export function DailyRateForm({
         {t("dailyRateForm.open")}
       </summary>
       <form
+        ref={form}
         // Not <form action>: React would empty the field after a refusal.
         onSubmit={(e) => {
           e.preventDefault();
@@ -38,20 +41,21 @@ export function DailyRateForm({
         }}
         className="mt-3 space-y-2"
       >
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("dailyRateForm.label")}</span>
+        <Field
+          label={t("dailyRateForm.label")}
+          hint={t("dailyRateForm.hint")}
+          hintId={`${id}-hint`}
+          className="w-32"
+        >
           <input
             name="dailyRate"
             inputMode="decimal"
             required
             defaultValue={current}
             aria-describedby={`${id}-hint`}
-            className={`${INPUT} tabular-nums`}
+            className={`${FIELD_CONTROL} tabular-nums`}
           />
-        </label>
-        <p id={`${id}-hint`} className="text-muted text-xs">
-          {t("dailyRateForm.hint")}
-        </p>
+        </Field>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
             {pending ? t("working") : t("dailyRateForm.save")}

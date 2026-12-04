@@ -10,11 +10,14 @@ import {
   useSyncExternalStore,
 } from "react";
 import { reportProblemAction, type ReportState } from "@/app/[locale]/admin/support/actions";
-import { BUTTON_PRIMARY, DESCRIPTION, INFO_TERM } from "@/components/ui";
+import { BUTTON_PRIMARY, DESCRIPTION, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { useFieldError } from "@/lib/form-errors";
 import { PROBLEM_DESCRIPTION } from "@/lib/problem-report";
 import { LAST_ADMIN_PAGE_KEY } from "./page-tracker";
 
-const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
+const INPUT = FIELD_CONTROL;
+const ERROR_FIELDS = { descriptionTooShort: "description" };
 
 const OTHER = "other";
 const LAST = "last";
@@ -42,6 +45,7 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
   const lastPage = useSyncExternalStore(noSubscription, readLastPage, () => "");
   const [picked, setPicked] = useState<string | null>(null);
   const choice = picked ?? (lastPage ? LAST : (sections[0]?.href ?? OTHER));
+  useFieldError(form, state, ERROR_FIELDS);
   useEffect(() => {
     if (state.done) form.current?.reset();
   }, [state]);
@@ -64,8 +68,7 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
     >
       <p className={DESCRIPTION}>{t("formIntro")}</p>
       <div className="grid max-w-3xl gap-3 sm:grid-cols-2">
-        <label className="block space-y-1">
-          <span className={INFO_TERM}>{t("page")}</span>
+        <Field label={t("page")}>
           <select
             name="pageChoice"
             value={choice}
@@ -80,21 +83,19 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
             ))}
             <option value={OTHER}>{t("otherPage")}</option>
           </select>
-        </label>
+        </Field>
         {choice === OTHER && (
-          <label className="block space-y-1">
-            <span className={INFO_TERM}>{t("pageAddress")}</span>
+          <Field label={t("pageAddress")}>
             <input
               name="page"
               placeholder="/fr/admin/…"
               spellCheck={false}
               className={`${INPUT} font-mono text-sm`}
             />
-          </label>
+          </Field>
         )}
       </div>
-      <label className="block space-y-1">
-        <span className={INFO_TERM}>{t("description")}</span>
+      <Field label={t("description")}>
         <textarea
           name="description"
           required
@@ -104,7 +105,7 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
           placeholder={t("descriptionPlaceholder")}
           className={INPUT}
         />
-      </label>
+      </Field>
       <p role="alert" className="text-danger empty:hidden">
         {state.error && t(`errors.${state.error}`, { min: PROBLEM_DESCRIPTION.min })}
       </p>

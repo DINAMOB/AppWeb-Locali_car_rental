@@ -1,7 +1,16 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE, LABEL, PAGE_TITLE } from "@/components/ui";
+import {
+  BUTTON_PRIMARY,
+  FIELD_CONTROL,
+  FIELD_PICKER,
+  INFO_TERM,
+  INFO_VALUE,
+  LABEL,
+  PAGE_TITLE,
+} from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -15,8 +24,6 @@ export async function generateMetadata() {
   const t = await getTranslations("Antai");
   return { title: t("title") };
 }
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 export default async function DriverLookupPage({
   searchParams,
@@ -73,23 +80,20 @@ async function Lookup({
     <div className="space-y-8">
       {/* GET form: the search stays in the URL, staff can reload it. */}
       <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_8rem_auto]">
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("plate")}</span>
+        <Field label={t("plate")}>
           <input
             name="plate"
             required
             defaultValue={values.plate}
-            className={`${INPUT} font-mono uppercase`}
+            className={`${FIELD_CONTROL} font-mono uppercase`}
           />
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("date")}</span>
-          <DateField name="date" required defaultValue={values.date} />
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("time")}</span>
-          <input type="time" name="time" defaultValue={values.time} className={INPUT} />
-        </label>
+        </Field>
+        <Field label={t("date")}>
+          <DateField name="date" required defaultValue={values.date} className={FIELD_PICKER} />
+        </Field>
+        <Field label={t("time")}>
+          <input type="time" name="time" defaultValue={values.time} className={FIELD_CONTROL} />
+        </Field>
         <button type="submit" className={BUTTON_PRIMARY}>
           {t("search")}
         </button>

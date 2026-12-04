@@ -2,14 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 /** A passkey as the security page lists it (date already formatted on the server). */
 export type PasskeyRow = { id: string; name: string | null; createdOn: string | null };
-
-const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
 
 /**
  * Passkeys of the signed-in user: sign in with the device's fingerprint, face or PIN instead of
@@ -94,15 +93,14 @@ export function PasskeySettings({ passkeys }: { passkeys: PasskeyRow[] }) {
 
       {adding ? (
         <form onSubmit={add} className="max-w-sm space-y-4" noValidate>
-          <label className="block space-y-1">
-            <span className={`${LABEL} text-muted block`}>{t("nameLabel")}</span>
+          <Field label={t("nameLabel")}>
             <input
               name="name"
               maxLength={60}
               placeholder={t("namePlaceholder")}
-              className={INPUT}
+              className={FIELD_CONTROL}
             />
-          </label>
+          </Field>
           <div className="flex flex-wrap items-center gap-4">
             <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
               {t("create")}

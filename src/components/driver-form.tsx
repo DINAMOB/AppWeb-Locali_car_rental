@@ -1,29 +1,28 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, useRef } from "react";
 import {
   saveDriverDetailsAction,
   type DriverFormState,
 } from "@/app/[locale]/account/documents/actions";
-import { BUTTON_PRIMARY, FIELD_ROW, FIELD_WIDTH, LABEL } from "@/components/ui";
+import {
+  BUTTON_PRIMARY,
+  FIELD_CONTROL,
+  FIELD_PICKER,
+  FIELD_ROW,
+  FIELD_WIDTH,
+} from "@/components/ui";
+import { Field } from "@/components/field";
+import { DRIVER_ERROR_FIELDS } from "@/lib/driver-form";
+import { useFieldError } from "@/lib/form-errors";
 import { DateField } from "@/components/date-field";
 import { AddressField } from "@/components/address-field";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
 // re-validates everything (src/lib/driver-form.ts).
 
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      {children}
-      {hint && <span className="text-muted mt-1 block text-xs">{hint}</span>}
-    </label>
-  );
-}
+const INPUT = FIELD_CONTROL;
 
 /** Stored values; dates as YYYY-MM-DD (calendarDay), the format of <input type="date">. */
 export type DriverFormValues = {
@@ -54,9 +53,12 @@ export function DriverForm({
     saveAction ?? saveDriverDetailsAction.bind(null, next),
     {},
   );
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, DRIVER_ERROR_FIELDS);
 
   return (
     <form
+      ref={form}
       // Not <form action>: React would empty every field after a refusal.
       onSubmit={(e) => {
         e.preventDefault();
@@ -66,6 +68,8 @@ export function DriverForm({
       className="bg-surface rounded-card space-y-6 p-4 sm:p-6"
     >
       <DriverFields values={values} />
+      {/* Only when a licence is already on file: changing it means a new check. */}
+      {values.licenseIssuedOn && <p className="text-muted text-sm">{t("licenseChangeNote")}</p>}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
           {pending ? t("saving") : t("save")}
@@ -112,6 +116,7 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
               min="today-110y"
               max="today-16y"
               openYearsBack={18}
+              className={FIELD_PICKER}
               defaultValue={values.birthDate ?? ""}
             />
           </Field>
@@ -155,13 +160,17 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
 
       <fieldset className="space-y-4">
         <legend className="mb-4 text-lg">{t("license")}</legend>
-        <Field label={t("licenseNumber")} hint={t("licenseNumberHint")}>
+        <Field
+          label={t("licenseNumber")}
+          hint={t("licenseNumberHint")}
+          className={FIELD_WIDTH.medium}
+        >
           <input
             name="licenseNumber"
             maxLength={30}
             autoComplete="off"
             defaultValue={values.licenseNumber ?? ""}
-            className={`${INPUT} ${FIELD_WIDTH.medium} font-mono uppercase`}
+            className={`${INPUT} font-mono uppercase`}
           />
         </Field>
         <div className={FIELD_ROW.twoMedium}>
@@ -170,26 +179,37 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
               name="licenseIssuedOn"
               required
               max="today"
+              after="birthDate"
+              className={FIELD_PICKER}
               defaultValue={values.licenseIssuedOn ?? ""}
             />
           </Field>
           <Field label={t("licenseExpiresOn")} hint={t("licenseExpiresOnHint")}>
-            <DateField name="licenseExpiresOn" defaultValue={values.licenseExpiresOn ?? ""} />
+            <DateField
+              name="licenseExpiresOn"
+              after="licenseIssuedOn"
+              afterStrict
+              className={FIELD_PICKER}
+              defaultValue={values.licenseExpiresOn ?? ""}
+            />
           </Field>
         </div>
-        <p className="text-muted text-sm">{t("licenseChangeNote")}</p>
       </fieldset>
 
       <fieldset className="space-y-4">
         <legend className="mb-4 text-lg">{t("idDocument")}</legend>
-        <Field label={t("idDocumentNumber")} hint={t("idDocumentNumberHint")}>
+        <Field
+          label={t("idDocumentNumber")}
+          hint={t("idDocumentNumberHint")}
+          className={FIELD_WIDTH.medium}
+        >
           <input
             name="idDocumentNumber"
             maxLength={30}
             autoComplete="off"
             spellCheck={false}
             defaultValue={values.idDocumentNumber ?? ""}
-            className={`${INPUT} ${FIELD_WIDTH.medium} font-mono uppercase`}
+            className={`${INPUT} font-mono uppercase`}
           />
         </Field>
       </fieldset>

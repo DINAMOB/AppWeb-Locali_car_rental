@@ -1,5 +1,7 @@
 {
   "Common": {
+    "stepPrevious": "Previous",
+    "stepNext": "Next",
     "appName": "Locali",
     "loading": "Loading…",
     "datePicker": {
@@ -10,6 +12,7 @@
       "year": "Year",
       "today": "Today",
       "clear": "Clear",
+      "beforeLinked": "The end date cannot be before the start date.",
       "close": "Close"
     },
     "printIgnored": "The browser did not open printing. On iPhone with Safari: tap Share (the square with an arrow), then “Print”. For a PDF: “Options”, “PDF”, then “Save to Files”."
@@ -448,7 +451,7 @@
       "transmission": "Gearbox",
       "dailyRate": "Daily rate (€)",
       "deposit": "Deposit (€)",
-      "imageUrl": "Photo (optional)",
+      "imageUrl": "Photo",
       "imageUrlHint": "JPG, PNG or WebP. The photo is shrunk automatically before upload.",
       "active": "Active vehicle",
       "activeHint": "Untick to take the vehicle out of rental. Its existing bookings are not cancelled.",
@@ -492,7 +495,7 @@
     "reasonForm": {
       "reason": "Reason",
       "choose": "Choose a reason…",
-      "note": "Note (optional)",
+      "note": "Note",
       "noteHint": "Sent as written to the customer by email. Required with “Other reason”."
     },
     "vehicleFilters": {
@@ -1519,7 +1522,7 @@
       "MAJOR": "Off the road"
     },
     "mileage": "Mileage",
-    "mileageOptional": "Mileage (optional)",
+    "mileageOptional": "Mileage",
     "km": "{km} km",
     "fuel": "Fuel / battery",
     "fuelLevel": "{n}/{max}",
@@ -1608,7 +1611,7 @@
     "planLabel": "Car seen from above, sides unfolded, front at the top, driver side on the left",
     "planCaption": "Front at the top · driver side on the left",
     "planHint": "Tap where the damage is on the plan, or pick the part in the list.",
-    "locationDetail": "Detail (optional)",
+    "locationDetail": "Detail",
     "parts": {
       "FRONT_BUMPER": "Front bumper",
       "HOOD": "Bonnet",
@@ -1675,12 +1678,12 @@
     "city": "City",
     "country": "Country",
     "license": "Driving licence",
-    "licenseNumber": "Licence number (optional)",
-    "licenseNumberHint": "As written on the licence (box 5). If left empty, the agency notes it at the counter.",
+    "licenseNumber": "Licence number",
+    "licenseNumberHint": "Box 5 of the licence. Empty: taken at the counter.",
     "licenseIssuedOn": "Date obtained",
-    "licenseIssuedOnHint": "Date your category B licence was obtained (field 10).",
+    "licenseIssuedOnHint": "Box 10 of the licence.",
     "licenseExpiresOn": "Expiry date",
-    "licenseExpiresOnHint": "Leave empty if your licence has none (old French pink licence).",
+    "licenseExpiresOnHint": "Empty if your licence has none.",
     "licenseChangeNote": "If you change your licence, the agency will have to check it again.",
     "save": "Save",
     "saving": "Saving…",
@@ -1708,8 +1711,8 @@
       "noExpiry": "No expiry"
     },
     "idDocument": "Identity document",
-    "idDocumentNumber": "Identity card or passport number (optional)",
-    "idDocumentNumberHint": "If left empty, the agency notes it at the counter, where the original is checked (terms and conditions, article 1).",
+    "idDocumentNumber": "Identity card or passport number",
+    "idDocumentNumberHint": "Empty: taken at the counter.",
     "missing": "Still to fill in: {parts}.",
     "parts": {
       "phone": "phone",
@@ -1719,11 +1722,11 @@
     },
     "addressSuggestions": "Addresses found",
     "addressFound": "✓ Address found in the national address base.",
-    "addressUnknown": "Address not found in the national base: check it (an address abroad is still possible)."
+    "addressUnknown": "Address not found in the national database: it is still accepted, check it."
   },
   "Booking": {
     "title": "Your booking",
-    "intro": "Check the summary below before ordering. Nothing is paid online.",
+    "intro": "Nothing is paid online.",
     "back": "Back to the vehicle",
     "summary": "Summary",
     "vehicle": "Vehicle",
@@ -1777,8 +1780,8 @@
       "invalidIssueDate": "Invalid licence date.",
       "invalidExpiryDate": "The expiry date must be after the date obtained.",
       "invalidContact": "Enter your name and a valid email address.",
+      "tooManyAttempts": "Too many bookings from this connection. Try again in an hour or call the agency.",
       "emailTaken": "This email address belongs to a staff account: sign in to book.",
-      "tooManyAttempts": "Too many attempts from this connection. Try again in a quarter of an hour.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
       "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
       "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page.",
@@ -1858,17 +1861,16 @@
     "conditions": "Conditions",
     "guest": {
       "title": "Book without an account",
-      "intro": "Enter your details and licence. You will receive an email to confirm the booking. Creating an account is optional.",
       "haveAccount": "Already have an account?",
       "signIn": "Sign in",
       "name": "Full name",
       "email": "Email address",
-      "emailHint": "The confirmation link is sent there: check it carefully.",
+      "emailHint": "The confirmation link is sent there.",
       "confirmNote": "The booking is confirmed when you click the link emailed to you, within the hour. Without confirmation, it is cancelled and the car released.",
       "youngDriverNote": "Young driver (under {age} or licence held under {years} years): only some cars accept it, with a higher deposit.",
       "help": "How does it work?",
       "createAccount": "Create my customer account",
-      "createAccountHint": "Optional. With an account you follow your bookings and find your invoices. Without one, a simple link by email confirms the booking."
+      "createAccountHint": "To follow your bookings and find your invoices."
     },
     "received": {
       "title": "Booking received",
@@ -1886,7 +1888,7 @@
     "cancelRequest": {
       "title": "Cancel my booking",
       "intro": "Made within this time, the cancellation is your right: the agency records it, confirms it by email and refunds any balance.",
-      "message": "Message for the agency (optional)",
+      "message": "Message for the agency",
       "submit": "Ask to cancel",
       "pending": "Cancellation request sent on {date}: the agency records it, then the booking shows as cancelled.",
       "rejected": "Your cancellation request of {date} was not recorded: your booking stands. To talk about it, call the agency.",
@@ -1902,9 +1904,9 @@
       "tooManyTries": "Too many codes tried. Try again in an hour."
     },
     "extras": {
-      "flightNumber": "Flight number (optional)",
+      "flightNumber": "Flight number",
       "flightNumberHint": "If you arrive by plane: the agency sees any delay.",
-      "customerNote": "Notes for the agency (optional)",
+      "customerNote": "Notes for the agency",
       "customerNoteHint": "Baby seat, arrival time, special request…"
     },
     "linkConfirm": {
@@ -2414,7 +2416,7 @@
       "remove": "Remove",
       "confirmRemove": "Confirm removal",
       "cancel": "Cancel",
-      "nameLabel": "Device name (optional)",
+      "nameLabel": "Device name",
       "namePlaceholder": "My phone",
       "create": "Create the passkey",
       "add": "Add a passkey",
@@ -2788,8 +2790,6 @@
     "searchClient": "Find a customer",
     "rentalStep": "2. The rental",
     "summaryStep": "3. Summary",
-    "stepPrevious": "Previous",
-    "stepNext": "Next",
     "email": "Customer's email, name or phone",
     "search": "Search",
     "invalidClient": "Check the name and the email address.",
@@ -2814,8 +2814,8 @@
     "matches": "Customers found",
     "choose": "Choose",
     "newClient": "New customer",
-    "emailOptional": "Email (optional)",
-    "phoneOptional": "Phone (optional)",
+    "emailOptional": "Email",
+    "phoneOptional": "Phone",
     "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
     "noEmail": "No email",
     "paper": "Rental on a paper contract (already started or finished)",
@@ -3333,7 +3333,7 @@
     "context": "Device",
     "fixedOn": "Fixed on",
     "statusLabel": "Status",
-    "answerLabel": "Answer to the author (optional)",
+    "answerLabel": "Answer to the author",
     "save": "Save",
     "status": {
       "NEW": "New",

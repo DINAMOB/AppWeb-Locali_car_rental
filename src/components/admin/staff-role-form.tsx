@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, INFO_TERM } from "@/components/ui";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL, INFO_TERM } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 import type { AdminFormState } from "@/lib/admin-action";
 import { ADMIN_PERMISSIONS, STAFF_ROLE_NAME_MAX, type AdminPermission } from "@/server/roles";
 
@@ -25,6 +27,7 @@ export function StaffRoleForm({
   useEffect(() => {
     if (state.done && !role) form.current?.reset();
   }, [state, role]);
+  useFieldError(form, state, { nameTaken: "name", invalidForm: "name" });
   return (
     // Submitted by hand: a refused form keeps what was typed (React empties a form action).
     <form
@@ -36,17 +39,16 @@ export function StaffRoleForm({
       }}
       className="space-y-4"
     >
-      <label className="block max-w-sm space-y-1">
-        <span className={INFO_TERM}>{t("name")}</span>
+      <Field label={t("name")} className="max-w-sm">
         <input
           name="name"
           required
           maxLength={STAFF_ROLE_NAME_MAX}
           defaultValue={role?.name}
           placeholder={role ? undefined : t("namePlaceholder")}
-          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+          className={FIELD_CONTROL}
         />
-      </label>
+      </Field>
       <fieldset className="space-y-2">
         <legend className={`${INFO_TERM} mb-1`}>{t("rights")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">

@@ -1,23 +1,45 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import { startTransition, useActionState, useState, type ReactNode } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createDiscountAction, type DiscountState } from "@/app/[locale]/admin/discounts/actions";
 import {
   BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
   DESCRIPTION,
+  FIELD_CONTROL,
+  FIELD_PICKER,
   INFO_TERM,
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
 import { MAX_DISCOUNT_DAYS, MAX_DISCOUNT_PERCENT, weekdayDate } from "@/lib/discount";
 import { DateField } from "@/components/date-field";
+import { Field } from "@/components/field";
+import { showFieldError } from "@/lib/form-errors";
 
 // New discount, as a few plain questions with a live summary. The form still posts the fields
 // parseDiscountForm reads (name, percent, scope, clientEmail, minDays, maxDays, from, to): the
 // Server Action re-checks everything.
 
+/** The scope list: no visible label of its own (the question is its name), so it keeps its frame. */
 const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+
+/** Server refusals and the field behind each (names only used to find them: FormData is built by hand). */
+const ERROR_FIELDS = {
+  invalidPercent: "percent",
+  invalidDuration: "minDays",
+  clientNotFound: "clientEmail",
+  invalidCode: "code",
+  codeTaken: "code",
+} as const;
 /** A choice drawn as a button: the radio stays in the page for keyboards and screen readers. */
 const CHOICE =
   "rounded-control border-field bg-field-background hover:border-foreground has-[:checked]:border-transparent has-[:checked]:bg-selected has-[:checked]:text-selected-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 inline-flex min-h-11 cursor-pointer items-center gap-2 border px-4 py-2 text-sm font-medium";
@@ -90,9 +112,28 @@ function presetDraft(preset: (typeof PRESETS)[number]): Draft {
   }
 }
 
-function Question({ step, title, children }: { step: number; title: string; children: ReactNode }) {
+/** Questions, then the summary with the button: on a phone, one of them per screen. */
+const LAST_STEP = 7;
+
+function Question({
+  step,
+  current,
+  title,
+  nav,
+  children,
+}: {
+  step: number;
+  /** The step shown on a phone; wider screens show every question. */
+  current: number;
+  title: string;
+  nav: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <fieldset className="space-y-3 border-t pt-5">
+    <fieldset
+      data-step={step}
+      className={`space-y-3 border-t pt-5 ${step === current ? "" : "max-sm:hidden"}`}
+    >
       <legend className={`${SUBSECTION_TITLE} float-left mb-3 flex w-full items-center gap-3`}>
         <span
           aria-hidden="true"
@@ -103,6 +144,7 @@ function Question({ step, title, children }: { step: number; title: string; chil
         {title}
       </legend>
       <div className="clear-both space-y-3">{children}</div>
+      {nav}
     </fieldset>
   );
 }
@@ -128,25 +170,28 @@ function Choice({
 }
 
 function NumberInput(props: {
+  name: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   max?: number;
+  required?: boolean;
 }) {
   return (
-    <label className="block w-32 space-y-1">
-      <span className={INFO_TERM}>{props.label}</span>
+    <Field label={props.label} className="w-32">
       <input
+        name={props.name}
         type="number"
         inputMode="numeric"
         min={1}
         max={props.max ?? 365}
         step={1}
+        required={props.required}
         value={props.value}
         onChange={(e) => props.onChange(e.target.value)}
-        className={INPUT}
+        className={FIELD_CONTROL}
       />
-    </label>
+    </Field>
   );
 }
 
@@ -185,7 +230,49 @@ function GuidedForm({
 }: Props & { state: DiscountState; action: (data: FormData) => void; pending: boolean }) {
   const t = useTranslations("Discounts");
   const g = useTranslations("Discounts.guided");
+  const tc = useTranslations("Common");
   const format = useFormatter();
+  const formRef = useRef<HTMLFormElement>(null);
+  // Phone only (owner request): one question per screen, then the summary and the button.
+  const [step, setStep] = useState(1);
+  // A refusal of the server: back to the question of the field, then the field in red.
+  useEffect(() => {
+    const name = state.error
+      ? (ERROR_FIELDS as Partial<Record<string, string>>)[state.error]
+      : undefined;
+    const field = name ? formRef.current?.elements.namedItem(name) : null;
+    const question =
+      field instanceof HTMLElement ? field.closest<HTMLElement>("[data-step]") : null;
+    if (question) setStep(Number(question.dataset.step));
+    requestAnimationFrame(() => showFieldError(formRef.current, name));
+  }, [state]);
+  const goTo = (next: number) => {
+    setStep(next);
+    formRef.current?.scrollIntoView({ block: "start" });
+  };
+  const goNext = () => {
+    // The answers of this screen are checked before leaving it: a hidden field cannot show its error.
+    const fields = formRef.current?.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+      `[data-step="${step}"] input, [data-step="${step}"] select`,
+    );
+    if ([...(fields ?? [])].every((field) => field.reportValidity())) goTo(step + 1);
+  };
+  const nav = (
+    <div className="flex items-center justify-between gap-3 border-t pt-4 sm:hidden">
+      {step > 1 ? (
+        <button type="button" onClick={() => goTo(step - 1)} className={BUTTON_SECONDARY}>
+          <span aria-hidden="true">←</span> {tc("stepPrevious")}
+        </button>
+      ) : (
+        <span />
+      )}
+      {step < LAST_STEP && (
+        <button type="button" onClick={goNext} className={BUTTON_PRIMARY}>
+          {tc("stepNext")} <span aria-hidden="true">→</span>
+        </button>
+      )}
+    </div>
+  );
   // A typical offer keeps the vehicle when the form belongs to one.
   const startDraft = (d: Draft): Draft => (lockedScope ? { ...d, scope: lockedScope.value } : d);
   const [draft, setDraft] = useState<Draft>(startDraft(EMPTY));
@@ -277,23 +364,31 @@ function GuidedForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={(e) => {
         e.preventDefault();
+        // Phone, before the summary: Enter in a field moves on, it never saves half the answers.
+        if (step < LAST_STEP && window.matchMedia("(max-width: 39.99rem)").matches) {
+          goNext();
+          return;
+        }
         const formData = new FormData();
         for (const [k, v] of Object.entries(fields)) formData.set(k, v);
         if (draft.period === "days") for (const d of draft.days) formData.append("day", d);
         for (const w of draft.weekdays) formData.append("weekday", String(w));
         startTransition(() => action(formData));
       }}
-      className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8"
+      className="grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8"
     >
       {/* Left: the questions, numbered, one block each. */}
-      <div className="bg-surface rounded-card min-w-0 space-y-6 p-4 sm:p-6">
-        <header className="space-y-2">
+      <div
+        className={`bg-surface rounded-card min-w-0 space-y-6 p-4 sm:p-6 ${step === LAST_STEP ? "max-sm:hidden" : ""}`}
+      >
+        <header className={`space-y-2 ${step === 1 ? "" : "max-sm:hidden"}`}>
           <h2 className={SECTION_TITLE}>{t("new")}</h2>
           <p className={DESCRIPTION}>{g("intro")}</p>
         </header>
-        <div className="space-y-2">
+        <div className={`space-y-2 ${step === 1 ? "" : "max-sm:hidden"}`}>
           <p className={INFO_TERM}>{g("presetsTitle")}</p>
           <div className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
@@ -319,12 +414,14 @@ function GuidedForm({
           </div>
         </div>
 
-        <Question step={1} title={g("percentQ")}>
+        <Question step={1} current={step} nav={nav} title={g("percentQ")}>
           <div className="flex flex-wrap items-end gap-3">
             <NumberInput
+              name="percent"
               label={t("columns.percent")}
               value={draft.percent}
               max={MAX_DISCOUNT_PERCENT}
+              required
               onChange={(percent) => set({ percent })}
             />
             <div className="flex flex-wrap gap-2" role="group" aria-label={g("quickPercent")}>
@@ -343,7 +440,7 @@ function GuidedForm({
           </div>
         </Question>
 
-        <Question step={2} title={g("scopeQ")}>
+        <Question step={2} current={step} nav={nav} title={g("scopeQ")}>
           {lockedScope ? (
             <p className="font-medium">{lockedScope.label}</p>
           ) : (
@@ -372,7 +469,7 @@ function GuidedForm({
           )}
         </Question>
 
-        <Question step={3} title={g("whoQ")}>
+        <Question step={3} current={step} nav={nav} title={g("whoQ")}>
           <div className="flex flex-wrap gap-2">
             {(["all", "one"] as const).map((w) => (
               <Choice key={w} name="who" checked={draft.who === w} onChange={() => set({ who: w })}>
@@ -381,21 +478,20 @@ function GuidedForm({
             ))}
           </div>
           {draft.who === "one" && (
-            <label className="block max-w-md space-y-1">
-              <span className={INFO_TERM}>{g("clientEmail")}</span>
+            <Field label={g("clientEmail")} hint={g("clientEmailHint")} className="max-w-md">
               <input
+                name="clientEmail"
                 type="email"
                 autoComplete="off"
                 value={draft.email}
                 onChange={(e) => set({ email: e.target.value })}
-                className={INPUT}
+                className={FIELD_CONTROL}
               />
-              <span className="text-muted block text-sm">{g("clientEmailHint")}</span>
-            </label>
+            </Field>
           )}
         </Question>
 
-        <Question step={4} title={g("durationQ")}>
+        <Question step={4} current={step} nav={nav} title={g("durationQ")}>
           <div className="flex flex-wrap gap-2">
             {(["any", "from", "upTo", "between", "exact"] as const).map((d) => (
               <Choice
@@ -411,6 +507,7 @@ function GuidedForm({
           {draft.duration !== "any" && (
             <div className="flex flex-wrap gap-3">
               <NumberInput
+                name="minDays"
                 label={g(
                   draft.duration === "between"
                     ? "daysMin"
@@ -423,6 +520,7 @@ function GuidedForm({
               />
               {draft.duration === "between" && (
                 <NumberInput
+                  name="maxDays"
                   label={g("daysMax")}
                   value={draft.max}
                   onChange={(v) => set({ max: v })}
@@ -432,7 +530,7 @@ function GuidedForm({
           )}
         </Question>
 
-        <Question step={5} title={g("periodQ")}>
+        <Question step={5} current={step} nav={nav} title={g("periodQ")}>
           <div className="flex flex-wrap gap-2">
             {(["always", "dates", "days"] as const).map((p) => (
               <Choice
@@ -447,27 +545,29 @@ function GuidedForm({
           </div>
           {draft.period === "dates" && (
             <div className="grid max-w-md gap-3 sm:grid-cols-2">
-              <label className="block space-y-1">
-                <span className={INFO_TERM}>{t("from")}</span>
-                <DateField value={draft.from} onChange={(from) => set({ from })} />
-              </label>
-              <label className="block space-y-1">
-                <span className={INFO_TERM}>{t("to")}</span>
+              <Field label={t("from")}>
+                <DateField
+                  value={draft.from}
+                  onChange={(from) => set({ from })}
+                  className={FIELD_PICKER}
+                />
+              </Field>
+              <Field label={t("to")}>
                 <DateField
                   value={draft.to}
                   min={draft.from || undefined}
                   onChange={(to) => set({ to })}
+                  className={FIELD_PICKER}
                 />
-              </label>
+              </Field>
             </div>
           )}
           {draft.period === "days" && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-end gap-2">
-                <label className="block space-y-1">
-                  <span className={INFO_TERM}>{g("dayToAdd")}</span>
-                  <DateField value={dayToAdd} onChange={setDayToAdd} />
-                </label>
+                <Field label={g("dayToAdd")}>
+                  <DateField value={dayToAdd} onChange={setDayToAdd} className={FIELD_PICKER} />
+                </Field>
                 <button
                   type="button"
                   disabled={!dayToAdd || draft.days.includes(dayToAdd)}
@@ -525,7 +625,7 @@ function GuidedForm({
           </div>
         </Question>
 
-        <Question step={6} title={g("codeQ")}>
+        <Question step={6} current={step} nav={nav} title={g("codeQ")}>
           <div className="flex flex-wrap gap-2">
             {(["auto", "code"] as const).map((k) => (
               <Choice
@@ -539,9 +639,9 @@ function GuidedForm({
             ))}
           </div>
           {draft.trigger === "code" && (
-            <label className="block max-w-xs space-y-1">
-              <span className={INFO_TERM}>{t("columns.code")}</span>
+            <Field label={t("columns.code")} hint={g("codeHint")} className="max-w-xs">
               <input
+                name="code"
                 required
                 minLength={3}
                 maxLength={30}
@@ -549,10 +649,9 @@ function GuidedForm({
                 spellCheck={false}
                 value={draft.code}
                 onChange={(e) => set({ code: e.target.value.toUpperCase() })}
-                className={`${INPUT} font-mono uppercase`}
+                className={`${FIELD_CONTROL} font-mono uppercase`}
               />
-              <span className="text-muted block text-sm">{g("codeHint")}</span>
-            </label>
+            </Field>
           )}
           {draft.trigger === "code" && (
             <button
@@ -573,7 +672,7 @@ function GuidedForm({
       {/* Right, in view while answering: what will apply, its name, and the button. */}
       <aside
         aria-labelledby="discount-summary"
-        className="bg-background rounded-card border-accent space-y-4 border p-4 sm:p-5 lg:sticky lg:top-20"
+        className={`bg-background rounded-card border-accent space-y-4 border p-4 sm:p-5 lg:sticky lg:top-20 ${step === LAST_STEP ? "" : "max-sm:hidden"}`}
       >
         <h3 id="discount-summary" className={SUBSECTION_TITLE}>
           {g("summaryTitle")}
@@ -592,20 +691,19 @@ function GuidedForm({
           ))}
         </ul>
         <p className="text-muted text-xs">{g("summaryNote")}</p>
-        <label className="block space-y-1 border-t pt-4">
-          <span className={INFO_TERM}>{t("columns.name")}</span>
+        <Field label={t("columns.name")} hint={t("nameHint")} className="border-t pt-4">
           <input
             required
             maxLength={100}
             value={name}
             onChange={(e) => setOwnName(e.target.value)}
-            className={INPUT}
+            className={FIELD_CONTROL}
           />
-          <span className="text-muted block text-xs">{t("nameHint")}</span>
-        </label>
+        </Field>
         <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full`}>
           {pending ? t("saving") : t("save")}
         </button>
+        <div className="sm:hidden">{step === LAST_STEP && nav}</div>
         <p aria-live="polite" className="text-sm empty:hidden">
           {state.error ? (
             <span className="text-danger">

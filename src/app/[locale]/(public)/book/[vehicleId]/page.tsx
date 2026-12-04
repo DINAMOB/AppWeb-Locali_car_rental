@@ -8,6 +8,7 @@ import { getFormatter, getLocale, getMessages, getTranslations } from "next-intl
 import { Suspense } from "react";
 import { BookingForm } from "@/components/booking-form";
 import { DriverFields } from "@/components/driver-form";
+import { Field } from "@/components/field";
 import { legalTags } from "@/components/legal-page";
 import { Loading } from "@/components/loading";
 import { ResendVerification } from "@/components/resend-verification";
@@ -16,6 +17,7 @@ import { TermsCheckbox } from "@/components/terms-checkbox";
 import {
   ACTION_LINK,
   BUTTON_SECONDARY,
+  FIELD_CONTROL,
   INFO_TERM,
   INFO_VALUE,
   LABEL,
@@ -26,6 +28,8 @@ import {
 import { Link } from "@/i18n/navigation";
 import { periodQuery } from "@/lib/booking-link";
 import { POLICY_VALUES } from "@/lib/contract";
+import { DRIVER_ERROR_FIELDS } from "@/lib/driver-form";
+import { TERMS_FIELD } from "@/lib/terms";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { normalizeDiscountCode } from "@/lib/discount";
 import {
@@ -100,7 +104,15 @@ const GUEST_FORM_ERRORS = [
   "invalidExpiryDate",
 ] as const satisfies readonly BookingFormError[];
 
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+/** The field behind each error of the visitor's form, brought back in red (lib/form-errors.ts). */
+const GUEST_ERROR_FIELDS: Partial<Record<BookingFormError, string>> = {
+  ...DRIVER_ERROR_FIELDS,
+  invalidContact: "email",
+  emailTaken: "email",
+  signInToBook: "email",
+  invalidExtras: "flightNumber",
+  termsRequired: TERMS_FIELD,
+};
 
 /**
  * Pre-contract summary (code de la consommation, L111-1 and L221-5), then the order. Shown
@@ -241,20 +253,19 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             {Object.entries(period).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
             ))}
-            <label htmlFor="promo-code" className={`${LABEL} text-muted block`}>
-              {t("promo.label")}
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="promo-code"
-                name="code"
-                defaultValue={typedCode}
-                maxLength={30}
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                className={`${INPUT} min-w-0 font-mono uppercase`}
-              />
+            <div className="flex items-stretch gap-2">
+              <Field label={t("promo.label")} className="flex-1">
+                <input
+                  id="promo-code"
+                  name="code"
+                  defaultValue={typedCode}
+                  maxLength={30}
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  className={`${FIELD_CONTROL} font-mono uppercase`}
+                />
+              </Field>
               <button type="submit" className={BUTTON_SECONDARY}>
                 {t("promo.apply")}
               </button>
@@ -342,7 +353,6 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
               <div className="space-y-5">
                 <div className="bg-surface rounded-card space-y-2 p-4">
                   <h3 className={SUBSECTION_TITLE}>{t("guest.title")}</h3>
-                  <p className="text-muted text-sm">{t("guest.intro")}</p>
                   <p className="text-sm">
                     {t("guest.haveAccount")}{" "}
                     <Link
@@ -363,31 +373,29 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   expectedTotalCents={quote.totalCents}
                   labels={{ submit: t("submit"), submitting: t("submitting") }}
                   errors={Object.fromEntries(GUEST_FORM_ERRORS.map((k) => [k, errorText(k)]))}
+                  errorFields={GUEST_ERROR_FIELDS}
                 >
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="block min-w-0">
-                      <span className={`${LABEL} text-muted mb-1 block`}>{t("guest.name")}</span>
+                    <Field label={t("guest.name")}>
                       <input
                         name="name"
                         required
                         minLength={2}
                         maxLength={100}
                         autoComplete="name"
-                        className={INPUT}
+                        className={FIELD_CONTROL}
                       />
-                    </label>
-                    <label className="block min-w-0">
-                      <span className={`${LABEL} text-muted mb-1 block`}>{t("guest.email")}</span>
+                    </Field>
+                    <Field label={t("guest.email")} hint={t("guest.emailHint")}>
                       <input
                         name="email"
                         type="email"
                         required
                         maxLength={200}
                         autoComplete="email"
-                        className={INPUT}
+                        className={FIELD_CONTROL}
                       />
-                      <span className="text-muted mt-1 block text-xs">{t("guest.emailHint")}</span>
-                    </label>
+                    </Field>
                   </div>
                   {/* The root layout sends no "Driver" texts: the fields are the only client part. */}
                   <NextIntlClientProvider messages={{ Driver, Common }}>
