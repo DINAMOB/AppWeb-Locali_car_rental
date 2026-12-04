@@ -321,7 +321,8 @@
     "todayBooking": "Your pick-up today",
     "confirmEmailNotice": "Confirm your email address: click the link sent to {email} (check your spam folder too).",
     "confirmEmailLink": "Resend the link",
-    "inspectionPending": "The booked vehicle needs its technical inspection before your departure. The agency is handling it and will contact you if the vehicle has to change."
+    "inspectionPending": "The booked vehicle needs its technical inspection before your departure. The agency is handling it and will contact you if the vehicle has to change.",
+    "bookingIssuedOn": "Booking made on {date}"
   },
   "Admin": {
     "title": "Admin",
@@ -791,7 +792,8 @@
       "flightNumber": "Flight number",
       "customerNote": "Customer notes",
       "delivery": "Delivery and collection: {amount}",
-      "deliveryUnverified": "An address could not be checked by the API: flat fee or typed amount."
+      "deliveryUnverified": "An address could not be checked by the API: flat fee or typed amount.",
+      "issuedOn": "Booking made on {date}"
     },
     "account": {
       "manage": "Manage the account",
@@ -4019,14 +4021,12 @@
     "example": "Example with these prices: Saint-Denis → Saint-Paul, about {km} km there and back: {price}."
   },
   "StaffAlerts": {
-    "title": "Alerts on this phone",
-    "intro": "Get a notification for each new booking and when a contract still waits for a signature. On iPhone: first add the site to the home screen (Share → Add to Home Screen), then open it from the icon.",
     "enable": "Turn alerts on",
     "disable": "Turn alerts off on this device",
     "enabled": "Alerts are on for this device.",
     "denied": "Notifications blocked by the browser: allow them in its settings.",
     "unsupported": "This browser cannot receive notifications (on iPhone, open the site from the home screen).",
     "failed": "Could not turn alerts on. Try again.",
-    "emailNote": "The same alerts are also sent by email."
+    "menuHint": "A notification for each new booking, on this device."
   }
 }

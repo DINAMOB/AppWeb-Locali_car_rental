@@ -140,6 +140,9 @@ async function BookingReports({
           {ta("bookings")}
         </Link>
         <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
+        <p className="text-muted text-sm">
+          {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
+        </p>
         <h1 className={PAGE_TITLE}>
           {booking.vehicle.brand} {booking.vehicle.model}{" "}
           <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>

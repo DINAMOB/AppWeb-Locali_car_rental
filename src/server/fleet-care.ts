@@ -379,6 +379,7 @@ export function getBookingInspections(bookingId: string) {
       startAt: true,
       endAt: true,
       plannedEndAt: true,
+      createdAt: true,
       flightNumber: true,
       customerNote: true,
       deliveryFeeCents: true,
@@ -458,6 +459,7 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
       depositCapturedCents: true,
       reference: true,
       status: true,
+      createdAt: true,
       startAt: true,
       endAt: true,
       vehicle: {

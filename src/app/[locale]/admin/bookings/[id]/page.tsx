@@ -220,6 +220,9 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </h1>
           <PhaseBadge phase={phase} label={tphase(phase)} />
         </div>
+        <p className="text-muted text-sm">
+          {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
+        </p>
         {/* Who, when, which car, how much: one grid, each fact under its label. */}
         <dl className="bg-surface rounded-card grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="min-w-0">

@@ -321,7 +321,8 @@
     "todayBooking": "Votre départ d'aujourd'hui",
     "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
     "confirmEmailLink": "Renvoyer le lien",
-    "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire."
+    "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire.",
+    "bookingIssuedOn": "Réservation émise le {date}"
   },
   "Admin": {
     "title": "Administration",
@@ -791,7 +792,8 @@
       "flightNumber": "N° de vol",
       "customerNote": "Remarques du client",
       "delivery": "Livraison et reprise : {amount}",
-      "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi."
+      "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi.",
+      "issuedOn": "Réservation émise le {date}"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -4019,14 +4021,12 @@
     "example": "Exemple avec ces prix : Saint-Denis → Saint-Paul, environ {km} km aller-retour : {price}."
   },
   "StaffAlerts": {
-    "title": "Alertes sur ce téléphone",
-    "intro": "Recevez une notification à chaque nouvelle réservation et quand un contrat attend encore une signature. Sur iPhone : ajoutez d'abord le site à l'écran d'accueil (Partager → Sur l'écran d'accueil) puis ouvrez-le depuis l'icône.",
     "enable": "Activer les alertes",
     "disable": "Couper les alertes sur cet appareil",
     "enabled": "Alertes activées sur cet appareil.",
     "denied": "Notifications refusées par le navigateur : autorisez-les dans ses réglages.",
     "unsupported": "Ce navigateur ne reçoit pas de notifications (sur iPhone, ouvrez le site depuis l'écran d'accueil).",
     "failed": "Impossible d'activer les alertes. Réessayez.",
-    "emailNote": "Les mêmes alertes partent aussi par e-mail."
+    "menuHint": "Une notification à chaque nouvelle réservation, sur cet appareil."
   }
 }
