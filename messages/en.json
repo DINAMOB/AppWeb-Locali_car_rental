@@ -1487,9 +1487,9 @@
       "subject": "Courtesy car invoice — booking {reference}",
       "title": "Courtesy car invoice",
       "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
-      "button": "Open the invoice",
+      "button": "Open the invoice and the contract",
       "details": "Invoice {number}, purchase order {order}, car lent to {driver}. Total incl. VAT: {total}.",
-      "note": "Print the invoice or save it as PDF from the link. This link opens this invoice only."
+      "note": "The invoice and the courtesy car's signed contract print or save as PDF from the link. This link opens these documents only."
     },
     "customerInvoice": {
       "subject": "Your invoice — booking {reference}",

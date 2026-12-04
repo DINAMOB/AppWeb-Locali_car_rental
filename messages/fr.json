@@ -1487,9 +1487,9 @@
       "subject": "Facture véhicule de courtoisie — réservation {reference}",
       "title": "Facture véhicule de courtoisie",
       "body": "Bonjour, voici la facture du véhicule de courtoisie prêté pour la réservation {reference} :",
-      "button": "Ouvrir la facture",
+      "button": "Ouvrir la facture et le contrat",
       "details": "Facture {number}, bon de commande {order}, véhicule prêté à {driver}. Total TTC : {total}.",
-      "note": "La facture s'imprime ou s'enregistre en PDF depuis le lien. Ce lien ouvre cette facture seulement."
+      "note": "La facture et le contrat signé du véhicule de courtoisie s'impriment ou s'enregistrent en PDF depuis le lien. Ce lien ouvre ces documents seulement."
     },
     "customerInvoice": {
       "subject": "Votre facture — réservation {reference}",

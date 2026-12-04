@@ -345,7 +345,7 @@ export async function issueExtensionInvoice(
 export function getPartnerInvoice(invoiceId: string) {
   return prisma.invoice.findFirst({
     where: { id: invoiceId, booking: { billedToPartner: true } },
-    select: { content: true },
+    select: { content: true, bookingId: true },
   });
 }
 
