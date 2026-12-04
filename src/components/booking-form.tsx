@@ -62,7 +62,12 @@ export function BookingForm({
         <input type="text" name={HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
       </div>
       {children}
-      <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} w-full`}>
+      {/* The last thing of the page, under the thumb on a phone: tall and full width. */}
+      <button
+        type="submit"
+        disabled={pending}
+        className={`${BUTTON_PRIMARY} min-h-14 w-full text-base`}
+      >
         {pending ? labels.submitting : labels.submit}
       </button>
       <p role="alert" aria-live="polite" className="text-danger text-sm empty:hidden">

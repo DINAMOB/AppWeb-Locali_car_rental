@@ -17,7 +17,7 @@ export async function generateMetadata() {
 /** Status colours: new needs a look (danger), in progress the accent, fixed quiet. */
 const STATUS_CLASS: Record<ProblemStatus, string> = {
   NEW: "border-danger text-danger",
-  IN_PROGRESS: "border-accent",
+  IN_PROGRESS: "border-info text-info",
   FIXED: "border-line text-muted",
 };
 
@@ -26,7 +26,7 @@ const STATUS_CLASS: Record<ProblemStatus, string> = {
 export default async function SupportPage() {
   const t = await getTranslations("Support");
   return (
-    <section className="max-w-4xl space-y-10">
+    <section className="max-w-4xl space-y-4 md:space-y-6">
       <header className="space-y-2">
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
       </header>
@@ -53,7 +53,7 @@ async function Reports() {
   const when = (d: Date) => formatDateTime(format, d);
   const badge = (status: ProblemStatus) => (
     <span
-      className={`rounded-control inline-flex items-center border px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_CLASS[status]}`}
     >
       {t(`status.${status}`)}
     </span>
@@ -61,14 +61,17 @@ async function Reports() {
 
   return (
     <>
-      <section aria-labelledby="mine" className="space-y-4">
+      <section
+        aria-labelledby="mine"
+        className="bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6"
+      >
         <h2 id="mine" className={SECTION_TITLE}>
           {t("mine")}
         </h2>
         {own.length === 0 ? (
           <p className={DESCRIPTION}>{t("mineEmpty")}</p>
         ) : (
-          <ul className="divide-y border-y">
+          <ul className="divide-y border-t">
             {own.map((r) => (
               <li key={r.id} className="space-y-1 py-3">
                 <div className="flex flex-wrap items-center gap-3">
@@ -78,7 +81,7 @@ async function Reports() {
                 </div>
                 <p className="whitespace-pre-line">{r.description}</p>
                 {r.devNote && (
-                  <p className="border-accent border-l-4 pl-3 text-sm">
+                  <p className="bg-surface rounded-control border-l-info border-l-4 p-3 text-sm">
                     <span className={INFO_TERM}>{t("answer")} </span>
                     {r.devNote}
                   </p>

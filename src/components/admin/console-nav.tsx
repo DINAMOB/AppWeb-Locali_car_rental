@@ -18,7 +18,7 @@ function isCurrent(href: string, pathname: string) {
 const ITEM =
   "rounded-control flex min-h-10 items-center gap-3 px-3 text-sm font-medium transition-colors";
 // Current area: a filled ink pill, like the other selected states (bg-selected). Two class
-// sets, not aria variants, so hovering the current area never repaints it in cream.
+// sets, not aria variants, so hovering the current area never repaints it.
 const ITEM_IDLE = `${ITEM} text-muted hover:bg-surface hover:text-foreground`;
 const ITEM_CURRENT = `${ITEM} bg-selected text-selected-foreground shadow-card font-semibold`;
 

@@ -36,7 +36,7 @@ export default async function AdminBookingsPage({
 }: PageProps<"/[locale]/admin/bookings">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
         <Link href="/admin/bookings/new" className={BUTTON_PRIMARY} data-tour="new-booking">
@@ -92,16 +92,21 @@ async function BookingTable({
       </FilterForm>
       <ResultCount count={bookings.length} capped={BOOKING_LIST_LIMIT} />
       {bookings.length === 0 ? (
-        <p>{t("filters.empty")}</p>
+        <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
+          {t("filters.empty")}
+        </p>
       ) : (
         <div data-tour="booking-list">
           {/* Phones: one card per booking, everything readable without scrolling sideways. */}
-          <ul className="rounded-card divide-y border md:hidden">
+          <ul className="bg-background rounded-card shadow-card divide-y overflow-hidden border md:hidden">
             {bookings.map((b) => {
               const phase = phaseOf(b, now);
               return (
                 <li key={b.id}>
-                  <Link href={`/admin/bookings/${b.id}`} className="block space-y-1 p-3">
+                  <Link
+                    href={`/admin/bookings/${b.id}`}
+                    className="hover:bg-surface block space-y-1 p-4 transition-colors"
+                  >
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-link font-mono text-sm underline">{b.reference}</span>
                       <PhaseBadge phase={phase} label={tp(phase)} />
@@ -121,7 +126,7 @@ async function BookingTable({
               );
             })}
           </ul>
-          <div className="max-md:hidden">
+          <div className="bg-background rounded-card shadow-card border px-4 py-2 max-md:hidden">
             <DataTable
               label={t("bookings")}
               headers={[

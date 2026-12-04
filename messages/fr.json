@@ -517,7 +517,8 @@
       "insurerName": "Assureur",
       "insurancePolicyNumber": "N° de contrat",
       "insuranceExcess": "Franchise (€)",
-      "insuranceExcessHint": "Reste à la charge du client en cas de sinistre ; recopiée sur le contrat."
+      "insuranceExcessHint": "Reste à la charge du client en cas de sinistre ; recopiée sur le contrat.",
+      "pricingSection": "Tarifs et cautions"
     },
     "reasonForm": {
       "reason": "Motif",
@@ -979,7 +980,8 @@
       "intro": "En cas de litige non résolu avec nous, vous pouvez recourir gratuitement au médiateur de la consommation suivant :",
       "name": "Médiateur",
       "website": "Site web"
-    }
+    },
+    "contents": "Sommaire"
   },
   "Terms": {
     "title": "Conditions générales de location",

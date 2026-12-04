@@ -62,7 +62,7 @@ export function PartnerForm({
         const formData = new FormData(e.currentTarget);
         startTransition(() => run(formData));
       }}
-      className="bg-surface rounded-card max-w-2xl space-y-4 p-4 sm:p-6"
+      className="bg-background rounded-card shadow-card max-w-2xl space-y-4 border p-4 sm:p-6"
     >
       {field("companyName", { required: true })}
       {field("address")}

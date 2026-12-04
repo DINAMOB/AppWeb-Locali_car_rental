@@ -52,7 +52,7 @@ async function Form() {
           }}
         />
       </NextIntlClientProvider>
-      <p className="text-muted max-w-2xl text-sm">
+      <p className="text-muted max-w-2xl px-1 text-sm">
         {t("example", { km: example.km ?? 0, price: formatCents(format, example.feeCents) })}
       </p>
     </div>

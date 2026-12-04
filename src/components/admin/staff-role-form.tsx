@@ -53,7 +53,10 @@ export function StaffRoleForm({
         <legend className={`${INFO_TERM} mb-1`}>{t("rights")}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
           {ADMIN_PERMISSIONS.map((p) => (
-            <label key={p} className="flex items-center gap-2">
+            <label
+              key={p}
+              className="rounded-control border-field bg-field-background has-checked:border-foreground flex min-h-11 items-center gap-2 border px-3 py-1.5 text-sm transition-colors"
+            >
               <input
                 type="checkbox"
                 name="permission"
@@ -69,7 +72,7 @@ export function StaffRoleForm({
       <p role="alert" className="text-danger empty:hidden">
         {state.error && te(state.error)}
       </p>
-      <p role="status" className="font-medium empty:hidden">
+      <p role="status" className="text-success font-medium empty:hidden">
         {state.done && !pending && t(role ? "saved" : "created")}
       </p>
       <button

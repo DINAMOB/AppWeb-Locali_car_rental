@@ -43,8 +43,11 @@ export const LABEL = "text-xs font-semibold tracking-[0.06em] uppercase";
 export const ACTION_LINK =
   "relative inline-flex items-baseline gap-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";
 
-/** Page title of the account, back office, sign-in and booking pages: one size everywhere. */
-export const PAGE_TITLE = "text-[clamp(1.5rem,1.2rem+1vw,2rem)] tracking-tight";
+/**
+ * Page title of the account, sign-in and booking pages, in the showroom's condensed capitals.
+ * The back office keeps a smaller sentence-case title (globals.css, data-console).
+ */
+export const PAGE_TITLE = "text-[clamp(2rem,1.5rem+1.6vw,3rem)]";
 
 /*
  * Three kinds of text on every page, never styled alike (docs/charte-graphique.md):

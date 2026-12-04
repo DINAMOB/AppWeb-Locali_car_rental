@@ -2,13 +2,8 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import {
-  ACTION_LINK,
-  BUTTON_PRIMARY,
-  FIELD_CONTROL,
-  PAGE_TITLE,
-  SECTION_TITLE,
-} from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, FIELD_CONTROL, SECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 import { AddressField } from "@/components/address-field";
 import { Field } from "@/components/field";
 import { PHONE_PATTERN } from "@/lib/driver-form";
@@ -33,16 +28,15 @@ export async function generateMetadata() {
 export default async function AdminLegalPage({ searchParams }: PageProps<"/[locale]/admin/legal">) {
   const t = await getTranslations("LegalAdmin");
   return (
-    <section className="max-w-3xl space-y-10">
-      <header className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("title")}</h1>
-        <p className="text-muted">{t("intro")}</p>
-      </header>
+    <section className="max-w-3xl space-y-5">
+      <ConsolePageHead title={t("title")} description={t("intro")} />
       <Suspense fallback={<Loading />}>
-        <Saved searchParams={searchParams} />
-        <Terms />
-        <AgencySignatureSection />
-        <LegalInfoForm />
+        <div className="space-y-5">
+          <Saved searchParams={searchParams} />
+          <Terms />
+          <AgencySignatureSection />
+          <LegalInfoForm />
+        </div>
       </Suspense>
     </section>
   );
@@ -57,7 +51,7 @@ async function Saved({
   const [{ saved }, t] = await Promise.all([searchParams, getTranslations("LegalAdmin")]);
   if (saved !== "legal" && saved !== "terms" && saved !== "signature") return null;
   return (
-    <p role="status" className="bg-surface rounded-card p-3 font-medium">
+    <p role="status" className={`${PANEL} border-l-success border-l-4 px-4 py-3 font-medium`}>
       {t(`saved.${saved}`)}
     </p>
   );
@@ -72,14 +66,18 @@ async function Terms() {
     listTermsVersions(),
   ]);
   return (
-    <div className="space-y-4">
+    <section className={`${PANEL_BODY} space-y-4`}>
       <h2 className={SECTION_TITLE}>{t("terms.title")}</h2>
       <p>
         {t("terms.current", {
           version: current.version,
           date: format.dateTime(new Date(current.date), { dateStyle: "long" }),
         })}{" "}
-        {current.draft && <span className="text-danger font-semibold">({t("status.draft")})</span>}
+        {current.draft && (
+          <span className="border-warning text-warning bg-warning/10 rounded-full border border-dashed px-2.5 py-0.5 text-xs font-semibold">
+            {t("status.draft")}
+          </span>
+        )}
       </p>
       {versions.length === 0 && <p className="text-muted text-sm">{t("terms.builtIn")}</p>}
       <div className="flex flex-wrap items-center gap-4">
@@ -106,7 +104,7 @@ async function Terms() {
           ])}
         />
       )}
-    </div>
+    </section>
   );
 }
 
@@ -121,7 +119,7 @@ async function AgencySignatureSection() {
   ]);
   const owner = hasAllRights(user);
   return (
-    <section id="signature" className="scroll-mt-24 space-y-4">
+    <section id="signature" className={`${PANEL_BODY} scroll-mt-24 space-y-4`}>
       <h2 className={SECTION_TITLE}>{t("title")}</h2>
       <p className="text-muted text-sm">{t("intro")}</p>
       {signature ? (
@@ -167,7 +165,7 @@ async function LegalInfoForm() {
     getLocale(),
   ]);
   return (
-    <form action={saveLegalInfoAction.bind(null, locale)} className="space-y-4">
+    <form action={saveLegalInfoAction.bind(null, locale)} className={`${PANEL_BODY} space-y-4`}>
       <h2 className={SECTION_TITLE}>{t("legal.title")}</h2>
       <p className="text-muted text-sm">{t("legal.intro")}</p>
       <div className="grid gap-4 sm:grid-cols-2">

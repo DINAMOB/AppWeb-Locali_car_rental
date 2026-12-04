@@ -242,10 +242,10 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   const synced = googleCalendarConfigured() ? googleCalendarStatus() : null;
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-6 md:space-y-8">
       {/* Today: a reminder line towards the "To handle" tab, never the full list twice. */}
       {part === "today" && urgent > 0 && (
-        <p className="border-danger bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 border-l-4 p-3">
+        <p className="border-danger bg-background rounded-card shadow-card flex flex-wrap items-center justify-between gap-3 border border-l-4 p-3 sm:px-4">
           <span className="text-danger flex items-center gap-2 font-semibold">
             <AlertIcon />
             {t("toHandle", { count: urgent })}
@@ -313,7 +313,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "priority" && urgent > 0 && (
         <section
           aria-labelledby="to-handle"
-          className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5"
+          className="border-danger bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5"
         >
           <h2 id="to-handle" className={`${SECTION_TITLE} text-danger flex items-center gap-2`}>
             <AlertIcon />
@@ -350,7 +350,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
                   <section
                     key={col.key}
                     aria-labelledby={`col-${col.key}`}
-                    className="bg-surface rounded-card space-y-3 p-3 sm:p-4"
+                    className="bg-surface rounded-card space-y-3 border p-3 sm:p-4"
                   >
                     <h3
                       id={`col-${col.key}`}
@@ -622,19 +622,19 @@ export async function FleetWatch({ now }: { now: Date }) {
   return (
     <div className="space-y-6">
       {/* One count per category, red when one of its cars is overdue; a click scrolls to it. */}
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {FLEET_CATEGORIES.map((c) => {
           const urgent = rows[c].some((r) => r.urgent);
           return (
             <li key={c}>
               <a
                 href={`#fleet-${c}`}
-                className={`bg-surface rounded-card block h-full border-l-4 p-3 ${
-                  urgent ? "border-l-danger" : rows[c].length ? "border-l-accent" : "border-l-line"
+                className={`bg-background rounded-card shadow-card hover:shadow-raised block h-full border border-l-4 p-3 transition-shadow sm:p-4 ${
+                  urgent ? "border-l-danger" : rows[c].length ? "border-l-warning" : "border-l-line"
                 }`}
               >
                 <span
-                  className={`block text-2xl font-semibold tabular-nums ${urgent ? "text-danger" : ""}`}
+                  className={`block text-3xl font-bold tracking-tight tabular-nums ${urgent ? "text-danger" : ""}`}
                 >
                   {rows[c].length}
                 </span>

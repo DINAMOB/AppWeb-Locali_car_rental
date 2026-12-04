@@ -1,9 +1,8 @@
 import { useTranslations } from "next-intl";
-import { PAGE_TITLE } from "@/components/ui";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { LegalSection, legalTags } from "@/components/legal-page";
+import { LegalColumns, LegalHeader, LegalSection, legalTags } from "@/components/legal-page";
 import { InfoList } from "@/components/info-list";
 import { Loading } from "@/components/loading";
 import { env } from "@/lib/env";
@@ -17,48 +16,51 @@ export async function generateMetadata() {
 // Legal notice required by French law (docs/legal.md, section 1). Linked from the footer.
 export default function LegalPage() {
   const t = useTranslations("Legal");
+  const keys = ["publisher", "host", "privacy", "cookies", "mediation"] as const;
+  const toc = keys.map((k) => ({ id: `legal-${k}`, title: t(`${k}.title`) }));
   return (
-    <article className="max-w-prose space-y-8">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+    <article className="space-y-8">
+      <LegalHeader title={t("title")} />
+      <LegalColumns toc={toc}>
+        <LegalSection id="legal-publisher" title={t("publisher.title")}>
+          {/* Edited from /admin/legal, read at request time. */}
+          <Suspense fallback={<Loading />}>
+            <PublisherFields />
+          </Suspense>
+        </LegalSection>
 
-      <LegalSection title={t("publisher.title")}>
-        {/* Edited from /admin/legal, read at request time. */}
-        <Suspense fallback={<Loading />}>
-          <PublisherFields />
-        </Suspense>
-      </LegalSection>
+        <LegalSection id="legal-host" title={t("host.title")}>
+          {/* The host comes from env, read at request time (not frozen at build). */}
+          <Suspense fallback={<Loading />}>
+            <HostFields />
+          </Suspense>
+        </LegalSection>
 
-      <LegalSection title={t("host.title")}>
-        {/* The host comes from env, read at request time (not frozen at build). */}
-        <Suspense fallback={<Loading />}>
-          <HostFields />
-        </Suspense>
-      </LegalSection>
+        <LegalSection id="legal-privacy" title={t("privacy.title")}>
+          <p>{t("privacy.controller")}</p>
+          <p>{t("privacy.purposes")}</p>
+          <p>{t.rich("privacy.rights", legalTags)}</p>
+          <p>{t.rich("privacy.complaint", legalTags)}</p>
+          <p>{t.rich("privacy.more", legalTags)}</p>
+        </LegalSection>
 
-      <LegalSection title={t("privacy.title")}>
-        <p>{t("privacy.controller")}</p>
-        <p>{t("privacy.purposes")}</p>
-        <p>{t.rich("privacy.rights", legalTags)}</p>
-        <p>{t.rich("privacy.complaint", legalTags)}</p>
-        <p>{t.rich("privacy.more", legalTags)}</p>
-      </LegalSection>
+        <LegalSection id="legal-cookies" title={t("cookies.title")}>
+          <p>{t("cookies.intro")}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>{t("cookies.session")}</li>
+            <li>{t("cookies.locale")}</li>
+          </ul>
+          <p>{t("cookies.theme")}</p>
+          <p>{t("cookies.noConsent")}</p>
+        </LegalSection>
 
-      <LegalSection title={t("cookies.title")}>
-        <p>{t("cookies.intro")}</p>
-        <ul className="list-disc space-y-1 pl-5">
-          <li>{t("cookies.session")}</li>
-          <li>{t("cookies.locale")}</li>
-        </ul>
-        <p>{t("cookies.theme")}</p>
-        <p>{t("cookies.noConsent")}</p>
-      </LegalSection>
-
-      <LegalSection title={t("mediation.title")}>
-        <p>{t("mediation.intro")}</p>
-        <Suspense fallback={<Loading />}>
-          <MediatorFields />
-        </Suspense>
-      </LegalSection>
+        <LegalSection id="legal-mediation" title={t("mediation.title")}>
+          <p>{t("mediation.intro")}</p>
+          <Suspense fallback={<Loading />}>
+            <MediatorFields />
+          </Suspense>
+        </LegalSection>
+      </LegalColumns>
     </article>
   );
 }

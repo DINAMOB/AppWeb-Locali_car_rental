@@ -38,11 +38,11 @@ export function AmendmentForm({
 
   return (
     <details
-      className="rounded-card border p-4 sm:p-5 print:hidden"
+      className="bg-background rounded-card shadow-card border p-4 sm:p-5 print:hidden"
       // Kept open once used: closing it would hide the error or the confirmation.
       open={state.error || state.done ? true : undefined}
     >
-      <summary className="cursor-pointer py-1.5 text-lg font-semibold">
+      <summary className="flex min-h-11 cursor-pointer items-center text-lg font-semibold">
         {t(driverOnly ? "addDriver" : "title")}
       </summary>
       <form

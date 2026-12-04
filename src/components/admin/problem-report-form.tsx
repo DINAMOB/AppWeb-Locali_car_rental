@@ -64,7 +64,7 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
         );
         startTransition(() => action(data));
       }}
-      className="bg-surface rounded-card space-y-4 p-4 sm:p-6"
+      className="bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6"
     >
       <p className={DESCRIPTION}>{t("formIntro")}</p>
       <div className="grid max-w-3xl gap-3 sm:grid-cols-2">

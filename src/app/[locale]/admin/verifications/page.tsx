@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { agencyDay, fullYears } from "@/lib/driver";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { ACTION_LINK, INFO_TERM, INFO_VALUE, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -21,6 +21,7 @@ import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
 import { rejectLicenseAction, verifyLicenseAction } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 
 const isId = (v: string) => z.uuid().safeParse(v).success;
 
@@ -34,9 +35,8 @@ export default async function AdminVerificationsPage({
 }: PageProps<"/[locale]/admin/verifications">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-4">
-      <h1 className={PAGE_TITLE}>{t("verifications")}</h1>
-      <p className="text-muted max-w-prose text-sm">{t("licenseCheck.intro")}</p>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("verifications")} description={t("licenseCheck.intro")} />
       <Suspense fallback={<Loading />}>
         <Tabs searchParams={searchParams} />
       </Suspense>
@@ -56,7 +56,7 @@ async function Tabs({
   const [t, query] = await Promise.all([getTranslations("Admin"), searchParams]);
   const tab = pickTab(query.tab, TABS);
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TabLinks
         look="pills"
         label={t("verifications")}
@@ -116,7 +116,7 @@ async function PendingList({
       <div className="space-y-4">
         {!onlyId && search}
         {onlyId ? (
-          <div className="space-y-2">
+          <div className={`${PANEL} space-y-2 p-4 sm:p-5`}>
             <p role="status">{t("licenseCheck.notPending")}</p>
             <div className="flex flex-wrap gap-4">
               <Link href={`/admin/users/${onlyId}`} className={ACTION_LINK}>
@@ -126,7 +126,9 @@ async function PendingList({
             </div>
           </div>
         ) : (
-          <p>{t(q ? "filters.empty" : "noPendingVerifications")}</p>
+          <p className={`${PANEL} text-muted p-6 text-center`}>
+            {t(q ? "filters.empty" : "noPendingVerifications")}
+          </p>
         )}
       </div>
     );
@@ -150,7 +152,10 @@ async function PendingList({
   return (
     <div className="space-y-4">
       {onlyId ? (
-        <p role="status" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <p
+          role="status"
+          className={`${PANEL} flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 py-3`}
+        >
           <span>{t("licenseCheck.onlyOne", { name: pending[0].name })}</span>
           {showAll}
         </p>
@@ -192,7 +197,7 @@ async function PendingList({
             },
           ];
           return (
-            <li key={u.id} className="rounded-card space-y-4 border p-4 sm:p-5">
+            <li key={u.id} className={`${PANEL} space-y-4 p-4 sm:p-5`}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Link
@@ -240,7 +245,7 @@ async function PendingList({
                     <li key={c.text} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? "bg-selected text-selected-foreground" : "border-danger text-danger border"}`}
+                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? "bg-success text-success-foreground" : "border-danger text-danger bg-danger/10 border"}`}
                       >
                         {c.ok ? "✓" : "!"}
                       </span>
@@ -299,7 +304,9 @@ async function RecentList({
     return (
       <div className="space-y-4">
         {search}
-        <p className="text-muted">{t(q ? "filters.empty" : "licenseCheck.recentEmpty")}</p>
+        <p className={`${PANEL} text-muted p-6 text-center`}>
+          {t(q ? "filters.empty" : "licenseCheck.recentEmpty")}
+        </p>
       </div>
     );
   }
@@ -307,14 +314,16 @@ async function RecentList({
     <section className="space-y-4">
       {search}
       <h2 className="sr-only">{t("licenseCheck.recent")}</h2>
-      <DataTable
-        headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
-        rows={recent.map((u) => [
-          u.name,
-          formatDateTime(format, u.licenseVerifiedAt!),
-          u.licenseVerifiedByName ?? "—",
-        ])}
-      />
+      <div className={`${PANEL} overflow-hidden`}>
+        <DataTable
+          headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
+          rows={recent.map((u) => [
+            u.name,
+            formatDateTime(format, u.licenseVerifiedAt!),
+            u.licenseVerifiedByName ?? "—",
+          ])}
+        />
+      </div>
     </section>
   );
 }

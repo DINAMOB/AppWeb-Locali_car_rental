@@ -33,7 +33,7 @@ async function EditVehicle({
   const [t, vehicle] = await Promise.all([getTranslations("Admin"), getVehicle(id)]);
   if (!vehicle) notFound();
   return (
-    <section className="space-y-6">
+    <section className="max-w-4xl space-y-5">
       <Link href={`/admin/vehicles/${vehicle.id}`} className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {vehicle.brand} {vehicle.model}

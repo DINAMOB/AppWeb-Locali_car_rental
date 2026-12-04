@@ -5,7 +5,6 @@ import {
   DESCRIPTION,
   FIELD_CONTROL,
   INFO_TERM,
-  PAGE_TITLE,
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
@@ -39,6 +38,7 @@ import {
   updateStaffRoleAction,
 } from "./actions";
 import { ClientEmail } from "@/components/admin/client-email";
+import { ConsolePageHead, PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -50,8 +50,8 @@ export async function generateMetadata() {
 export default async function AdminUsersPage({ searchParams }: PageProps<"/[locale]/admin/users">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-6">
-      <h1 className={PAGE_TITLE}>{t("users")}</h1>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("users")} />
       <Suspense fallback={<Loading />}>
         <Tabs searchParams={searchParams} />
       </Suspense>
@@ -72,7 +72,7 @@ async function Tabs({
   // An old link to the former "roles" tab lands on the team, where the roles now are.
   const tab = pickTab(query.tab, visible);
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       <TabLinks
         look="pills"
         label={t("users")}
@@ -84,7 +84,7 @@ async function Tabs({
         }))}
       />
       {tab === "team" ? (
-        <div className="space-y-8">
+        <div className="space-y-5">
           <Team />
           <StaffRoles />
         </div>
@@ -128,7 +128,7 @@ async function Team() {
     listStaffRoles(),
   ]);
   return (
-    <section aria-labelledby="team" className="rounded-card space-y-4 border p-4 sm:p-6">
+    <section aria-labelledby="team" className={`${PANEL_BODY} space-y-4`}>
       <div className="space-y-1">
         <h2 id="team" className={SECTION_TITLE}>
           {t("team.title")}{" "}
@@ -138,7 +138,7 @@ async function Team() {
           {t(owner ? "team.introShort" : "team.introReadOnly")}
         </p>
       </div>
-      <ul className="divide-y border-y">
+      <ul className="divide-y border-t">
         {staff.map((u) => {
           const editable = owner && u.role === "ADMIN" && u.id !== me.id;
           // The developer also acts on the owner's account (checkRoleChange).
@@ -170,7 +170,7 @@ async function Team() {
                 </div>
                 {/* Visible to the whole team: who is excused from the second factor (D29). */}
                 {u.twoFactorOptional && !u.twoFactorEnabled && (
-                  <span className="border-danger text-danger rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                  <span className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium">
                     {t("account.twoFactorOptionalBadge")}
                   </span>
                 )}
@@ -339,7 +339,7 @@ async function StaffRoles() {
   if (!hasAllRights(me)) return null;
   const [t, roles] = await Promise.all([getTranslations("Admin"), listStaffRoles()]);
   return (
-    <section aria-labelledby="staff-roles" className="rounded-card space-y-4 border p-4 sm:p-6">
+    <section aria-labelledby="staff-roles" className={`${PANEL_BODY} space-y-4`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 id="staff-roles" className={SECTION_TITLE}>
@@ -352,7 +352,7 @@ async function StaffRoles() {
       {roles.length === 0 ? (
         <p className="text-muted text-sm">{t("staffRoles.empty")}</p>
       ) : (
-        <ul className="divide-y border-y">
+        <ul className="divide-y border-t">
           {roles.map((r) => (
             <li key={r.id} className="space-y-2 py-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -429,9 +429,9 @@ async function Customers({
       />
       <ResultCount count={users.length} capped={USER_LIST_LIMIT} />
       {users.length === 0 ? (
-        <p>{t("filters.empty")}</p>
+        <p className={`${PANEL} text-muted p-6 text-center`}>{t("filters.empty")}</p>
       ) : (
-        <ul className="rounded-card divide-y border">
+        <ul className={`${PANEL} divide-y`}>
           {users.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
               {/* Phones: the customer on the whole width, the buttons underneath. */}
@@ -450,12 +450,12 @@ async function Customers({
                   {(!u.emailVerified || u.deletionScheduledAt) && (
                     <p className="mt-1 flex flex-wrap gap-2 text-xs">
                       {!u.emailVerified && (
-                        <span className="text-muted rounded-full border px-2 py-0.5">
+                        <span className="border-warning text-warning bg-warning/10 rounded-full border border-dashed px-2 py-0.5">
                           {t("customers.unverified")}
                         </span>
                       )}
                       {u.deletionScheduledAt && (
-                        <span className="border-danger text-danger rounded-full border px-2 py-0.5 font-medium">
+                        <span className="border-danger text-danger bg-danger/10 rounded-full border px-2 py-0.5 font-medium">
                           {t("customers.deletionOn", {
                             date: formatDateTime(format, u.deletionScheduledAt),
                           })}

@@ -116,19 +116,32 @@ type StepNumber = 1 | 2 | 3;
  * all the steps reached stay on one page as before.
  */
 function Step({
+  number,
   title,
   active,
   nav,
   children,
 }: {
+  /** Place of the step, in a round badge before its title. */
+  number: StepNumber;
   title: string;
   active: boolean;
   nav: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className={`space-y-4 border-t pt-6 ${active ? "" : "max-sm:hidden"}`}>
-      <h2 className={SECTION_TITLE}>{title}</h2>
+    <section
+      className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6 ${active ? "" : "max-sm:hidden"}`}
+    >
+      <h2 className={`${SECTION_TITLE} flex items-center gap-3`}>
+        <span
+          aria-hidden="true"
+          className="bg-selected text-selected-foreground grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums"
+        >
+          {number}
+        </span>
+        {title}
+      </h2>
       {children}
       {nav}
     </section>
@@ -286,7 +299,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   );
 
   return (
-    <article className="max-w-3xl space-y-8">
+    <article className="max-w-3xl space-y-4 md:space-y-6">
       <header className="space-y-3">
         <Link href="/admin/bookings" className={ACTION_LINK}>
           <span aria-hidden="true">←</span>
@@ -295,7 +308,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
       </header>
 
-      <Step title={t("clientStep")} active={shown === 1} nav={nav(1)}>
+      <Step number={1} title={t("clientStep")} active={shown === 1} nav={nav(1)}>
         <h3 className={SUBSECTION_TITLE}>{t("searchClient")}</h3>
         <form
           action={action}
@@ -334,7 +347,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <h3 id="client-matches" className="font-medium">
               {t("matches")}
             </h3>
-            <ul className="rounded-card divide-y border">
+            <ul className="rounded-card divide-y overflow-hidden border">
               {matches.map((m) => (
                 <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
                   <span className="min-w-0">
@@ -448,7 +461,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
       </Step>
 
       {client && (
-        <Step title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
+        <Step number={2} title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
           {/* Sent as soon as the car and both dates are filled in: the price follows each change. */}
           <AutoSubmitForm
             action={action}
@@ -629,7 +642,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         (!delivery || delivery.ok) &&
         (!sav || partner) &&
         (!paper || (paperPeriod?.ok ?? false)) && (
-          <Step title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
+          <Step number={3} title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
             <AgencySummary
               client={client}
               vehicle={vehicle}

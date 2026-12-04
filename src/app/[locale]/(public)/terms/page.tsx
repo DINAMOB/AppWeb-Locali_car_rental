@@ -1,9 +1,14 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { DraftNotice, LegalSection, LegalText } from "@/components/legal-page";
+import {
+  DraftNotice,
+  LegalColumns,
+  LegalHeader,
+  LegalSection,
+  LegalText,
+} from "@/components/legal-page";
 import { Loading } from "@/components/loading";
-import { PAGE_TITLE } from "@/components/ui";
 import { toLocale } from "@/i18n/routing";
 import { getCurrentTerms } from "@/server/legal-documents";
 
@@ -17,8 +22,8 @@ export async function generateMetadata() {
 export default async function TermsPage() {
   const t = await getTranslations("Terms");
   return (
-    <article className="max-w-prose space-y-8">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+    <article className="space-y-8">
+      <LegalHeader title={t("title")} />
       <Suspense fallback={<Loading />}>
         <TermsBody />
       </Suspense>
@@ -34,8 +39,9 @@ async function TermsBody() {
     getLocale(),
     getCurrentTerms(),
   ]);
+  const sections = terms.sections[toLocale(locale)];
   return (
-    <>
+    <LegalColumns toc={sections.map((s, i) => ({ id: `terms-${i + 1}`, title: s.title }))}>
       <p className="text-muted text-sm">
         {t("version", {
           version: terms.version,
@@ -43,8 +49,8 @@ async function TermsBody() {
         })}
       </p>
       {terms.draft && <DraftNotice>{t("draft")}</DraftNotice>}
-      {terms.sections[toLocale(locale)].map((section) => (
-        <LegalSection key={section.key} title={section.title} foldable>
+      {sections.map((section, i) => (
+        <LegalSection key={section.key} id={`terms-${i + 1}`} title={section.title} foldable>
           {section.paragraphs.map((p, i) => (
             <p key={i}>
               <LegalText text={p} />
@@ -52,6 +58,6 @@ async function TermsBody() {
           ))}
         </LegalSection>
       ))}
-    </>
+    </LegalColumns>
   );
 }

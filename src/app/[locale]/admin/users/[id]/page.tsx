@@ -17,6 +17,7 @@ import { requireAdmin } from "@/server/auth";
 import { getCustomerForAdmin } from "@/server/users";
 import { ClientEmail } from "@/components/admin/client-email";
 import { hasRealEmail } from "@/lib/client-email";
+import { PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 
 export async function generateMetadata() {
   const t = await getTranslations("CustomerAdmin");
@@ -74,11 +75,11 @@ async function Customer({ params }: Pick<Props, "params">) {
     .reduce((sum, b) => sum + b.totalCents, 0);
 
   return (
-    <article className="max-w-5xl space-y-10">
+    <article className="max-w-5xl space-y-5">
       <header className="space-y-3">
         <h1 className={PAGE_TITLE}>{c.name}</h1>
         {c.deletedAt && (
-          <p role="status" className="border-danger border-l-4 pl-3 font-medium">
+          <p role="status" className={`${PANEL} border-l-danger border-l-4 px-4 py-3 font-medium`}>
             {t("deleted", { date: when(c.deletedAt) })}
           </p>
         )}
@@ -91,8 +92,8 @@ async function Customer({ params }: Pick<Props, "params">) {
         </p>
       </header>
 
-      <div className="grid gap-10 lg:grid-cols-2">
-        <section aria-labelledby="contact" className="space-y-4">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section aria-labelledby="contact" className={`${PANEL_BODY} space-y-4`}>
           <h2 id="contact" className={SECTION_TITLE}>
             {t("contact")}
           </h2>
@@ -113,7 +114,7 @@ async function Customer({ params }: Pick<Props, "params">) {
             ]}
           />
         </section>
-        <section aria-labelledby="driver" className="space-y-4">
+        <section aria-labelledby="driver" className={`${PANEL_BODY} space-y-4`}>
           <h2 id="driver" className={SECTION_TITLE}>
             {t("driver")}
           </h2>
@@ -132,7 +133,7 @@ async function Customer({ params }: Pick<Props, "params">) {
         </section>
       </div>
 
-      <section aria-labelledby="bookings" className="space-y-4">
+      <section aria-labelledby="bookings" className={`${PANEL_BODY} space-y-4`}>
         <h2 id="bookings" className={SECTION_TITLE}>
           {t("bookings")}
         </h2>

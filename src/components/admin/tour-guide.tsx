@@ -184,7 +184,7 @@ export function TourGuide() {
       <div
         role="region"
         aria-labelledby={titleId}
-        className="bg-background rounded-card shadow-raised fixed inset-x-4 bottom-4 z-[60] space-y-2 border p-4 sm:left-auto sm:max-w-md print:hidden"
+        className="bg-background rounded-card shadow-raised border-t-accent fixed inset-x-4 bottom-4 z-[60] space-y-2 border border-t-4 p-4 sm:left-auto sm:max-w-md print:hidden"
       >
         <p className="text-muted text-xs">
           {t("guide")} · {t("counter", { n: state.at + 1, total })}
@@ -259,7 +259,7 @@ export function TourGuide() {
         aria-labelledby={titleId}
         aria-describedby={`${uid}-body`}
         style={placed}
-        className={`bg-background rounded-card shadow-raised z-[60] space-y-3 border p-4 print:hidden ${
+        className={`bg-background rounded-card shadow-raised border-t-accent z-[60] space-y-3 border border-t-4 p-4 print:hidden ${
           placed
             ? "fixed w-96 max-w-[calc(100vw-2rem)]"
             : "fixed inset-x-4 bottom-4 sm:mx-auto sm:max-w-lg"

@@ -39,13 +39,18 @@ const INPUT = "rounded-control border-field bg-field-background w-full border px
 
 type ShownStatus = "PENDING" | "CONFIRMED" | "COMPLETED";
 
-/** Bar colours by status: confirmed = solid blue, pending = dashed amber outline (not paid
- *  yet, still blocks the slot), completed = quiet grey. Text colours paired with each. */
 /** Staff appointment (technical inspection, garage…): the car is not available. */
 const APPOINTMENT_BAR = "bg-background text-danger border-danger";
 
-const BAR: Record<ShownStatus | "OVERDUE", string> = {
-  OVERDUE: "bg-background text-danger border-danger",
+/**
+ * Bar colours by state, the codes of D42 (same as status-badge.tsx): confirmed = solid blue,
+ * out with the customer = solid green, late back = solid red, pending = dashed amber outline
+ * (not confirmed yet, still blocks the slot), completed = quiet grey. The bar's text and its
+ * label always say the state too.
+ */
+const BAR: Record<ShownStatus | "OUT" | "OVERDUE", string> = {
+  OVERDUE: "bg-danger text-danger-foreground border-danger",
+  OUT: "bg-success text-success-foreground border-success",
   CONFIRMED: "bg-info text-info-foreground border-info",
   PENDING: "bg-background text-warning border-warning border-dashed",
   COMPLETED: "bg-surface text-muted border-line",
@@ -56,7 +61,7 @@ export default async function PlanningPage({
 }: PageProps<"/[locale]/admin/planning">) {
   const t = await getTranslations("Planning");
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 md:space-y-6">
       <h1 className={PAGE_TITLE}>{t("title")}</h1>
       <Suspense fallback={<Loading />}>
         <Planning searchParams={searchParams} />
@@ -77,9 +82,10 @@ async function Planning({
   const params = parsePlanningParams(query, now);
   const days = planningDays(params.start, params.days);
   const { from, to } = planningBounds(params.start, params.days);
-  const [t, tap, format, allVehicles] = await Promise.all([
+  const [t, tap, tphase, format, allVehicles] = await Promise.all([
     getTranslations("Planning"),
     getTranslations("Appointments"),
+    getTranslations("BookingPhase"),
     getFormatter(),
     getPlanning({ from, to, ...params }),
   ]);
@@ -126,7 +132,7 @@ async function Planning({
   const openEnd = (await getTranslations("Common"))("openEnd");
   const when = (d: Date | null) => formatDateTime(format, d ?? openEnd);
   const nav =
-    "rounded-control border-field inline-flex min-h-10 items-center border px-3 text-sm hover:underline";
+    "rounded-control border-field bg-field-background inline-flex min-h-11 items-center gap-1 border px-3 text-sm font-medium transition-colors hover:border-foreground";
 
   // Rows of the single grid: a header row, then each vehicle takes as many rows as it has
   // lanes (bookings handed over on the same day are stacked).
@@ -210,7 +216,7 @@ async function Planning({
       {params.discounts && (
         <section
           aria-labelledby="planning-discounts"
-          className="bg-surface rounded-card space-y-2 p-3"
+          className="bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5"
         >
           <h2 id="planning-discounts" className={SECTION_TITLE}>
             {t("discountsTitle", { count: discounts.length })}
@@ -222,7 +228,7 @@ async function Planning({
               {discounts.map((d) => (
                 <li
                   key={d.id}
-                  className="bg-background rounded-control flex flex-wrap items-center gap-x-2 border px-2 py-1 text-sm"
+                  className="bg-surface rounded-control flex flex-wrap items-center gap-x-2 border px-2.5 py-1.5 text-sm"
                 >
                   <span className="text-link font-semibold tabular-nums">−{d.percent} %</span>
                   <span>{d.name}</span>
@@ -253,13 +259,15 @@ async function Planning({
       </p>
 
       {vehicles.length === 0 ? (
-        <p>{t("empty")}</p>
+        <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
+          {t("empty")}
+        </p>
       ) : (
         // Scrolls sideways inside this box only, with a scrollbar above and below; the vehicle
         // column stays in view.
         <ScrollX
           data-tour="planning-grid"
-          className="rounded-card border"
+          className="bg-background rounded-card shadow-card border"
           style={{ scrollPaddingLeft: "13.5rem" }}
         >
           <div className="grid text-sm" style={gridStyle}>
@@ -360,6 +368,11 @@ async function Planning({
                   ))}
                   {bars.map(({ booking: b, span }, k) => {
                     const status = b.status as ShownStatus;
+                    // Handed over and not back yet: out with the customer (green, D42).
+                    const isOut =
+                      b.status === "CONFIRMED" &&
+                      b.inspections.some((i) => i.kind === "PICKUP") &&
+                      !b.inspections.some((i) => i.kind === "RETURN");
                     const overdue =
                       b.status === "CONFIRMED" &&
                       b.endAt !== null &&
@@ -372,7 +385,7 @@ async function Planning({
                       t("bar", {
                         reference: b.reference,
                         customer: b.user.name,
-                        status: t(`status.${status}`),
+                        status: isOut ? tphase("ongoing") : t(`status.${status}`),
                         start: when(b.startAt),
                         end: when(b.endAt),
                       }),
@@ -388,7 +401,7 @@ async function Planning({
                         href={`/admin/bookings/${b.id}`}
                         title={label}
                         aria-label={label}
-                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[overdue ? "OVERDUE" : status]} ${
+                        className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center gap-1 overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${BAR[overdue ? "OVERDUE" : isOut ? "OUT" : status]} ${
                           span.clippedStart ? "rounded-l-none" : "rounded-l-control"
                         } ${span.clippedEnd ? "rounded-r-none" : "rounded-r-control"}`}
                         style={{
@@ -441,28 +454,32 @@ async function Planning({
 }
 
 async function Legend() {
-  const [t, tap] = await Promise.all([
+  const [t, tap, tphase] = await Promise.all([
     getTranslations("Planning"),
     getTranslations("Appointments"),
+    getTranslations("BookingPhase"),
   ]);
+  const swatch = "rounded-control inline-block h-3 w-6 border-2";
   return (
     <div className="space-y-1 text-xs">
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className={`${LABEL} text-muted`}>{t("legend")}</span>
-        {(["CONFIRMED", "PENDING", "COMPLETED"] as const).map((s) => (
+        {(
+          [
+            ["CONFIRMED", t("status.CONFIRMED")],
+            ["OUT", tphase("ongoing")],
+            ["OVERDUE", t("overdueShort")],
+            ["PENDING", t("status.PENDING")],
+            ["COMPLETED", t("status.COMPLETED")],
+          ] as const
+        ).map(([s, word]) => (
           <span key={s} className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={`rounded-control inline-block h-3 w-6 border-2 ${BAR[s]}`}
-            />
-            {t(`status.${s}`)}
+            <span aria-hidden="true" className={`${swatch} ${BAR[s]}`} />
+            {word}
           </span>
         ))}
         <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className={`rounded-control inline-block h-3 w-6 border-2 ${APPOINTMENT_BAR}`}
-          />
+          <span aria-hidden="true" className={`${swatch} ${APPOINTMENT_BAR}`} />
           {tap("legend.appointment")}
         </span>
         <span className="text-danger inline-flex items-center gap-1 font-semibold">
@@ -494,14 +511,17 @@ async function Filters({
     getTranslations("Hints"),
   ]);
   const chip = (active: boolean) =>
-    `rounded-control inline-flex min-h-10 items-center gap-2 border px-3 text-sm font-medium ${
+    `rounded-control inline-flex min-h-11 items-center gap-2 border px-3 text-sm font-medium transition-colors ${
       active
         ? "bg-selected text-selected-foreground border-transparent"
         : "border-field bg-field-background hover:border-foreground"
     }`;
   return (
     <div className="space-y-3">
-      <form role="search" className="bg-surface rounded-card flex flex-wrap items-center gap-3 p-3">
+      <form
+        role="search"
+        className="bg-background rounded-card shadow-card flex flex-wrap items-center gap-3 border p-3 sm:p-4"
+      >
         <input type="hidden" name="start" value={params.start} />
         {params.days !== DEFAULT_PLANNING_SPAN && (
           <input type="hidden" name="days" value={params.days} />

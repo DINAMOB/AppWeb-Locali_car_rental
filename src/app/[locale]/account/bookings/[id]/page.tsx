@@ -13,7 +13,7 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, FIELD_CONTROL, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
@@ -147,11 +147,13 @@ async function BookingReports({
         <p className="text-muted text-sm">
           {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
         </p>
-        <h1 className={PAGE_TITLE}>
+        <h1 className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.5rem)]">
           {booking.vehicle.brand} {booking.vehicle.model}{" "}
-          <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
+          <span className="text-muted font-mono text-base font-normal tracking-normal normal-case">
+            {booking.vehicle.plate}
+          </span>
         </h1>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
           <span>
             {formatDateTimeRange(format, booking.startAt, booking.endAt ?? tc("openEnd"))}
           </span>
@@ -171,14 +173,14 @@ async function BookingReports({
       {/* What it costs, whom to call, what to bring: the questions of the day of departure. */}
       <section
         aria-labelledby="summary"
-        className="rounded-card grid gap-5 border p-4 sm:grid-cols-3 sm:p-5"
+        className="rounded-panel bg-surface grid gap-6 p-5 sm:grid-cols-3 sm:p-6"
       >
         <h2 id="summary" className="sr-only">
           {tsum("title")}
         </h2>
         <div>
-          <p className="text-muted text-sm">{tsum("total")}</p>
-          <p className="text-2xl font-semibold tabular-nums">
+          <p className={`${LABEL} text-muted mb-1`}>{tsum("total")}</p>
+          <p className="font-display text-4xl tabular-nums">
             {formatCents(format, booking.totalCents)}
           </p>
           {booking.discountCents > 0 && (
@@ -192,16 +194,16 @@ async function BookingReports({
           <p className="text-muted text-sm">{tsum("paidAt")}</p>
         </div>
         <div>
-          <p className="text-muted text-sm">{tsum("deposit")}</p>
-          <p className="text-2xl font-semibold tabular-nums">{depositAmount}</p>
+          <p className={`${LABEL} text-muted mb-1`}>{tsum("deposit")}</p>
+          <p className="font-display text-4xl tabular-nums">{depositAmount}</p>
           <p className="text-muted text-sm">{tsum("depositNote")}</p>
         </div>
         <div>
-          <p className="text-muted text-sm">{tsum("agency")}</p>
+          <p className={`${LABEL} text-muted mb-1`}>{tsum("agency")}</p>
           {legal.phone ? (
             <a
               href={`tel:${legal.phone.replace(/\s+/g, "")}`}
-              className="text-link text-2xl font-semibold whitespace-nowrap underline-offset-2 hover:underline"
+              className="text-link font-display inline-flex min-h-11 items-center text-4xl whitespace-nowrap underline-offset-2 hover:underline"
             >
               {legal.phone}
             </a>
@@ -213,7 +215,7 @@ async function BookingReports({
           </p>
         </div>
         {before && (
-          <p className="border-accent border-l-4 pl-3 text-sm sm:col-span-3">
+          <p className="border-accent border-t pt-4 text-sm sm:col-span-3">
             <span className="font-medium">{tsum("bringTitle")} </span>
             {tsum("bringList")}
           </p>
@@ -229,7 +231,7 @@ async function BookingReports({
 
       <AgencyLocation variant="compact" />
 
-      <section className="bg-surface rounded-card space-y-3 p-4">
+      <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
         <h2 className={SECTION_TITLE}>{tb("depositHold.title", { amount: depositAmount })}</h2>
         {query.deposit === "done" && booking.depositStatus !== "HELD" && (
           <p role="status">{tb("depositHold.processing")}</p>
@@ -271,7 +273,7 @@ async function BookingReports({
       </section>
 
       {(canAskExtension || extensions.length > 0) && (
-        <section className="bg-surface rounded-card space-y-3 p-4">
+        <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
           <h2 className={SECTION_TITLE}>{tb("extension.title")}</h2>
           {query.payment === "done" && <p role="status">{tb("extension.paymentProcessing")}</p>}
           {query.payment === "error" && (
@@ -338,7 +340,7 @@ async function BookingReports({
       )}
 
       {offers?.offer && (
-        <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-4">
+        <section className="bg-surface border-accent rounded-card space-y-3 border-l-4 p-5 sm:p-6">
           <h2 className={SECTION_TITLE}>{tb("offerRequest.title")}</h2>
           <p>
             {tb("offerRequest.text", {
@@ -388,7 +390,7 @@ async function BookingReports({
         <p className="text-muted text-sm">{tb("cancelRequest.tooLate")}</p>
       )}
       {cancellation?.canRequest && (
-        <details className="rounded-card border p-4">
+        <details className="rounded-card border px-4 py-2 sm:px-5">
           <summary className="cursor-pointer py-2.5 font-medium">
             {tb("cancelRequest.title")}
           </summary>

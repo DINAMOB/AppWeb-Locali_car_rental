@@ -60,7 +60,7 @@ export function AccountIdentityForm({
       <p role="alert" className="text-danger text-sm empty:hidden sm:col-span-3">
         {state.error && te(state.error)}
       </p>
-      <p role="status" className="text-sm font-medium empty:hidden sm:col-span-3">
+      <p role="status" className="text-success text-sm font-medium empty:hidden sm:col-span-3">
         {state.done && !pending && t("saved")}
       </p>
     </form>

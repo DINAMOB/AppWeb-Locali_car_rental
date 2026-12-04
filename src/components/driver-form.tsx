@@ -66,7 +66,8 @@ export function DriverForm({
         const formData = new FormData(e.currentTarget);
         startTransition(() => action(formData));
       }}
-      className="bg-surface rounded-card space-y-6 p-4 sm:p-6"
+      // The page's card (SettingsCard) gives the frame.
+      className="space-y-6"
     >
       <DriverFields values={values} />
       {/* Only when a licence is already on file: changing it means a new check. */}

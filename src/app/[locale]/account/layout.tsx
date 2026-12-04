@@ -6,7 +6,7 @@ export default function AccountLayout({ children }: LayoutProps<"/[locale]/accou
   const t = useTranslations("Account");
   const { Nav, Auth, Common, Errors, Tabs, Account } = useMessages();
   return (
-    <div className="flex flex-col gap-8 md:flex-row">
+    <div className="flex flex-col gap-6 md:flex-row md:gap-12">
       {/* data-account-nav: hidden on the "My details" pages, which have their own tabs. */}
       <div data-account-nav className="md:shrink-0">
         <SectionNav

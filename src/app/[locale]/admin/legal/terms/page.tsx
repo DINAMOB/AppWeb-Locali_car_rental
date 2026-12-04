@@ -18,14 +18,14 @@ export async function generateMetadata() {
 export default async function NewTermsPage() {
   const t = await getTranslations("LegalAdmin");
   return (
-    <section className="space-y-6">
+    <section className="space-y-5">
       <header className="space-y-3">
         <Link href="/admin/legal" className={ACTION_LINK}>
           <span aria-hidden="true">←</span>
           {t("title")}
         </Link>
         <h1 className={PAGE_TITLE}>{t("editor.title")}</h1>
-        <p className="text-muted max-w-prose">{t("editor.intro")}</p>
+        <p className="text-muted max-w-prose text-sm">{t("editor.intro")}</p>
       </header>
       <Suspense fallback={<Loading />}>
         <Editor />

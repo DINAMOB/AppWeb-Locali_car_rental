@@ -489,3 +489,12 @@ demandes en attente.
 
 Le bandeau est retiré partout, admin compris (il remplace la règle de D42). Une page se met à jour quand on la
 recharge ou qu'on suit un lien. La séquence `live_version` reste : elle relance l'écriture de Google Agenda.
+
+### D45. Tout le front en « Plein phare », palette sobre — Pris (04/12/2026)
+
+Le site, l'espace client et le back-office reprennent la structure de la branche `UX` (« Plein phare » :
+photo et panneau de recherche, titres en capitales condensées, cartes arrondies, back-office façon application
+avec menu latéral repliable) **dans la palette sobre de D42** : pas de mangue, de crème ni de dégradé, orange en
+aplat pour les actions et les accents seulement. D'où deux écarts avec `UX` : le bandeau du titre de l'accueil
+est encre (fin du titre en orange) et la carte de l'agence est gris clair à filet orange. Sur téléphone, l'admin
+garde le tiroir de D42. Détails : `DESIGN.md`, `docs/charte-graphique.md`.

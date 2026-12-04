@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { z } from "zod";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTimeRange } from "@/lib/date-format";
 import { isValidDocumentToken } from "@/lib/document-token";
@@ -23,11 +23,9 @@ export default function ConfirmBookingPage({
   searchParams,
 }: PageProps<"/[locale]/book/confirm/[id]">) {
   return (
-    <div className="wrap py-10">
-      <Suspense fallback={<Loading />}>
-        <Confirm params={params} searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<Loading />}>
+      <Confirm params={params} searchParams={searchParams} />
+    </Suspense>
   );
 }
 
@@ -50,20 +48,25 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
   const openEnd = (await getTranslations("Common"))("openEnd");
   const justConfirmed = query.result === "confirmed" && booking.state === "already";
   return (
-    <article className="max-w-2xl space-y-6">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <p className="text-muted font-mono text-sm tracking-widest">{booking.reference}</p>
-      <p>
-        {booking.vehicle.brand} {booking.vehicle.model} ·{" "}
-        {formatDateTimeRange(format, booking.startAt, booking.endAt ?? openEnd)}
-      </p>
+    <article className="mx-auto max-w-2xl space-y-6 py-4 md:py-8">
+      <h1 className="text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
+      {/* What is being confirmed, as a ticket: reference, car, dates. */}
+      <div className="bg-surface rounded-panel space-y-2 p-5 sm:p-7">
+        <p className="text-muted font-mono text-sm tracking-widest">{booking.reference}</p>
+        <p className="font-display text-3xl sm:text-4xl">
+          {booking.vehicle.brand} {booking.vehicle.model}
+        </p>
+        <p className="tabular-nums">
+          {formatDateTimeRange(format, booking.startAt, booking.endAt ?? openEnd)}
+        </p>
+      </div>
       {booking.state === "toConfirm" ? (
         <form
           action={confirmBookingByLinkAction.bind(null, id, token ?? "", locale)}
           className="space-y-3"
         >
           <p>{t("intro")}</p>
-          <button type="submit" className={`${BUTTON_PRIMARY} max-sm:w-full`}>
+          <button type="submit" className={`${BUTTON_PRIMARY} min-h-14 max-sm:w-full`}>
             {t("button")}
           </button>
         </form>
@@ -76,7 +79,7 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
         </p>
       )}
       {booking.state !== "toConfirm" && (
-        <Link href="/cars" className="text-link underline">
+        <Link href="/cars" className={ACTION_LINK}>
           {t("cars")}
         </Link>
       )}

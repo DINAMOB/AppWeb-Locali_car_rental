@@ -278,6 +278,7 @@ body:has([data-console]) {
   /* Work pages: plain bold sentence-case titles, not the showroom's condensed capitals. */
   & #main h1 {
     font-family: var(--font-sans), system-ui, sans-serif;
+    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
     font-weight: 600;
     text-transform: none;
     letter-spacing: -0.025em;

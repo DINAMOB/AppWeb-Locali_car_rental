@@ -6,7 +6,7 @@ import { LABEL } from "./ui";
 
 /**
  * Vehicle card of the fleet list and the home carousel (DESIGN.md, "Plein phare"): the car on
- * the cream showroom floor, its name in heavy capitals, specs as chips, the price in large type
+ * the mist showroom floor, its name in heavy capitals, specs as chips, the price in large type
  * and an orange arrow. The whole card opens the vehicle page: the link stays on the name (a
  * label that makes sense out of context) and its ::after covers the card.
  */

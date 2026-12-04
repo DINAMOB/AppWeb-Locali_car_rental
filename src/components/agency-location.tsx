@@ -58,9 +58,7 @@ export async function AgencyLocation({ variant }: { variant: "full" | "feature" 
             {AGENCY.address}
           </address>
         ) : (
-          <p className="text-danger mt-5 text-sm font-semibold">
-            {t("toComplete")}
-          </p>
+          <p className="text-danger mt-5 text-sm font-semibold">{t("toComplete")}</p>
         )}
         {place && (
           <iframe
@@ -95,7 +93,7 @@ export async function AgencyLocation({ variant }: { variant: "full" | "feature" 
 
   if (variant === "compact") {
     return (
-      <section className="space-y-2">
+      <section className="bg-surface rounded-card space-y-3 p-5">
         <h2 className={SECTION_TITLE}>{t("pickupPlace")}</h2>
         {address}
         {links}

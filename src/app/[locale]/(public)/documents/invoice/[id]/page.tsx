@@ -25,7 +25,8 @@ export default function PartnerInvoicePage({
   searchParams,
 }: PageProps<"/[locale]/documents/invoice/[id]">) {
   return (
-    <div className="wrap py-10">
+    // <main> already gives the page column (wrap): no second gutter here.
+    <div className="py-2 md:py-4">
       <Suspense fallback={<Loading />}>
         <PartnerInvoice params={params} searchParams={searchParams} />
       </Suspense>
@@ -66,7 +67,7 @@ async function PartnerInvoice({
     <div className="space-y-12">
       <InvoiceDocument content={parseInvoiceContent(invoice.content)} />
       {orders.length > 0 && (
-        <ul className="space-y-1 print:hidden">
+        <ul className="bg-surface rounded-card space-y-1 p-4 print:hidden">
           {orders.map((scan) => (
             <li key={scan.id}>
               <a

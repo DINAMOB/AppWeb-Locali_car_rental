@@ -1,5 +1,6 @@
 import { connection } from "next/server";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { SECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
@@ -7,7 +8,6 @@ import { DiscountForm } from "@/components/admin/discount-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { pickTab, TabLinks } from "@/components/tab-links";
-import { AlertPill } from "@/components/admin/alert-pill";
 import { Tip } from "@/components/tip";
 import { Link } from "@/i18n/navigation";
 import { calendarDayDate, durationKind, weekdayDate } from "@/lib/discount";
@@ -36,10 +36,8 @@ export default async function AdminDiscountsPage({
 }: PageProps<"/[locale]/admin/discounts">) {
   const t = await getTranslations("Discounts");
   return (
-    <section className="space-y-6">
-      <header className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      </header>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("title")} />
       <Suspense fallback={<Loading />}>
         <Discounts searchParams={searchParams} />
       </Suspense>
@@ -157,7 +155,7 @@ async function Discounts({
 
   if (tab === "create") {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         {tabs}
         <DiscountForm
           categories={VEHICLE_CATEGORIES.map((c) => ({
@@ -175,10 +173,10 @@ async function Discounts({
 
   const list = tab === "past" ? past : running;
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {tabs}
       {tab === "active" && requests.length > 0 && (
-        <section className="border-accent bg-surface rounded-card space-y-3 border-l-4 p-4 sm:p-5">
+        <section className={`${PANEL} border-l-warning space-y-3 border-l-4 p-4 sm:p-5`}>
           <h2 className={SECTION_TITLE}>
             {t("requests.title")}{" "}
             <span className="text-muted text-base font-normal">({requests.length})</span>
@@ -228,7 +226,7 @@ async function Discounts({
         </section>
       )}
       {list.length === 0 ? (
-        <p className="text-muted">
+        <p className={`${PANEL} text-muted p-6 text-center`}>
           {t(tab === "past" ? "emptyPast" : "empty")}{" "}
           {tab === "active" && (
             <Link href="/admin/discounts?tab=create" className="text-link underline">
@@ -238,16 +236,18 @@ async function Discounts({
         </p>
       ) : (
         <section aria-labelledby="discount-list" className="space-y-3">
-          <h2 id="discount-list" className={SECTION_TITLE}>
-            {t(tab === "past" ? "tabs.past" : "tabs.active")}{" "}
-            <span className="text-muted text-base font-normal">({list.length})</span>
-          </h2>
-          {tab === "active" && (
-            <p className="text-muted text-sm">{t("subscribers", { count: subscribers })}</p>
-          )}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="discount-list" className={SECTION_TITLE}>
+              {t(tab === "past" ? "tabs.past" : "tabs.active")}{" "}
+              <span className="text-muted text-base font-normal">({list.length})</span>
+            </h2>
+            {tab === "active" && (
+              <p className="text-muted text-sm">{t("subscribers", { count: subscribers })}</p>
+            )}
+          </div>
           {/* One card per discount: the percent and how it is obtained first, its conditions as
               labelled tags, then the figures and the actions. */}
-          <ul className="rounded-card divide-y border">
+          <ul className={`${PANEL} divide-y overflow-hidden`}>
             {list.map((d) => {
               const running = isRunning(d);
               return (
@@ -257,7 +257,7 @@ async function Discounts({
                 >
                   {/* The percent, big: what the customer gets, read first. */}
                   <span
-                    className={`rounded-card flex h-16 w-24 items-center justify-center text-2xl font-semibold tabular-nums ${running ? "bg-selected text-selected-foreground" : "bg-background text-muted border"}`}
+                    className={`rounded-card flex h-16 w-24 items-center justify-center text-2xl font-semibold tabular-nums ${running ? "bg-primary text-primary-foreground" : "bg-background text-muted border"}`}
                   >
                     −{d.percent} %
                   </span>
@@ -265,12 +265,15 @@ async function Discounts({
                   <div className="min-w-0 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="mr-1 font-semibold break-words">{d.name}</p>
-                      <AlertPill
-                        tone={running ? "soon" : "ok"}
-                        hint={th(`discount.${statusKey(d)}`)}
-                      >
-                        {status(d)}
-                      </AlertPill>
+                      {/* D42: green = running, grey = ended or switched off. */}
+                      <Tip text={th(`discount.${statusKey(d)}`)} focusable align="start">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${running ? "border-success text-success bg-success/10" : "border-line text-muted"}`}
+                        >
+                          <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+                          {status(d)}
+                        </span>
+                      </Tip>
                       {d.code ? (
                         <Tip text={th("discount.code")} focusable>
                           <span className="rounded-control border px-2 py-0.5 text-xs">

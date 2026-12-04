@@ -24,7 +24,7 @@ export async function generateMetadata() {
 export default async function CarsPage({ searchParams }: PageProps<"/[locale]/cars">) {
   const t = await getTranslations("Cars");
   return (
-    <section className="space-y-8">
+    <section className="space-y-8 md:space-y-10">
       <SectionHead as="h1" compact label={t("label")} title={t("title")} />
       <Suspense fallback={<Loading variant="cards" />}>
         <SearchResults searchParams={searchParams} />
@@ -63,15 +63,15 @@ async function SearchResults({
     Object.entries(params).flatMap(([k, v]) => (typeof v === "string" && v ? [[k, v]] : [])),
   ).toString();
 
-  // From lg: search and filters in a sticky column on the left, results on the right.
+  // From lg: search and filters in a sticky mist panel on the left, the showroom on the right.
   return (
-    <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-8">
+    <div className="grid gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-10">
       {/* Sticky under the sticky header (3.75rem). */}
-      <aside className="lg:sticky lg:top-20 lg:z-30 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:border-r lg:pr-6">
+      <aside className="lg:bg-surface lg:rounded-panel lg:sticky lg:top-20 lg:z-30 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto lg:p-5">
         <RentalSearchForm variant="sidebar" options={options} values={params as SearchValues} />
       </aside>
 
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-5">
         {search.kind === "invalid" && (
           <p role="alert" className="text-danger text-sm">
             {ts(`errors.${search.error}`)}
@@ -80,7 +80,7 @@ async function SearchResults({
 
         {/* No dates yet: the price shown is per day and every car is listed, booked or not. */}
         {search.kind === "none" && (
-          <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm">
+          <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3 text-sm">
             {t("pickDates")}
           </p>
         )}
@@ -94,11 +94,12 @@ async function SearchResults({
         {vehicles.length === 0 ? (
           <p>{search.kind === "valid" ? ts("noneOnDates") : t("empty")}</p>
         ) : (
-          // Auto-fill: as many 15rem columns as fit, whatever the screen (3 on a laptop).
+          // Auto-fill: as many 16rem columns as fit, whatever the screen: large photos, 3 cards a
+          // row on a laptop.
           <>
             {/* The cards are h3: their section heading, for the outline on every screen size. */}
             <h2 className="sr-only">{t("listHeading")}</h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(15rem,100%),1fr))] gap-x-6 gap-y-3 sm:gap-y-10">
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-3 sm:gap-6">
               {vehicles.map((v) => {
                 const quote = quoteOf(v);
                 return (
@@ -109,7 +110,7 @@ async function SearchResults({
                       category={t(`category.${v.category}`)}
                       kind={v.category}
                       imageUrl={v.imageUrl}
-                      sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 35vw, (min-width: 700px) 50vw, 100vw"
+                      sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 640px) 50vw, 30vw"
                       specs={[
                         t("seats", { count: v.seats }),
                         t(`transmission.${v.transmission}`),

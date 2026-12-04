@@ -13,7 +13,6 @@ import { createDiscountAction, type DiscountState } from "@/app/[locale]/admin/d
 import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
-  DESCRIPTION,
   FIELD_CONTROL,
   FIELD_PICKER,
   INFO_TERM,
@@ -24,6 +23,7 @@ import { MAX_DISCOUNT_DAYS, MAX_DISCOUNT_PERCENT, weekdayDate } from "@/lib/disc
 import { DateField } from "@/components/date-field";
 import { Field } from "@/components/field";
 import { showFieldError } from "@/lib/form-errors";
+import { PANEL } from "@/components/admin/console-panel";
 
 // New discount, as a few plain questions with a live summary. The form still posts the fields
 // parseDiscountForm reads (name, percent, scope, clientEmail, minDays, maxDays, from, to): the
@@ -378,11 +378,11 @@ function GuidedForm({
         for (const w of draft.weekdays) formData.append("weekday", String(w));
         startTransition(() => action(formData));
       }}
-      className="grid scroll-mt-20 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8"
+      className="grid scroll-mt-20 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6"
     >
       {/* Left: the questions, numbered, one block each. */}
       <div
-        className={`bg-surface rounded-card min-w-0 space-y-6 p-4 sm:p-6 ${step === LAST_STEP ? "max-sm:hidden" : ""}`}
+        className={`${PANEL} min-w-0 space-y-6 p-4 sm:p-6 ${step === LAST_STEP ? "max-sm:hidden" : ""}`}
       >
         <header className={`space-y-2 ${step === 1 ? "" : "max-sm:hidden"}`}>
           <h2 className={SECTION_TITLE}>{t("new")}</h2>
@@ -671,7 +671,7 @@ function GuidedForm({
       {/* Right, in view while answering: what will apply, its name, and the button. */}
       <aside
         aria-labelledby="discount-summary"
-        className={`bg-background rounded-card border-accent space-y-4 border p-4 sm:p-5 lg:sticky lg:top-20 ${step === LAST_STEP ? "" : "max-sm:hidden"}`}
+        className={`${PANEL} border-t-accent space-y-4 border-t-4 p-4 sm:p-5 lg:sticky lg:top-20 ${step === LAST_STEP ? "" : "max-sm:hidden"}`}
       >
         <h3 id="discount-summary" className={SUBSECTION_TITLE}>
           {g("summaryTitle")}

@@ -20,7 +20,10 @@ export function DeliverySettingsForm({
   const t = useTranslations("Delivery");
   const [state, run, pending] = useActionState(action, {});
   return (
-    <form action={run} className="bg-surface rounded-card max-w-2xl space-y-4 p-4">
+    <form
+      action={run}
+      className="bg-background rounded-card shadow-card max-w-2xl space-y-4 border p-4 sm:p-6"
+    >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={t("ratePerKm")} hint={t("ratePerKmHint")} className="max-w-40">
           <input

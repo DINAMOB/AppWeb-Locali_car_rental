@@ -4,12 +4,13 @@ import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DateField } from "@/components/date-field";
+import { FILTER_BAR } from "@/components/admin/console-panel";
 
 // Building blocks of the back office list filters. GET forms: the filters live in the URL, a
 // filtered list can be reloaded or bookmarked, and no JavaScript is needed.
 
 /** QuickSearch's field: no visible label, so it keeps its own frame. */
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+const INPUT = "rounded-control border-field bg-field-background min-h-12 w-full border px-3 py-2";
 
 /** The form frame: fields, then "Filter" and, when something is filtered, "Reset". */
 export async function FilterForm({
@@ -27,7 +28,7 @@ export async function FilterForm({
   const t = await getTranslations("Admin.filters");
   return (
     // One grid: the button takes the cell after the last field, not a row of its own.
-    <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+    <form className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end`}>
       {children}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-1 lg:justify-end">
         {extra}
@@ -130,7 +131,7 @@ export async function QuickSearch({
 }) {
   const t = await getTranslations("Admin.filters");
   return (
-    <form role="search" className="bg-surface rounded-card flex flex-wrap items-center gap-3 p-3">
+    <form role="search" className={`${FILTER_BAR} flex flex-wrap items-center gap-3`}>
       {Object.entries(hidden).map(([name, v]) => (
         <input key={name} type="hidden" name={name} value={v} />
       ))}

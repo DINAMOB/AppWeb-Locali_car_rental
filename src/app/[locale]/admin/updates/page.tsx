@@ -1,7 +1,8 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { SECTION_TITLE } from "@/components/ui";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 import { requireAdmin } from "@/server/auth";
 
 export async function generateMetadata() {
@@ -26,15 +27,13 @@ async function Updates() {
   const [t, format] = await Promise.all([getTranslations("Changelog"), getFormatter()]);
   const entries = t.raw("entries") as ChangelogEntry[];
   return (
-    <article className="max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      </div>
-      <ol className="space-y-6">
+    <article className="max-w-3xl space-y-5">
+      <ConsolePageHead title={t("title")} />
+      <ol className="space-y-4">
         {entries.map((entry) => (
           <li
             key={`${entry.date}-${entry.title}`}
-            className="rounded-panel bg-surface space-y-3 border p-5"
+            className={`${PANEL} border-l-accent space-y-3 border-l-4 p-4 sm:p-5`}
           >
             <div className="space-y-1">
               <h2 className={SECTION_TITLE}>{entry.title}</h2>

@@ -46,9 +46,9 @@ async function OnSiteSign({
   }
   const t = await getTranslations("Contract.signature");
   return (
-    <div className="bg-background fixed inset-0 z-[60] overflow-y-auto">
-      <div className="wrap space-y-6 py-4">
-        <div className="bg-surface rounded-card flex flex-wrap items-center justify-between gap-3 p-4 print:hidden">
+    <div className="bg-canvas fixed inset-0 z-[60] overflow-y-auto">
+      <div className="wrap space-y-6 py-4 sm:py-6">
+        <div className="bg-background rounded-card shadow-card flex flex-wrap items-center justify-between gap-3 border p-4 sm:p-5 print:hidden">
           <div className="space-y-1">
             <h1 className={PAGE_TITLE}>{t("onSiteTitle")}</h1>
             <p className="text-muted text-sm">{t("onSiteIntro")}</p>

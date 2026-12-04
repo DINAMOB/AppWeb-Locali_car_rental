@@ -8,7 +8,6 @@ import {
   INFO_TERM,
   INFO_VALUE,
   LABEL,
-  PAGE_TITLE,
 } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
@@ -19,6 +18,7 @@ import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { findDriversAt } from "@/server/driver-lookup";
 import { DateField } from "@/components/date-field";
+import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
 
 export async function generateMetadata() {
   const t = await getTranslations("Antai");
@@ -30,9 +30,8 @@ export default async function DriverLookupPage({
 }: PageProps<"/[locale]/admin/drivers">) {
   const t = await getTranslations("Antai");
   return (
-    <section className="space-y-6">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("title")} description={t("intro")} />
       <Suspense fallback={<Loading />}>
         <Lookup searchParams={searchParams} />
       </Suspense>
@@ -78,9 +77,11 @@ async function Lookup({
   const day = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" });
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* GET form: the search stays in the URL, staff can reload it. */}
-      <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_8rem_auto]">
+      <form
+        className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_8rem_auto]`}
+      >
         <Field label={t("plate")}>
           <input
             name="plate"
@@ -100,14 +101,20 @@ async function Lookup({
         </button>
       </form>
 
-      {searched && !results && <p className="text-danger">{t("invalid")}</p>}
-      {results && results.length === 0 && <p>{t("none")}</p>}
+      {searched && !results && (
+        <p role="alert" className={`${PANEL} border-l-danger text-danger border-l-4 px-4 py-3`}>
+          {t("invalid")}
+        </p>
+      )}
+      {results && results.length === 0 && (
+        <p className={`${PANEL} text-muted p-6 text-center`}>{t("none")}</p>
+      )}
       {results && results.length > 0 && (
         <ul className="space-y-4">
           {results.map((b) => (
             <li
               key={b.id}
-              className={`rounded-card space-y-2 border p-4 ${b.atOffence ? "border-accent" : ""}`}
+              className={`${PANEL} space-y-2 p-4 sm:p-5 ${b.atOffence ? "border-l-accent border-l-4" : ""}`}
             >
               <p className={`${LABEL} ${b.atOffence ? "text-link" : "text-muted"}`}>
                 {t(b.atOffence ? "atOffence" : "nearby")}

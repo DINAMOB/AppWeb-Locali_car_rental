@@ -16,7 +16,7 @@ export async function SettingsHeader({ current }: { current: SettingsTab }) {
   ]);
   return (
     // data-settings: globals.css hides the account sidebar here; tabs and this link replace it.
-    <header data-settings className="space-y-4">
+    <header data-settings className="space-y-5">
       <Link href="/account" className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {ta("title")}
@@ -73,7 +73,7 @@ export function SettingsCard({
   return (
     <section
       aria-labelledby={id}
-      className={`rounded-card space-y-4 border p-4 sm:p-6 ${danger ? "border-danger" : ""}`}
+      className={`rounded-card bg-surface space-y-4 p-5 sm:p-6 ${danger ? "border-danger border" : ""}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id={id} className={`${SECTION_TITLE} ${danger ? "text-danger" : ""}`}>
@@ -90,7 +90,7 @@ export function SettingsCard({
 /** "What is ready, what is missing" list at the top of a page. */
 export function Checklist({ items }: { items: { label: string; done: boolean; note?: string }[] }) {
   return (
-    <ul className="bg-surface rounded-card grid gap-x-6 gap-y-2 p-4 sm:grid-cols-2 sm:p-5">
+    <ul className="bg-background rounded-control grid gap-x-6 gap-y-3 p-4 sm:grid-cols-2 sm:p-5">
       {items.map((i) => (
         <li key={i.label} className="flex items-start gap-2 text-sm">
           <span

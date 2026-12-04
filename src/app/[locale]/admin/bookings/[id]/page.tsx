@@ -17,7 +17,7 @@ import { DamageForm, InspectionForm } from "@/components/fleet-care/forms";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { formatDateTime } from "@/lib/date-format";
@@ -68,6 +68,9 @@ export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/
 }
 
 const KINDS: InspectionKind[] = ["PICKUP", "RETURN"];
+
+/** A block of the booking file: white panel on the console ground. */
+const PANEL_CLASS = "bg-background rounded-card shadow-card border p-4 sm:p-5";
 
 async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params">) {
   await requireAdmin("BOOKINGS");
@@ -223,21 +226,30 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           : [];
 
   return (
-    <article className="space-y-10">
-      <header className="space-y-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={PAGE_TITLE}>
-            {ta("bookingFile.title", { reference: booking.reference })}
-          </h1>
+    <article className="space-y-6 md:space-y-8">
+      {/* Phones: the title, then the next step of the day, then the facts (order classes). */}
+      <header className="flex flex-col gap-4 md:gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 max-md:-order-2">
+          <div className="space-y-1">
+            {/* "Booking" over the reference in mono: the word the customer reads on his papers. */}
+            <h1 className={PAGE_TITLE}>
+              <span className={`${LABEL} text-muted block`}>
+                {ta("bookingFile.title", { reference: "" }).trim()}
+              </span>
+              <span className="font-mono tracking-normal">{booking.reference}</span>
+            </h1>
+            <p className="text-muted text-sm">
+              {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
+            </p>
+          </div>
           <PhaseBadge phase={phase} label={tphase(phase)} />
         </div>
-        <p className="text-muted text-sm">
-          {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
-        </p>
         {/* Who, when, which car, how much: one grid, each fact under its label. */}
-        <dl className="bg-surface rounded-card grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <dl
+          className={`bg-background rounded-card shadow-card grid gap-x-6 gap-y-4 border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 lg:divide-x lg:[&>div:not(:first-child)]:pl-6`}
+        >
           <div className="min-w-0">
-            <dt className="text-muted text-xs">{ta("bookingFile.customer")}</dt>
+            <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.customer")}</dt>
             <dd className="font-medium">
               <Link
                 href={`/admin/users/${booking.user.id}`}
@@ -261,7 +273,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </dd>
           </div>
           <div>
-            <dt className="text-muted text-xs">{ta("bookingFile.dates")}</dt>
+            <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.dates")}</dt>
             {/* Departure and return on two aligned rows: same label column, same date column. */}
             <dd className="grid grid-cols-[auto_1fr] gap-x-2 font-medium tabular-nums">
               <span className="text-muted text-sm font-normal">{ta("bookingFile.departure")}</span>
@@ -277,7 +289,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             <RentalPlaces places={places} as="dd" />
           </div>
           <div>
-            <dt className="text-muted text-xs">{ta("bookingFile.vehicle")}</dt>
+            <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.vehicle")}</dt>
             <dd className="font-medium">
               <Link
                 href={`/admin/vehicles/${booking.vehicle.id}`}
@@ -287,14 +299,14 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
               </Link>
             </dd>
             <dd>
-              <span className="border-foreground rounded-control border-2 px-1.5 font-mono text-xs font-semibold">
+              <span className="border-foreground mt-1 inline-block rounded-[4px] border-2 px-1.5 font-mono text-xs font-semibold">
                 {booking.vehicle.plate}
               </span>
             </dd>
           </div>
           <div>
-            <dt className="text-muted text-xs">{ta("bookingFile.amounts")}</dt>
-            <dd className="text-lg font-semibold tabular-nums">
+            <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.amounts")}</dt>
+            <dd className="text-2xl font-bold tracking-tight tabular-nums">
               {formatCents(format, booking.totalCents)}
             </dd>
             <dd className="text-muted text-sm tabular-nums">
@@ -331,8 +343,13 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
         </dl>
         {booking.billedToPartner && (
-          <div className="space-y-3">
-            <p className="border-accent bg-surface rounded-card border-l-4 p-3 text-sm font-medium">
+          // Order form in: confirmed (blue); still awaited: pending (amber), D42.
+          <div
+            className={`bg-background rounded-card shadow-card space-y-2 border border-l-4 p-4 sm:p-5 ${
+              booking.serviceOrderNumber ? "border-l-info" : "border-l-warning"
+            }`}
+          >
+            <p className="text-sm font-medium">
               {booking.serviceOrderNumber
                 ? ta("bookingFile.partnerBooking", {
                     order: booking.serviceOrderNumber,
@@ -345,7 +362,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </div>
         )}
         {(booking.flightNumber || booking.customerNote) && (
-          <dl className="bg-surface rounded-card space-y-2 p-3 text-sm">
+          <dl className="bg-background rounded-card shadow-card space-y-2 border p-3 text-sm sm:px-4">
             {booking.flightNumber && (
               <div className="flex flex-wrap gap-x-2">
                 <dt className="text-muted">{ta("bookingFile.flightNumber")}</dt>
@@ -379,7 +396,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
 
         {/* The steps of the day, in order: done ones ticked, the next one points to where it is done. */}
         {steps.length > 0 && (
-          <section aria-labelledby="steps" className="rounded-card space-y-3 border p-4">
+          <section
+            aria-labelledby="steps"
+            className={`bg-background rounded-card shadow-card border-t-accent space-y-3 border border-t-4 p-4 max-md:-order-1 sm:p-5`}
+          >
             <h2 id="steps" className={SECTION_TITLE}>
               {ta(pickedUp ? "bookingFile.stepsReturn" : "bookingFile.stepsPickup")}
             </h2>
@@ -389,8 +409,12 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 return (
                   <li
                     key={s.key}
-                    className={`rounded-control flex items-start gap-2 border p-2 text-sm ${
-                      isNext ? "border-accent bg-surface font-semibold" : s.done ? "text-muted" : ""
+                    className={`rounded-control flex items-start gap-2 border p-2.5 text-sm ${
+                      isNext
+                        ? "border-accent bg-surface font-semibold"
+                        : s.done
+                          ? "text-muted max-md:hidden"
+                          : ""
                     }`}
                   >
                     <span
@@ -409,7 +433,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                         </span>
                       )}
                       {isNext && s.href && (
-                        <a href={s.href} className="text-link text-sm font-medium underline">
+                        <a
+                          href={s.href}
+                          className="text-link inline-flex min-h-11 items-center text-sm font-medium underline"
+                        >
                           {ta("bookingFile.doIt")}
                         </a>
                       )}
@@ -441,7 +468,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           (booking.status === "CONFIRMED" || booking.status === "PENDING") && (
             <p
               role="alert"
-              className="border-danger bg-surface rounded-card text-danger border-l-4 p-4 font-medium"
+              className="border-l-danger bg-background rounded-card shadow-card text-danger border border-l-4 p-4 font-medium"
             >
               <Link href={`/admin/vehicles/${booking.vehicle.id}`} className="underline">
                 {ta("bookingFile.inspectionBlocked", {
@@ -458,7 +485,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
         {cancellationRequest && (
           <section
             aria-labelledby="cancel-request"
-            className="border-danger bg-surface rounded-card space-y-3 border-l-4 p-4"
+            className="border-l-danger bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5"
           >
             <h2 id="cancel-request" className={SECTION_TITLE}>
               {ta("cancelRequest.title")}
@@ -496,7 +523,10 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           </section>
         )}
         {booking.status === "PENDING" && booking.discountRequests[0] && (
-          <div role="note" className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
+          <div
+            role="note"
+            className="border-l-warning bg-background rounded-card shadow-card space-y-2 border border-l-4 p-3 text-sm sm:px-4"
+          >
             <p>
               {ta("bookingActions.discountRequest", {
                 percent: booking.discountRequests[0].percent,
@@ -508,218 +538,225 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
             </Link>
           </div>
         )}
-        <div id="deposit" className="scroll-mt-24 space-y-3 border-t pt-3 text-sm">
-          <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
-          <p>
-            {ta(`deposit.status.${booking.depositStatus}`, {
-              amount: formatCents(format, booking.depositCents),
-              kept: formatCents(format, booking.depositCapturedCents ?? 0),
-            })}
-            {booking.youngDriver && <> {ta("deposit.youngDriver")}</>}
-          </p>
-          {booking.depositStatus === "HELD" && booking.depositHeldUntil && (
-            <p
-              className={
-                booking.depositHeldUntil < endOrOpen(booking.endAt) ? "text-danger" : undefined
-              }
-            >
+        <div className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-5`}>
+          <div id="deposit" className="scroll-mt-24 space-y-3 text-sm">
+            <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
+            <p>
+              {ta(`deposit.status.${booking.depositStatus}`, {
+                amount: formatCents(format, booking.depositCents),
+                kept: formatCents(format, booking.depositCapturedCents ?? 0),
+              })}
+              {booking.youngDriver && <> {ta("deposit.youngDriver")}</>}
+            </p>
+            {booking.depositStatus === "HELD" && booking.depositHeldUntil && (
+              <p
+                className={
+                  booking.depositHeldUntil < endOrOpen(booking.endAt) ? "text-danger" : undefined
+                }
+              >
+                {ta(
+                  booking.depositHeldUntil < endOrOpen(booking.endAt)
+                    ? "deposit.holdEndsEarly"
+                    : "deposit.holdEnds",
+                  { date: formatDateTime(format, booking.depositHeldUntil) },
+                )}
+              </p>
+            )}
+            <div className="flex flex-wrap items-end gap-4">
+              {needsDeposit(booking) && !pickedUp && (
+                <ActionButton
+                  label={ta("deposit.allowOnSite")}
+                  confirm={ta("deposit.allowOnSiteConfirm")}
+                  action={allowOnSiteDepositAction.bind(null, booking.id)}
+                />
+              )}
+              {booking.depositStatus === "HELD" && (!pickedUp || returned) && (
+                <ActionButton
+                  label={ta("deposit.release")}
+                  confirm={ta("deposit.releaseConfirm")}
+                  action={releaseDepositAction.bind(null, booking.id)}
+                />
+              )}
+              {booking.depositStatus === "HELD" && pickedUp && (
+                <DepositCaptureForm action={captureDepositAction.bind(null, booking.id)} />
+              )}
+            </div>
+          </div>
+          {payable && (
+            <div id="payment" className="scroll-mt-24 space-y-2 border-t pt-4">
+              <h2 className={SECTION_TITLE}>{ta("bookingFile.paymentTitle")}</h2>
+              <PaymentForm
+                total={formatCents(format, booking.totalCents)}
+                action={recordPaymentAction.bind(null, booking.id)}
+              />
+            </div>
+          )}
+          {(canExtend || extensions.length > 0) && (
+            // Folded while nothing is asked: the day's steps stay the first thing in view.
+            <details open={extensions.length > 0} className="space-y-3 border-t pt-4 text-sm">
+              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+                {ta("extension.title")}
+              </summary>
+              {extensions.map((e) => (
+                <div key={e.id} className="space-y-2">
+                  <p>
+                    {ta(`extension.line.${e.status}`, {
+                      from: when(e.previousEndAt),
+                      to: when(e.newEndAt),
+                      days: e.extraDays,
+                      extra: formatCents(format, e.extraCents),
+                    })}
+                    {e.decidedByName ? (
+                      <> {ta("extension.decidedBy", { name: e.decidedByName })}</>
+                    ) : (
+                      e.status === "APPROVED" && <> {ta("extension.automatic")}</>
+                    )}
+                  </p>
+                  {e.status === "REQUESTED" && (
+                    <div className="flex flex-wrap gap-3">
+                      <ActionButton
+                        variant="primary"
+                        label={ta("extension.approve")}
+                        confirm={ta("extension.approveConfirm")}
+                        action={decideExtensionAction.bind(null, e.id, true)}
+                      />
+                      <ActionButton
+                        variant="danger"
+                        label={ta("extension.reject")}
+                        confirm={ta("extension.rejectConfirm")}
+                        action={decideExtensionAction.bind(null, e.id, false)}
+                      />
+                    </div>
+                  )}
+                  {e.status === "APPROVED" &&
+                    e.billedSeparately &&
+                    (e.invoice ? (
+                      <p>{ta("extension.paid")}</p>
+                    ) : (
+                      <PaymentForm
+                        total={formatCents(format, e.extraCents)}
+                        label={ta("extension.pay", { total: formatCents(format, e.extraCents) })}
+                        action={recordExtensionPaymentAction.bind(null, e.id)}
+                      />
+                    ))}
+                </div>
+              ))}
+              {canExtend && booking.endAt && (
+                <ExtensionForm
+                  action={extendBookingAction.bind(null, booking.id)}
+                  defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+                  labels={{
+                    date: ta("extension.date"),
+                    time: ta("extension.time"),
+                    submit: ta("extension.submit"),
+                    errors: { ...extensionErrors, default: ta("errors.statusChanged") },
+                  }}
+                />
+              )}
+            </details>
+          )}
+          {booking.payments.map((p) => (
+            <p key={p.id} className="text-sm">
+              {p.method === "ONLINE"
+                ? ta("payment.recordedOnline", {
+                    date: formatDateTime(format, p.paidAt),
+                    amount: formatCents(format, p.amountCents),
+                  })
+                : ta("payment.recorded", {
+                    date: formatDateTime(format, p.paidAt),
+                    amount: formatCents(format, p.amountCents),
+                    method: ta(`payment.method.${p.method}`),
+                    name: p.recordedByName,
+                  })}
+            </p>
+          ))}
+          {paid && paidCents !== booking.totalCents && paidCents > 0 && (
+            // Dates or price changed after payment: what the counter still has to settle.
+            <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
               {ta(
-                booking.depositHeldUntil < endOrOpen(booking.endAt)
-                  ? "deposit.holdEndsEarly"
-                  : "deposit.holdEnds",
-                { date: formatDateTime(format, booking.depositHeldUntil) },
+                paidCents < booking.totalCents
+                  ? "bookingFile.balanceDue"
+                  : "bookingFile.balanceRefund",
+                {
+                  paid: formatCents(format, paidCents),
+                  total: formatCents(format, booking.totalCents),
+                  diff: formatCents(format, Math.abs(booking.totalCents - paidCents)),
+                },
               )}
             </p>
           )}
-          <div className="flex flex-wrap items-end gap-4">
-            {needsDeposit(booking) && !pickedUp && (
+          <InvoiceLinks bookingId={booking.id} />
+          {paid && allowed("PAYMENTS") && (
+            <details className="space-y-3 border-t pt-4 text-sm">
+              <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
+                {ta("bookingFile.correctInvoice")}
+              </summary>
+              <p className="text-muted">{ta("bookingFile.correctInvoiceHint")}</p>
               <ActionButton
-                label={ta("deposit.allowOnSite")}
-                confirm={ta("deposit.allowOnSiteConfirm")}
-                action={allowOnSiteDepositAction.bind(null, booking.id)}
+                label={ta("bookingFile.correctInvoice")}
+                confirm={ta("bookingFile.correctInvoiceConfirm")}
+                action={correctInvoiceAction.bind(null, booking.id, locale)}
               />
-            )}
-            {booking.depositStatus === "HELD" && (!pickedUp || returned) && (
-              <ActionButton
-                label={ta("deposit.release")}
-                confirm={ta("deposit.releaseConfirm")}
-                action={releaseDepositAction.bind(null, booking.id)}
-              />
-            )}
-            {booking.depositStatus === "HELD" && pickedUp && (
-              <DepositCaptureForm action={captureDepositAction.bind(null, booking.id)} />
-            )}
-          </div>
-        </div>
-        {payable && (
-          <div id="payment" className="scroll-mt-24 space-y-2 border-t pt-3">
-            <h2 className={SECTION_TITLE}>{ta("bookingFile.paymentTitle")}</h2>
-            <PaymentForm
-              total={formatCents(format, booking.totalCents)}
-              action={recordPaymentAction.bind(null, booking.id)}
-            />
-          </div>
-        )}
-        {(canExtend || extensions.length > 0) && (
-          // Folded while nothing is asked: the day's steps stay the first thing in view.
-          <details open={extensions.length > 0} className="space-y-3 border-t pt-3 text-sm">
-            <summary className="cursor-pointer text-base font-semibold">
-              {ta("extension.title")}
-            </summary>
-            {extensions.map((e) => (
-              <div key={e.id} className="space-y-2">
-                <p>
-                  {ta(`extension.line.${e.status}`, {
-                    from: when(e.previousEndAt),
-                    to: when(e.newEndAt),
-                    days: e.extraDays,
-                    extra: formatCents(format, e.extraCents),
-                  })}
-                  {e.decidedByName ? (
-                    <> {ta("extension.decidedBy", { name: e.decidedByName })}</>
-                  ) : (
-                    e.status === "APPROVED" && <> {ta("extension.automatic")}</>
-                  )}
-                </p>
-                {e.status === "REQUESTED" && (
-                  <div className="flex flex-wrap gap-3">
-                    <ActionButton
-                      variant="primary"
-                      label={ta("extension.approve")}
-                      confirm={ta("extension.approveConfirm")}
-                      action={decideExtensionAction.bind(null, e.id, true)}
-                    />
-                    <ActionButton
-                      variant="danger"
-                      label={ta("extension.reject")}
-                      confirm={ta("extension.rejectConfirm")}
-                      action={decideExtensionAction.bind(null, e.id, false)}
-                    />
-                  </div>
-                )}
-                {e.status === "APPROVED" &&
-                  e.billedSeparately &&
-                  (e.invoice ? (
-                    <p>{ta("extension.paid")}</p>
-                  ) : (
-                    <PaymentForm
-                      total={formatCents(format, e.extraCents)}
-                      label={ta("extension.pay", { total: formatCents(format, e.extraCents) })}
-                      action={recordExtensionPaymentAction.bind(null, e.id)}
-                    />
-                  ))}
-              </div>
-            ))}
-            {canExtend && booking.endAt && (
-              <ExtensionForm
-                action={extendBookingAction.bind(null, booking.id)}
-                defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+            </details>
+          )}
+          {reschedulable && (
+            <details id="reschedule" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
+              <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+                {ta("bookingFile.rescheduleTitle")}
+              </summary>
+              <p className="text-muted">
+                {ta("bookingFile.rescheduleHint", {
+                  rate: formatCents(format, booking.dailyRateCents),
+                })}
+              </p>
+              <RescheduleForm
+                action={rescheduleBookingAction.bind(null, booking.id, locale)}
+                defaults={{
+                  start: agencyParts(booking.startAt),
+                  end: agencyParts(
+                    booking.endAt ?? new Date(booking.startAt.getTime() + 86_400_000),
+                  ),
+                  rate: format.number(booking.dailyRateCents / 100, {
+                    minimumFractionDigits: 2,
+                    useGrouping: false,
+                  }),
+                }}
                 labels={{
+                  departure: ta("bookingFile.departure"),
+                  return: ta("bookingFile.return"),
                   date: ta("extension.date"),
                   time: ta("extension.time"),
-                  submit: ta("extension.submit"),
-                  errors: { ...extensionErrors, default: ta("errors.statusChanged") },
+                  rate: ta("bookingFile.rescheduleRate"),
+                  rateNote: ta("bookingFile.rescheduleRateNote"),
+                  submit: ta("bookingFile.rescheduleSubmit"),
+                  confirm: ta("bookingFile.rescheduleConfirm"),
+                  done: ta("bookingFile.rescheduleDone"),
+                  errors: Object.fromEntries(
+                    (
+                      [
+                        "rescheduleInvalid",
+                        "rescheduleSame",
+                        "rescheduleClosed",
+                        "rescheduleExtended",
+                        "rescheduleUnavailable",
+                        "invalidRate",
+                        "rateNoteRequired",
+                        "statusChanged",
+                      ] as const
+                    ).map((k) => [k, ta(`errors.${k}`)]),
+                  ),
                 }}
               />
-            )}
-          </details>
-        )}
-        {booking.payments.map((p) => (
-          <p key={p.id} className="text-sm">
-            {p.method === "ONLINE"
-              ? ta("payment.recordedOnline", {
-                  date: formatDateTime(format, p.paidAt),
-                  amount: formatCents(format, p.amountCents),
-                })
-              : ta("payment.recorded", {
-                  date: formatDateTime(format, p.paidAt),
-                  amount: formatCents(format, p.amountCents),
-                  method: ta(`payment.method.${p.method}`),
-                  name: p.recordedByName,
-                })}
-          </p>
-        ))}
-        {paid && paidCents !== booking.totalCents && paidCents > 0 && (
-          // Dates or price changed after payment: what the counter still has to settle.
-          <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
-            {ta(
-              paidCents < booking.totalCents
-                ? "bookingFile.balanceDue"
-                : "bookingFile.balanceRefund",
-              {
-                paid: formatCents(format, paidCents),
-                total: formatCents(format, booking.totalCents),
-                diff: formatCents(format, Math.abs(booking.totalCents - paidCents)),
-              },
-            )}
-          </p>
-        )}
-        <InvoiceLinks bookingId={booking.id} />
-        {paid && allowed("PAYMENTS") && (
-          <details className="space-y-3 border-t pt-3 text-sm">
-            <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
-              {ta("bookingFile.correctInvoice")}
-            </summary>
-            <p className="text-muted">{ta("bookingFile.correctInvoiceHint")}</p>
-            <ActionButton
-              label={ta("bookingFile.correctInvoice")}
-              confirm={ta("bookingFile.correctInvoiceConfirm")}
-              action={correctInvoiceAction.bind(null, booking.id, locale)}
-            />
-          </details>
-        )}
-        {reschedulable && (
-          <details id="reschedule" className="scroll-mt-24 space-y-3 border-t pt-3 text-sm">
-            <summary className="cursor-pointer text-base font-semibold">
-              {ta("bookingFile.rescheduleTitle")}
-            </summary>
-            <p className="text-muted">
-              {ta("bookingFile.rescheduleHint", {
-                rate: formatCents(format, booking.dailyRateCents),
-              })}
-            </p>
-            <RescheduleForm
-              action={rescheduleBookingAction.bind(null, booking.id, locale)}
-              defaults={{
-                start: agencyParts(booking.startAt),
-                end: agencyParts(booking.endAt ?? new Date(booking.startAt.getTime() + 86_400_000)),
-                rate: format.number(booking.dailyRateCents / 100, {
-                  minimumFractionDigits: 2,
-                  useGrouping: false,
-                }),
-              }}
-              labels={{
-                departure: ta("bookingFile.departure"),
-                return: ta("bookingFile.return"),
-                date: ta("extension.date"),
-                time: ta("extension.time"),
-                rate: ta("bookingFile.rescheduleRate"),
-                rateNote: ta("bookingFile.rescheduleRateNote"),
-                submit: ta("bookingFile.rescheduleSubmit"),
-                confirm: ta("bookingFile.rescheduleConfirm"),
-                done: ta("bookingFile.rescheduleDone"),
-                errors: Object.fromEntries(
-                  (
-                    [
-                      "rescheduleInvalid",
-                      "rescheduleSame",
-                      "rescheduleClosed",
-                      "rescheduleExtended",
-                      "rescheduleUnavailable",
-                      "invalidRate",
-                      "rateNoteRequired",
-                      "statusChanged",
-                    ] as const
-                  ).map((k) => [k, ta(`errors.${k}`)]),
-                ),
-              }}
-            />
-          </details>
-        )}
+            </details>
+          )}
+        </div>
       </header>
 
       {/* Driver's licence and identity photos (optional, kept a year after the rental, D41). */}
-      <section aria-labelledby="driver-papers" className="space-y-3 print:hidden">
+      <section
+        aria-labelledby="driver-papers"
+        className={`bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5 print:hidden`}
+      >
         <h2 id="driver-papers" className={SECTION_TITLE}>
           {tdocs("title")}
         </h2>
@@ -762,7 +799,11 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           kind,
         );
         return (
-          <section key={kind} id={`inspection-${kind}`} className="scroll-mt-24 space-y-4">
+          <section
+            key={kind}
+            id={`inspection-${kind}`}
+            className={`${PANEL_CLASS} scroll-mt-24 space-y-4`}
+          >
             <h2 className={SECTION_TITLE}>{t(`kind.${kind}`)}</h2>
             {blocked ? (
               // What stops the handover, said plainly: it is the next thing to fix.
@@ -789,7 +830,7 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
       {can("CANCELLED") && (
         <section
           aria-labelledby="cancel"
-          className="border-danger rounded-card space-y-3 border p-4"
+          className="border-danger bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5"
         >
           <h2 id="cancel" className={`${SECTION_TITLE} text-danger`}>
             {ta("bookingFile.cancelTitle")}

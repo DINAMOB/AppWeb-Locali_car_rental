@@ -3,13 +3,8 @@ import { formatDateTimeSeconds } from "@/lib/date-format";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import {
-  ACTION_LINK,
-  BUTTON_PRIMARY,
-  FIELD_CONTROL,
-  FIELD_PICKER,
-  PAGE_TITLE,
-} from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
+import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import {
@@ -31,8 +26,8 @@ export async function generateMetadata() {
 export default async function AdminAuditPage({ searchParams }: PageProps<"/[locale]/admin/audit">) {
   const t = await getTranslations("Audit");
   return (
-    <section className="space-y-6">
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
+    <section className="space-y-5">
+      <ConsolePageHead title={t("title")} />
       <Suspense fallback={<Loading />}>
         <AuditList searchParams={searchParams} />
       </Suspense>
@@ -144,9 +139,11 @@ async function AuditList({
       : action;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* GET form: the filters stay in the URL. */}
-      <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
+      <form
+        className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end`}
+      >
         <Field label={t("filters.from")}>
           <DateField name="from" defaultValue={values.from} className={FIELD_PICKER} />
         </Field>
@@ -184,29 +181,31 @@ async function AuditList({
       </form>
 
       {rows.length === 0 ? (
-        <p className="text-muted text-sm">{t("empty")}</p>
+        <p className={`${PANEL} text-muted p-6 text-center`}>{t("empty")}</p>
       ) : (
-        <DataTable
-          headers={[
-            t("columns.time"),
-            t("columns.actor"),
-            t("columns.action"),
-            t("columns.target"),
-            t("columns.details"),
-          ]}
-          rows={rows.map((r) => [
-            <span key="time" className="whitespace-nowrap tabular-nums">
-              {formatDateTimeSeconds(format, r.createdAt)}
-            </span>,
-            r.actorName,
-            actionLabel(r.action),
-            target(r.targetType, r.targetId),
-            details(r.action, r.details),
-          ])}
-        />
+        <div className={`${PANEL} overflow-hidden`}>
+          <DataTable
+            headers={[
+              t("columns.time"),
+              t("columns.actor"),
+              t("columns.action"),
+              t("columns.target"),
+              t("columns.details"),
+            ]}
+            rows={rows.map((r) => [
+              <span key="time" className="whitespace-nowrap tabular-nums">
+                {formatDateTimeSeconds(format, r.createdAt)}
+              </span>,
+              r.actorName,
+              actionLabel(r.action),
+              target(r.targetType, r.targetId),
+              details(r.action, r.details),
+            ])}
+          />
+        </div>
       )}
 
-      <div className="flex flex-wrap gap-6">
+      <div className="flex flex-wrap gap-6 empty:hidden">
         {filter.cursor && (
           <Link href={auditPageHref(values)} className={ACTION_LINK}>
             {t("newest")}

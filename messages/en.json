@@ -517,7 +517,8 @@
       "insurerName": "Insurer",
       "insurancePolicyNumber": "Policy number",
       "insuranceExcess": "Excess (€)",
-      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract."
+      "insuranceExcessHint": "Left to the customer after a claim; copied on the contract.",
+      "pricingSection": "Rates and deposits"
     },
     "reasonForm": {
       "reason": "Reason",
@@ -979,7 +980,8 @@
       "intro": "If a dispute with us is not resolved, you can refer it free of charge to the following consumer mediator:",
       "name": "Mediator",
       "website": "Website"
-    }
+    },
+    "contents": "Contents"
   },
   "Terms": {
     "title": "Rental terms and conditions",
