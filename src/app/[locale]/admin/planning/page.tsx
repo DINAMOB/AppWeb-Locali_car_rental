@@ -6,7 +6,7 @@ import { ScrollX } from "@/components/scroll-x";
 import { Tip } from "@/components/tip";
 import { BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { agencyToday } from "@/lib/fleet-care";
 import {
   addDays,
@@ -123,7 +123,7 @@ async function Planning({
   const vehicles = candidates.filter((v) => inPlanningView(params.view, v));
   // Midday agency time: formatted in Indian/Reunion, the date cannot shift.
   const noon = (day: string) => agencyDateTime(day, "12:00")!;
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   const nav =
     "rounded-control border-field inline-flex min-h-10 items-center border px-3 text-sm hover:underline";
 

@@ -355,11 +355,11 @@ body:has([data-console]) {
     color: var(--color-brand-ink);
   }
 
-  /* High-contrast outline (follows the text colour), orange halo for the brand. */
+  /* One thin orange line, a little away from the element (owner request: the old ring with its
+     halo was too heavy). Orange on the page: 3.2:1, above the 3:1 asked of a focus indicator. */
   :focus-visible {
-    outline: 2px solid var(--color-foreground);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px var(--color-accent);
   }
 }
 

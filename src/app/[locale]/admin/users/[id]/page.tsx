@@ -10,7 +10,7 @@ import { PhaseBadge } from "@/components/status-badge";
 import { phaseOf } from "@/lib/booking-status";
 import { ACTION_LINK, DESCRIPTION, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -55,7 +55,7 @@ async function Customer({ params }: Pick<Props, "params">) {
   // Calendar days (@db.Date, midnight UTC): formatted in UTC so the day does not shift.
   const day = (d: Date | null) =>
     d ? format.dateTime(d, { dateStyle: "medium", timeZone: "UTC" }) : "—";
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   const address = [c.addressLine, [c.postalCode, c.city].filter(Boolean).join(" "), c.country]
     .filter(Boolean)
     .join(", ");

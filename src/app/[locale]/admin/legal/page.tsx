@@ -11,7 +11,7 @@ import {
 } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { LEGAL_FIELDS } from "@/lib/legal-info";
 import { requireAdmin } from "@/server/auth";
 import { getCurrentTerms, getLegalInfo, listTermsVersions } from "@/server/legal-documents";
@@ -93,7 +93,7 @@ async function Terms() {
           ]}
           rows={versions.map((v) => [
             v.version,
-            format.dateTime(v.publishedAt, DATE_TIME_FORMAT),
+            formatDateTime(format, v.publishedAt),
             v.publishedByName,
             t(v.draft ? "status.draft" : "status.final"),
           ])}

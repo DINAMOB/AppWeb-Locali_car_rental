@@ -4,7 +4,7 @@ import { ResultCount } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { vehicleState } from "@/lib/vehicle-state";
 import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
@@ -178,11 +178,11 @@ async function VehicleTable({
       atGarage: !!garage,
     });
     const detail = out
-      ? t("vehicleState.returnOn", { date: format.dateTime(out.endAt, DATE_TIME_FORMAT) })
+      ? t("vehicleState.returnOn", { date: formatDateTime(format, out.endAt) })
       : garage
         ? t("vehicleState.backOn", {
             kind: ta(garage.kind),
-            date: format.dateTime(garage.endAt, DATE_TIME_FORMAT),
+            date: formatDateTime(format, garage.endAt),
           })
         : (blocker ?? undefined);
     return { state, detail };

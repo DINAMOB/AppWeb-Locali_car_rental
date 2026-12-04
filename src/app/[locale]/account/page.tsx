@@ -8,7 +8,7 @@ import { phaseOf } from "@/lib/booking-status";
 import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
 import { requireUser } from "@/server/auth";
 import { listUserBookings } from "@/server/bookings";
 import { contractsToSign } from "@/server/contracts";
@@ -97,13 +97,11 @@ async function Dashboard() {
                   role={overdue ? "alert" : undefined}
                 >
                   {t(overdue ? "returnOverdue" : "returnDue", {
-                    date: format.dateTime(next.endAt, DATE_TIME_FORMAT),
+                    date: formatDateTime(format, next.endAt),
                   })}
                 </p>
               ) : (
-                <p className="text-sm">
-                  {format.dateTimeRange(next.startAt, next.endAt, DATE_TIME_FORMAT)}
-                </p>
+                <p className="text-sm">{formatDateTimeRange(format, next.startAt, next.endAt)}</p>
               )}
               <p className="text-muted font-mono text-xs tracking-widest">{next.reference}</p>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">

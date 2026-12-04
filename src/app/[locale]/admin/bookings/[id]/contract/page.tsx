@@ -8,8 +8,12 @@ import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { getContract } from "@/server/contracts";
-import { amendContractAction, signContractForAgencyAction } from "./actions";
+import { contractCustomer, getContract } from "@/server/contracts";
+import { AgencySignForm } from "@/components/admin/agency-sign-form";
+import { BUTTON_PRIMARY } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
+import { hasRealEmail } from "@/lib/client-email";
+import { amendContractAction, resendSignLinkAction, signContractForAgencyAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contract");
@@ -33,10 +37,11 @@ async function StaffContract({
   searchParams,
 }: PageProps<"/[locale]/admin/bookings/[id]/contract">) {
   const { user } = await requireAdmin("BOOKINGS");
-  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const [{ id, locale }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
-  const file = await getContract(id);
+  const [file, customer] = await Promise.all([getContract(id), contractCustomer(id)]);
   if (!file) notFound();
+  const canEmail = customer !== null && hasRealEmail(customer.email);
   logAuditAfterResponse(user, {
     action: "contract.view",
     targetType: "booking",
@@ -61,12 +66,37 @@ async function StaffContract({
       signing={
         file.canSign && !file.signatures.agency ? (
           <div className="print:hidden">
-            <ActionButton
-              variant="primary"
-              label={t("signForAgency")}
-              confirm={t("signForAgencyConfirm")}
-              action={signContractForAgencyAction.bind(null, file.id, file.digest ?? "")}
+            <AgencySignForm
+              action={signContractForAgencyAction.bind(null, file.id, file.digest ?? "", locale)}
+              canEmail={canEmail}
+              labels={{
+                draw: t("agencyDraw"),
+                drawHint: t("drawHint"),
+                clear: t("drawClear"),
+                drawRequired: t("drawRequired"),
+                signAndEmail: t("signAndEmail"),
+                signAndOnSite: t("signAndOnSite"),
+                noEmail: t("noEmail"),
+                error: t("error"),
+                changed: t("changed"),
+              }}
             />
+          </div>
+        ) : file.canSign && !file.signatures.customer ? (
+          // The agency has signed: the customer's turn, on site or by the link again.
+          <div className="space-y-3 print:hidden">
+            <p className="font-medium">{t("customerTurn")}</p>
+            <div className="flex flex-wrap gap-3">
+              <Link href={`/admin/bookings/${file.id}/contract/on-site`} className={BUTTON_PRIMARY}>
+                {t("onSite")}
+              </Link>
+              {canEmail && (
+                <ActionButton
+                  label={t("resendLink")}
+                  action={resendSignLinkAction.bind(null, file.id)}
+                />
+              )}
+            </div>
           </div>
         ) : undefined
       }

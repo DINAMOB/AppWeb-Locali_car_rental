@@ -1,6 +1,5 @@
 import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
-import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -30,7 +29,7 @@ import { periodQuery } from "@/lib/booking-link";
 import { POLICY_VALUES } from "@/lib/contract";
 import { DRIVER_ERROR_FIELDS } from "@/lib/driver-form";
 import { TERMS_FIELD } from "@/lib/terms";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { normalizeDiscountCode } from "@/lib/discount";
 import {
   checkDriverEligibility,
@@ -43,7 +42,6 @@ import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
-import { allowAttempt, clientIp } from "@/server/rate-limit";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
@@ -56,10 +54,6 @@ export async function generateMetadata() {
 }
 
 type Props = PageProps<"/[locale]/book/[vehicleId]">;
-
-/** Promo codes tried per address and hour: enough for typos, not for guessing codes. */
-const PROMO_TRIES = 10;
-const PROMO_WINDOW_MS = 60 * 60_000;
 
 export default function BookPage({ params, searchParams }: Props) {
   return (
@@ -92,7 +86,6 @@ const GUEST_FORM_ERRORS = [
   "invalidContact",
   "emailTaken",
   "signInToBook",
-  "tooManyAttempts",
   "invalidPhone",
   "invalidBirthDate",
   "invalidAddress",
@@ -124,11 +117,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const [{ vehicleId }, query, locale] = await Promise.all([params, searchParams, getLocale()]);
   // A promo code typed below (GET form): it rides along with the dates, up to the order.
   const typedCode = typeof query.code === "string" ? query.code.trim().slice(0, 30) : "";
-  // Limited tries per address: the list of codes cannot be found by trying them one by one.
-  const codeTriesLeft =
-    !typedCode ||
-    allowAttempt(`promo-code:${clientIp(await headers())}`, PROMO_TRIES, PROMO_WINDOW_MS);
-  const code = codeTriesLeft ? normalizeDiscountCode(typedCode) : null;
+  // No limit on tries (owner request, 2026-12-04).
+  const code = normalizeDiscountCode(typedCode);
   const period = periodQuery(query);
   const order = code ? { ...period, code } : period;
   const qs = new URLSearchParams(order).toString();
@@ -189,7 +179,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const depositCents = driver
     ? driverDepositCents(vehicle, driver, search.start)
     : vehicle.depositCents;
-  const date = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const date = (d: Date) => formatDateTime(format, d);
   const errorParams = { ...driverLimits(vehicle), max: RENTAL_POLICY.maxPendingBookings };
   const tdrv = await getTranslations("Driver");
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
@@ -275,14 +265,12 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 role={codeKnown ? "status" : "alert"}
                 className={codeKnown ? "text-sm" : "text-danger text-sm"}
               >
-                {!codeTriesLeft
-                  ? t("promo.tooManyTries")
-                  : !codeKnown
-                    ? t("promo.invalid")
-                    : quote.discount?.id &&
-                        discounts.find((d) => d.id === quote.discount?.id)?.code === code
-                      ? t("promo.applied")
-                      : t("promo.notBest")}
+                {!codeKnown
+                  ? t("promo.invalid")
+                  : quote.discount?.id &&
+                      discounts.find((d) => d.id === quote.discount?.id)?.code === code
+                    ? t("promo.applied")
+                    : t("promo.notBest")}
               </p>
             )}
           </form>

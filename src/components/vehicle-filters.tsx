@@ -144,7 +144,7 @@ function ChipGroup<T extends string>({
               className="peer sr-only"
             />
             <span
-              className={`peer-checked:bg-selected peer-checked:border-selected border-field peer-focus-visible:ring-accent bg-field-background peer-checked:text-selected-foreground hover:border-foreground flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-xs font-medium tracking-[0.08em] uppercase transition-colors peer-focus-visible:ring-4 ${compact ? "lg:min-h-8 lg:px-3" : ""}`}
+              className={`peer-checked:bg-selected peer-checked:border-selected border-field peer-focus-visible:ring-accent bg-field-background peer-checked:text-selected-foreground hover:border-foreground flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-xs font-medium tracking-[0.08em] uppercase transition-colors peer-focus-visible:ring-2 ${compact ? "lg:min-h-8 lg:px-3" : ""}`}
             >
               {v ? labelOf(v) : all}
             </span>

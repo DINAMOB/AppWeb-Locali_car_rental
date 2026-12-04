@@ -16,7 +16,7 @@ import { Loading } from "@/components/loading";
 import { ACTION_LINK, FIELD_CONTROL, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
@@ -145,7 +145,7 @@ async function BookingReports({
           <span className="text-muted font-mono text-base">{booking.vehicle.plate}</span>
         </h1>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span>{format.dateTimeRange(booking.startAt, booking.endAt, DATE_TIME_FORMAT)}</span>
+          <span>{formatDateTimeRange(format, booking.startAt, booking.endAt)}</span>
           <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
         <div>
@@ -255,7 +255,7 @@ async function BookingReports({
           ) : (
             <p>
               {tb("depositHold.later", {
-                date: format.dateTime(depositHoldOpensAt(booking), DATE_TIME_FORMAT),
+                date: formatDateTime(format, depositHoldOpensAt(booking)),
               })}
             </p>
           ))}
@@ -274,7 +274,7 @@ async function BookingReports({
             <div key={e.id} className="space-y-2">
               <p>
                 {tb(`extension.status.${e.status}`, {
-                  to: format.dateTime(e.newEndAt, DATE_TIME_FORMAT),
+                  to: formatDateTime(format, e.newEndAt),
                   extra: formatCents(format, e.extraCents),
                 })}
               </p>
@@ -336,7 +336,7 @@ async function BookingReports({
               percent: offers.offer.discount.percent,
               total: formatCents(format, offers.offer.totalCents),
               previous: formatCents(format, offers.totalCents),
-              date: format.dateTime(offers.offer.deadline, DATE_TIME_FORMAT),
+              date: formatDateTime(format, offers.offer.deadline),
             })}
           </p>
           <p className="text-muted text-sm">{tb("offerRequest.note")}</p>
@@ -364,14 +364,14 @@ async function BookingReports({
       {cancellation?.latest?.status === "PENDING" && (
         <p role="status" className="border-accent border-l-4 py-2 pl-4">
           {tb("cancelRequest.pending", {
-            date: format.dateTime(cancellation.latest.createdAt, DATE_TIME_FORMAT),
+            date: formatDateTime(format, cancellation.latest.createdAt),
           })}
         </p>
       )}
       {cancellation?.latest?.status === "REJECTED" && cancellation.latest.decidedAt && (
         <p role="status" className="border-accent border-l-4 py-2 pl-4">
           {tb("cancelRequest.rejected", {
-            date: format.dateTime(cancellation.latest.decidedAt, DATE_TIME_FORMAT),
+            date: formatDateTime(format, cancellation.latest.decidedAt),
           })}
         </p>
       )}
@@ -391,7 +391,7 @@ async function BookingReports({
               {tb("cancelRequest.fee", {
                 percent: RENTAL_POLICY.cancellationFeePercent,
                 fee: formatCents(format, cancellation.feeCents),
-                deadline: format.dateTime(cancellationDeadline(booking.startAt), DATE_TIME_FORMAT),
+                deadline: formatDateTime(format, cancellationDeadline(booking.startAt)),
               })}
             </p>
             <p className="text-muted text-sm">{tb("cancelRequest.intro")}</p>

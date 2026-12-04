@@ -11,7 +11,7 @@ import {
   SUBSECTION_TITLE,
 } from "@/components/ui";
 import { Field } from "@/components/field";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { PROBLEM_STATUSES, type ProblemStatus } from "@/lib/problem-report";
 import { requireDeveloper } from "@/server/auth";
 import { listAllProblemReports } from "@/server/problem-reports";
@@ -63,7 +63,7 @@ async function Reports() {
     getFormatter(),
     listAllProblemReports(),
   ]);
-  const when = (d: Date) => format.dateTime(d, DATE_TIME_FORMAT);
+  const when = (d: Date) => formatDateTime(format, d);
   return (
     <div className="space-y-4">
       {all.length > 0 && (

@@ -24,7 +24,7 @@ import {
 import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
 import { BOOKING_LIST_LIMIT, listAllBookings } from "@/server/bookings";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -71,10 +71,8 @@ async function BookingTable({
   // Start and end on their own lines: a range wraps unevenly in a narrow column.
   const range = (start: Date, end: Date) => (
     <>
-      <span className="block whitespace-nowrap">{format.dateTime(start, DATE_TIME_FORMAT)}</span>
-      <span className="text-muted block whitespace-nowrap">
-        {format.dateTime(end, DATE_TIME_FORMAT)}
-      </span>
+      <span className="block whitespace-nowrap">{formatDateTime(format, start)}</span>
+      <span className="text-muted block whitespace-nowrap">{formatDateTime(format, end)}</span>
     </>
   );
   return (
@@ -110,7 +108,7 @@ async function BookingTable({
                       {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plate}
                     </span>
                     <span className="flex items-baseline justify-between gap-2 text-sm">
-                      <span>{format.dateTimeRange(b.startAt, b.endAt, DATE_TIME_FORMAT)}</span>
+                      <span>{formatDateTimeRange(format, b.startAt, b.endAt)}</span>
                       <span className="font-semibold tabular-nums">
                         {formatCents(format, b.totalCents)}
                       </span>

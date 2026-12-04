@@ -5,7 +5,7 @@ import { createTranslator } from "next-intl";
 import type { Locale } from "@/i18n/routing";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTimeRange, intlFormatter } from "@/lib/date-format";
 import { getContract } from "./contracts";
 import { sendEmailsAfterResponse } from "./email";
 import { emailLocale, staffAlertEmail } from "./email-templates";
@@ -94,10 +94,11 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
 
   const emails = staff.map((s) => {
     const locale = emailLocale(s.locale);
-    const dates = new Intl.DateTimeFormat(locale, {
-      ...DATE_TIME_FORMAT,
-      timeZone: "Indian/Reunion",
-    }).formatRange(booking.startAt, booking.endAt);
+    const dates = formatDateTimeRange(
+      intlFormatter(locale, "Indian/Reunion"),
+      booking.startAt,
+      booking.endAt,
+    );
     return staffAlertEmail(s.email, locale, kind, {
       reference: booking.reference,
       dates,

@@ -1782,7 +1782,6 @@
       "invalidIssueDate": "Date d'obtention du permis invalide.",
       "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
       "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
-      "tooManyAttempts": "Trop de réservations depuis cette connexion. Réessayez dans une heure ou appelez l’agence.",
       "emailTaken": "Cette adresse e-mail est celle d'un compte de l'équipe : connectez-vous pour réserver.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
       "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
@@ -1902,8 +1901,7 @@
       "apply": "Appliquer",
       "applied": "Code appliqué : la remise est comptée dans le total.",
       "notBest": "Code valable, mais une autre offre plus avantageuse s'applique déjà (les remises ne se cumulent pas).",
-      "invalid": "Ce code n'existe pas, a expiré ou ne s'applique pas à cette location (véhicule, durée ou dates).",
-      "tooManyTries": "Trop de codes essayés. Réessayez dans une heure."
+      "invalid": "Ce code n'existe pas, a expiré ou ne s'applique pas à cette location (véhicule, durée ou dates)."
     },
     "extras": {
       "flightNumber": "N° de vol",
@@ -2124,7 +2122,8 @@
       "signed": "Signé par {name} le {date}",
       "missing": "À signer",
       "note": "Signature électronique : le nom, la date, l'adresse IP et une empreinte du document sont conservés avec le contrat. Tout avenant demande une nouvelle signature.",
-      "name": "Votre nom et prénom",
+      "firstName": "Prénom",
+      "lastName": "Nom",
       "consent": "J'ai lu ce contrat et les conditions générales, et je le signe électroniquement. Cette signature m'engage comme une signature manuscrite.",
       "submit": "Signer le contrat",
       "error": "La signature n'a pas pu être enregistrée. Vérifiez le formulaire et réessayez.",
@@ -2135,7 +2134,23 @@
       "changed": "Le contrat a été modifié pendant que vous le lisiez (avenant). Relisez la nouvelle version ci-dessus avant de signer.",
       "signedByCustomer": "C'est signé, merci ! Le contrat signé reste disponible ici à tout moment.",
       "signedByAgency": "Signé pour l'agence. C'est au tour du client : s'il a une adresse e-mail, il a reçu le lien pour signer.",
-      "signedByAgencyDone": "Signé pour l'agence. Le contrat est signé par les deux parties."
+      "signedByAgencyDone": "Signé pour l'agence. Le contrat est signé par les deux parties.",
+      "drawLabel": "Signez dans le cadre",
+      "drawHint": "Avec le doigt, un stylet ou la souris. « Effacer » pour recommencer.",
+      "drawClear": "Effacer",
+      "drawRequired": "Signez dans le cadre avant de valider.",
+      "agencyDraw": "Votre signature, pour l'agence",
+      "signAndEmail": "Signer et envoyer au client par e-mail",
+      "signAndOnSite": "Signer et faire signer sur place",
+      "noEmail": "Le client n'a pas d'adresse e-mail : il signe sur place, sur cet appareil.",
+      "customerTurn": "Au tour du client",
+      "onSite": "Faire signer sur place",
+      "resendLink": "Renvoyer le lien par e-mail",
+      "onSiteTitle": "Signature du client",
+      "onSiteIntro": "Donnez l'appareil au client : il lit le contrat, tape son nom, coche et signe en bas.",
+      "onSiteBack": "Retour au contrat",
+      "signedOnSite": "Signé sur place, en présence de {witness}",
+      "drawn": "Signature de {name}"
     },
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
@@ -2246,6 +2261,8 @@
       "contract": {
         "view": "Contrat consulté",
         "sign": "Contrat signé pour l'agence",
+        "signOnSite": "Contrat signé par le client sur place",
+        "link": "Lien de signature renvoyé au client",
         "amend": "Avenant ajouté au contrat"
       },
       "invoice": {
@@ -3875,7 +3892,7 @@
     "noDeposit": "Aucune (véhicule de courtoisie)",
     "partner": "Véhicule de courtoisie SAV : facturé au partenaire, bon de commande {order}. La facture lui a été envoyée.",
     "next": "Étape suivante",
-    "nextSign": "Signez le contrat pour l’agence : le client reçoit alors le lien pour signer à son tour. La signature est la dernière étape avant la remise des clés.",
+    "nextSign": "Signez le contrat pour l’agence, puis envoyez-le au client par e-mail ou faites-le signer sur place. La signature est la dernière étape avant la remise des clés.",
     "nextAgencySigned": "Le contrat est signé pour l’agence : le client a reçu le lien pour signer.",
     "signContract": "Signer le contrat pour l’agence",
     "openFile": "Ouvrir la fiche de la réservation",

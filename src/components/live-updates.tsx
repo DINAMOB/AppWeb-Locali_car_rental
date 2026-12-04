@@ -2,8 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { BUTTON_PRIMARY_SMALL } from "./ui";
+
+/**
+ * Pages where the notice never shows (owner request): the agency booking, whose own steps write
+ * (a new customer, their driver details) and reload it anyway, and the customer signing on site.
+ */
+const QUIET_PAGES = [/^\/admin\/bookings\/new$/, /^\/admin\/bookings\/[^/]+\/contract\/on-site$/];
 
 /** How often an open, visible page asks whether something changed. */
 const POLL_MS = 10_000;
@@ -20,6 +26,8 @@ const POLL_MS = 10_000;
 export function LiveUpdates() {
   const t = useTranslations("Live");
   const router = useRouter();
+  const pathname = usePathname();
+  const quiet = QUIET_PAGES.some((page) => page.test(pathname));
   const [changed, setChanged] = useState(false);
   const seen = useRef<string | null>(null);
   /** Last version the server reported: "later" waits for a change after it. */
@@ -55,7 +63,7 @@ export function LiveUpdates() {
   // The live region is always there, only its content changes: screen readers announce it.
   return (
     <div role="status">
-      {changed && (
+      {changed && !quiet && (
         <div className="bg-inverse text-inverse-foreground rounded-card shadow-raised fixed inset-x-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex flex-wrap items-center gap-3 p-3 text-sm sm:right-6 sm:left-auto sm:max-w-md md:bottom-6 print:hidden">
           <p className="min-w-0 flex-1">{t("changed")}</p>
           <button

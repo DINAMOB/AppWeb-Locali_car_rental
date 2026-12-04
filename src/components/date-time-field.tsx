@@ -329,7 +329,7 @@ export function DateTimeField({
                 {labels.legend}
               </span>
               <span className={`block truncate ${date ? "" : "text-muted"}`}>
-                {shownDate ? `${shownDate}, ${time}` : labels.choose}
+                {shownDate ? `${shownDate} ${time}` : labels.choose}
               </span>
             </span>
             <CalendarIcon />

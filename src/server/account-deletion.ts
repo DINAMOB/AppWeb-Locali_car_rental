@@ -1,6 +1,6 @@
 import "server-only";
 import { createFormatter } from "next-intl";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { AGENCY_TIME_ZONE } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "./email";
@@ -79,10 +79,7 @@ export async function scheduleAccountDeletion(
     return { ok: true, at: current.deletionScheduledAt ?? at };
   }
   const locale = emailLocale(user.locale);
-  const when = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE }).dateTime(
-    at,
-    DATE_TIME_FORMAT,
-  );
+  const when = formatDateTime(createFormatter({ locale, timeZone: AGENCY_TIME_ZONE }), at);
   await sendEmail(accountDeletionScheduledEmail(user.email, locale, user.name, when));
   return { ok: true, at };
 }

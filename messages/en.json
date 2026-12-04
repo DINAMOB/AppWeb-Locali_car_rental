@@ -1782,7 +1782,6 @@
       "invalidIssueDate": "Invalid licence date.",
       "invalidExpiryDate": "The expiry date must be after the date obtained.",
       "invalidContact": "Enter your name and a valid email address.",
-      "tooManyAttempts": "Too many bookings from this connection. Try again in an hour or call the agency.",
       "emailTaken": "This email address belongs to a staff account: sign in to book.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
       "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
@@ -1902,8 +1901,7 @@
       "apply": "Apply",
       "applied": "Code applied: the discount is in the total.",
       "notBest": "Valid code, but a better offer already applies (discounts are not cumulated).",
-      "invalid": "This code does not exist, has expired or does not apply to this rental (vehicle, length or dates).",
-      "tooManyTries": "Too many codes tried. Try again in an hour."
+      "invalid": "This code does not exist, has expired or does not apply to this rental (vehicle, length or dates)."
     },
     "extras": {
       "flightNumber": "Flight number",
@@ -2124,7 +2122,8 @@
       "signed": "Signed by {name} on {date}",
       "missing": "To be signed",
       "note": "Electronic signature: the name, date, IP address and a digest of the document are kept with the contract. Any amendment asks for a new signature.",
-      "name": "Your first and last name",
+      "firstName": "First name",
+      "lastName": "Last name",
       "consent": "I have read this contract and the terms, and I sign it electronically. This signature binds me like a handwritten one.",
       "submit": "Sign the contract",
       "error": "The signature could not be recorded. Check the form and try again.",
@@ -2135,7 +2134,23 @@
       "changed": "The contract was amended while you were reading it. Read the new version above before signing.",
       "signedByCustomer": "Signed, thank you! The signed contract stays available here at any time.",
       "signedByAgency": "Signed for the agency. The customer's turn: if they have an email address, they received the link to sign.",
-      "signedByAgencyDone": "Signed for the agency. Both parties have signed the contract."
+      "signedByAgencyDone": "Signed for the agency. Both parties have signed the contract.",
+      "drawLabel": "Sign in the box",
+      "drawHint": "With your finger, a stylus or the mouse. “Clear” to start again.",
+      "drawClear": "Clear",
+      "drawRequired": "Sign in the box before confirming.",
+      "agencyDraw": "Your signature, for the agency",
+      "signAndEmail": "Sign and email the customer",
+      "signAndOnSite": "Sign and have it signed on site",
+      "noEmail": "The customer has no email address: they sign on site, on this device.",
+      "customerTurn": "The customer's turn",
+      "onSite": "Have it signed on site",
+      "resendLink": "Send the link again by email",
+      "onSiteTitle": "Customer signature",
+      "onSiteIntro": "Hand the device to the customer: they read the contract, type their name, tick and sign at the bottom.",
+      "onSiteBack": "Back to the contract",
+      "signedOnSite": "Signed on site, witnessed by {witness}",
+      "drawn": "Signature of {name}"
     },
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
@@ -2246,6 +2261,8 @@
       "contract": {
         "view": "Contract viewed",
         "sign": "Contract signed for the agency",
+        "signOnSite": "Contract signed by the customer on site",
+        "link": "Signing link sent to the customer again",
         "amend": "Contract amendment added"
       },
       "invoice": {
@@ -3875,7 +3892,7 @@
     "noDeposit": "None (courtesy car)",
     "partner": "After-sales courtesy car: billed to the partner, purchase order {order}. Its invoice has been sent.",
     "next": "Next step",
-    "nextSign": "Sign the contract for the agency: the customer then gets the link to sign in turn. Signing is the last step before the key handover.",
+    "nextSign": "Sign the contract for the agency, then email it to the customer or have it signed on site. Signing is the last step before the key handover.",
     "nextAgencySigned": "The contract is signed for the agency: the customer has received the link to sign.",
     "signContract": "Sign the contract for the agency",
     "openFile": "Open the booking file",

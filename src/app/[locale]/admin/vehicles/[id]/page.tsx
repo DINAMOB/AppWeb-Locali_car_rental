@@ -1,4 +1,4 @@
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -96,7 +96,7 @@ async function VehicleFile({
   const current = calendar.bookings.find(
     (b) => b.status === "CONFIRMED" && b.startAt <= now && b.endAt > now,
   );
-  const when = (d: Date) => format.dateTime(d, { dateStyle: "medium", timeStyle: "short" });
+  const when = (d: Date) => formatDateTime(format, d);
 
   const place = (d: { part: CarPart | null; location: string }) =>
     [d.part && t(`parts.${d.part}`), d.location].filter(Boolean).join(" · ");
@@ -200,14 +200,14 @@ async function VehicleFile({
               <p className="text-sm">
                 {tt("rentedBy", {
                   name: current.user.name,
-                  date: format.dateTime(current.endAt, DATE_TIME_FORMAT),
+                  date: formatDateTime(format, current.endAt),
                 })}
               </p>
             )}
             {!maintenance.inService && maintenance.outOfServiceSince && (
               <p className="text-sm">
                 {tt("since", {
-                  date: format.dateTime(maintenance.outOfServiceSince, DATE_TIME_FORMAT),
+                  date: formatDateTime(format, maintenance.outOfServiceSince),
                 })}
               </p>
             )}

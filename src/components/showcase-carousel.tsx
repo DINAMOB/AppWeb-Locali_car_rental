@@ -84,7 +84,7 @@ export function ShowcaseCarousel({
           type="button"
           onClick={() => setPaused((p) => !p)}
           aria-label={paused ? labels.play : labels.pause}
-          className="border-field bg-field-background hover:bg-background focus-visible:ring-accent absolute top-0 right-4 flex size-11 items-center justify-center rounded-full border focus-visible:ring-4 focus-visible:outline-none"
+          className="border-field bg-field-background hover:bg-background focus-visible:ring-accent absolute top-0 right-4 flex size-11 items-center justify-center rounded-full border focus-visible:ring-2 focus-visible:outline-none"
         >
           {paused ? <PlayIcon /> : <PauseIcon />}
         </button>

@@ -17,7 +17,7 @@ import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { parseUserFilter } from "@/lib/admin-filters";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { ADMIN_PERMISSIONS, effectivePermissions, hasAllRights, isDeveloper } from "@/server/roles";
 import { AccountIdentityForm } from "@/components/admin/account-identity-form";
@@ -456,7 +456,7 @@ async function Customers({
                       {u.deletionScheduledAt && (
                         <span className="border-danger text-danger rounded-full border px-2 py-0.5 font-medium">
                           {t("customers.deletionOn", {
-                            date: format.dateTime(u.deletionScheduledAt, DATE_TIME_FORMAT),
+                            date: formatDateTime(format, u.deletionScheduledAt),
                           })}
                         </span>
                       )}

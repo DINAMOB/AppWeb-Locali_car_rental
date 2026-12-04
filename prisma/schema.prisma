@@ -974,6 +974,11 @@ model ContractSignature {
   userAgent  String?
   /// SHA-256 of the contract content and its amendments (src/server/contracts.ts).
   digest     String
+  /// Signature drawn with a finger on the agency's device (signed on site): SVG path data in a
+  /// 1000 x 400 box (src/lib/signature-drawing.ts). Null: signed by link or from the account.
+  drawing    String?
+  /// Staff member who handed the device to the customer (signed on site). Null otherwise.
+  witnessName String?
 
   contract RentalContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
   signer   User?          @relation(fields: [signerId], references: [id], onDelete: SetNull)

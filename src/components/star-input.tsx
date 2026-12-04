@@ -35,7 +35,7 @@ export function StarInput({ bookingId, current }: { bookingId: string; current: 
             onBlur={() => setHover(null)}
             aria-label={t("give", { n })}
             aria-pressed={current === n}
-            className="text-accent focus-visible:ring-accent flex size-11 items-center justify-center rounded focus-visible:ring-4 focus-visible:outline-none disabled:cursor-wait"
+            className="text-accent focus-visible:ring-accent flex size-11 items-center justify-center rounded focus-visible:ring-2 focus-visible:outline-none disabled:cursor-wait"
           >
             <StarIcon filled={n <= shown} className="size-7" />
           </button>

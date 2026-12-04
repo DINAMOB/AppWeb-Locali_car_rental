@@ -15,7 +15,7 @@ import { Loading } from "@/components/loading";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { LICENSE_REJECT_REASONS } from "@/lib/admin-action";
 import { searchText } from "@/lib/admin-filters";
-import { DATE_TIME_FORMAT } from "@/lib/date-format";
+import { formatDateTime } from "@/lib/date-format";
 import { logAuditAfterResponse } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { listPendingLicenseVerifications, listRecentLicenseVerifications } from "@/server/users";
@@ -208,7 +208,7 @@ async function PendingList({
                   <Link href={`/admin/bookings/${next.id}`} className="shrink-0">
                     <AlertPill tone="danger">
                       {t("licenseCheck.nextPickup", {
-                        date: format.dateTime(next.startAt, DATE_TIME_FORMAT),
+                        date: formatDateTime(format, next.startAt),
                       })}
                     </AlertPill>
                   </Link>
@@ -310,7 +310,7 @@ async function RecentList({
         headers={[t("columns.name"), t("columns.verifiedAt"), t("columns.verifiedBy")]}
         rows={recent.map((u) => [
           u.name,
-          format.dateTime(u.licenseVerifiedAt!, DATE_TIME_FORMAT),
+          formatDateTime(format, u.licenseVerifiedAt!),
           u.licenseVerifiedByName ?? "—",
         ])}
       />
