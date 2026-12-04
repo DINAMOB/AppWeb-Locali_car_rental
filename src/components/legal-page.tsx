@@ -8,13 +8,33 @@ export function LegalSection({
   title,
   children,
   level = 2,
+  foldable = false,
 }: {
   title: string;
   children: ReactNode;
   /** 3 when the section sits under another h2 (terms inside a contract). */
   level?: 2 | 3;
+  /** Text behind a "+" on screen, title always shown (owner request); printed in full. */
+  foldable?: boolean;
 }) {
   const Heading = level === 3 ? "h3" : "h2";
+  if (foldable) {
+    return (
+      <details data-print-open className={`group space-y-3 ${level === 3 ? "" : "border-t pt-4"}`}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+          <span
+            aria-hidden="true"
+            className="border-field grid size-7 shrink-0 place-items-center rounded-full border leading-none print:hidden"
+          >
+            <span className="group-open:hidden">+</span>
+            <span className="hidden group-open:inline">−</span>
+          </span>
+          <Heading className={level === 3 ? SUBSECTION_TITLE : SECTION_TITLE}>{title}</Heading>
+        </summary>
+        <div className="space-y-3">{children}</div>
+      </details>
+    );
+  }
   return (
     // A rule above each section: the title starts a block, the text below belongs to it.
     <section className={level === 3 ? "space-y-3" : "space-y-4 border-t pt-8"}>

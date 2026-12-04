@@ -494,22 +494,9 @@ async function ContractBody({
       </Block>
 
       {/* The terms exactly as frozen, in the language the customer read them in. */}
-      {/* Folded behind a "+" on screen (owner request); always printed in full. */}
-      <details
-        lang={locale}
-        data-print-open
-        className="group space-y-8 border-t pt-8 print:break-before-page"
-      >
-        <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 [&::-webkit-details-marker]:hidden">
-          <span
-            aria-hidden="true"
-            className="border-field grid size-8 shrink-0 place-items-center rounded-full border text-xl leading-none print:hidden"
-          >
-            <span className="group-open:hidden">+</span>
-            <span className="hidden group-open:inline">−</span>
-          </span>
-          <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
-        </summary>
+      {/* Each article behind a "+" on screen (owner request); always printed in full. */}
+      <section lang={locale} className="space-y-4 border-t pt-8 print:break-before-page">
+        <h2 className={SECTION_TITLE}>{c.terms.title}</h2>
         <p className="text-muted text-sm">
           {t("termsVersion", {
             version: c.terms.version,
@@ -518,13 +505,13 @@ async function ContractBody({
         </p>
         {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
         {c.terms.sections.map((s) => (
-          <LegalSection key={s.key} title={s.title} level={3}>
+          <LegalSection key={s.key} title={s.title} level={3} foldable>
             {s.paragraphs.map((p, i) => (
               <p key={i}>{p}</p>
             ))}
           </LegalSection>
         ))}
-      </details>
+      </section>
     </>
   );
 }
