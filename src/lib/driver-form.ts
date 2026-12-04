@@ -18,6 +18,20 @@ export type DriverFormError =
   | "invalidIssueDate"
   | "invalidExpiryDate";
 
+/** The field behind each error, to bring it back in red (lib/form-errors.ts). */
+export const DRIVER_ERROR_FIELDS: Record<DriverFormError, string> = {
+  invalidPhone: "phone",
+  invalidBirthDate: "birthDate",
+  invalidAddress: "addressLine",
+  invalidPostalCode: "postalCode",
+  invalidCity: "city",
+  invalidCountry: "country",
+  invalidLicenseNumber: "licenseNumber",
+  invalidIdNumber: "idDocumentNumber",
+  invalidIssueDate: "licenseIssuedOn",
+  invalidExpiryDate: "licenseExpiresOn",
+};
+
 export type DriverInput = {
   phone: string;
   birthDate: Date;

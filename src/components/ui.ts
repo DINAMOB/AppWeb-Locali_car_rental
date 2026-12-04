@@ -84,3 +84,17 @@ export const FIELD_WIDTH = {
   medium: "sm:max-w-[15rem]",
   wide: "sm:max-w-[28rem]",
 } as const;
+
+/**
+ * Form field with its label inside the frame, a star when required, red when refused
+ * (globals.css `.field`). Prefer the Field component (components/field.tsx); these are for
+ * markup that cannot use it: <label className={FIELD}><span className={FIELD_LABEL}>…</span>
+ * <input className={FIELD_CONTROL} /></label>.
+ */
+export const FIELD = "field";
+export const FIELD_LABEL = "field-label";
+/** Input, select or textarea inside a FIELD: no frame of its own. */
+export const FIELD_CONTROL = "field-control";
+/** Button-like control inside a FIELD (DateField, pickers): same look, value and icon in a row. */
+export const FIELD_PICKER =
+  "field-control flex cursor-pointer items-center justify-between gap-2 text-left tabular-nums";

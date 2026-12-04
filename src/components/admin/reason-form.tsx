@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useId } from "react";
-import { BUTTON_DANGER, LABEL } from "@/components/ui";
+import { startTransition, useActionState, useId, useRef } from "react";
+import { Field } from "@/components/field";
+import { BUTTON_DANGER, FIELD_CONTROL } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 import { MAX_NOTE_LENGTH, type AdminActionState } from "@/lib/admin-action";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 /**
  * Refusal or cancellation that the customer is told about: staff picks a reason, may add a
@@ -29,6 +29,8 @@ export function ReasonForm({
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
   const id = useId();
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, { noteRequired: "note" });
   return (
     <details className="group open:w-full">
       <summary
@@ -37,6 +39,7 @@ export function ReasonForm({
         {label}
       </summary>
       <form
+        ref={form}
         // Not <form action>: React would empty the note after a refusal.
         onSubmit={(e) => {
           e.preventDefault();
@@ -45,9 +48,8 @@ export function ReasonForm({
         }}
         className="bg-surface rounded-card mt-3 max-w-xl space-y-4 p-4"
       >
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("reasonForm.reason")}</span>
-          <select name="reason" required defaultValue="" className={INPUT}>
+        <Field label={t("reasonForm.reason")}>
+          <select name="reason" required defaultValue="" className={FIELD_CONTROL}>
             <option value="" disabled>
               {t("reasonForm.choose")}
             </option>
@@ -57,20 +59,16 @@ export function ReasonForm({
               </option>
             ))}
           </select>
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("reasonForm.note")}</span>
+        </Field>
+        <Field label={t("reasonForm.note")} hint={t("reasonForm.noteHint")} hintId={`${id}-hint`}>
           <textarea
             name="note"
             rows={3}
             maxLength={MAX_NOTE_LENGTH}
             aria-describedby={`${id}-hint`}
-            className={INPUT}
+            className={FIELD_CONTROL}
           />
-        </label>
-        <p id={`${id}-hint`} className="text-muted -mt-3 text-xs">
-          {t("reasonForm.noteHint")}
-        </p>
+        </Field>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_DANGER}>
             {pending ? t("working") : submit}

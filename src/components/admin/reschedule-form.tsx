@@ -2,10 +2,9 @@
 
 import { startTransition, useActionState } from "react";
 import { DateField } from "@/components/date-field";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { TIME_SLOTS } from "@/lib/rental-search";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 export type RescheduleFormState = { error?: string; done?: boolean };
 
@@ -38,20 +37,24 @@ export function RescheduleForm({
   const moment = (name: "start" | "end", legend: string, value: { date: string; time: string }) => (
     <fieldset className="flex flex-wrap items-end gap-3">
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
-      <label className="min-w-40">
-        <span className={`${LABEL} text-muted mb-1 block`}>{labels.date}</span>
-        <DateField name={`${name}Date`} required defaultValue={value.date} />
-      </label>
-      <label className="w-28">
-        <span className={`${LABEL} text-muted mb-1 block`}>{labels.time}</span>
-        <select name={`${name}Time`} defaultValue={value.time} className={INPUT}>
+      <Field label={labels.date} className="min-w-40">
+        <DateField
+          name={`${name}Date`}
+          required
+          after={name === "end" ? "startDate" : undefined}
+          className={FIELD_PICKER}
+          defaultValue={value.date}
+        />
+      </Field>
+      <Field label={labels.time} className="w-28">
+        <select name={`${name}Time`} defaultValue={value.time} className={FIELD_CONTROL}>
           {slots(value.time).map((s) => (
             <option key={s} value={s}>
               {s}
             </option>
           ))}
         </select>
-      </label>
+      </Field>
     </fieldset>
   );
   return (

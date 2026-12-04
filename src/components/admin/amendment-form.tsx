@@ -3,9 +3,12 @@
 import { useTranslations } from "next-intl";
 import { startTransition, useActionState, useEffect, useRef } from "react";
 import type { AmendContractState } from "@/app/[locale]/admin/bookings/[id]/contract/actions";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { useFieldError } from "@/lib/form-errors";
 
-const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
+const INPUT = FIELD_CONTROL;
+const ERROR_FIELDS = { driverIncomplete: "driverName" };
 
 /**
  * Staff form of a contract amendment: an added driver (with the documents checked at the
@@ -23,6 +26,7 @@ export function AmendmentForm({
   const t = useTranslations("Admin.amendment");
   const [state, formAction, pending] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, ERROR_FIELDS);
   useEffect(() => {
     if (state.done) form.current?.reset();
   }, [state]);
@@ -52,12 +56,10 @@ export function AmendmentForm({
         <fieldset className="space-y-3">
           <legend className={`${LABEL} text-muted mb-2`}>{t("driver")}</legend>
           <div className="grid gap-4 sm:grid-cols-3">
-            <label className="block space-y-1">
-              <span>{t("driverName")}</span>
+            <Field label={t("driverName")}>
               <input name="driverName" maxLength={120} autoComplete="off" className={INPUT} />
-            </label>
-            <label className="block space-y-1">
-              <span>{t("driverLicenseNumber")}</span>
+            </Field>
+            <Field label={t("driverLicenseNumber")}>
               <input
                 name="driverLicenseNumber"
                 maxLength={120}
@@ -65,9 +67,8 @@ export function AmendmentForm({
                 spellCheck={false}
                 className={INPUT}
               />
-            </label>
-            <label className="block space-y-1">
-              <span>{t("driverIdNumber")}</span>
+            </Field>
+            <Field label={t("driverIdNumber")}>
               <input
                 name="driverIdNumber"
                 maxLength={120}
@@ -75,7 +76,7 @@ export function AmendmentForm({
                 spellCheck={false}
                 className={INPUT}
               />
-            </label>
+            </Field>
           </div>
           <p className="text-muted text-sm">{t("driverHint")}</p>
         </fieldset>
@@ -84,20 +85,17 @@ export function AmendmentForm({
             <fieldset className="space-y-3">
               <legend className={`${LABEL} text-muted mb-2`}>{t("places")}</legend>
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block space-y-1">
-                  <span>{t("pickupPlace")}</span>
+                <Field label={t("pickupPlace")}>
                   <input name="pickupPlace" maxLength={300} className={INPUT} />
-                </label>
-                <label className="block space-y-1">
-                  <span>{t("returnPlace")}</span>
+                </Field>
+                <Field label={t("returnPlace")}>
                   <input name="returnPlace" maxLength={300} className={INPUT} />
-                </label>
+                </Field>
               </div>
             </fieldset>
-            <label className="block space-y-1">
-              <span>{t("clause")}</span>
+            <Field label={t("clause")}>
               <textarea name="clause" rows={3} maxLength={2000} className={INPUT} />
-            </label>
+            </Field>
           </>
         )}
         <p role="alert" className="text-danger empty:hidden">

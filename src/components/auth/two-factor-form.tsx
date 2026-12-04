@@ -3,7 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { authClient, landingPath } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
@@ -146,8 +147,7 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
               </button>
             </p>
           )}
-          <label className="block space-y-1">
-            <span>{t(method === "backup" ? "twoFactorBackupCode" : "twoFactorCode")}</span>
+          <Field label={t(method === "backup" ? "twoFactorBackupCode" : "twoFactorCode")}>
             <input
               key={method}
               name="code"
@@ -157,9 +157,9 @@ export function TwoFactorForm({ emailCodeEnabled }: { emailCodeEnabled: boolean 
               {...(method === "backup"
                 ? { maxLength: 20, spellCheck: false }
                 : { inputMode: "numeric" as const, pattern: "[0-9 ]*", maxLength: 7 })}
-              className="border-field bg-field-background rounded-card w-full border px-3 py-2 font-mono tracking-widest"
+              className={`${FIELD_CONTROL} font-mono tracking-widest`}
             />
-          </label>
+          </Field>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="trustDevice" className="accent-link size-6 shrink-0" />
             <span>{t("trustDevice")}</span>

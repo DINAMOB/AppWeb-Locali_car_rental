@@ -112,6 +112,10 @@ Formes récurrentes dans `src/components/ui.ts` (`BUTTON_PRIMARY`, `LABEL`, `NAV
 - **Mode sombre** : géré uniquement par les jetons (`[data-theme="dark"]` dans `globals.css`).
   Ne jamais utiliser `dark:` dans les composants ni `bg-white` / couleurs en dur.
 - Pas d'`opacity-*` pour éclaircir du texte : ça casse le contraste.
+- **Champs de formulaire** : `Field` (`src/components/field.tsx`) avec `FIELD_CONTROL` / `FIELD_PICKER`, libellé
+  dans le cadre, étoile automatique si `required` (jamais « (facultatif) »), rouge si refusé. Erreur du serveur :
+  `useFieldError` (`src/lib/form-errors.ts`) ramène sur le champ. Date de fin : `DateField after="<début>"`.
+  Adresse : `AddressField` (suggestions, ne bloque jamais).
 
 ## Règles d'architecture
 

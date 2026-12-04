@@ -1,9 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import type { PublishTermsState } from "@/app/[locale]/admin/legal/actions";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { useFieldError } from "@/lib/form-errors";
 import { TERMS_TAGS } from "@/lib/terms";
 
 type Props = {
@@ -11,6 +13,15 @@ type Props = {
   /** Version in force, for the hint. */
   current: string;
   initial: { version: string; draft: boolean; fr: string; en: string };
+};
+
+/** The field behind each refusal of the action. */
+const ERROR_FIELDS = {
+  invalidVersion: "version",
+  versionNotLater: "version",
+  versionTaken: "version",
+  invalidFr: "fr",
+  invalidEn: "en",
 };
 
 const TAGS_HELP = TERMS_TAGS.map((tag) => `<${tag}>…</${tag}>`).join(", ");
@@ -23,17 +34,18 @@ export function TermsEditor({ action, current, initial }: Props) {
   const t = useTranslations("LegalAdmin.editor");
   const [state, formAction, pending] = useActionState(action, {});
   const [values, setValues] = useState(initial);
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, ERROR_FIELDS);
   const set =
     (key: "version" | "fr" | "en") =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       setValues((v) => ({ ...v, [key]: e.target.value }));
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form ref={form} action={formAction} className="space-y-6">
       <p className="text-muted text-sm">{t("format", { tags: TAGS_HELP })}</p>
       <div className="flex flex-wrap items-end gap-6">
-        <label className="block space-y-1">
-          <span>{t("version")}</span>
+        <Field label={t("version")} className="w-32">
           <input
             name="version"
             value={values.version}
@@ -41,9 +53,9 @@ export function TermsEditor({ action, current, initial }: Props) {
             required
             inputMode="decimal"
             aria-describedby="terms-version-hint"
-            className="border-field bg-field-background rounded-card w-32 border px-3 py-2"
+            className={FIELD_CONTROL}
           />
-        </label>
+        </Field>
         <p id="terms-version-hint" className="text-muted text-sm">
           {t("versionHint", { current })}
         </p>
@@ -60,8 +72,7 @@ export function TermsEditor({ action, current, initial }: Props) {
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         {(["fr", "en"] as const).map((lang) => (
-          <label key={lang} className="block space-y-1">
-            <span>{t(lang)}</span>
+          <Field key={lang} label={t(lang)}>
             <textarea
               name={lang}
               value={values[lang]}
@@ -70,9 +81,9 @@ export function TermsEditor({ action, current, initial }: Props) {
               rows={28}
               spellCheck
               lang={lang}
-              className="border-field bg-field-background rounded-card w-full border px-3 py-2 font-mono text-sm"
+              className={`${FIELD_CONTROL} font-mono text-sm`}
             />
-          </label>
+          </Field>
         ))}
       </div>
       <p role="alert" className="text-danger empty:hidden">

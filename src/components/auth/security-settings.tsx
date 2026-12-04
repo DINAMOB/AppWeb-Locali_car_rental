@@ -4,7 +4,8 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { PasswordField } from "@/components/auth/password-field";
 import { QrCode } from "@/components/qr-code";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL, SECTION_TITLE } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -214,8 +215,7 @@ export function SecuritySettings({
               <p role="status" className="text-sm">
                 {t("emailSent")}
               </p>
-              <label className="block space-y-1">
-                <span>{t("firstCode")}</span>
+              <Field label={t("firstCode")} className="max-w-48">
                 <input
                   name="code"
                   required
@@ -224,9 +224,9 @@ export function SecuritySettings({
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={7}
-                  className="border-field bg-field-background rounded-card w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
+                  className={`${FIELD_CONTROL} font-mono tracking-widest`}
                 />
-              </label>
+              </Field>
               {errorLine}
               <div className="flex flex-wrap items-center gap-4">
                 <button type="submit" disabled={sending} className={BUTTON_PRIMARY}>
@@ -288,8 +288,7 @@ export function SecuritySettings({
               <p className="text-muted text-sm">{t("keyDetails")}</p>
             </li>
             <li className="space-y-2">
-              <label className="block space-y-1">
-                <span>{t("firstCode")}</span>
+              <Field label={t("firstCode")} className="max-w-48">
                 <input
                   name="code"
                   required
@@ -297,9 +296,9 @@ export function SecuritySettings({
                   inputMode="numeric"
                   pattern="[0-9 ]*"
                   maxLength={7}
-                  className="border-field bg-field-background rounded-card w-full max-w-48 border px-3 py-2 font-mono tracking-widest"
+                  className={`${FIELD_CONTROL} font-mono tracking-widest`}
                 />
-              </label>
+              </Field>
             </li>
           </ol>
           {errorLine}

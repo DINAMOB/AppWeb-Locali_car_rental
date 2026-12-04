@@ -2,7 +2,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL, PAGE_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  FIELD_CONTROL,
+  FIELD_PICKER,
+  PAGE_TITLE,
+} from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import {
   AUDIT_ACTIONS,
@@ -19,8 +26,6 @@ export async function generateMetadata() {
   const t = await getTranslations("Audit");
   return { title: t("title") };
 }
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 /** Seconds shown: several lines can share the same minute. */
 const TIME_FORMAT = {
@@ -149,17 +154,14 @@ async function AuditList({
     <div className="space-y-6">
       {/* GET form: the filters stay in the URL. */}
       <form className="bg-surface rounded-card grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.from")}</span>
-          <DateField name="from" defaultValue={values.from} />
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.to")}</span>
-          <DateField name="to" defaultValue={values.to} />
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.action")}</span>
-          <select name="action" defaultValue={filter.action ?? ""} className={INPUT}>
+        <Field label={t("filters.from")}>
+          <DateField name="from" defaultValue={values.from} className={FIELD_PICKER} />
+        </Field>
+        <Field label={t("filters.to")}>
+          <DateField name="to" after="from" defaultValue={values.to} className={FIELD_PICKER} />
+        </Field>
+        <Field label={t("filters.action")}>
+          <select name="action" defaultValue={filter.action ?? ""} className={FIELD_CONTROL}>
             <option value="">{t("filters.all")}</option>
             {AUDIT_ACTIONS.map((a) => (
               <option key={a} value={a}>
@@ -167,10 +169,9 @@ async function AuditList({
               </option>
             ))}
           </select>
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("filters.actor")}</span>
-          <select name="actor" defaultValue={filter.actorId ?? ""} className={INPUT}>
+        </Field>
+        <Field label={t("filters.actor")}>
+          <select name="actor" defaultValue={filter.actorId ?? ""} className={FIELD_CONTROL}>
             <option value="">{t("filters.all")}</option>
             {actors.map((a) => (
               <option key={a.id} value={a.id}>
@@ -178,7 +179,7 @@ async function AuditList({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className={BUTTON_PRIMARY}>
             {t("filters.submit")}

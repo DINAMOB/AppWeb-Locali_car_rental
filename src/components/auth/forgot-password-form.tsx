@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD, FIELD_CONTROL, FIELD_LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
@@ -47,24 +47,26 @@ export function ForgotPasswordForm() {
   return (
     <form onSubmit={onSubmit} className="max-w-sm space-y-4" noValidate>
       <p>{t("forgotIntro")}</p>
-      <label className="block space-y-1">
-        <span>{t("email")}</span>
-        <input
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          spellCheck={false}
-          aria-invalid={state === "invalid" ? true : undefined}
-          aria-describedby={state === "invalid" ? errorId : undefined}
-          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
-        />
+      <div className="space-y-1">
+        <label className={FIELD}>
+          <span className={FIELD_LABEL}>{t("email")}</span>
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            spellCheck={false}
+            aria-invalid={state === "invalid" ? true : undefined}
+            aria-describedby={state === "invalid" ? errorId : undefined}
+            className={FIELD_CONTROL}
+          />
+        </label>
         {state === "invalid" && (
           <p id={errorId} className="text-danger text-sm">
             {t("invalidEmail")}
           </p>
         )}
-      </label>
+      </div>
       {state === "failed" && (
         <p role="alert" className="text-danger text-sm">
           {t("requestFailed")}

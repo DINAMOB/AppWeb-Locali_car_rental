@@ -9,7 +9,8 @@ import {
 } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_PICKER, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import {
   dayValues,
@@ -74,14 +75,12 @@ async function Invoices({
       >
         <h2 className={`${SECTION_TITLE} w-full`}>{t("export.title")}</h2>
         <input type="hidden" name="locale" value={locale} />
-        <label className="flex flex-col gap-1 text-sm">
-          {t("export.from")}
-          <DateField name="from" />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          {t("export.to")}
-          <DateField name="to" />
-        </label>
+        <Field label={t("export.from")}>
+          <DateField name="from" className={FIELD_PICKER} />
+        </Field>
+        <Field label={t("export.to")}>
+          <DateField name="to" after="from" className={FIELD_PICKER} />
+        </Field>
         <button type="submit" className={BUTTON_PRIMARY}>
           {t("export.submit")}
         </button>

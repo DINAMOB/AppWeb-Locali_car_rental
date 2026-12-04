@@ -2,11 +2,10 @@
 
 import { startTransition, useActionState } from "react";
 import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-field";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { TIME_SLOTS } from "@/lib/rental-search";
 import { DateField } from "@/components/date-field";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+import { Field } from "@/components/field";
 
 export type ExtensionFormState = { error?: string; sent?: boolean };
 
@@ -49,7 +48,7 @@ export function ExtensionForm({
       {picker ? (
         // Fields "end" and "endTime": read by parseNewEnd (src/lib/extension.ts).
         <fieldset className="min-w-60 flex-1 sm:max-w-80">
-          <legend className={`${LABEL} text-muted mb-1`}>{picker.labels.legend}</legend>
+          <legend className="sr-only">{picker.labels.legend}</legend>
           <DateTimeField
             name="end"
             look="field"
@@ -61,20 +60,18 @@ export function ExtensionForm({
         </fieldset>
       ) : (
         <>
-          <label className="min-w-40">
-            <span className={`${LABEL} text-muted mb-1 block`}>{labels.date}</span>
-            <DateField name="date" required defaultValue={defaults.date} />
-          </label>
-          <label className="w-28">
-            <span className={`${LABEL} text-muted mb-1 block`}>{labels.time}</span>
-            <select name="time" defaultValue={defaults.time} className={INPUT}>
+          <Field label={labels.date} className="min-w-40">
+            <DateField name="date" required defaultValue={defaults.date} className={FIELD_PICKER} />
+          </Field>
+          <Field label={labels.time} className="w-28">
+            <select name="time" defaultValue={defaults.time} className={FIELD_CONTROL}>
               {slots.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
             </select>
-          </label>
+          </Field>
         </>
       )}
       <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>

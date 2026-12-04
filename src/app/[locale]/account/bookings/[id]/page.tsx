@@ -13,7 +13,8 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, FIELD_CONTROL, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
@@ -394,15 +395,14 @@ async function BookingReports({
               })}
             </p>
             <p className="text-muted text-sm">{tb("cancelRequest.intro")}</p>
-            <label className="block space-y-1">
-              <span className="text-muted text-sm">{tb("cancelRequest.message")}</span>
+            <Field label={tb("cancelRequest.message")}>
               <textarea
                 name="message"
                 rows={3}
                 maxLength={CANCELLATION_MESSAGE_MAX}
-                className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+                className={FIELD_CONTROL}
               />
-            </label>
+            </Field>
             <SubmitButton>{tb("cancelRequest.submit")}</SubmitButton>
           </form>
         </details>

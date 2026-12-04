@@ -15,7 +15,9 @@ import {
   reportDamageAction,
   type FleetCareState,
 } from "@/app/[locale]/admin/vehicles/[id]/actions";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { useFieldError } from "@/lib/form-errors";
 import { DAMAGE_SEVERITIES, FUEL_EIGHTHS_MAX, type InspectionKind } from "@/lib/fleet-care";
 import { CAR_PARTS, type CarPart } from "@/lib/damage-plan";
 import { DamagePlan } from "./damage-plan";
@@ -26,16 +28,15 @@ import { DateField } from "@/components/date-field";
 // Staff forms of the vehicle file. Server Actions re-check everything (admin role, values,
 // photos); the browser side only shrinks photos and shows the outcome.
 
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+const INPUT = FIELD_CONTROL;
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      {children}
-    </label>
-  );
-}
+/** The field behind each refusal of the actions (absent from a form: nothing happens). */
+const ERROR_FIELDS = {
+  invalidMileage: "mileageKm",
+  mileageBelowPickup: "mileageKm",
+  invalidCost: "cost",
+  damagePlaceMissing: "part",
+};
 
 /** Shared frame: fields, photos, submit button and the outcome message. */
 function FleetCareForm({
@@ -57,6 +58,7 @@ function FleetCareForm({
   const t = useTranslations("FleetCare");
   const [shrinking, setShrinking] = useState(false);
   const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, ERROR_FIELDS);
 
   // Cleared only once saved. With <form action>, React empties the form after every
   // submission, refused ones included: staff would retype everything after a bad photo.
@@ -297,7 +299,13 @@ export function RepairForm({
     <FleetCareForm action={action} state={state} pending={pending} submit={t("saveRepair")}>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label={t("performedOn")}>
-          <DateField name="performedOn" required defaultValue={today} max={today} />
+          <DateField
+            name="performedOn"
+            required
+            defaultValue={today}
+            max={today}
+            className={FIELD_PICKER}
+          />
         </Field>
         <Field label={t("cost")}>
           <input

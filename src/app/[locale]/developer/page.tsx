@@ -6,10 +6,11 @@ import { Loading } from "@/components/loading";
 import {
   BUTTON_SECONDARY,
   DESCRIPTION,
-  INFO_TERM,
+  FIELD_CONTROL,
   PAGE_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
+import { Field } from "@/components/field";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { PROBLEM_STATUSES, type ProblemStatus } from "@/lib/problem-report";
 import { requireDeveloper } from "@/server/auth";
@@ -27,8 +28,6 @@ const STATUS_CLASS: Record<ProblemStatus, string> = {
   IN_PROGRESS: "border-accent",
   FIXED: "border-line text-muted",
 };
-
-const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
 
 // Developer space: the team's problem reports, nothing else. Developer accounts are not staff:
 // no back office page, no customer, vehicle or booking data (requireAdmin refuses them).
@@ -111,25 +110,23 @@ async function Reports() {
                 action={setProblemStatusAction.bind(null, r.id)}
                 className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end"
               >
-                <label className="block space-y-1">
-                  <span className={INFO_TERM}>{t("statusLabel")}</span>
-                  <select name="status" defaultValue={r.status} className={INPUT}>
+                <Field label={t("statusLabel")}>
+                  <select name="status" defaultValue={r.status} className={FIELD_CONTROL}>
                     {PROBLEM_STATUSES.map((s) => (
                       <option key={s} value={s}>
                         {t(`status.${s}`)}
                       </option>
                     ))}
                   </select>
-                </label>
-                <label className="block space-y-1">
-                  <span className={INFO_TERM}>{t("answerLabel")}</span>
+                </Field>
+                <Field label={t("answerLabel")}>
                   <input
                     name="devNote"
                     defaultValue={r.devNote ?? ""}
                     maxLength={1000}
-                    className={INPUT}
+                    className={FIELD_CONTROL}
                   />
-                </label>
+                </Field>
                 <button type="submit" className={BUTTON_SECONDARY}>
                   {t("save")}
                 </button>

@@ -306,7 +306,7 @@ export function DateTimeField({
         className={
           look === "tile"
             ? "js-picker group w-full min-w-0 cursor-pointer text-left"
-            : "js-picker rounded-control border-field bg-field-background hover:border-foreground flex min-h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 border px-3 py-2 text-left tabular-nums transition-colors"
+            : "js-picker field flex w-full min-w-0 cursor-pointer items-center justify-between gap-2 text-left tabular-nums"
         }
       >
         <span className="sr-only">{labels.legend}, </span>
@@ -323,8 +323,14 @@ export function DateTimeField({
           </>
         ) : (
           <>
-            <span className={`truncate ${date ? "" : "text-muted"}`}>
-              {shownDate ? `${shownDate}, ${time}` : labels.choose}
+            {/* Label inside the frame, like every field (already said by the sr-only text). */}
+            <span className="min-w-0">
+              <span aria-hidden="true" className="field-label">
+                {labels.legend}
+              </span>
+              <span className={`block truncate ${date ? "" : "text-muted"}`}>
+                {shownDate ? `${shownDate}, ${time}` : labels.choose}
+              </span>
             </span>
             <CalendarIcon />
           </>

@@ -1,8 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState } from "react";
-import { BUTTON_SECONDARY, INFO_TERM } from "@/components/ui";
+import { startTransition, useActionState, useRef } from "react";
+import { Field } from "@/components/field";
+import { BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import { useFieldError } from "@/lib/form-errors";
 import type { AdminFormState } from "@/lib/admin-action";
 
 /** Name and email of a team member, corrected by the developer (updateIdentityAction). */
@@ -18,9 +20,12 @@ export function AccountIdentityForm({
   const t = useTranslations("Admin.account");
   const te = useTranslations("Admin.errors");
   const [state, formAction, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, { emailTaken: "email" });
   return (
     // Submitted by hand: a refused form keeps what was typed (React empties a form action).
     <form
+      ref={form}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget);
@@ -28,19 +33,17 @@ export function AccountIdentityForm({
       }}
       className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,20rem)_auto] sm:items-end"
     >
-      <label className="block space-y-1">
-        <span className={INFO_TERM}>{t("name")}</span>
+      <Field label={t("name")}>
         <input
           name="name"
           required
           maxLength={100}
           autoComplete="off"
           defaultValue={name}
-          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+          className={FIELD_CONTROL}
         />
-      </label>
-      <label className="block space-y-1">
-        <span className={INFO_TERM}>{t("email")}</span>
+      </Field>
+      <Field label={t("email")}>
         <input
           name="email"
           type="email"
@@ -48,9 +51,9 @@ export function AccountIdentityForm({
           autoComplete="off"
           spellCheck={false}
           defaultValue={email}
-          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+          className={FIELD_CONTROL}
         />
-      </label>
+      </Field>
       <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_SECONDARY}>
         {t("save")}
       </button>

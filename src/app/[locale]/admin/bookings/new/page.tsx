@@ -11,6 +11,8 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
   INFO_TERM,
+  FIELD_CONTROL,
+  FIELD_PICKER,
   INFO_VALUE,
   LABEL,
   PAGE_TITLE,
@@ -25,7 +27,7 @@ import {
 } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { AGENCY } from "@/lib/agency";
-import { MAX_PLACE_LENGTH, PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
+import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
 import { resolveDelivery } from "@/server/delivery";
 import { MAX_ORDER_NUMBER_LENGTH, ORDER_NUMBER_FIELD, PARTNER_PARAM } from "@/lib/service-partner";
@@ -57,6 +59,8 @@ import { getActiveVehicle, isVehicleFree, listAvailableVehicles } from "@/server
 import type { BookingFormError } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { createAgencyBookingAction, createClientAction, saveClientDriverAction } from "./actions";
 import { DateField } from "@/components/date-field";
+import { AddressField } from "@/components/address-field";
+import { Field } from "@/components/field";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -65,8 +69,6 @@ export async function generateMetadata() {
 
 type Props = PageProps<"/[locale]/admin/bookings/new">;
 type Client = NonNullable<Awaited<ReturnType<typeof getClient>>>;
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
 
 const BOOKING_FORM_ERRORS = [
   "invalidDeliveryFee",
@@ -176,11 +178,12 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   // Courtesy car for the after-sales partner (D34); not a paper rental.
   const sav = !paper && first(query[PARTNER_PARAM]) === "1";
   const byEmail = q.includes("@");
-  const [t, tb, tc, format, locale, { Driver, Common }, vehicles, found, matches] =
+  const [t, tb, tc, tcommon, format, locale, { Driver, Common }, vehicles, found, matches] =
     await Promise.all([
       getTranslations("AgencyBooking"),
       getTranslations("Booking"),
       getTranslations("Cars"),
+      getTranslations("Common"),
       getFormatter(),
       getLocale(),
       getMessages(),
@@ -250,23 +253,25 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
     <StepNav
       previous={step > 1 ? stepHref(step - 1) : null}
       next={step < lastStep ? stepHref(step + 1) : null}
-      labels={{ previous: t("stepPrevious"), next: t("stepNext") }}
+      labels={{ previous: tcommon("stepPrevious"), next: tcommon("stepNext") }}
     />
   );
 
-  const timeSelect = (name: string, fallback: string) => (
-    <select
-      name={name}
-      defaultValue={first(query[name]) ?? fallback}
-      aria-label={t("time")}
-      className={INPUT}
-    >
-      {TIME_SLOTS.map((s) => (
-        <option key={s} value={s}>
-          {s}
-        </option>
-      ))}
-    </select>
+  const timeSelect = (name: string, fallback: string, side: string) => (
+    <Field label={t("time")}>
+      <select
+        name={name}
+        defaultValue={first(query[name]) ?? fallback}
+        aria-label={`${side}, ${t("time")}`}
+        className={FIELD_CONTROL}
+      >
+        {TIME_SLOTS.map((s) => (
+          <option key={s} value={s}>
+            {s}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 
   return (
@@ -288,8 +293,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           data-tour="client-search"
           className="flex flex-wrap items-end gap-3"
         >
-          <label className="min-w-64 flex-1 sm:max-w-md">
-            <span className={`${LABEL} text-muted mb-1 block`}>{t("email")}</span>
+          <Field label={t("email")} className="min-w-64 flex-1 sm:max-w-md">
             <input
               type="search"
               name="q"
@@ -298,9 +302,9 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               defaultValue={client ? "" : q}
               autoComplete="off"
               aria-describedby="client-search-hint"
-              className={INPUT}
+              className={FIELD_CONTROL}
             />
-          </label>
+          </Field>
           <button type="submit" className={BUTTON_PRIMARY}>
             {t("search")}
           </button>
@@ -348,31 +352,28 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           >
             <h3 className="font-medium">{t("newClient")}</h3>
             <input type="hidden" name="q" value={q} />
-            <label className="block">
-              <span className={`${LABEL} text-muted mb-1 block`}>{t("name")}</span>
+            <Field label={t("name")}>
               <input
                 name="name"
                 required
                 maxLength={100}
                 defaultValue={byEmail || matches.length > 0 ? "" : q}
-                className={INPUT}
+                className={FIELD_CONTROL}
               />
-            </label>
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="block">
-                <span className={`${LABEL} text-muted mb-1 block`}>{t("emailOptional")}</span>
+              <Field label={t("emailOptional")}>
                 <input
                   type="email"
                   name="email"
                   defaultValue={byEmail ? q : ""}
                   autoComplete="off"
-                  className={INPUT}
+                  className={FIELD_CONTROL}
                 />
-              </label>
-              <label className="block">
-                <span className={`${LABEL} text-muted mb-1 block`}>{t("phoneOptional")}</span>
-                <input type="tel" name="phone" maxLength={30} className={INPUT} />
-              </label>
+              </Field>
+              <Field label={t("phoneOptional")}>
+                <input type="tel" name="phone" maxLength={30} className={FIELD_CONTROL} />
+              </Field>
             </div>
             <p className="text-muted text-sm">{t("noAccountNote")}</p>
             <p className="text-muted text-sm">{t("noEmailNote")}</p>
@@ -433,9 +434,8 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             <input type="hidden" name="client" value={client.id} />
             {/* A phone stays on this step while it is filled in; Next leads to the summary. */}
             <input type="hidden" name={STEP_PARAM} value="2" />
-            <label className="block">
-              <span className={`${LABEL} text-muted mb-1 block`}>{t("vehicle")}</span>
-              <select name="vehicle" required defaultValue={vehicleId} className={INPUT}>
+            <Field label={t("vehicle")}>
+              <select name="vehicle" required defaultValue={vehicleId} className={FIELD_CONTROL}>
                 <option value="">{t("chooseVehicle")}</option>
                 {vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -444,27 +444,35 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                   </option>
                 ))}
               </select>
-            </label>
+            </Field>
+            {/* Date and time in two frames each: "Pickup" + "Time", "Return" + "Time". */}
             <div className="grid gap-4 sm:grid-cols-2">
               <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
-                <legend className={`${LABEL} text-muted mb-1`}>{t("pickup")}</legend>
-                <DateField
-                  name="start"
-                  required
-                  aria-label={`${t("pickup")}, ${t("date")}`}
-                  defaultValue={first(query.start)}
-                />
-                {timeSelect("startTime", DEFAULT_PICKUP_TIME)}
+                <legend className="sr-only">{t("pickup")}</legend>
+                <Field label={t("pickup")}>
+                  <DateField
+                    name="start"
+                    required
+                    aria-label={`${t("pickup")}, ${t("date")}`}
+                    defaultValue={first(query.start)}
+                    className={FIELD_PICKER}
+                  />
+                </Field>
+                {timeSelect("startTime", DEFAULT_PICKUP_TIME, t("pickup"))}
               </fieldset>
               <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
-                <legend className={`${LABEL} text-muted mb-1`}>{t("return")}</legend>
-                <DateField
-                  name="end"
-                  required
-                  aria-label={`${t("return")}, ${t("date")}`}
-                  defaultValue={first(query.end)}
-                />
-                {timeSelect("endTime", DEFAULT_RETURN_TIME)}
+                <legend className="sr-only">{t("return")}</legend>
+                <Field label={t("return")}>
+                  <DateField
+                    name="end"
+                    required
+                    after="start"
+                    aria-label={`${t("return")}, ${t("date")}`}
+                    defaultValue={first(query.end)}
+                    className={FIELD_PICKER}
+                  />
+                </Field>
+                {timeSelect("endTime", DEFAULT_RETURN_TIME, t("return"))}
               </fieldset>
             </div>
             <label className="flex items-start gap-3">
@@ -502,52 +510,55 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             {/* Delivery and collection (owner request): empty = at the agency. Priced (D38). */}
             <fieldset className="grid gap-4 sm:grid-cols-2">
               <legend className={`${LABEL} text-muted mb-2`}>{t("placesTitle")}</legend>
-              {(["pickup", "dropoff"] as const).map((side) => (
-                <label key={side} className="block">
-                  <span className="mb-1 block text-sm">{t(`places.${side}`)}</span>
-                  <input
-                    name={PLACE_FIELDS[side]}
-                    maxLength={MAX_PLACE_LENGTH}
-                    autoComplete="off"
-                    defaultValue={first(query[PLACE_FIELDS[side]]) ?? ""}
-                    placeholder={AGENCY.address ?? t("places.agency")}
-                    className={INPUT}
-                  />
-                </label>
-              ))}
+              {/* AddressField caps the text at 200 characters, the same as MAX_PLACE_LENGTH. */}
+              <NextIntlClientProvider messages={{ Driver, Common }}>
+                {(["pickup", "dropoff"] as const).map((side) => (
+                  <Field key={side} label={t(`places.${side}`)}>
+                    <AddressField
+                      name={PLACE_FIELDS[side]}
+                      required={false}
+                      fillForm={false}
+                      defaultValue={first(query[PLACE_FIELDS[side]]) ?? ""}
+                      placeholder={AGENCY.address ?? t("places.agency")}
+                      className={FIELD_CONTROL}
+                    />
+                  </Field>
+                ))}
+              </NextIntlClientProvider>
               <p className="text-muted text-xs sm:col-span-2">{t("places.hint")}</p>
               {places && (
-                <label className="block sm:col-span-2">
-                  <span className={`${LABEL} text-muted mb-1 block`}>{t("delivery.fee")}</span>
+                <Field
+                  label={t("delivery.fee")}
+                  hint={t("delivery.feeHint")}
+                  hintId="delivery-fee-hint"
+                  className="max-w-40 sm:col-span-2"
+                >
                   <input
                     name={DELIVERY_FEE_FIELD}
                     inputMode="decimal"
                     defaultValue={feeRaw}
                     placeholder={delivery?.ok ? euros(delivery.quotedCents) : ""}
                     aria-describedby="delivery-fee-hint"
-                    className={`${INPUT} max-w-40 tabular-nums`}
+                    className={`${FIELD_CONTROL} tabular-nums`}
                   />
-                  <span id="delivery-fee-hint" className="text-muted mt-1 block text-xs">
-                    {t("delivery.feeHint")}
-                  </span>
-                </label>
+                </Field>
               )}
             </fieldset>
             {vehicle && !sav && (
-              <label className="block">
-                <span className={`${LABEL} text-muted mb-1 block`}>{t("rate")}</span>
+              <Field
+                label={t("rate")}
+                hint={t("rateHint", { price: formatCents(format, vehicle.dailyRateCents) })}
+                hintId="rate-hint"
+              >
                 <input
                   name={RATE_PARAM}
                   inputMode="decimal"
                   defaultValue={rateRaw}
                   placeholder={euros(vehicle.dailyRateCents)}
                   aria-describedby="rate-hint"
-                  className={`${INPUT} max-w-40 tabular-nums`}
+                  className={`${FIELD_CONTROL} tabular-nums`}
                 />
-                <span id="rate-hint" className="text-muted mt-1 block text-xs">
-                  {t("rateHint", { price: formatCents(format, vehicle.dailyRateCents) })}
-                </span>
-              </label>
+              </Field>
             )}
           </AutoSubmitForm>
           {delivery && !delivery.ok && (
@@ -706,22 +717,20 @@ async function AgencySummary({
     },
   ];
   const number = (name: string, label: string) => (
-    <label className="block">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
+    <Field label={label}>
       <input
         name={name}
         required
         inputMode="numeric"
         pattern="[0-9]*"
         maxLength={7}
-        className={INPUT}
+        className={FIELD_CONTROL}
       />
-    </label>
+    </Field>
   );
   const fuel = (name: string, label: string) => (
-    <label className="block">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      <select name={name} required defaultValue="" className={INPUT}>
+    <Field label={label}>
+      <select name={name} required defaultValue="" className={FIELD_CONTROL}>
         <option value="" disabled />
         {[8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => (
           <option key={n} value={n}>
@@ -729,7 +738,7 @@ async function AgencySummary({
           </option>
         ))}
       </select>
-    </label>
+    </Field>
   );
   return (
     <div className="space-y-5">
@@ -804,36 +813,33 @@ async function AgencySummary({
             </fieldset>
           )}
           {partner && (
-            <label className="block">
-              <span className={`${LABEL} text-muted mb-1 block`}>{t("orderNumber")}</span>
+            <Field
+              label={t("orderNumber")}
+              hint={t("orderNumberHint", { partner: partner.companyName })}
+              hintId="order-hint"
+              className="max-w-xs"
+            >
               <input
                 name={ORDER_NUMBER_FIELD}
                 required
                 maxLength={MAX_ORDER_NUMBER_LENGTH}
                 autoComplete="off"
                 aria-describedby="order-hint"
-                className={`${INPUT} max-w-xs`}
+                className={FIELD_CONTROL}
               />
-              <span id="order-hint" className="text-muted mt-1 block text-xs">
-                {t("orderNumberHint", { partner: partner.companyName })}
-              </span>
-            </label>
+            </Field>
           )}
           {negotiatedRateCents !== null && !partner && (
-            <label className="block">
-              <span className={`${LABEL} text-muted mb-1 block`}>{t("rateNote")}</span>
+            <Field label={t("rateNote")} hint={t("rateNoteHint")} hintId="rate-note-hint">
               <textarea
                 name={RATE_NOTE_FIELD}
                 required
                 rows={2}
                 maxLength={MAX_RATE_NOTE_LENGTH}
                 aria-describedby="rate-note-hint"
-                className={INPUT}
+                className={FIELD_CONTROL}
               />
-              <span id="rate-note-hint" className="text-muted mt-1 block text-xs">
-                {t("rateNoteHint")}
-              </span>
-            </label>
+            </Field>
           )}
           <label className="flex items-start gap-3">
             <input

@@ -1,5 +1,7 @@
 {
   "Common": {
+    "stepPrevious": "Précédent",
+    "stepNext": "Suivant",
     "appName": "Locali",
     "loading": "Chargement…",
     "datePicker": {
@@ -10,6 +12,7 @@
       "year": "Année",
       "today": "Aujourd’hui",
       "clear": "Effacer",
+      "beforeLinked": "La date de fin ne peut pas être avant la date de début.",
       "close": "Fermer"
     },
     "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers »."
@@ -448,7 +451,7 @@
       "transmission": "Boîte",
       "dailyRate": "Tarif par jour (€)",
       "deposit": "Caution (€)",
-      "imageUrl": "Photo (facultatif)",
+      "imageUrl": "Photo",
       "imageUrlHint": "JPG, PNG ou WebP. La photo est réduite automatiquement avant l'envoi.",
       "active": "Véhicule actif",
       "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
@@ -492,7 +495,7 @@
     "reasonForm": {
       "reason": "Motif",
       "choose": "Choisir un motif…",
-      "note": "Précision (facultatif)",
+      "note": "Précision",
       "noteHint": "Envoyée telle quelle au client par e-mail. Obligatoire avec « Autre motif »."
     },
     "vehicleFilters": {
@@ -1519,7 +1522,7 @@
       "MAJOR": "Immobilisant"
     },
     "mileage": "Kilométrage",
-    "mileageOptional": "Kilométrage (facultatif)",
+    "mileageOptional": "Kilométrage",
     "km": "{km} km",
     "fuel": "Carburant / batterie",
     "fuelLevel": "{n}/{max}",
@@ -1608,7 +1611,7 @@
     "planLabel": "Plan du véhicule vu du dessus, flancs dépliés, avant en haut, côté conducteur à gauche",
     "planCaption": "Avant en haut · côté conducteur à gauche",
     "planHint": "Touchez l’endroit du dégât sur le plan, ou choisissez la partie dans la liste.",
-    "locationDetail": "Précision (facultatif)",
+    "locationDetail": "Précision",
     "parts": {
       "FRONT_BUMPER": "Pare-chocs avant",
       "HOOD": "Capot",
@@ -1675,12 +1678,12 @@
     "city": "Ville",
     "country": "Pays",
     "license": "Permis de conduire",
-    "licenseNumber": "Numéro de permis (facultatif)",
-    "licenseNumberHint": "Tel qu'il est écrit sur le permis (case 5). Laissé vide, l'agence le relève au comptoir.",
+    "licenseNumber": "Numéro de permis",
+    "licenseNumberHint": "Case 5 du permis. Vide : relevé au comptoir.",
     "licenseIssuedOn": "Date d'obtention",
-    "licenseIssuedOnHint": "Date d'obtention du permis B (case 10).",
+    "licenseIssuedOnHint": "Case 10 du permis.",
     "licenseExpiresOn": "Date d'expiration",
-    "licenseExpiresOnHint": "À laisser vide si votre permis n'en a pas (ancien permis rose).",
+    "licenseExpiresOnHint": "Vide si votre permis n'en a pas.",
     "licenseChangeNote": "Si vous modifiez votre permis, l'agence devra le vérifier à nouveau.",
     "save": "Enregistrer",
     "saving": "Enregistrement…",
@@ -1708,8 +1711,8 @@
       "noExpiry": "Sans expiration"
     },
     "idDocument": "Pièce d'identité",
-    "idDocumentNumber": "N° de carte d'identité ou de passeport (facultatif)",
-    "idDocumentNumberHint": "Laissé vide, l'agence le relève au comptoir, où la pièce originale est contrôlée (conditions générales, article 1).",
+    "idDocumentNumber": "N° de carte d'identité ou de passeport",
+    "idDocumentNumberHint": "Vide : relevé au comptoir.",
     "missing": "À compléter : {parts}.",
     "parts": {
       "phone": "téléphone",
@@ -1719,11 +1722,11 @@
     },
     "addressSuggestions": "Adresses trouvées",
     "addressFound": "✓ Adresse trouvée dans la base nationale des adresses.",
-    "addressUnknown": "Adresse introuvable dans la base nationale : vérifiez-la (une adresse à l’étranger reste possible)."
+    "addressUnknown": "Adresse non trouvée dans la base nationale : elle est quand même acceptée, vérifiez-la."
   },
   "Booking": {
     "title": "Votre réservation",
-    "intro": "Vérifiez le récapitulatif ci-dessous avant de commander. Rien n'est payé en ligne.",
+    "intro": "Rien n'est payé en ligne.",
     "back": "Retour au véhicule",
     "summary": "Récapitulatif",
     "vehicle": "Véhicule",
@@ -1777,8 +1780,8 @@
       "invalidIssueDate": "Date d'obtention du permis invalide.",
       "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
       "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
+      "tooManyAttempts": "Trop de réservations depuis cette connexion. Réessayez dans une heure ou appelez l’agence.",
       "emailTaken": "Cette adresse e-mail est celle d'un compte de l'équipe : connectez-vous pour réserver.",
-      "tooManyAttempts": "Trop de tentatives depuis cette connexion. Réessayez dans un quart d'heure.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
       "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
       "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page.",
@@ -1858,17 +1861,16 @@
     "conditions": "Conditions",
     "guest": {
       "title": "Réserver sans compte",
-      "intro": "Indiquez vos coordonnées et votre permis. Vous recevrez un e-mail pour confirmer la réservation. Créer un compte est facultatif.",
       "haveAccount": "Vous avez déjà un compte ?",
       "signIn": "Se connecter",
       "name": "Nom et prénom",
       "email": "Adresse e-mail",
-      "emailHint": "Le lien de confirmation y est envoyé : vérifiez-la bien.",
+      "emailHint": "Le lien de confirmation y est envoyé.",
       "confirmNote": "La réservation est confirmée quand vous cliquez sur le lien reçu par e-mail, dans l'heure. Sans confirmation, elle est annulée et le véhicule libéré.",
       "youngDriverNote": "Jeune conducteur (moins de {age} ans ou moins de {years} ans de permis) : seuls certains véhicules l'acceptent, avec une caution plus élevée.",
       "help": "Comment ça marche ?",
       "createAccount": "Créer mon compte client",
-      "createAccountHint": "Facultatif. Avec un compte, vous suivez vos réservations et retrouvez vos factures. Sans compte, un simple lien par e-mail confirme la réservation."
+      "createAccountHint": "Pour suivre vos réservations et retrouver vos factures."
     },
     "received": {
       "title": "Réservation enregistrée",
@@ -1886,7 +1888,7 @@
     "cancelRequest": {
       "title": "Annuler ma réservation",
       "intro": "Faite dans ce délai, l'annulation est de droit : l'agence l'enregistre, vous la confirme par e-mail et rembourse le solde éventuel.",
-      "message": "Message pour l'agence (facultatif)",
+      "message": "Message pour l'agence",
       "submit": "Demander l'annulation",
       "pending": "Demande d'annulation envoyée le {date} : l'agence l'enregistre, la réservation apparaît alors comme annulée.",
       "rejected": "Votre demande d'annulation du {date} n'a pas été enregistrée : votre réservation reste valable. Pour en parler, appelez l'agence.",
@@ -1902,9 +1904,9 @@
       "tooManyTries": "Trop de codes essayés. Réessayez dans une heure."
     },
     "extras": {
-      "flightNumber": "N° de vol (facultatif)",
+      "flightNumber": "N° de vol",
       "flightNumberHint": "Si vous arrivez en avion : l'agence voit un éventuel retard.",
-      "customerNote": "Remarques pour l'agence (facultatif)",
+      "customerNote": "Remarques pour l'agence",
       "customerNoteHint": "Siège bébé, heure d'arrivée, demande particulière…"
     },
     "linkConfirm": {
@@ -2414,7 +2416,7 @@
       "remove": "Supprimer",
       "confirmRemove": "Confirmer la suppression",
       "cancel": "Annuler",
-      "nameLabel": "Nom de l'appareil (facultatif)",
+      "nameLabel": "Nom de l'appareil",
       "namePlaceholder": "Mon téléphone",
       "create": "Créer la clé d'accès",
       "add": "Ajouter une clé d'accès",
@@ -2788,8 +2790,6 @@
     "searchClient": "Rechercher un client",
     "rentalStep": "2. La location",
     "summaryStep": "3. Récapitulatif",
-    "stepPrevious": "Précédent",
-    "stepNext": "Suivant",
     "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
     "invalidClient": "Vérifiez le nom et l'adresse e-mail.",
@@ -2814,8 +2814,8 @@
     "matches": "Clients trouvés",
     "choose": "Choisir",
     "newClient": "Nouveau client",
-    "emailOptional": "E-mail (facultatif)",
-    "phoneOptional": "Téléphone (facultatif)",
+    "emailOptional": "E-mail",
+    "phoneOptional": "Téléphone",
     "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",
     "noEmail": "Pas d'e-mail",
     "paper": "Location sur contrat papier (déjà commencée ou terminée)",
@@ -3333,7 +3333,7 @@
     "context": "Appareil",
     "fixedOn": "Corrigé le",
     "statusLabel": "État",
-    "answerLabel": "Réponse à l'auteur (facultatif)",
+    "answerLabel": "Réponse à l'auteur",
     "save": "Enregistrer",
     "status": {
       "NEW": "Nouveau",

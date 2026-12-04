@@ -2,9 +2,8 @@
 
 import { useActionState, useId, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
-
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
 
 /** "changed": an amendment arrived while the page was open; the page now shows it. */
 export type SignContractState = { error?: "invalid" | "changed" };
@@ -36,10 +35,9 @@ export function SignContractForm({
   return (
     <>
       <form id={formId} action={run} className="bg-surface rounded-card space-y-4 p-4 print:hidden">
-        <label className="block max-w-md">
-          <span className={`${LABEL} text-muted mb-1 block`}>{labels.name}</span>
-          <input name="name" required minLength={2} maxLength={120} className={INPUT} />
-        </label>
+        <Field label={labels.name} className="max-w-md">
+          <input name="name" required minLength={2} maxLength={120} className={FIELD_CONTROL} />
+        </Field>
         <label className="flex items-start gap-3 text-sm">
           <input
             type="checkbox"

@@ -11,11 +11,22 @@ import { MIN_ADDRESS_QUERY, type AddressSuggestion } from "@/lib/address-search"
  * A combobox (WAI-ARIA): arrows move in the list, Enter picks, Escape closes.
  */
 export function AddressField({
+  name = "addressLine",
   defaultValue,
+  required = true,
+  fillForm = true,
+  placeholder,
   className,
+  "aria-describedby": describedBy,
 }: {
+  name?: string;
   defaultValue: string;
+  required?: boolean;
+  /** Picking a suggestion also fills postalCode, city and country (the driver form). */
+  fillForm?: boolean;
+  placeholder?: string;
   className: string;
+  "aria-describedby"?: string;
 }) {
   const t = useTranslations("Driver");
   const id = useId();
@@ -58,6 +69,11 @@ export function AddressField({
     setValue(s.line);
     setOpen(false);
     setStatus("found");
+    // Tell the form (AutoSubmitForm reprices the delivery on "change").
+    requestAnimationFrame(() =>
+      input.current?.dispatchEvent(new Event("change", { bubbles: true })),
+    );
+    if (!fillForm) return;
     const form = input.current?.form;
     const set = (name: string, v: string) => {
       const field = form?.elements.namedItem(name);
@@ -73,8 +89,9 @@ export function AddressField({
     <div className="relative">
       <input
         ref={input}
-        name="addressLine"
-        required
+        name={name}
+        required={required}
+        placeholder={placeholder}
         maxLength={200}
         autoComplete="street-address"
         role="combobox"
@@ -82,7 +99,7 @@ export function AddressField({
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
-        aria-describedby={`${id}-status`}
+        aria-describedby={[describedBy, `${id}-status`].filter(Boolean).join(" ")}
         value={value}
         onChange={(e) => {
           typed.current = true;
@@ -139,7 +156,7 @@ export function AddressField({
       )}
       <p id={`${id}-status`} aria-live="polite" className="mt-1 text-xs empty:hidden">
         {status === "found" && <span className="text-muted">{t("addressFound")}</span>}
-        {status === "unknown" && <span className="text-danger">{t("addressUnknown")}</span>}
+        {status === "unknown" && <span className="text-muted">{t("addressUnknown")}</span>}
       </p>
     </div>
   );

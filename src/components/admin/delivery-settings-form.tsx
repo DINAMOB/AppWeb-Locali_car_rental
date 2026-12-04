@@ -2,10 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
 
-const INPUT =
-  "rounded-control border-field bg-field-background w-full max-w-40 border px-3 py-2 tabular-nums";
+const INPUT = `${FIELD_CONTROL} tabular-nums`;
 
 type State = { error?: "invalid"; saved?: boolean };
 
@@ -22,8 +22,7 @@ export function DeliverySettingsForm({
   return (
     <form action={run} className="bg-surface rounded-card max-w-2xl space-y-4 p-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("ratePerKm")}</span>
+        <Field label={t("ratePerKm")} hint={t("ratePerKmHint")} className="max-w-40">
           <input
             name="ratePerKm"
             required
@@ -31,10 +30,8 @@ export function DeliverySettingsForm({
             defaultValue={values.ratePerKm}
             className={INPUT}
           />
-          <span className="text-muted mt-1 block text-xs">{t("ratePerKmHint")}</span>
-        </label>
-        <label className="block">
-          <span className={`${LABEL} text-muted mb-1 block`}>{t("flatFee")}</span>
+        </Field>
+        <Field label={t("flatFee")} hint={t("flatFeeHint")} className="max-w-40">
           <input
             name="flatFee"
             required
@@ -42,8 +39,7 @@ export function DeliverySettingsForm({
             defaultValue={values.flatFee}
             className={INPUT}
           />
-          <span className="text-muted mt-1 block text-xs">{t("flatFeeHint")}</span>
-        </label>
+        </Field>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>

@@ -2,7 +2,8 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
 import { authClient } from "@/lib/auth-client";
 
 /**
@@ -60,16 +61,15 @@ export function ChangeEmailForm({
   return (
     <form onSubmit={onSubmit} className="max-w-sm space-y-3" noValidate>
       <p className="text-sm">{t(verified ? "introVerified" : "introUnverified")}</p>
-      <label className="block space-y-1">
-        <span>{t("newEmail")}</span>
+      <Field label={t("newEmail")}>
         <input
           name="newEmail"
           type="email"
           required
           autoComplete="email"
-          className="border-field bg-field-background rounded-card w-full border px-3 py-2"
+          className={FIELD_CONTROL}
         />
-      </label>
+      </Field>
       {errorKey && (
         <p role="alert" className="text-danger text-sm">
           {t(`errors.${errorKey}`)}

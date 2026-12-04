@@ -8,7 +8,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { PasswordField } from "@/components/auth/password-field";
 import { legalTags } from "@/components/legal-page";
-import { BUTTON_PRIMARY } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD, FIELD_CONTROL, FIELD_LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { authClient, landingPath, needsSecondFactor, twoFactorPath } from "@/lib/auth-client";
 import { isPlainPersonName } from "@/lib/person-name";
@@ -186,33 +186,37 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
         noValidate
       >
         {isSignUp && (
-          <label className="block space-y-1">
-            <span>{t("name")}</span>
-            <input
-              {...register("name")}
-              autoComplete="name"
-              aria-required="true"
-              aria-invalid={errors.name ? true : undefined}
-              aria-describedby={describedBy(errors.name && ids.name)}
-              className="border-field bg-field-background rounded-card w-full border px-3 py-2"
-            />
+          <div className="space-y-1">
+            <label className={FIELD}>
+              <span className={FIELD_LABEL}>{t("name")}</span>
+              <input
+                {...register("name")}
+                autoComplete="name"
+                aria-required="true"
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={describedBy(errors.name && ids.name)}
+                className={FIELD_CONTROL}
+              />
+            </label>
             {fieldError(ids.name, errors.name?.message)}
-          </label>
+          </div>
         )}
-        <label className="block space-y-1">
-          <span>{t("email")}</span>
-          <input
-            {...register("email")}
-            type="email"
-            aria-required="true"
-            autoComplete="email"
-            spellCheck={false}
-            aria-invalid={errors.email ? true : undefined}
-            aria-describedby={describedBy(errors.email && ids.email)}
-            className="border-field bg-field-background rounded-card w-full border px-3 py-2"
-          />
+        <div className="space-y-1">
+          <label className={FIELD}>
+            <span className={FIELD_LABEL}>{t("email")}</span>
+            <input
+              {...register("email")}
+              type="email"
+              aria-required="true"
+              autoComplete="email"
+              spellCheck={false}
+              aria-invalid={errors.email ? true : undefined}
+              aria-describedby={describedBy(errors.email && ids.email)}
+              className={FIELD_CONTROL}
+            />
+          </label>
           {fieldError(ids.email, errors.email?.message)}
-        </label>
+        </div>
         <PasswordField
           {...register("password")}
           label={t("password")}

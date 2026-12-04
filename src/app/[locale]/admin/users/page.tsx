@@ -3,11 +3,13 @@ import { StaffRoleForm } from "@/components/admin/staff-role-form";
 import {
   BUTTON_SECONDARY,
   DESCRIPTION,
+  FIELD_CONTROL,
   INFO_TERM,
   PAGE_TITLE,
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
+import { Field } from "@/components/field";
 import { Suspense } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { QuickSearch, ResultCount } from "@/components/admin/filter-form";
@@ -209,12 +211,11 @@ async function Team() {
                     action={setPermissionsAction.bind(null, u.id)}
                     className="bg-surface rounded-card mt-3 max-w-2xl space-y-3 p-4"
                   >
-                    <label className="block space-y-1">
-                      <span className={INFO_TERM}>{t("staffRoles.roleOf", { name: u.name })}</span>
+                    <Field label={t("staffRoles.roleOf", { name: u.name })} className="max-w-sm">
                       <select
                         name="staffRoleId"
                         defaultValue={u.staffRole?.id ?? ""}
-                        className="border-field bg-field-background rounded-card w-full max-w-sm border px-3 py-2"
+                        className={FIELD_CONTROL}
                       >
                         <option value="">{t("staffRoles.custom")}</option>
                         {roles.map((r) => (
@@ -223,7 +224,7 @@ async function Team() {
                           </option>
                         ))}
                       </select>
-                    </label>
+                    </Field>
                     <fieldset className="space-y-1">
                       <legend className={`${INFO_TERM} pb-1`}>
                         {t("staffRoles.customRights")}

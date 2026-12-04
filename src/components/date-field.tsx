@@ -38,6 +38,8 @@ export function DateField({
   max,
   openAt,
   openYearsBack,
+  after,
+  afterStrict = false,
   className,
   ...aria
 }: {
@@ -59,6 +61,14 @@ export function DateField({
   openAt?: string;
   /** While empty, open this many years back (a birth date: 18). */
   openYearsBack?: number;
+  /**
+   * Name of the date field this one cannot come before, in the same form (an end after its
+   * start, an expiry after the issue). Followed live: earlier days cannot be picked, and a value
+   * already before it is refused, in red, until one of the two changes.
+   */
+  after?: string;
+  /** Strictly after (an expiry on the day of issue is refused). */
+  afterStrict?: boolean;
   /** Classes of the button; the site's field look by default. */
   className?: string;
   "aria-label"?: string;
@@ -84,7 +94,31 @@ export function DateField({
     new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
   // Read when the panel opens, never while rendering (the page may be prerendered).
   const [today, setToday] = useState("");
-  const minDay = resolveDay(min, today);
+  // The other field's day, read from the form now and on each of its changes.
+  const [linked, setLinked] = useState("");
+  useEffect(() => {
+    if (!after) return;
+    const form = root.current?.closest("form");
+    if (!form) return;
+    const read = () => {
+      const other = form.elements.namedItem(after);
+      setLinked(other instanceof HTMLInputElement ? other.value : "");
+    };
+    read();
+    form.addEventListener("change", read);
+    return () => form.removeEventListener("change", read);
+  }, [after]);
+  const linkedMin = isDay(linked) ? (afterStrict ? addDays(linked, 1) : linked) : undefined;
+  const minFor = (day: Day) => {
+    const own = resolveDay(min, day);
+    return linkedMin && (!own || linkedMin > own) ? linkedMin : own;
+  };
+  const tooEarly = Boolean(linkedMin && isDay(date) && date < linkedMin);
+  const copy = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    copy.current?.setCustomValidity(tooEarly ? t("beforeLinked") : "");
+  }, [tooEarly, t]);
+  const minDay = minFor(today);
   const maxDay = resolveDay(max, today);
   const allowed = (day: Day) => (!minDay || day >= minDay) && (!maxDay || day <= maxDay);
 
@@ -104,7 +138,7 @@ export function DateField({
   function openPanel() {
     const today = agencyDayAndTime(new Date()).day;
     setToday(today);
-    const minDay = resolveDay(min, today);
+    const minDay = minFor(today);
     const maxDay = resolveDay(max, today);
     const back = openYearsBack ? resolveDay(`today-${openYearsBack}y`, today) : undefined;
     let target = isDay(date) ? date : isDay(openAt) ? openAt : (back ?? today);
@@ -203,7 +237,7 @@ export function DateField({
   const panelId = `${id}-panel`;
 
   return (
-    <div ref={root} className="relative min-w-0">
+    <div ref={root} data-invalid={tooEarly || undefined} className="relative min-w-0">
       <button
         ref={trigger}
         type="button"
@@ -222,14 +256,20 @@ export function DateField({
         <span className={`truncate ${shown ? "" : "text-muted"}`}>{shown ?? t("choose")}</span>
         <CalendarIcon />
       </button>
+      {tooEarly && (
+        <span role="alert" className="text-danger block pt-1 text-xs">
+          {t("beforeLinked")}
+        </span>
+      )}
       <input ref={hidden} type="hidden" name={name} value={date} />
       {/* Required: the browser checks this copy (a hidden input is never checked) and shows its
           message under the button. Out of the tab order and of the accessibility tree. */}
-      {required && (
+      {(required || after) && (
         <input
+          ref={copy}
           tabIndex={-1}
           aria-hidden="true"
-          required
+          required={required}
           value={date}
           onChange={() => {}}
           onFocus={() => trigger.current?.focus()}

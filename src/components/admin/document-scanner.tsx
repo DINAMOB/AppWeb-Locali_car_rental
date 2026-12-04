@@ -12,7 +12,8 @@ import {
   type PointerEvent,
 } from "react";
 import type { ScanActionState } from "@/app/[locale]/admin/scans/actions";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import { Field } from "@/components/field";
 import {
   applyTransform,
   buildImagePdf,
@@ -360,16 +361,14 @@ export function DocumentScanner({
             </ol>
           )}
           {withLabel && pages.length > 0 && (
-            <label className="block max-w-md space-y-1 text-sm">
-              <span className="font-medium">{t("labelField")}</span>
+            <Field label={t("labelField")} hint={t("labelHint")} className="max-w-md">
               <input
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 maxLength={MAX_SCAN_LABEL}
-                className="border-field bg-field-background rounded-control w-full border px-3 py-2"
+                className={FIELD_CONTROL}
               />
-              <span className="text-muted block text-xs">{t("labelHint")}</span>
-            </label>
+            </Field>
           )}
           <div className="flex flex-wrap gap-3">
             <button

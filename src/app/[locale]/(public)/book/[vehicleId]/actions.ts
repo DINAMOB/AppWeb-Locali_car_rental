@@ -135,12 +135,9 @@ export async function createBookingAction(
   });
 }
 
-/** Guest bookings per address and quarter of an hour: enough for a family, not for a script. */
-const GUEST_ATTEMPTS = 5;
-const GUEST_WINDOW_MS = 15 * 60_000;
-/** Same email address: twice an hour at most. */
-const GUEST_EMAIL_ATTEMPTS = 2;
-const GUEST_EMAIL_WINDOW_MS = 60 * 60_000;
+/** Guest bookings per connection (IP) and hour. */
+const GUEST_ATTEMPTS = 3;
+const GUEST_WINDOW_MS = 60 * 60_000;
 
 /**
  * A visitor without an account orders: name, email and driver details typed on the page. The
@@ -155,6 +152,8 @@ export async function createGuestBookingAction(
 ): Promise<BookingFormState> {
   // Signed in meanwhile (another tab): the page offers the normal order on reload.
   if (await getSession()) return { error: "invalidForm" };
+  // Anti-bot, as strict as a real customer allows (owner request): a few guest bookings per
+  // connection and hour. No limit per email address any more.
   if (
     !allowAttempt(`guest-booking:${clientIp(await headers())}`, GUEST_ATTEMPTS, GUEST_WINDOW_MS)
   ) {
@@ -171,11 +170,7 @@ export async function createGuestBookingAction(
     const value = formData.get(key);
     return typeof value === "string" ? value : "";
   };
-  // Per address as well as per IP: nobody gets a stream of "booking received" emails.
   const email = text("email").trim().toLowerCase();
-  if (!allowAttempt(`guest-email:${email}`, GUEST_EMAIL_ATTEMPTS, GUEST_EMAIL_WINDOW_MS)) {
-    return { error: "tooManyAttempts" };
-  }
   const createAccount = formData.get("createAccount") === "on";
   const result = await createGuestBooking(
     { name: text("name"), email, createAccount, driver: driver.value, vehicleId, ...order },

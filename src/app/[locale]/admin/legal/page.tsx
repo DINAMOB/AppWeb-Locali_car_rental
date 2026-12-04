@@ -2,7 +2,14 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  FIELD_CONTROL,
+  PAGE_TITLE,
+  SECTION_TITLE,
+} from "@/components/ui";
+import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DATE_TIME_FORMAT } from "@/lib/date-format";
 import { LEGAL_FIELDS } from "@/lib/legal-info";
@@ -96,8 +103,6 @@ async function Terms() {
   );
 }
 
-const INPUT = "border-field bg-field-background rounded-card w-full border px-3 py-2";
-
 async function LegalInfoForm() {
   await requireAdmin("LEGAL");
   const [t, info, locale] = await Promise.all([
@@ -111,16 +116,15 @@ async function LegalInfoForm() {
       <p className="text-muted text-sm">{t("legal.intro")}</p>
       <div className="grid gap-4 sm:grid-cols-2">
         {LEGAL_FIELDS.map((field) => (
-          <label key={field} className="block space-y-1">
-            <span>{t(`fields.${field}`)}</span>
+          <Field key={field} label={t(`fields.${field}`)}>
             <input
               name={field}
               defaultValue={info[field] ?? ""}
               maxLength={300}
               type={field === "email" ? "email" : field === "mediatorWebsite" ? "url" : "text"}
-              className={INPUT}
+              className={FIELD_CONTROL}
             />
-          </label>
+          </Field>
         ))}
       </div>
       <button type="submit" className={BUTTON_PRIMARY}>

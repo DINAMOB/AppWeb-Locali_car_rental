@@ -88,7 +88,7 @@ export async function RentalSearchForm({
   /** /cars sidebar and vehicle page: an outlined field per moment. */
   const moment = (prefix: "start" | "end", label: string, defaultTime: string) => (
     <fieldset className="min-w-0">
-      <legend className={`${LABEL} text-muted mb-1`}>{label}</legend>
+      <legend className="sr-only">{label}</legend>
       <DateTimeField
         name={prefix}
         look="field"

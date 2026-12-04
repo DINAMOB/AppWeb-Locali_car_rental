@@ -1,10 +1,12 @@
 "use client";
 
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { startTransition, useActionState, useState, type ChangeEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useRef, useState, type ChangeEvent } from "react";
 import { saveVehicleAction, type VehicleFormState } from "@/app/[locale]/admin/vehicles/actions";
 import { FILE_INPUT, shrink } from "@/components/fleet-care/photo-picker";
-import { BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { useFieldError } from "@/lib/form-errors";
 import { VehicleImage } from "@/components/vehicle-image";
 import { DEFAULT_SERVICE_INTERVAL_KM } from "@/lib/maintenance";
 import { formatCents } from "@/lib/money";
@@ -19,17 +21,24 @@ import { DateField } from "@/components/date-field";
 
 // Vehicle create / edit form. The Server Action re-validates everything (src/lib/vehicle-form.ts).
 
-const INPUT = "rounded-control border-field bg-field-background w-full border px-3 py-2";
+const INPUT = FIELD_CONTROL;
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="block min-w-0">
-      <span className={`${LABEL} text-muted mb-1 block`}>{label}</span>
-      {children}
-      {hint && <span className="text-muted mt-1 block text-xs">{hint}</span>}
-    </label>
-  );
-}
+/** The field behind each refusal of the Server Action. */
+const ERROR_FIELDS = {
+  invalidYear: "year",
+  invalidPlate: "plate",
+  plateTaken: "plate",
+  invalidSeats: "seats",
+  invalidRate: "dailyRate",
+  invalidDeposit: "deposit",
+  invalidYoungDeposit: "youngDriverDeposit",
+  invalidImage: "photo",
+  photoUnavailable: "photo",
+  invalidInspectionDate: "technicalInspectionDueOn",
+  invalidServiceInterval: "serviceIntervalKm",
+  invalidServiceKm: "lastServiceKm",
+  invalidExcess: "insuranceExcess",
+};
 
 /** Amounts are shown in euros with a comma, the way staff type them. */
 const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
@@ -83,6 +92,8 @@ export function VehicleForm({
     : null;
   const [preview, setPreview] = useState<string | null>(null);
   const [shrinking, setShrinking] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, ERROR_FIELDS);
 
   // Shrunk in the browser and put back in the input: the form submits the small version.
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -107,6 +118,7 @@ export function VehicleForm({
 
   return (
     <form
+      ref={form}
       // Not <form action>: React would empty every field after a refusal (plate taken…).
       onSubmit={(e) => {
         e.preventDefault();
@@ -134,16 +146,18 @@ export function VehicleForm({
             className={INPUT}
           />
         </Field>
-        <Field label={t("year")}>
-          <input
-            name="year"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            required
-            defaultValue={values?.year}
-            onChange={(e) => setYear(e.currentTarget.value)}
-            className={`${INPUT} tabular-nums`}
-          />
+        <div className="min-w-0">
+          <Field label={t("year")}>
+            <input
+              name="year"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              required
+              defaultValue={values?.year}
+              onChange={(e) => setYear(e.currentTarget.value)}
+              className={`${INPUT} tabular-nums`}
+            />
+          </Field>
           <label className="mt-2 flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -153,7 +167,7 @@ export function VehicleForm({
             />
             {t("showYear")}
           </label>
-        </Field>
+        </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">
         <Field label={t("plate")} hint={t("plateHint")}>
@@ -248,7 +262,11 @@ export function VehicleForm({
           />
         </Field>
       </div>
-      <Field label={t("youngDriverDeposit")} hint={t("youngDriverDepositHint")}>
+      <Field
+        label={t("youngDriverDeposit")}
+        hint={t("youngDriverDepositHint")}
+        className="sm:max-w-xs"
+      >
         <input
           name="youngDriverDeposit"
           inputMode="decimal"
@@ -256,7 +274,7 @@ export function VehicleForm({
           defaultValue={
             values?.youngDriverDepositCents != null ? euros(values.youngDriverDepositCents) : ""
           }
-          className={`${INPUT} tabular-nums sm:max-w-xs`}
+          className={`${INPUT} tabular-nums`}
         />
       </Field>
       <fieldset className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[15rem_repeat(2,11rem)]">
@@ -264,6 +282,7 @@ export function VehicleForm({
         <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
           <DateField
             name="technicalInspectionDueOn"
+            className={FIELD_PICKER}
             defaultValue={values?.technicalInspectionDueOn?.toISOString().slice(0, 10)}
           />
         </Field>
@@ -334,7 +353,9 @@ export function VehicleForm({
             </div>
           )
         )}
-        <Field label={t("imageUrl")} hint={t("imageUrlHint")}>
+        {/* A file input keeps its own look: no frame around the button. */}
+        <label className="block min-w-0">
+          <span className={`${LABEL} text-muted mb-1 block`}>{t("imageUrl")}</span>
           <input
             type="file"
             name="photo"
@@ -342,7 +363,8 @@ export function VehicleForm({
             onChange={onPhoto}
             className={FILE_INPUT}
           />
-        </Field>
+          <span className="text-muted mt-1 block text-xs">{t("imageUrlHint")}</span>
+        </label>
         {values?.imageUrl && (
           <label className="flex items-center gap-3 text-sm">
             <input type="checkbox" name="removePhoto" className="accent-link size-6 shrink-0" />

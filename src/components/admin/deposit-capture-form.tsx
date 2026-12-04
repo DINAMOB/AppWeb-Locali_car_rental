@@ -2,13 +2,11 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useActionState } from "react";
-import { BUTTON_DANGER, LABEL } from "@/components/ui";
+import { Field } from "@/components/field";
+import { BUTTON_DANGER, FIELD_CONTROL } from "@/components/ui";
 import type { AdminActionState } from "@/lib/admin-action";
 import { parseEurosToCents } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
-
-const INPUT =
-  "rounded-control border-field bg-field-background min-h-12 w-40 border px-3 py-2 tabular-nums";
 
 /** Staff keeps part of a held deposit. The Server Action re-checks the role and the amount. */
 export function DepositCaptureForm({
@@ -32,8 +30,7 @@ export function DepositCaptureForm({
       }}
       className="flex flex-wrap items-end gap-3"
     >
-      <label>
-        <span className={`${LABEL} text-muted mb-1 block`}>{t("deposit.captureAmount")}</span>
+      <Field label={t("deposit.captureAmount")} className="w-40">
         <input
           name="amount"
           inputMode="decimal"
@@ -41,10 +38,11 @@ export function DepositCaptureForm({
           autoComplete="off"
           placeholder={t("amountPlaceholder")}
           aria-invalid={state.error ? true : undefined}
+          data-invalid={state.error ? "" : undefined}
           aria-describedby={state.error ? "deposit-capture-error" : undefined}
-          className={INPUT}
+          className={`${FIELD_CONTROL} tabular-nums`}
         />
-      </label>
+      </Field>
       <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_DANGER}>
         {pending ? t("working") : t("deposit.capture")}
       </button>
