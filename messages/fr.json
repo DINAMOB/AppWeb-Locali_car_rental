@@ -2455,6 +2455,11 @@
         "update": "Option de location modifiée",
         "enable": "Option proposée sur un véhicule",
         "disable": "Option retirée d'un véhicule"
+      },
+      "testData": {
+        "mark": "Marqué comme données de test",
+        "unmark": "Marque « test » retirée",
+        "purge": "Données de test supprimées"
       }
     },
     "targets": {
@@ -4305,6 +4310,34 @@
       "calendarOff": "L'agenda Google n'est pas configuré sur ce serveur.",
       "calendarForbidden": "Google refuse : dans les paramètres de l'agenda, donnez au compte de service le droit « Modifier et gérer le partage ».",
       "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes."
+    }
+  },
+  "TestData": {
+    "title": "Données de test",
+    "intro": "Un client ou un véhicule marqué « test » peut être supprimé définitivement avec tout ce qui s'y rattache : réservations, contrats, factures, paiements, photos, documents. Les vrais clients et véhicules gardent leurs documents (conservation légale) : ils ne peuvent pas être supprimés ici.",
+    "searchPlaceholder": "Client (nom, e-mail, téléphone) ou véhicule (marque, modèle, immatriculation)",
+    "empty": "Aucun client ni véhicule ne correspond.",
+    "customers": "Clients",
+    "vehicles": "Véhicules",
+    "badge": "Test",
+    "mark": "Marquer comme test",
+    "unmark": "Retirer la marque",
+    "purge": "Supprimer définitivement",
+    "willDelete": "Sera supprimé : {bookings, plural, =0 {aucune réservation} one {# réservation} other {# réservations}}, {contracts, plural, =0 {aucun contrat} one {# contrat} other {# contrats}}, {invoices, plural, =0 {aucune facture} one {# facture ou avoir} other {# factures ou avoirs}}, {payments, plural, =0 {aucun paiement} one {# paiement} other {# paiements}}, {photos, plural, =0 {aucune photo} one {# photo} other {# photos}}, {scans, plural, =0 {aucun document numérisé} one {# document numérisé} other {# documents numérisés}}. Irréversible.",
+    "numberingGap": "Les numéros des factures supprimées laisseront un trou dans la numérotation : à réserver aux données de test.",
+    "confirmName": "Tapez le nom « {value} » pour confirmer",
+    "confirmPlate": "Tapez l'immatriculation « {value} » pour confirmer",
+    "purgeSubmit": "Supprimer définitivement",
+    "references": "Réservations concernées : {list}.",
+    "outcome": {
+      "marked": "Marqué comme données de test.",
+      "unmarked": "Marque retirée.",
+      "purged": "Supprimé définitivement, avec tout ce qui s'y rattachait.",
+      "unknown": "Introuvable : il a peut-être déjà été supprimé.",
+      "notTestData": "Pas marqué comme données de test : rien n'a été supprimé.",
+      "staff": "Un compte de l'équipe ne se supprime pas ici.",
+      "realBookings": "Ce véhicule a des réservations de clients qui ne sont pas marqués « test » : marquez-les ou gardez le véhicule.",
+      "confirmMismatch": "La confirmation ne correspond pas : rien n'a été supprimé."
     }
   }
 }

@@ -80,6 +80,9 @@ export const AUDIT_ACTIONS = [
   "calendar.request",
   "calendar.share",
   "calendar.unshare",
+  "testData.mark",
+  "testData.unmark",
+  "testData.purge",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

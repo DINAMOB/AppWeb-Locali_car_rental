@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { MaintenanceSwitch } from "@/components/developer/maintenance-switch";
+import { TestDataPurge } from "@/components/developer/test-data-purge";
 import { InfoList } from "@/components/info-list";
 import { Loading } from "@/components/loading";
 import { BUTTON_SECONDARY, FIELD_CONTROL, SUBSECTION_TITLE } from "@/components/ui";
@@ -25,9 +26,8 @@ const STATUS_CLASS: Record<ProblemStatus, string> = {
   FIXED: "border-success text-success bg-success/10",
 };
 
-// Developer space: the team's problem reports, nothing else. Developer accounts are not staff:
-// no back office page, no customer, vehicle or booking data (requireAdmin refuses them).
-export default async function DevPage() {
+// Developer space: maintenance switch, test data purge (D48) and the team's problem reports.
+export default async function DevPage({ searchParams }: PageProps<"/[locale]/developer">) {
   const t = await getTranslations("Support");
   return (
     // data-console: no public footer or tab bar here (globals.css), this account cannot book.
@@ -35,17 +35,24 @@ export default async function DevPage() {
       <LeftBehindFlag name="console" />
       <ConsolePageHead title={t("developer")} description={t("developerScope")} />
       <Suspense fallback={<Loading />}>
-        <DeveloperOnly />
+        <DeveloperOnly searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function DeveloperOnly() {
+async function DeveloperOnly({
+  searchParams,
+}: {
+  searchParams: PageProps<"/[locale]/developer">["searchParams"];
+}) {
   await requireDeveloper();
+  const params = await searchParams;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   return (
     <>
       <MaintenanceSwitch />
+      <TestDataPurge q={(one(params.q) ?? "").slice(0, 100)} outcome={one(params.testData)} />
       <Reports />
     </>
   );

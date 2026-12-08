@@ -153,6 +153,9 @@ model User {
   /// Admin excused from the second factor required in production. Set by the developer only
   /// (/admin/users, staff account), logged (user.twoFactorOptional). Decision D29.
   twoFactorOptional     Boolean           @default(false)
+  /// Marked by the developer as test data (/developer, D48): only such an account can be purged
+  /// completely, invoices and contracts included. Never set elsewhere (input: false in auth).
+  isTestData            Boolean           @default(false)
   /// When the customer asked for the offers newsletter (proof of consent, CPCE L34-5). Null: not
   /// subscribed. Set only by the customer's own action, erased when they leave.
   offersOptInAt         DateTime?         @db.Timestamptz(3)
@@ -311,6 +314,9 @@ model Vehicle {
   /// Out of the fleet for good (src/server/vehicle-removal.ts): hidden everywhere, kept for the
   /// documents of its past rentals. Null: in the fleet.
   retiredAt                DateTime?       @db.Timestamptz(3)
+  /// Marked by the developer as test data (/developer, D48): only such a car can be purged
+  /// completely, with its bookings, invoices and contracts.
+  isTestData               Boolean         @default(false)
   createdAt                DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 

@@ -523,3 +523,18 @@ réservation (`BookingOption`, nom, description, prix) : la modifier ne change j
 recalculs (nouvelles dates, retour anticipé, offre, prolongation : chaque jour ajouté la facture aussi) ; un changement
 de véhicule (D46) retire celles que la nouvelle voiture ne propose pas. Contrat (schéma 8) et facture (schéma 6, une
 ligne par option) la montrent.
+
+### D48. Suppression des données de test — Pris (porteur, 08/12/2026)
+
+Des comptes et des véhicules d'essai (« 108 Test »…) se mêlent aux vrais en production. Le développeur (`/developer`,
+section « Données de test ») peut **marquer** un compte client ou un véhicule comme données de test
+(`User.isTestData`, `Vehicle.isTestData`, jamais modifiables ailleurs : `input: false` dans Better Auth), puis le
+**supprimer définitivement avec tout ce qui s'y rattache** : réservations, contrats et avenants, factures et avoirs,
+paiements, prolongations, états des lieux, dégâts, réparations, rendez-vous, photos et documents numérisés (fichiers
+effacés du stockage après la transaction), remises qui lui sont réservées, connexions. Seul ce qui est marqué peut
+partir : les vrais clients et véhicules gardent leurs documents (conservation légale, `docs/legal.md` section 4) et
+passent toujours par la suppression ou le retrait habituels. Garde-fous : jamais un compte de l'équipe ; un véhicule
+qui a des réservations de clients non marqués est refusé (les références sont listées) ; il faut retaper le nom ou
+l'immatriculation ; le récapitulatif dit ce qui sera supprimé. Une ligne d'audit (`testData.purge`, compteurs, sans
+nom du client) reste. Conséquence assumée : les numéros des factures supprimées laissent un trou dans la numérotation,
+c'est pourquoi la suppression est réservée aux données de test.

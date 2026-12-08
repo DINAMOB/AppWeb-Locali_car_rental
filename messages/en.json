@@ -2455,6 +2455,11 @@
         "update": "Rental option edited",
         "enable": "Option offered on a vehicle",
         "disable": "Option removed from a vehicle"
+      },
+      "testData": {
+        "mark": "Marked as test data",
+        "unmark": "Test data mark removed",
+        "purge": "Test data deleted"
       }
     },
     "targets": {
@@ -4305,6 +4310,34 @@
       "calendarOff": "Google Calendar is not set up on this server.",
       "calendarForbidden": "Google refuses: in the calendar settings, give the service account the “Make changes and manage sharing” right.",
       "calendarFailed": "Google is not answering. Try again in a few minutes."
+    }
+  },
+  "TestData": {
+    "title": "Test data",
+    "intro": "A customer or a car marked as “test” can be deleted for good with everything linked to it: bookings, contracts, invoices, payments, photos, documents. Real customers and cars keep their documents (legal retention): they cannot be deleted here.",
+    "searchPlaceholder": "Customer (name, email, phone) or car (brand, model, plate)",
+    "empty": "No customer or car matches.",
+    "customers": "Customers",
+    "vehicles": "Cars",
+    "badge": "Test",
+    "mark": "Mark as test",
+    "unmark": "Remove the mark",
+    "purge": "Delete for good",
+    "willDelete": "Will be deleted: {bookings, plural, =0 {no booking} one {# booking} other {# bookings}}, {contracts, plural, =0 {no contract} one {# contract} other {# contracts}}, {invoices, plural, =0 {no invoice} one {# invoice or credit note} other {# invoices or credit notes}}, {payments, plural, =0 {no payment} one {# payment} other {# payments}}, {photos, plural, =0 {no photo} one {# photo} other {# photos}}, {scans, plural, =0 {no scanned document} one {# scanned document} other {# scanned documents}}. This cannot be undone.",
+    "numberingGap": "The numbers of the deleted invoices will leave a gap in the numbering: keep this for test data.",
+    "confirmName": "Type the name “{value}” to confirm",
+    "confirmPlate": "Type the plate “{value}” to confirm",
+    "purgeSubmit": "Delete for good",
+    "references": "Bookings concerned: {list}.",
+    "outcome": {
+      "marked": "Marked as test data.",
+      "unmarked": "Mark removed.",
+      "purged": "Deleted for good, with everything linked to it.",
+      "unknown": "Not found: it may already have been deleted.",
+      "notTestData": "Not marked as test data: nothing was deleted.",
+      "staff": "A staff account is not deleted here.",
+      "realBookings": "This car has bookings by customers not marked as “test”: mark them or keep the car.",
+      "confirmMismatch": "The confirmation does not match: nothing was deleted."
     }
   }
 }

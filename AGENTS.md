@@ -265,6 +265,9 @@ Conséquences :
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`
   (`deletionScheduledAt`), annulable. Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).
+- Données de test (D48, `src/server/test-data.ts`, `/developer`) : seul un client ou un véhicule marqué `isTestData` par le
+  développeur se supprime avec tout (factures comprises). Nouvelle table liée à une réservation, un client ou un véhicule =
+  l'ajouter à `deleteBookings` / `purgeTestUser` / `purgeTestVehicle`.
 - Export RGPD du client : `src/server/data-export.ts`, `select` explicites. Une nouvelle donnée client s'y ajoute ;
   jamais de secret, d'identifiant interne ni de nom du personnel.
 - Disponibilité : `operationalVehicle` (`src/server/appointments.ts`) exclut une voiture sortie et non rendue,
