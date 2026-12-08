@@ -473,6 +473,14 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
                 {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
               </dd>
             )}
+            {booking.options.map((o) => (
+              <dd key={o.name} className="text-sm">
+                {ta("bookingFile.option", {
+                  name: o.name,
+                  amount: formatCents(format, o.dailyRateCents),
+                })}
+              </dd>
+            ))}
             {booking.deliveryFeeCents > 0 && (
               <dd className="text-sm">
                 {ta("bookingFile.delivery", {

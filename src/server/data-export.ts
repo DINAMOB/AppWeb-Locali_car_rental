@@ -49,6 +49,7 @@ export async function exportUserData(userId: string, now: Date) {
           dailyRateNote: true,
           discountPercent: true,
           discountCents: true,
+          options: { select: { name: true, dailyRateCents: true } },
           totalCents: true,
           depositCents: true,
           depositStatus: true,

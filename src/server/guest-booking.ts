@@ -50,6 +50,7 @@ export async function createGuestBooking(
       promoCode?: string | null;
       flightNumber?: string | null;
       customerNote?: string | null;
+      optionIds?: string[];
     };
   },
   locale: Locale,

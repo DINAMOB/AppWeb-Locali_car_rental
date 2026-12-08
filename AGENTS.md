@@ -189,6 +189,9 @@ Conséquences :
 - Prix par jour convenu au comptoir (D31, `src/lib/agency-rate.ts`) : agence seulement, motif obligatoire
   (`Booking.dailyRateNote`), remplace tarif **et** remises ; ne modifie jamais `Vehicle.dailyRateCents`.
 - Remises par jour de départ (`Discount.days`, `Discount.weekdays`) : jour lu à l'heure de l'agence, liste vide = aucune limite.
+- Options de véhicule (D47, `RentalOption`, `src/lib/rental-options.ts`, `src/server/rental-options.ts`) : propres à une voiture
+  ou du catalogue activées par voiture ; prix par jour **jamais remisé**, passé en 4e argument de `quoteRental`. `createBooking`
+  ne reçoit que des ids et relit les prix (`listVehicleOptions`) ; copiées sur `BookingOption`. Tout recalcul du total les rajoute.
 
 ## Réservation prise par l'agence
 

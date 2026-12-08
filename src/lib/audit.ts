@@ -14,6 +14,10 @@ export const AUDIT_ACTIONS = [
   "vehicle.delete",
   "vehicle.retire",
   "vehicle.restore",
+  "option.create",
+  "option.update",
+  "option.enable",
+  "option.disable",
   "appointment.create",
   "appointment.delete",
   "discount.create",
@@ -93,6 +97,7 @@ export const AUDIT_TARGETS = [
   "site",
   "staffRole",
   "partner",
+  "option",
 ] as const;
 export type AuditTargetType = (typeof AUDIT_TARGETS)[number];
 
@@ -114,6 +119,8 @@ export function auditTargetHref(targetType: string, targetId: string | null): st
       return `/admin/invoices/${targetId}`;
     case "discount":
       return "/admin/discounts"; // no page per discount: the list
+    case "option":
+      return "/admin/vehicles/options"; // catalogue option: the catalogue page
     case "user":
       return `/admin/users/${targetId}`; // a customer's page (staff: shown in the team tab)
     default:

@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { TermsDialog } from "./terms-dialog";
 import type { ReactNode } from "react";
-import { DraftNotice, LegalSection } from "@/components/legal-page";
+import { LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
 import { SignatureImage } from "@/components/signature-image";
 import {
@@ -300,7 +300,6 @@ async function ContractBody({
   const termsBody = (printed: boolean) => (
     <>
       {printed && <p className="text-muted text-sm">{termsVersion}</p>}
-      {c.terms.draftNotice && <DraftNotice>{c.terms.draftNotice}</DraftNotice>}
       {c.terms.sections.map((s) => (
         <LegalSection key={s.key} title={s.title} level={3} foldable={!printed}>
           {s.paragraphs.map((p, i) => (
@@ -490,6 +489,20 @@ async function ContractBody({
                   ],
                 ] as [string, ReactNode][])
               : []),
+            // Options (D47): absent before schema 8.
+            ...(c.price.options ?? []).map((o): [string, ReactNode] => [
+              o.name,
+              <>
+                {formatCents(format, o.totalCents)}
+                <span className="text-muted block text-xs">
+                  {t("price.optionPerDay", {
+                    days: c.period.daysBilled ?? 0,
+                    amount: formatCents(format, o.dailyRateCents),
+                  })}
+                  {o.description && ` · ${o.description}`}
+                </span>
+              </>,
+            ]),
             [
               t("price.total"),
               <>

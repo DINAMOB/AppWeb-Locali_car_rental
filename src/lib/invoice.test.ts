@@ -183,6 +183,31 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
       expect(parseInvoiceContent(c).schema).toBe(5);
     }
   });
+  it("bills each option on its own line per day, outside the discount (D47)", () => {
+    // 135.00 - 10 % = 121.50, plus 3 days × 15.00 of roof tent, plus 48.60 of delivery.
+    for (const discount of [{ percent: 10, amountCents: 1_350 }, null]) {
+      const rental = 13_500 - (discount?.amountCents ?? 0);
+      const c = buildInvoiceContent({
+        ...source,
+        discount,
+        options: [{ name: "Tente de toit", dailyRateCents: 1_500 }],
+        delivery: { feeCents: 4_860, km: 56 },
+        totalCents: rental + 4_500 + 4_860,
+      });
+      expect(c.schema).toBe(6);
+      expect(c.lines[0].totalCents).toBe(13_500);
+      expect(c.lines.find((l) => l.kind === "OPTION")).toMatchObject({
+        name: "Tente de toit",
+        quantity: 3,
+        unitPriceCents: 1_500,
+        totalCents: 4_500,
+      });
+      for (const key of ["totalCents", "netCents", "vatCents"] as const) {
+        expect(c.lines.reduce((sum, l) => sum + l[key], 0)).toBe(c[key]);
+      }
+      expect(parseInvoiceContent(c).schema).toBe(6);
+    }
+  });
   it("still reads invoices issued before discounts existed", () => {
     expect(parseInvoiceContent({ schema: 1, number: "F-1" }).number).toBe("F-1");
   });

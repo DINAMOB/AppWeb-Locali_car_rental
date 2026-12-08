@@ -62,9 +62,9 @@ type Nullable = string | null;
 export type InvoiceContent = {
   /**
    * 2 added the DISCOUNT line. 4 added `order` (after-sales partner invoices, D34). 5 added the
-   * DELIVERY line (D38).
+   * DELIVERY line (D38). 6 added the OPTION lines (D47).
    */
-  schema: 1 | 2 | 3 | 4 | 5;
+  schema: 1 | 2 | 3 | 4 | 5 | 6;
   kind: "INVOICE" | "CREDIT_NOTE";
   number: string;
   issuedAt: string;
@@ -97,9 +97,11 @@ export type InvoiceContent = {
    * add up to the totals. Amounts change sign on a credit note.
    */
   lines: {
-    kind: "RENTAL" | "DISCOUNT" | "DELIVERY";
+    kind: "RENTAL" | "DISCOUNT" | "DELIVERY" | "OPTION";
     /** DISCOUNT line only. */
     percent?: number;
+    /** OPTION line only: its name as agreed on the booking (quantity: days). */
+    name?: string;
     /** DELIVERY line only: kilometres billed, null when an address could not be checked. */
     km?: number | null;
     quantity: number;
@@ -132,6 +134,8 @@ export type InvoiceSource = {
   discount?: { percent: number; amountCents: number } | null;
   /** Delivery and collection (D38), already in totalCents. */
   delivery?: { feeCents: number; km: number | null } | null;
+  /** Options taken (D47), already in totalCents: `days` × their rate each, never discounted. */
+  options?: { name: string; dailyRateCents: number }[];
   totalCents: number;
   vatRateBp?: number;
   paymentMethod?: PaymentMethod;
@@ -146,16 +150,71 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   const discount = s.discount ?? null;
   const delivery = s.delivery && s.delivery.feeCents > 0 ? s.delivery : null;
   const deliveryCents = delivery?.feeCents ?? 0;
-  const rentalTotal = s.totalCents - deliveryCents + (discount?.amountCents ?? 0);
-  const rental = splitVat(rentalTotal, vatRateBp);
-  // The last line takes what is left, so that rounding never breaks lines = totals.
-  const deliverySplit = splitVat(deliveryCents, vatRateBp);
-  const deliveryNet = discount ? deliverySplit.netCents : netCents - rental.netCents;
-  const deliveryVat = discount ? deliverySplit.vatCents : vatCents - rental.vatCents;
-  const discountNet = netCents - rental.netCents - (delivery ? deliveryNet : 0);
-  const discountVat = vatCents - rental.vatCents - (delivery ? deliveryVat : 0);
+  const options = (s.options ?? []).map((o) => ({ ...o, totalCents: s.days * o.dailyRateCents }));
+  const optionsCents = options.reduce((sum, o) => sum + o.totalCents, 0);
+  const rentalTotal = s.totalCents - deliveryCents - optionsCents + (discount?.amountCents ?? 0);
+  type Line = InvoiceContent["lines"][number];
+  const line = (fields: Omit<Line, "unitNetCents" | "netCents" | "vatCents">): Line => {
+    const split = splitVat(fields.totalCents, vatRateBp);
+    return {
+      ...fields,
+      unitNetCents: splitVat(fields.unitPriceCents, vatRateBp).netCents,
+      netCents: split.netCents,
+      vatCents: split.vatCents,
+    };
+  };
+  const lines: Line[] = [
+    line({
+      kind: "RENTAL",
+      quantity: s.days,
+      unitPriceCents: s.dailyRateCents,
+      totalCents: rentalTotal,
+    }),
+    ...(discount
+      ? [
+          line({
+            kind: "DISCOUNT",
+            percent: discount.percent,
+            quantity: 1,
+            unitPriceCents: -discount.amountCents,
+            totalCents: -discount.amountCents,
+          }),
+        ]
+      : []),
+    ...options.map((o) =>
+      line({
+        kind: "OPTION",
+        name: o.name,
+        quantity: s.days,
+        unitPriceCents: o.dailyRateCents,
+        totalCents: o.totalCents,
+      }),
+    ),
+    ...(delivery
+      ? [
+          line({
+            kind: "DELIVERY",
+            km: delivery.km,
+            quantity: 1,
+            unitPriceCents: deliveryCents,
+            totalCents: deliveryCents,
+          }),
+        ]
+      : []),
+  ];
+  // Rounding never breaks lines = totals: one line takes what is left, the discount when there
+  // is one (its unit amount is the line itself), else the last line. Single-unit lines show the
+  // same net per unit as in total.
+  const balancing = discount ? 1 : lines.length - 1;
+  if (balancing > 0) {
+    const others = lines.filter((_, i) => i !== balancing);
+    const l = lines[balancing];
+    l.netCents = netCents - others.reduce((sum, o) => sum + o.netCents, 0);
+    l.vatCents = vatCents - others.reduce((sum, o) => sum + o.vatCents, 0);
+    if (l.quantity === 1) l.unitNetCents = l.netCents;
+  }
   return {
-    schema: delivery ? 5 : 4,
+    schema: options.length > 0 ? 6 : delivery ? 5 : 4,
     kind: "INVOICE",
     number: s.number,
     issuedAt: s.issuedAt.toISOString(),
@@ -169,45 +228,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
       endAt: s.booking.endAt.toISOString(),
     },
     vehicle: s.vehicle,
-    lines: [
-      {
-        kind: "RENTAL",
-        quantity: s.days,
-        unitPriceCents: s.dailyRateCents,
-        unitNetCents: splitVat(s.dailyRateCents, vatRateBp).netCents,
-        totalCents: rentalTotal,
-        netCents: rental.netCents,
-        vatCents: rental.vatCents,
-      },
-      ...(discount
-        ? [
-            {
-              kind: "DISCOUNT" as const,
-              percent: discount.percent,
-              quantity: 1,
-              unitPriceCents: -discount.amountCents,
-              unitNetCents: discountNet,
-              totalCents: -discount.amountCents,
-              netCents: discountNet,
-              vatCents: discountVat,
-            },
-          ]
-        : []),
-      ...(delivery
-        ? [
-            {
-              kind: "DELIVERY" as const,
-              km: delivery.km,
-              quantity: 1,
-              unitPriceCents: deliveryCents,
-              unitNetCents: deliveryNet,
-              totalCents: deliveryCents,
-              netCents: deliveryNet,
-              vatCents: deliveryVat,
-            },
-          ]
-        : []),
-    ],
+    lines,
     vatRateBp,
     totalCents: s.totalCents,
     netCents,
@@ -255,7 +276,7 @@ export function buildCreditNoteContent(
 /** Reads Invoice.content back (Prisma types it as Json). Throws on an unknown schema. */
 export function parseInvoiceContent(json: unknown): InvoiceContent {
   const schema = typeof json === "object" && json ? (json as { schema?: unknown }).schema : null;
-  if (schema !== 1 && schema !== 2 && schema !== 3 && schema !== 4 && schema !== 5)
+  if (schema !== 1 && schema !== 2 && schema !== 3 && schema !== 4 && schema !== 5 && schema !== 6)
     throw new Error("Unknown invoice content schema");
   return json as InvoiceContent;
 }

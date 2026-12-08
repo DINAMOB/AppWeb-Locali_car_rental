@@ -56,7 +56,7 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(7);
+    expect(c.schema).toBe(8);
     // First page of the agency's CGL.
     expect(c.customer.phone).toBe("0692 00 00 00");
     expect(c.driver.idNumber).toBe("X4RTBPFW4");
@@ -78,6 +78,7 @@ describe("buildContractContent", () => {
       dailyRateCents: 4500,
       discount: null,
       delivery: null,
+      options: [],
       totalCents: 13500,
       payment: "AT_COUNTER",
       depositCents: 80000,
@@ -142,7 +143,6 @@ describe("buildContractContent", () => {
     expect(c.terms.sections.find((s) => s.key === "object")?.paragraphs[0]).toBe(
       m.Terms.sections.object.p1,
     );
-    expect(c.terms.draftNotice).toBe(TERMS.draft ? m.Terms.draft : null);
   });
 });
 

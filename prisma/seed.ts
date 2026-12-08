@@ -211,6 +211,41 @@ function demoInsurance(plate: string) {
   };
 }
 
+/**
+ * Rental options (D47): the Duster's own roof tent, and a baby seat from the catalogue switched on
+ * for the Duster and the Clio. Created only when missing (by name), like the partner.
+ */
+async function seedRentalOptions() {
+  const duster = await prisma.vehicle.findUniqueOrThrow({ where: { plate: "GC-789-CC" } });
+  const clio = await prisma.vehicle.findUniqueOrThrow({ where: { plate: "GA-123-AA" } });
+  if (!(await prisma.rentalOption.findFirst({ where: { vehicleId: duster.id } }))) {
+    await prisma.rentalOption.create({
+      data: {
+        vehicleId: duster.id,
+        name: "Tente de toit",
+        description: "Tente 2 places montée sur le toit, échelle et matelas fournis.",
+        dailyRateCents: 1500,
+      },
+    });
+  }
+  const seat =
+    (await prisma.rentalOption.findFirst({ where: { vehicleId: null, name: "Siège bébé" } })) ??
+    (await prisma.rentalOption.create({
+      data: {
+        name: "Siège bébé",
+        description: "Siège auto homologué pour un enfant de 9 à 18 kg, installé avant le départ.",
+        dailyRateCents: 500,
+      },
+    }));
+  for (const vehicleId of [duster.id, clio.id]) {
+    await prisma.vehicleRentalOption.upsert({
+      where: { vehicleId_optionId: { vehicleId, optionId: seat.id } },
+      update: {},
+      create: { vehicleId, optionId: seat.id },
+    });
+  }
+}
+
 async function main() {
   for (const v of fleet) {
     const data = { ...v, ...demoInsurance(v.plate) };
@@ -229,6 +264,8 @@ async function main() {
       dailyRateCents: 2900,
     },
   });
+
+  await seedRentalOptions();
 
   const [admin, customer, developer] = TEST_ACCOUNTS;
   // Developer account (/developer): problem reports and maintenance only, never staff.

@@ -33,6 +33,9 @@ import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllDiscounts } from "@/server/discounts";
 import { DiscountForm } from "@/components/admin/discount-form";
 import { DailyRateForm } from "@/components/admin/daily-rate-form";
+import { OptionForm } from "@/components/admin/option-form";
+import { getVehicleOptionsAdmin } from "@/server/rental-options";
+import { saveOptionAction, toggleVehicleOptionAction } from "../options/actions";
 import { ScanSection } from "@/components/admin/scan-section";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { getVehicleCalendar } from "@/server/appointments";
@@ -410,6 +413,7 @@ async function VehicleFile({
       </section>
 
       <VehicleDiscounts vehicle={vehicle} now={now} />
+      <VehicleOptions vehicleId={vehicle.id} />
 
       {fixed.length > 0 && (
         <section className={`${PANEL_BODY} space-y-5`}>
@@ -590,6 +594,87 @@ async function VehicleDiscounts({
           />
         </div>
       </details>
+    </section>
+  );
+}
+
+/**
+ * Options of this car (D47): its own (the roof tent of this Duster), edited here, and those of
+ * the catalogue, switched on or off for it. Billed per day on top of the rental, never discounted.
+ */
+async function VehicleOptions({ vehicleId }: { vehicleId: string }) {
+  const [t, format, { own, catalogue }] = await Promise.all([
+    getTranslations("Admin.options"),
+    getFormatter(),
+    getVehicleOptionsAdmin(vehicleId),
+  ]);
+  const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+  const perDay = (cents: number) => t("perDay", { amount: formatCents(format, cents) });
+  return (
+    <section id="options" className={`${PANEL_BODY} scroll-mt-20 space-y-5`}>
+      <h2 className={SECTION_TITLE}>{t("vehicleTitle")}</h2>
+      <p className="text-muted text-sm">{t("vehicleIntro")}</p>
+      <div className="space-y-3">
+        <h3 className="font-semibold">{t("ownTitle")}</h3>
+        {own.length === 0 ? (
+          <p className="text-muted text-sm">{t("ownEmpty")}</p>
+        ) : (
+          <ul className="divide-y border-t">
+            {own.map((o) => (
+              <li key={o.id} className="space-y-2 py-3">
+                <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <span className="font-medium">{o.name}</span>
+                  <span className="tabular-nums">{perDay(o.dailyRateCents)}</span>
+                  {!o.active && (
+                    <span className="rounded-control border px-2 py-0.5 text-xs">
+                      {t("inactive")}
+                    </span>
+                  )}
+                </p>
+                {o.description && <p className="text-muted text-sm">{o.description}</p>}
+                <OptionForm
+                  action={saveOptionAction.bind(null, vehicleId, o.id)}
+                  current={{
+                    name: o.name,
+                    description: o.description,
+                    price: euros(o.dailyRateCents),
+                    active: o.active,
+                  }}
+                  openLabel={t("edit")}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <OptionForm action={saveOptionAction.bind(null, vehicleId, null)} openLabel={t("addOwn")} />
+      </div>
+      <div className="space-y-3">
+        <h3 className="font-semibold">{t("catalogueOnVehicle")}</h3>
+        {catalogue.length === 0 ? (
+          <p className="text-muted text-sm">{t("catalogueEmpty")}</p>
+        ) : (
+          <ul className="divide-y border-t">
+            {catalogue.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <span className="min-w-0">
+                  <span className="font-medium">{o.name}</span>{" "}
+                  <span className="tabular-nums">· {perDay(o.dailyRateCents)}</span>
+                  <span className="text-muted block text-sm">
+                    {!o.active ? t("inactive") : o.enabled ? t("offered") : t("notOffered")}
+                  </span>
+                </span>
+                <ActionButton
+                  action={toggleVehicleOptionAction.bind(null, vehicleId, o.id, !o.enabled)}
+                  label={o.enabled ? t("disable") : t("enable")}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href="/admin/vehicles/options" className="text-link inline-block text-sm underline">
+          {t("manageCatalogue")}
+        </Link>
+      </div>
     </section>
   );
 }

@@ -67,6 +67,35 @@ describe("quoteRental", () => {
     expect(quote.totalCents).toBe(quote.grossCents);
   });
 
+  it("adds the options per day after the discount, never discounted (D47)", () => {
+    const tent = { id: "tent", name: "Tente de toit", dailyRateCents: 1500 };
+    const seat = { id: "seat", name: "Siège bébé", dailyRateCents: 500 };
+    const quote = quoteRental(
+      VEHICLE,
+      { start: at("2026-12-20T05:00Z"), end: at("2026-12-23T05:00Z") },
+      [RULE],
+      [tent, seat],
+    );
+    // 3 days: 147.00 - 10 % = 132.30, plus 3 × (15 + 5) = 60.00 of options.
+    expect(quote.discount?.amountCents).toBe(1470);
+    expect(quote.options).toEqual([
+      { id: "tent", name: "Tente de toit", dailyRateCents: 1500, totalCents: 4500 },
+      { id: "seat", name: "Siège bébé", dailyRateCents: 500, totalCents: 1500 },
+    ]);
+    expect(quote.optionsCents).toBe(6000);
+    expect(quote.totalCents).toBe(13230 + 6000);
+    expect(quote.vatCents).toBe(splitVat(19230, 850).vatCents);
+  });
+
+  it("has no option line without options", () => {
+    const quote = quoteRental(VEHICLE, {
+      start: at("2026-12-20T05:00Z"),
+      end: at("2026-12-21T05:00Z"),
+    });
+    expect(quote.options).toEqual([]);
+    expect(quote.optionsCents).toBe(0);
+  });
+
   it("keeps the deposit out of the total", () => {
     const quote = quoteRental(VEHICLE, {
       start: at("2026-12-20T05:00Z"),

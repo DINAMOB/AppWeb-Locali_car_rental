@@ -191,6 +191,13 @@ async function BookingReports({
               })}
             </p>
           )}
+          {booking.options.length > 0 && (
+            <p className="text-sm">
+              {tsum("options", {
+                names: format.list(booking.options.map((o) => o.name)),
+              })}
+            </p>
+          )}
           <p className="text-muted text-sm">{tsum("paidAt")}</p>
         </div>
         <div>

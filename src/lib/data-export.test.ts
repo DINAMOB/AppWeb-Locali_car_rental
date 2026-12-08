@@ -38,6 +38,7 @@ const source: DataExportSource = {
       dailyRateCents: 3500,
       discountPercent: null,
       discountCents: 0,
+      options: [],
       totalCents: 7000,
       depositCents: 80000,
       depositStatus: "RELEASED",

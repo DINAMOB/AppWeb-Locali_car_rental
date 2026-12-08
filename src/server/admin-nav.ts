@@ -91,6 +91,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
         ...item(can("PAYMENTS"), "/admin/partner", tpartner("nav"), "partner"),
         ...item(can("PAYMENTS"), "/admin/delivery", tdelivery("nav"), "delivery"),
+        ...item(can("FLEET"), "/admin/vehicles/options", t("options.nav"), "vehicles"),
         ...item(can("LEGAL"), "/admin/legal", tlegal("nav"), "legal"),
         ...item(can("LEGAL"), "/admin/emails", temails("nav"), "emails"),
         ...item(can("AUDIT"), "/admin/audit", taudit("title"), "audit"),

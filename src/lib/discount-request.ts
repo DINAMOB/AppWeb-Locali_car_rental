@@ -17,6 +17,8 @@ type RequestableBooking = {
   depositCents: number;
   totalCents: number;
   deliveryFeeCents?: number;
+  /** Options taken (D47): in the total, never discounted. */
+  options?: readonly { name: string; dailyRateCents: number }[];
 };
 
 /** The window closes RENTAL_POLICY.offerRequestDaysBeforeStart before pick-up. */
@@ -35,7 +37,12 @@ export function offerForBooking(booking: RequestableBooking, rules: DiscountRule
   if (booking.status !== "PENDING" || booking.endAt === null) return null;
   const deadline = offerRequestDeadline(booking);
   if (now >= deadline) return null;
-  const quote = quoteRental(booking, { start: booking.startAt, end: booking.endAt }, rules);
+  const quote = quoteRental(
+    booking,
+    { start: booking.startAt, end: booking.endAt },
+    rules,
+    booking.options ?? [],
+  );
   const totalCents = quote.totalCents + (booking.deliveryFeeCents ?? 0);
   if (!quote.discount || totalCents >= booking.totalCents) return null;
   return { discount: quote.discount, totalCents, deadline };
@@ -59,7 +66,12 @@ export function agencyOfferForBooking(
   if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return null;
   if (booking.endAt === null || booking.pickedUp || booking.invoiced) return null;
   if (booking.billedToPartner || booking.agreedRate) return null;
-  const quote = quoteRental(booking, { start: booking.startAt, end: booking.endAt }, rules);
+  const quote = quoteRental(
+    booking,
+    { start: booking.startAt, end: booking.endAt },
+    rules,
+    booking.options ?? [],
+  );
   const totalCents = quote.totalCents + (booking.deliveryFeeCents ?? 0);
   if (!quote.discount || totalCents >= booking.totalCents) return null;
   return { discount: quote.discount, totalCents };

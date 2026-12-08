@@ -847,7 +847,8 @@
       "rescheduleRateNote": "Reason for the new rate",
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
       "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
-      "problems": "To sort out on this booking"
+      "problems": "To sort out on this booking",
+      "option": "Option {name}: {amount} / day"
     },
     "account": {
       "manage": "Manage the account",
@@ -906,6 +907,39 @@
       "ongoing": "Ongoing",
       "completed": "Completed",
       "cancelled": "Cancelled"
+    },
+    "options": {
+      "nav": "Rental options",
+      "catalogueTitle": "Rental options",
+      "catalogueIntro": "Shared options (baby seat, GPS…) are created here once, then switched on car by car from its page. An option of one car only (roof tent) is created on its page.",
+      "backToFleet": "Back to the fleet",
+      "catalogueList": "Catalogue",
+      "catalogueEmpty": "No option in the catalogue.",
+      "perDay": "{amount} / day",
+      "enabledOn": "{count, plural, =0 {offered on no vehicle} one {offered on # vehicle} other {offered on # vehicles}}",
+      "inactive": "Switched off",
+      "edit": "Edit",
+      "add": "+ Add an option to the catalogue",
+      "addOwn": "+ Add an option to this vehicle",
+      "name": "Name",
+      "price": "Price per day (€)",
+      "priceHint": "VAT included, added to the total with no discount.",
+      "description": "Description",
+      "descriptionHint": "Shown to the customer next to the checkbox.",
+      "active": "Offered to customers",
+      "activeHint": "Unticked: no longer offered. Bookings already taken keep it.",
+      "save": "Save",
+      "saved": "Saved.",
+      "vehicleTitle": "Options",
+      "vehicleIntro": "The customer ticks them when booking; billed per day on top of the rental, never discounted.",
+      "ownTitle": "This vehicle only",
+      "ownEmpty": "No option of this vehicle only.",
+      "catalogueOnVehicle": "From the catalogue",
+      "offered": "Offered on this vehicle",
+      "notOffered": "Not offered",
+      "enable": "Offer",
+      "disable": "Remove",
+      "manageCatalogue": "Manage the options catalogue"
     }
   },
   "NotFound": {
@@ -1993,6 +2027,12 @@
       "already": "This booking is already confirmed. Nothing else to do.",
       "expired": "This booking is no longer waiting: the time to confirm has passed or it was cancelled. You can book again.",
       "cars": "See the cars"
+    },
+    "options": {
+      "legend": "Options",
+      "price": "{amount} / day",
+      "perDay": "{days, plural, one {# day} other {# days}} × {amount}",
+      "apply": "Update the price"
     }
   },
   "Antai": {
@@ -2110,7 +2150,8 @@
     "partnerOrderScan": "Scanned order form (PDF)",
     "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order.",
     "deliveryLine": "Delivery and collection",
-    "deliveryLineKm": "Delivery and collection ({km} km)"
+    "deliveryLineKm": "Delivery and collection ({km} km)",
+    "optionLine": "Option: {name}"
   },
   "Contract": {
     "title": "Rental contract",
@@ -2176,7 +2217,8 @@
       "youngDriver": "Raised deposit: young driver.",
       "delivery": "Delivery and collection",
       "deliveryKm": "Delivery and collection ({km} km)",
-      "totalAtReturn": "Counted at the return, invoiced to the partner"
+      "totalAtReturn": "Counted at the return, invoiced to the partner",
+      "optionPerDay": "{days, plural, one {# day} other {# days}} × {amount}"
     },
     "driver": {
       "title": "Driver",
@@ -2407,6 +2449,12 @@
         "request": "Asked for the schedule in their calendar",
         "share": "Calendar shared",
         "unshare": "Calendar access withdrawn"
+      },
+      "option": {
+        "create": "Rental option created",
+        "update": "Rental option edited",
+        "enable": "Option offered on a vehicle",
+        "disable": "Option removed from a vehicle"
       }
     },
     "targets": {
@@ -2417,7 +2465,8 @@
       "legal": "Legal notice",
       "site": "Site",
       "staffRole": "Role",
-      "partner": "After-sales partner"
+      "partner": "After-sales partner",
+      "option": "Rental option"
     },
     "detail": {
       "plate": "Plate",
@@ -3598,7 +3647,8 @@
     "agency": "Call the agency",
     "agencyNote": "Give your reference {reference}.",
     "bringTitle": "Bring on pick-up:",
-    "bringList": "your original driving licence, your ID and a card in your name for the deposit."
+    "bringList": "your original driving licence, your ID and a card in your name for the deposit.",
+    "options": "Options: {names}"
   },
   "Hints": {
     "phase": {

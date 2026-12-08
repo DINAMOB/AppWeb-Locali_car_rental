@@ -508,3 +508,18 @@ courtoisie SAV garde le tarif du partenaire. La caution devient celle du nouveau
 nouveau véhicule, prix, caution) est ajouté au contrat et le client signe à nouveau ; une facture déjà émise est
 corrigée par avoir. Mêmes garde-fous qu'une réservation : verrou des deux véhicules, véhicule apte à sortir, rendez-vous
 vérifiés, contrainte `Booking_no_overlap`. Jeune conducteur : seulement vers un véhicule qui l'accepte.
+
+### D47. Options de véhicule — Pris (porteur, 08/12/2026)
+
+Une même voiture peut se louer avec ou sans un équipement : la Duster avec ou sans sa tente de toit, sans créer une
+deuxième fiche (l'immatriculation est unique). Une option (`RentalOption`) a un nom, une description montrée au client
+à côté de la case et un **prix par jour**. Deux sortes : **propre à un véhicule** (créée sur sa fiche) ou **du catalogue**
+(`/admin/vehicles/options`, droit Flotte), créée une fois puis activée véhicule par véhicule (`VehicleRentalOption`).
+Le client la coche sur `/book`, l'agence sur `/admin/bookings/new` ; jamais sur un véhicule de courtoisie SAV.
+Prix : jours facturés × prix par jour, **ajouté après la remise, jamais remisé** (comme la livraison, D38), dans
+`totalCents` via `quoteRental`. `createBooking` relit en base les options que la voiture propose à cet instant ; une
+option inconnue, d'une autre voiture ou désactivée refuse la commande (« le prix a changé »). L'option est copiée sur la
+réservation (`BookingOption`, nom, description, prix) : la modifier ne change jamais un document émis. Elle suit les
+recalculs (nouvelles dates, retour anticipé, offre, prolongation : chaque jour ajouté la facture aussi) ; un changement
+de véhicule (D46) retire celles que la nouvelle voiture ne propose pas. Contrat (schéma 8) et facture (schéma 6, une
+ligne par option) la montrent.

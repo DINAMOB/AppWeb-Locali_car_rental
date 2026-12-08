@@ -7,10 +7,13 @@ import {
   type BookingChangeError,
 } from "@/lib/booking-change";
 import { endOrOpen } from "@/lib/open-end";
+import { optionsDailyCents } from "@/lib/rental-options";
+import { rentalDays } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
 import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
 import { addAmendment } from "./contracts";
 import { reissueInvoice } from "./invoices";
+import { listVehicleOptions } from "./rental-options";
 
 // Staff changes to a booking already taken (D36, src/lib/booking-change.ts). As for a new
 // booking, the database decides availability (Booking_no_overlap, 23P01) and the vehicle row
@@ -75,6 +78,7 @@ async function reschedule(
           vehicleId: true,
           dailyRateCents: true,
           deliveryFeeCents: true,
+          options: { select: { name: true, description: true, dailyRateCents: true } },
           depositCents: true,
           discountPercent: true,
           totalCents: true,
@@ -208,6 +212,9 @@ async function changeVehicle(
         vehicleId: true,
         dailyRateCents: true,
         deliveryFeeCents: true,
+        options: {
+          select: { id: true, optionId: true, name: true, description: true, dailyRateCents: true },
+        },
         depositCents: true,
         discountPercent: true,
         totalCents: true,
@@ -253,14 +260,25 @@ async function changeVehicle(
       return { ok: false as const, error: "vehicleChangeUnavailable" as const };
     }
 
+    // Options (D47): those the new car does not offer are dropped, and their price with them.
+    const offered = new Set((await listVehicleOptions(vehicle.id, tx)).map((o) => o.id));
+    const kept = b.options.filter((o) => o.optionId !== null && offered.has(o.optionId));
+    const dropped = b.options.filter((o) => !kept.includes(o));
+    const droppedCents = b.endAt ? rentalDays(b.startAt, b.endAt) * optionsDailyCents(dropped) : 0;
     // The new car's rate only when asked, never for a courtesy car (partner rate, D34).
     const newRate = reprice && !b.billedToPartner;
     const dailyRateCents = newRate ? vehicle.dailyRateCents : b.dailyRateCents;
     const price =
       b.endAt && newRate
-        ? repriceBooking({ ...b, dailyRateCents }, { start: b.startAt, end: b.endAt })
+        ? repriceBooking(
+            { ...b, dailyRateCents, options: kept },
+            { start: b.startAt, end: b.endAt },
+          )
         : null;
-    const totalCents = price?.totalCents ?? b.totalCents;
+    const totalCents = price?.totalCents ?? b.totalCents - droppedCents;
+    if (dropped.length > 0) {
+      await tx.bookingOption.deleteMany({ where: { id: { in: dropped.map((o) => o.id) } } });
+    }
     const depositCents = b.billedToPartner
       ? 0
       : b.youngDriver && vehicle.youngDriverDepositCents !== null
@@ -272,7 +290,8 @@ async function changeVehicle(
         vehicleId: vehicle.id,
         depositCents,
         ...(newRate && { dailyRateCents, dailyRateNote: null }),
-        ...(price && { totalCents, discountCents: price.discountCents }),
+        ...(price && { discountCents: price.discountCents }),
+        ...((price || droppedCents > 0) && { totalCents }),
       },
     });
     await addAmendment(tx, bookingId, actor, {
