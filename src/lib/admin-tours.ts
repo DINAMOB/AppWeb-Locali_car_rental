@@ -45,12 +45,8 @@ export const TOURS: Tour[] = [
       { id: "payment", path: BOOKING, target: ["#payment", "#deposit"], permission: "BOOKINGS" },
       { id: "pickup", path: BOOKING, target: "#inspection-PICKUP", permission: "BOOKINGS" },
       { id: "return", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
-      {
-        id: "backInService",
-        path: "/admin/vehicles",
-        target: "[data-tour=vehicle-list]",
-        permission: "FLEET",
-      },
+      // The "ready to go out again" box sits on the return check.
+      { id: "backInService", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
     ],
   },
   {
@@ -120,6 +116,12 @@ export const TOURS: Tour[] = [
         path: "/admin/discounts",
         target: "[aria-labelledby=discount-list]",
         permission: "MARKETING",
+      },
+      {
+        id: "options",
+        path: "/admin/vehicles/options",
+        target: "[data-tour=option-catalogue]",
+        permission: "FLEET",
       },
       { id: "emails", path: "/admin/emails", target: "main h1", permission: "LEGAL" },
       { id: "legal", path: "/admin/legal", target: "main h1", permission: "LEGAL" },
