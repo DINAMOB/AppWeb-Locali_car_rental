@@ -3180,6 +3180,10 @@
             "a": "Le total affiché est toutes taxes comprises, sans frais de réservation, kilométrage illimité. Une remise en cours est appliquée automatiquement : c'est la date de départ qui compte. Une livraison ou une reprise à votre adresse s'ajoute au total, calculée selon la distance."
           },
           {
+            "q": "Puis-je ajouter des options ?",
+            "a": "Si la voiture en propose (siège bébé, GPS, tente de toit…), vous les cochez sur la page de réservation : chacune a un prix par jour, ajouté au total et jamais remisé. Elles figurent sur votre contrat et votre facture."
+          },
+          {
             "q": "Comment se passent le paiement et la caution ?",
             "a": "La location se paie au comptoir, à la récupération du véhicule. La caution n'est pas débitée : c'est une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour."
           },
@@ -3295,6 +3299,14 @@
             {
               "q": "Annuler",
               "a": "Depuis la fiche, avec un motif (« non-présentation » pour un client absent : jamais d'annulation automatique). Aucun e-mail n'est envoyé au client. Un avoir est émis si une facture existait. Une demande d'annulation du client arrive toujours au moins 24 h avant le départ : elle est de droit (article 11 des conditions générales), enregistrez-la avec « Enregistrer l'annulation », elle ne se refuse pas."
+            },
+            {
+              "q": "Changer le véhicule d'une réservation",
+              "a": "Avant la remise des clés, depuis la fiche de réservation : choisissez la nouvelle voiture (libre aux mêmes dates) puis gardez le prix convenu ou prenez le tarif de la nouvelle voiture. Un avenant est créé : le client signe la nouvelle version."
+            },
+            {
+              "q": "Options de location (siège bébé, GPS…)",
+              "a": "Menu Gestion → « Options de location » (ou fiche d'un véhicule → « Gérer le catalogue des options ») : créez une option avec un nom, une description et un prix par jour (droit Flotte). Sur la fiche d'une voiture, cliquez sur « Proposer » pour celles qu'elle offre, ou ajoutez une option propre à cette voiture seule. Le client les coche sur la page de réservation, l'agence à la nouvelle réservation. Le supplément est par jour, jamais remisé ; il figure sur le récapitulatif, le contrat et la facture, et reste en cas de prolongation, de nouvelles dates ou de changement de véhicule."
             }
           ]
         },
@@ -3337,7 +3349,7 @@
           "items": [
             {
               "q": "État des lieux de retour",
-              "a": "Mêmes informations qu'au départ. Le véhicule passe alors « hors service » : remettez-le en service depuis sa fiche quand il est prêt (nettoyage, vérification)."
+              "a": "Mêmes informations qu'au départ. Le véhicule passe alors « hors service », sauf si vous cochez « prêt à repartir » sur ce même état des lieux : il est remis en service tout de suite. Sinon, remettez-le en service depuis sa fiche quand il est prêt (nettoyage, vérification)."
             },
             {
               "q": "Dégâts",
@@ -3350,7 +3362,7 @@
           "items": [
             {
               "q": "Tableau de bord et planning",
-              "a": "Le tableau de bord liste les départs, retours et retards du jour. Le planning montre les réservations et les rendez-vous (contrôle technique, garage) par véhicule."
+              "a": "Le tableau de bord liste les départs, retours et retards du jour. La liste des réservations a des filtres rapides (à traiter, aujourd'hui, à venir, en cours, terminées, annulées). Le planning montre les réservations et les rendez-vous (contrôle technique, garage) par véhicule."
             },
             {
               "q": "Prolongations et demandes de remise",
@@ -3859,7 +3871,7 @@
           },
           "backInService": {
             "title": "Remettre en service",
-            "body": "Après nettoyage et vérifications, remettez la voiture en service depuis sa fiche. Tant qu'elle ne l'est pas, elle n'est proposée à personne."
+            "body": "Au retour, cochez « prêt à repartir » sur l'état des lieux de retour : la voiture est remise en service tout de suite. Sans cette case, elle reste hors service, proposée à personne, jusqu'à ce que vous la remettiez en service depuis sa fiche."
           }
         }
       },
@@ -3869,7 +3881,7 @@
         "steps": {
           "newBooking": {
             "title": "Nouvelle réservation",
-            "body": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix du site, remises, contrôle du conducteur, disponibilité."
+            "body": "Pour un client au comptoir ou au téléphone. Mêmes règles qu'en ligne : prix du site, remises, options, contrôle du conducteur, disponibilité."
           },
           "client": {
             "title": "Trouver le client",
@@ -3938,6 +3950,10 @@
           "discounts": {
             "title": "Remises",
             "body": "Créez une remise (toute la flotte, une catégorie, un véhicule, un client, ou avec un code promo). Les remises ne se cumulent pas : la meilleure pour le client s'applique."
+          },
+          "options": {
+            "title": "Les options de location",
+            "body": "Le catalogue des options (siège bébé, GPS…) : un nom, une description, un prix par jour. Créez-les ici, puis activez-les voiture par voiture sur la fiche du véhicule, où l'on peut aussi créer une option propre à une seule voiture. Le client les coche à la réservation ; le prix n'est jamais remisé."
           },
           "emails": {
             "title": "Textes des e-mails",
@@ -4058,6 +4074,47 @@
     "title": "Nouveautés du site",
     "published": "Mis en ligne le {date}",
     "entries": [
+      {
+        "date": "2026-12-08",
+        "title": "Options de location, photo au survol, contrat sans mention provisoire",
+        "items": [
+          "Options de location (siège bébé, tente de toit, GPS…) : une fiche par option avec un nom, une description et un prix par jour. Le catalogue est dans le menu Gestion, « Options de location » (aussi par le lien « Gérer le catalogue des options » de la fiche d'un véhicule) ; on active chaque option voiture par voiture sur cette même section, où l'on peut aussi créer une option propre à cette voiture seule.",
+          "Le client coche les options sur la page de réservation ; l'agence les coche à la nouvelle réservation. Le supplément est par jour et n'est jamais remisé. Il apparaît dans le récapitulatif, le contrat et la facture, et il est gardé en cas de prolongation, de nouvelles dates ou de changement de véhicule.",
+          "Liste des véhicules : en passant la souris sur une ligne, la photo de la voiture s'affiche.",
+          "Le contrat n'affiche plus la mention « texte provisoire en attente d'un avocat »."
+        ]
+      },
+      {
+        "date": "2026-12-05",
+        "title": "Changer de véhicule, remise en service au retour, filtres rapides, contrat plus lisible",
+        "items": [
+          "Changer le véhicule d'une réservation avant la remise des clés : la fiche propose la nouvelle voiture, un avenant au contrat est créé, et vous choisissez de garder le prix convenu ou d'appliquer le tarif de la nouvelle voiture. La caution de la nouvelle voiture s'applique.",
+          "État des lieux de retour : une case « prêt à repartir » remet la voiture en service tout de suite, sans repasser par sa fiche. Non cochée, la voiture reste hors service comme avant.",
+          "Liste des réservations : filtres rapides par situation (à traiter, aujourd'hui, à venir, en cours, terminées, annulées), avec le nombre de réservations pour chacun.",
+          "Toute la ligne s'ouvre d'un clic dans les listes des véhicules et des réservations. Les liens et les infobulles à l'intérieur de la ligne restent cliquables.",
+          "Fiche réservation : le bandeau du haut nomme aussi ce qui bloquera la remise des clés (permis, caution, paiement, prolongation à payer) dès la veille du départ. La demande de remise du client s'affiche quel que soit son état et se traite directement sur la fiche. Quand une remise est disponible, l'agence peut l'accorder jusqu'à la remise des clés : elle figure alors sur le contrat.",
+          "État des lieux de départ bloqué par le paiement : le formulaire d'encaissement s'affiche juste là.",
+          "Nouvelle réservation agence : la liste des véhicules ne propose que ceux qui sont libres aux dates saisies (et prêts à partir) ; la location sur contrat papier garde toute la flotte. On peut vider ou changer le client choisi.",
+          "Contrat : sur grand écran, le contrat est à gauche et les signatures à droite, dans une colonne qui suit la lecture. Les conditions de location s'ouvrent dans une fenêtre grâce à un seul lien ; l'impression et le PDF les contiennent toujours en entier.",
+          "Téléphone : tous les groupes du menu sont ouverts dans le tiroir, et le bouton « Nouvelle réservation » flotte en bas de l'écran.",
+          "SAV : une réception sans coordonnées du partenaire affiche un message clair au lieu d'une erreur. Un prêt sans date de retour remis en avance se termine bien après son début."
+        ]
+      },
+      {
+        "date": "2026-12-04",
+        "title": "Nouveau design « Plein phare », SAV sans date de retour, agenda partagé",
+        "items": [
+          "Tout le site est redessiné : accueil avec recherche sur la photo, liste des véhicules avec panneau de recherche fixe, page véhicule avec colonne de prix fixe, réservation en étapes numérotées avec le total toujours visible sur téléphone, espace client en cartes. Les textes et les règles ne changent pas.",
+          "Back-office : menu latéral repliable sur ordinateur, panneaux blancs sur fond gris, chiffres en cartes avec des couleurs d'état (vert, bleu, ambre, rouge), formulaire véhicule numéroté avec barre d'enregistrement fixe. Sur téléphone, le menu s'ouvre en haut à gauche, sans barre en bas.",
+          "Onglet SAV (droit Réservations) : les voitures de courtoisie par étape, du bon de commande à la facture du partenaire. Un prêt de courtoisie demande le numéro du bon et l'immatriculation de la voiture du client ; sans eux, il reste en attente. On peut photographier le bon avec le téléphone : le texte est lu et proposé, vous vérifiez.",
+          "Prêt de courtoisie sans date de retour : la réception fixe la fin, le prix et la facture envoyée au partenaire. Le partenaire ouvre la facture, le contrat signé et le bon depuis un seul lien.",
+          "Photos facultatives du permis (recto, verso) et de la pièce d'identité à la réservation, conservées avec elle puis supprimées un an après la location.",
+          "Calendrier de l'agence : un membre de l'équipe demande l'accès avec son adresse Google depuis le menu du profil ; le propriétaire accepte (lecture, ou lecture et ajout), refuse ou retire un accès.",
+          "Conditions de location : chaque article est replié derrière un « + » sur /terms et dans le contrat. Des textes d'aide inutiles ont disparu des écrans.",
+          "Prénom et nom se saisissent dans deux champs. Le lien de confirmation d'une réservation sans compte est valable 20 minutes. Les recaps après réservation par l'agence n'existent plus : le lien du contrat part et la réservation s'ouvre.",
+          "Le bandeau « Mettre à jour » a disparu : une page se met à jour quand on la recharge ou qu'on suit un lien."
+        ]
+      },
       {
         "date": "2026-12-03",
         "title": "Nouvelle réservation plus simple, signature en un geste, Google Agenda en direct",

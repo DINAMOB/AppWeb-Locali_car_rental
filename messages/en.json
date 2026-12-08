@@ -3180,6 +3180,10 @@
             "a": "The total shown includes all taxes, with no booking fee and unlimited mileage. A current discount is applied automatically: the departure date is what counts. Delivery or collection at your address is added to the total, worked out from the distance."
           },
           {
+            "q": "Can I add options?",
+            "a": "If the car offers some (baby seat, GPS, roof tent…), tick them on the booking page: each has a price per day, added to the total and never discounted. They appear on your contract and invoice."
+          },
+          {
             "q": "How do payment and the deposit work?",
             "a": "The rental is paid at the counter when you pick up the car. The deposit is not charged: it is a hold on your bank card, taken at the counter when the car is handed over. It is released after the return."
           },
@@ -3295,6 +3299,14 @@
             {
               "q": "Cancelling",
               "a": "From the booking page, with a reason (“Customer did not show up” for an absent customer: never cancelled automatically). No email is sent to the customer. A credit note is issued if there was an invoice. A customer's cancellation request always arrives at least 24 h before departure: it is a right (article 11 of the rental terms), record it with “Record the cancellation”, it cannot be refused."
+            },
+            {
+              "q": "Change a booking's vehicle",
+              "a": "Before the keys go out, from the booking page: choose the new car (free on the same dates) then keep the agreed price or take the new car's rate. An amendment is created: the customer signs the new version."
+            },
+            {
+              "q": "Rental options (baby seat, GPS…)",
+              "a": "Management menu → “Rental options” (or a vehicle page → “Manage the options catalogue”): create an option with a name, a description and a price per day (Fleet right). On a car's page, click “Offer” for the ones it provides, or add an option for that car only. The customer ticks them on the booking page, the agency on a new booking. The supplement is per day, never discounted; it shows on the summary, the contract and the invoice, and stays on an extension, new dates or a change of vehicle."
             }
           ]
         },
@@ -3337,7 +3349,7 @@
           "items": [
             {
               "q": "Return report",
-              "a": "Same information as at pick-up. The car then goes “out of service”: put it back in service from its page when it is ready (cleaning, check)."
+              "a": "Same information as at pick-up. The car then goes “out of service”, unless you tick “ready to go out again” on that same return check: it is put back in service at once. Otherwise, put it back in service from its page when it is ready (cleaning, checks)."
             },
             {
               "q": "Damage",
@@ -3350,7 +3362,7 @@
           "items": [
             {
               "q": "Dashboard and planning",
-              "a": "The dashboard lists today's pick-ups, returns and late cars. The planning shows bookings and appointments (inspection, garage) per car."
+              "a": "The dashboard lists the day's pick-ups, returns and late returns. The bookings list has quick filters (to handle, today, upcoming, ongoing, completed, cancelled). The planning shows bookings and appointments (technical inspection, garage) per vehicle."
             },
             {
               "q": "Extensions and discount requests",
@@ -3859,7 +3871,7 @@
           },
           "backInService": {
             "title": "Back in service",
-            "body": "After cleaning and checks, put the car back in service from its page. Until then, it is offered to nobody."
+            "body": "At return, tick “ready to go out again” on the return check: the car is back in service at once. Without that box, it stays out of service, offered to nobody, until you put it back in service from its page."
           }
         }
       },
@@ -3869,7 +3881,7 @@
         "steps": {
           "newBooking": {
             "title": "New booking",
-            "body": "For a customer at the counter or on the phone. Same rules as online: site price, discounts, driver checks, availability."
+            "body": "For a customer at the counter or on the phone. Same rules as online: site price, discounts, options, driver checks, availability."
           },
           "client": {
             "title": "Finding the customer",
@@ -3938,6 +3950,10 @@
           "discounts": {
             "title": "Discounts",
             "body": "Create a discount (whole fleet, a category, a vehicle, a customer, or with a promo code). Discounts do not add up: the best one for the customer applies."
+          },
+          "options": {
+            "title": "Rental options",
+            "body": "The catalogue of options (baby seat, GPS…): a name, a description, a price per day. Create them here, then switch them on car by car on the vehicle page, where you can also create an option for one car only. The customer ticks them when booking; the price is never discounted."
           },
           "emails": {
             "title": "Email wording",
@@ -4058,6 +4074,47 @@
     "title": "What's new on the site",
     "published": "Released on {date}",
     "entries": [
+      {
+        "date": "2026-12-08",
+        "title": "Rental options, photo on hover, no more provisional notice on the contract",
+        "items": [
+          "Rental options (baby seat, roof tent, GPS…): one entry per option with a name, a description and a price per day. The catalogue is in the Management menu, “Rental options” (also through the “Manage the options catalogue” link on a vehicle page); you switch each option on car by car in that same section, where you can also create an option for that car only.",
+          "The customer ticks options on the booking page; the agency ticks them on a new booking. The supplement is per day and never discounted. It shows on the summary, the contract and the invoice, and is kept on an extension, new dates or a change of vehicle.",
+          "Vehicle list: hovering a row shows the car's photo.",
+          "The contract no longer shows the “provisional text awaiting a lawyer” notice."
+        ]
+      },
+      {
+        "date": "2026-12-05",
+        "title": "Change vehicle, back in service at return, quick filters, clearer contract",
+        "items": [
+          "Change a booking's vehicle before the keys go out: the booking page offers the new car, a contract amendment is created, and you choose to keep the agreed price or apply the new car's rate. The new car's deposit applies.",
+          "Return check: a “ready to go out again” box puts the car back in service at once, without going through its page. Unticked, the car stays out of service as before.",
+          "Bookings list: quick filters by situation (to handle, today, upcoming, ongoing, completed, cancelled), with the number of bookings for each.",
+          "The whole row opens in the vehicle and booking lists. Links and tooltips inside the row stay clickable.",
+          "Booking page: the top banner also names what will block the key handover (licence, deposit, payment, unpaid extension) from the day before pick-up. The customer's discount request shows whatever its status and is handled right on the booking page. When a discount is available, the agency can grant it until the keys go out: it then appears on the contract.",
+          "Pick-up check blocked by payment: the payment form shows right there.",
+          "New agency booking: the vehicle list only offers cars free on the typed dates (and fit to go out); paper rentals keep the whole fleet. You can clear or change the chosen customer.",
+          "Contract: on a wide screen, the contract is on the left and the signatures on the right in a column that follows the reading. The rental terms open in a dialog from a single link; print and PDF still carry them in full.",
+          "Phone: every menu group is open in the drawer, and the “New booking” button floats at the bottom of the screen.",
+          "After-sales: a reception without partner details shows a clear message instead of an error. An open-ended loan handed over early now ends after it starts."
+        ]
+      },
+      {
+        "date": "2026-12-04",
+        "title": "New “Plein phare” design, after-sales without return date, shared calendar",
+        "items": [
+          "The whole site is redesigned: home with the search on the photo, car list with a fixed search panel, vehicle page with a fixed price column, booking in numbered steps with the total always visible on phones, customer area in cards. Texts and rules do not change.",
+          "Back office: foldable side menu on computers, white panels on a grey ground, figures in cards with status colours (green, blue, amber, red), numbered vehicle form with a fixed save bar. On phones, the menu opens top left, with no bottom bar.",
+          "After-sales tab (Bookings right): courtesy cars by stage, from the order form to the partner's invoice. A courtesy loan needs the order form number and the plate of the customer's car; without them it stays pending. You can photograph the order form with the phone: the text is read and suggested, you check it.",
+          "Courtesy loan without a return date: the reception sets the end, the price and the invoice sent to the partner. The partner opens the invoice, the signed contract and the order form from a single link.",
+          "Optional photos of the driving licence (front and back) and the identity document when booking, kept with the booking and deleted one year after the rental.",
+          "Agency calendar: a staff member asks for access with their Google address from the profile menu; the owner accepts (view, or view and add), refuses or removes an access.",
+          "Rental terms: each article is folded behind a “+” on /terms and in the contract. Needless help texts are gone from the screens.",
+          "First and last name are typed in two fields. The confirmation link of a booking without an account is valid for 20 minutes. There is no summary after an agency booking any more: the contract link goes out and the booking opens.",
+          "The “Update” banner is gone: a page updates when you reload it or follow a link."
+        ]
+      },
       {
         "date": "2026-12-03",
         "title": "Simpler new booking, one-tap signing, live Google Calendar",

@@ -581,7 +581,14 @@
       <header>
         <p class="num">Chapitre 2</p>
         <h2>Se repérer dans le back-office</h2>
-        <p>Le menu de gauche (en haut sur téléphone) donne accès à toutes les fonctions.</p>
+        <p>
+          Le menu de gauche donne accès à toutes les fonctions. Sur ordinateur, il se replie pour
+          laisser plus de place aux pages ; sur téléphone, il s'ouvre depuis le bouton en haut à
+          gauche, avec tous ses groupes déjà ouverts, et le bouton
+          <span class="btn2">Nouvelle réservation</span> flotte en bas de l'écran. Le design est
+          celui de « Plein phare » : panneaux blancs sur fond gris, chiffres en cartes colorées
+          (vert = bon, bleu = information, ambre = à surveiller, rouge = à traiter).
+        </p>
       </header>
       <table>
         <thead>
@@ -638,6 +645,13 @@
           <tr>
             <td><span class="menu">Factures</span></td>
             <td>Factures et avoirs, et l'export CSV pour l'expert-comptable.</td>
+          </tr>
+          <tr>
+            <td><span class="menu">SAV</span></td>
+            <td>
+              Les véhicules de courtoisie par étape : du bon de commande du concessionnaire à la
+              facture qui lui est envoyée à la réception (chapitre 7).
+            </td>
           </tr>
           <tr>
             <td><span class="menu">Partenaire SAV</span></td>
@@ -908,12 +922,47 @@
         <b>pas</b> annulées.
       </p>
 
+      <h3>Options de location (siège bébé, GPS, tente de toit…)</h3>
+      <p>
+        Une option est un supplément <b>par jour</b>, avec un nom, une description (montrée au
+        client à côté de la case) et un prix. Il n'est <b>jamais remisé</b>. Il faut le droit «
+        Flotte ».
+      </p>
+      <ol class="steps">
+        <li>
+          Menu <span class="ui">Gestion</span> → <span class="ui">Options de location</span> (ou,
+          sur la fiche d'un véhicule, le lien
+          <span class="btn2">Gérer le catalogue des options</span>).
+        </li>
+        <li>
+          <span class="btn2">+ Ajouter une option au catalogue</span> : nom, description, prix par
+          jour, puis <span class="btn">Enregistrer</span>. Décochez
+          <span class="ui">Proposée aux clients</span> pour la retirer sans toucher aux réservations
+          déjà prises.
+        </li>
+        <li>
+          Sur la fiche de chaque voiture, cliquez sur <span class="btn2">Proposer</span> en face des
+          options qu'elle offre (<span class="btn2">Retirer</span> pour l'enlever). Une option qui
+          n'existe que pour une voiture (la tente de toit du Duster) s'ajoute avec
+          <span class="btn2">+ Ajouter une option à ce véhicule</span>.
+        </li>
+      </ol>
+      <p class="small">
+        Le client coche les options sur la page de réservation ; l'agence les coche à la nouvelle
+        réservation. Elles figurent dans le récapitulatif, le contrat et la facture, et sont gardées
+        en cas de prolongation, de nouvelles dates ou de changement de véhicule.
+      </p>
+
       <h3>En service / hors service</h3>
       <p>C'est un autre réglage qu'« actif ». Il sert entre deux locations.</p>
       <ul>
-        <li>L'<b>état des lieux de retour</b> met automatiquement le véhicule hors service.</li>
         <li>
-          Quand il est prêt (nettoyé, contrôlé), ouvrez sa fiche et cliquez sur
+          L'<b>état des lieux de retour</b> met automatiquement le véhicule hors service, sauf si
+          vous cochez <span class="ui">prêt à repartir</span> sur ce même état des lieux : il est
+          alors remis en service tout de suite.
+        </li>
+        <li>
+          Sinon, quand il est prêt (nettoyé, contrôlé), ouvrez sa fiche et cliquez sur
           <span class="btn2">Remettre en service</span>, puis confirmez.
         </li>
         <li>
@@ -1067,7 +1116,7 @@
         <b>Il n'y a pas de bouton « Confirmer »</b>Une réservation prise par l'agence ou par un
         client connecté est créée directement <span class="pill ok">Confirmée</span>, avec la
         caution prévue <b>au comptoir</b>. Seule la commande en ligne d'un visiteur non connecté
-        reste <span class="pill">En attente</span> : le client a <b>60 minutes</b> pour cliquer sur
+        reste <span class="pill">En attente</span> : le client a <b>20 minutes</b> pour cliquer sur
         le lien reçu par e-mail, sinon elle expire seule. « Confirmée » ne veut pas dire « payée » :
         la preuve du paiement, c'est la facture, émise à l'encaissement le jour du départ.
       </div>
@@ -1110,7 +1159,12 @@
 
       <h3>Retrouver une réservation</h3>
       <ol class="steps">
-        <li><span class="menu">Réservations</span>.</li>
+        <li>
+          <span class="menu">Réservations</span>. Les <b>filtres rapides</b> du haut (à traiter,
+          aujourd'hui, à venir, en cours, terminées, annulées) donnent le nombre de réservations de
+          chaque situation. Un clic n'importe où sur une ligne ouvre la fiche (il en va de même pour
+          la liste des véhicules).
+        </li>
         <li>
           Tapez dans la recherche une référence (LOC-…), un nom, un e-mail, un modèle ou une
           immatriculation. Vous pouvez filtrer par <span class="ui">Statut</span> et par dates
@@ -1123,7 +1177,25 @@
         La fiche réunit tout : montants figés à la commande (tarif, caution, remise, livraison,
         total), permis vérifié ou non, caution, encaissement, prolongations, factures, contrat, et
         les états des lieux de départ et de retour. En haut, une liste d'étapes montre ce qui est
-        fait et la prochaine à faire avant de remettre les clés.
+        fait et la prochaine à faire avant de remettre les clés, et un bandeau nomme ce qui bloquera
+        la remise des clés (permis, caution, paiement, prolongation à payer) dès la veille du
+        départ.
+      </p>
+      <h4>Changer le véhicule d'une réservation</h4>
+      <p>
+        Avant la remise des clés, la fiche propose <span class="ui">Changer de véhicule</span> :
+        choisissez le <span class="ui">Nouveau véhicule</span> (seuls les véhicules libres sur ces
+        dates sont listés), cochez <span class="ui">Appliquer le tarif du nouveau véhicule</span>
+        si le client doit payer ce tarif (sinon il garde le prix convenu), puis
+        <span class="btn">Changer de véhicule</span>. Un avenant est ajouté au contrat et le client
+        le signe à nouveau ; la caution devient celle du nouveau véhicule.
+      </p>
+      <h4>Une remise est disponible</h4>
+      <p>
+        La demande de remise du client s'affiche sur la fiche, quel que soit son état, et l'agence
+        l'accepte ou la refuse sur place. Quand une offre est disponible, l'agence peut l'accorder
+        jusqu'à la remise des clés : elle est inscrite comme demande acceptée et figure sur le
+        contrat.
       </p>
     </section>
 
@@ -1177,7 +1249,12 @@
       <ol class="steps">
         <li>
           Choisissez le <span class="ui">Véhicule</span>, puis le départ et le retour (date et
-          heure, heure de La Réunion).
+          heure, heure de La Réunion). La liste ne propose que les véhicules libres sur ces dates et
+          prêts à partir (la location sur contrat papier garde toute la flotte).
+        </li>
+        <li>
+          Cochez les <span class="ui">Options</span> que le client prend (siège bébé, GPS…) : leur
+          prix par jour s'ajoute au total, sans remise.
         </li>
         <li>
           Cliquez sur <span class="btn2">Voir le prix</span>. Si le véhicule est pris : « Ce
@@ -1215,9 +1292,22 @@
       <p>
         Cochez <span class="ui">Véhicule de courtoisie SAV (Citroën)</span> pour un client envoyé
         par le concessionnaire. Le tarif est celui du menu <span class="menu">Partenaire SAV</span>,
-        sans remise ni caution, et la facture part tout de suite au concessionnaire. Le
-        <span class="ui">N° de bon de commande du partenaire</span> est obligatoire : il figure sur
-        la facture. Le client signe seulement le contrat.
+        sans remise ni caution. Le bon de commande est obligatoire : le
+        <span class="ui">N° de bon de commande</span> et l'<span class="ui"
+          >immatriculation de la voiture du client</span
+        >
+        (on peut photographier le bon avec le téléphone : le texte est lu et proposé, vous
+        vérifiez). Sans eux la réservation reste <span class="pill">En attente</span> ; une fois
+        validée, elle est confirmée, signée pour l'agence et le contrat part chez le client. La
+        <b>date de retour est facultative</b> : le prêt peut partir sans fin connue, et c'est la
+        réception qui fixe la fin et le prix.
+      </p>
+      <p>
+        L'onglet <span class="menu">SAV</span> suit chaque véhicule de courtoisie par étape. La
+        <b>facture au concessionnaire</b> est émise et envoyée à la <b>réception</b> du véhicule
+        (état des lieux de retour), pas à la réservation ; le concessionnaire ouvre la facture, le
+        contrat signé et le bon depuis un seul lien. Les clés peuvent être remises sans facture
+        préalable.
       </p>
 
       <h4>Location sur contrat papier</h4>
@@ -1247,12 +1337,12 @@
       </ol>
       <p>
         La réservation est créée <span class="pill ok">Confirmée</span>, caution et paiement au
-        comptoir. Le client (s'il a une adresse e-mail) reçoit le récapitulatif, dans sa langue. Une
-        page <b>Récapitulatif de la réservation</b> s'ouvre, avec l'étape suivante : cliquez sur
+        comptoir, et sa fiche s'ouvre. Pour faire signer, cliquez sur
         <span class="btn">Signer le contrat pour l'agence</span> et confirmez. La signature est
         enregistrée à votre nom et le client reçoit par e-mail le lien pour signer à son tour, sans
-        compte. Cette page propose aussi <span class="btn2">Imprimer</span> et
-        <span class="btn2">Ouvrir la fiche de la réservation</span>.
+        compte. Sur la fiche, vous pouvez aussi photographier le permis (recto, verso) et la pièce
+        d'identité : c'est facultatif, ces photos sont gardées avec la réservation et supprimées un
+        an après la location.
       </p>
 
       <h3>Pourquoi une réservation peut être refusée</h3>
@@ -1432,6 +1522,13 @@
         Sur la fiche de réservation, la carte <b>Contrat de location</b> indique, pour le
         <b>Client</b> et pour l'<b>Agence</b> : « Signé le {date} »,
         <span class="pill">À signer</span> ou « Non signé ».
+      </p>
+
+      <p>
+        Sur grand écran, le contrat s'affiche à gauche et les signatures à droite, dans une colonne
+        qui suit la lecture. Les conditions de location s'ouvrent dans une fenêtre grâce à un seul
+        lien ; l'impression et le PDF les contiennent toujours en entier. Le contrat ne porte plus
+        de mention « texte provisoire ».
       </p>
 
       <h3>Signer pour l'agence</h3>
@@ -1771,7 +1868,9 @@
           <span class="btn2">Retenir ce montant</span> (chapitre 9).
         </li>
         <li>
-          Une fois le véhicule nettoyé et contrôlé : fiche du véhicule →
+          Si le véhicule est déjà prêt à repartir, cochez
+          <span class="ui">prêt à repartir</span> sur l'état des lieux de retour : il est remis en
+          service tout de suite. Sinon, une fois nettoyé et contrôlé : fiche du véhicule →
           <span class="btn2">Remettre en service</span>.
         </li>
       </ol>
@@ -1828,7 +1927,7 @@
         annulerait une location en cours. Si le client ne vient pas, annulez à la main avec le motif
         « Client absent au départ (non-présentation) ». Les délais et frais applicables sont ceux de
         l'article 11 des conditions générales de location. Seule la commande en ligne sans connexion
-        expire seule, 60 minutes après sa commande si le lien n'a pas été cliqué.
+        expire seule, 20 minutes après sa commande si le lien n'a pas été cliqué.
       </p>
       <p>
         Quand un client demande lui-même l'annulation dans le délai prévu par les conditions
@@ -2053,8 +2152,9 @@
           facture (chapitre 12) : l'avoir annule l'ancienne, une nouvelle facture la remplace.
         </li>
         <li>
-          <b>Facture au partenaire SAV</b> : émise tout de suite à la création d'un véhicule de
-          courtoisie (chapitre 7). Elle comporte le numéro de bon de commande.
+          <b>Facture au partenaire SAV</b> : émise et envoyée à la réception du véhicule de
+          courtoisie, lors de l'état des lieux de retour (chapitre 7). Elle comporte le numéro de
+          bon de commande et l'immatriculation de la voiture du client.
         </li>
       </ul>
       <p class="small">

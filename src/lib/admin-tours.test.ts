@@ -31,7 +31,7 @@ describe("stepHref", () => {
 
 describe("allowedSteps", () => {
   it("leaves out the steps of pages the staff member cannot open", () => {
-    const day = TOURS.find((t) => t.id === "day")!;
+    const day = TOURS.find((t) => t.id === "management")!;
     const steps = allowedSteps(day, (p) => p !== "FLEET");
     expect(steps).not.toContain(day.steps.findIndex((s) => s.permission === "FLEET"));
     expect(steps.length).toBe(day.steps.length - 1);

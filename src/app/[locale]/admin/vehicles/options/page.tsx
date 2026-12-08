@@ -45,7 +45,7 @@ async function Catalogue() {
           {t("backToFleet")}
         </Link>
       </ConsolePageHead>
-      <div className={`${PANEL_BODY} space-y-4`}>
+      <div data-tour="option-catalogue" className={`${PANEL_BODY} space-y-4`}>
         <h2 className={SECTION_TITLE}>
           {t("catalogueList")}{" "}
           <span className="text-muted text-base font-normal">({options.length})</span>
