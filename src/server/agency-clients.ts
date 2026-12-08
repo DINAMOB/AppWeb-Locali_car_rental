@@ -7,6 +7,7 @@ import type { Locale } from "@/i18n/routing";
 import { noEmailAddress } from "@/lib/client-email";
 import { isValidPhone } from "@/lib/driver-form";
 import { prisma } from "@/lib/prisma";
+import { userIdsByPhone } from "./users";
 
 // Customers the agency deals with directly (counter, phone). Callers have run requireAdmin().
 
@@ -39,23 +40,12 @@ export function findClientByEmail(email: string) {
 export async function findClients(q: string) {
   const query = q.trim();
   if (query.length < 2) return [];
-  // Phones are stored as typed ("0692 11 22 33"): compare their digits with the typed digits.
-  const digits = query.replace(/\D/g, "");
-  const byPhone =
-    digits.length >= 4
-      ? await prisma.$queryRaw<{ id: string }[]>`
-          SELECT id FROM "User"
-          WHERE regexp_replace(coalesce(phone, ''), '\\D', '', 'g') LIKE ${`%${digits}%`}
-          LIMIT 10`
-      : [];
+  const byPhone = await userIdsByPhone(query);
   return prisma.user.findMany({
     where: {
       role: "CLIENT",
       deletedAt: null,
-      OR: [
-        { name: { contains: query, mode: "insensitive" } },
-        { id: { in: byPhone.map((r) => r.id) } },
-      ],
+      OR: [{ name: { contains: query, mode: "insensitive" } }, { id: { in: byPhone } }],
     },
     orderBy: { name: "asc" },
     take: 10,

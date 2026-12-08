@@ -562,7 +562,7 @@
       "empty": "Aucun résultat pour ces filtres.",
       "placeholders": {
         "bookings": "Référence, client, e-mail, véhicule ou immatriculation",
-        "users": "Nom ou e-mail",
+        "users": "Nom, e-mail ou téléphone",
         "verifications": "Nom ou e-mail du client",
         "invoices": "Numéro, référence de réservation, client"
       },

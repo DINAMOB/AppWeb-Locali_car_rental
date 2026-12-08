@@ -2,6 +2,7 @@ import "server-only";
 import { endsAfter } from "@/lib/open-end";
 import type { DriverInput } from "@/lib/driver-form";
 import type { UserFilter } from "@/lib/admin-filters";
+import { phoneSearchDigits } from "@/lib/phone-search";
 import { prisma } from "@/lib/prisma";
 import {
   ADMIN_PERMISSIONS,
@@ -17,18 +18,35 @@ import { deleteObjects } from "./storage";
 /** Shown at most in the back office list; the search narrows it down. */
 export const USER_LIST_LIMIT = 100;
 
-const nameOrEmail = (q?: string) =>
-  q && {
+/** Ids of the accounts whose phone contains the digits typed in `q` (phones are stored as typed). */
+export async function userIdsByPhone(q: string): Promise<string[]> {
+  const digits = phoneSearchDigits(q);
+  if (!digits) return [];
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "User"
+    WHERE regexp_replace(coalesce(phone, ''), '\\D', '', 'g') LIKE ${`%${digits}%`}
+    LIMIT ${USER_LIST_LIMIT}`;
+  return rows.map((r) => r.id);
+}
+
+/** Search box of the users and licences lists: name, email or phone. */
+async function nameEmailOrPhone(q?: string) {
+  const query = q?.trim();
+  if (!query) return {};
+  const byPhone = await userIdsByPhone(query);
+  return {
     OR: [
-      { name: { contains: q, mode: "insensitive" as const } },
-      { email: { contains: q, mode: "insensitive" as const } },
+      { name: { contains: query, mode: "insensitive" as const } },
+      { email: { contains: query, mode: "insensitive" as const } },
+      ...(byPhone.length > 0 ? [{ id: { in: byPhone } }] : []),
     ],
   };
+}
 
 /** Customer accounts only (staff are listed apart, listStaff). */
-export function listCustomers(filter: UserFilter = {}) {
+export async function listCustomers(filter: UserFilter = {}) {
   return prisma.user.findMany({
-    where: { deletedAt: null, role: "CLIENT", ...nameOrEmail(filter.q) },
+    where: { deletedAt: null, role: "CLIENT", ...(await nameEmailOrPhone(filter.q)) },
     select: {
       id: true,
       name: true,
@@ -139,14 +157,14 @@ export async function saveDriverDetails(userId: string, input: DriverInput) {
 
 /** Licences submitted but not yet verified by an admin. Oldest first: first come, first served. */
 /** `userId`: one customer only (opened from their booking or their file). */
-export function listPendingLicenseVerifications(q?: string, userId?: string) {
+export async function listPendingLicenseVerifications(q?: string, userId?: string) {
   return prisma.user.findMany({
     where: {
       ...(userId && { id: userId }),
       licenseNumber: { not: null },
       licenseVerifiedAt: null,
       deletedAt: null,
-      ...nameOrEmail(q),
+      ...(await nameEmailOrPhone(q)),
     },
     select: {
       id: true,
@@ -175,9 +193,9 @@ export function listPendingLicenseVerifications(q?: string, userId?: string) {
 }
 
 /** Last licences checked, with who checked them (proof of the check, docs/legal.md section 3). */
-export function listRecentLicenseVerifications(q?: string) {
+export async function listRecentLicenseVerifications(q?: string) {
   return prisma.user.findMany({
-    where: { licenseVerifiedAt: { not: null }, deletedAt: null, ...nameOrEmail(q) },
+    where: { licenseVerifiedAt: { not: null }, deletedAt: null, ...(await nameEmailOrPhone(q)) },
     select: {
       id: true,
       name: true,
