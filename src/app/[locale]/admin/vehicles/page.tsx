@@ -26,6 +26,7 @@ import { listRetiredVehicles } from "@/server/vehicle-removal";
 import { listMaintenance } from "@/server/agenda";
 import { AlertPill, type PillTone } from "@/components/admin/alert-pill";
 import { Tip } from "@/components/tip";
+import { VehicleImage } from "@/components/vehicle-image";
 import { connection } from "next/server";
 
 export async function generateMetadata() {
@@ -299,9 +300,20 @@ async function VehicleTable({
               <Link
                 key="file"
                 href={`/admin/vehicles/${v.id}`}
-                className="text-link inline-block min-w-36 font-semibold hover:underline"
+                className="group/photo text-link inline-block min-w-36 font-semibold hover:underline"
               >
                 {v.brand} {v.model} <span className="text-muted font-normal">({v.year})</span>
+                {/* Photo preview while the pointer (or keyboard focus) is on the name. Beside the
+                    name, centred on the row; on the last row it grows upwards, so the table's
+                    sideways-scroll box does not cut it. Not on touch screens (no hover). */}
+                {v.imageUrl && (
+                  <span
+                    aria-hidden="true"
+                    className="bg-surface rounded-card shadow-raised pointer-events-none absolute top-1/2 left-full z-20 ml-3 hidden w-48 -translate-y-1/2 overflow-hidden border group-hover/photo:block group-focus-visible/photo:block [tr:last-child_&]:top-auto [tr:last-child_&]:bottom-0 [tr:last-child_&]:translate-y-0"
+                  >
+                    <VehicleImage src={v.imageUrl} sizes="12rem" kind={v.category} />
+                  </span>
+                )}
               </Link>,
               <span
                 key="plate"
