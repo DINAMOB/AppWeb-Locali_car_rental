@@ -6,6 +6,7 @@ import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { normalizeDiscountCode } from "@/lib/discount";
+import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm, type DriverFormError } from "@/lib/driver-form";
 import { parseRentalSearch } from "@/lib/rental-search";
@@ -50,6 +51,7 @@ type Order = {
     promoCode: string | null;
     flightNumber: string | null;
     customerNote: string | null;
+    optionIds: string[];
   };
   expectedTotalCents: number;
 };
@@ -81,9 +83,13 @@ function readOrder(
   const promoCode = normalizeDiscountCode(field("code"));
   const extras = parseBookingExtras(formData);
   if ("error" in extras) return extras;
+  // Options ticked (D47): ids only, createBooking reads their price from the database.
+  const optionIds = readOptionIds(
+    formData.getAll(OPTION_FIELD).filter((v): v is string => typeof v === "string"),
+  );
   return {
     period: { start: search.start, end: search.end },
-    terms: { ...terms, promoCode, ...extras },
+    terms: { ...terms, promoCode, ...extras, optionIds },
     expectedTotalCents,
   };
 }

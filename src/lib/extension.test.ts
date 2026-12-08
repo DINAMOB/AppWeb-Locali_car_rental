@@ -37,6 +37,23 @@ describe("extensionPrice", () => {
   });
 });
 
+describe("extensionPrice with options (D47)", () => {
+  it("bills the options on each added day, outside the discount", () => {
+    const withTent = {
+      ...booking,
+      discountPercent: 10,
+      totalCents: 7560 + 3 * 1500,
+      options: [{ dailyRateCents: 1500 }],
+    };
+    expect(extensionPrice(withTent, new Date("2026-12-15T05:00:00Z"))).toEqual({
+      extraDays: 2,
+      discountCents: 560,
+      extraCents: 5040 + 3000,
+      totalCents: 12_060 + 5040 + 3000,
+    });
+  });
+});
+
 describe("checkNewEnd", () => {
   it("only moves the return later, and in the future", () => {
     expect(checkNewEnd(booking, booking.endAt, NOW)).toBe("extensionNotLater");

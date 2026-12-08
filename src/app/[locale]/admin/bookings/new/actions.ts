@@ -12,6 +12,7 @@ import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-ra
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { resolveDelivery } from "@/server/delivery";
 import {
   ORDER_NUMBER_FIELD,
@@ -186,6 +187,12 @@ export async function createAgencyBookingAction(
       ...(readings && { paper: { readings, staffId: admin.id } }),
       ...(places && { places }),
       ...(delivery.delivery && { delivery: delivery.delivery }),
+      // Options ticked (D47): ids only, priced by createBooking. Never on a courtesy car.
+      ...(!sav && {
+        optionIds: readOptionIds(
+          formData.getAll(OPTION_FIELD).filter((v): v is string => typeof v === "string"),
+        ),
+      }),
       ...(sav
         ? { partner: { orderNumber, plate } }
         : negotiated.value && { negotiatedRate: negotiated.value }),

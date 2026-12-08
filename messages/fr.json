@@ -847,7 +847,8 @@
       "rescheduleRateNote": "Motif du nouveau prix",
       "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
       "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
-      "problems": "À régler sur cette réservation"
+      "problems": "À régler sur cette réservation",
+      "option": "Option {name} : {amount} / jour"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -906,6 +907,39 @@
       "ongoing": "En cours",
       "completed": "Terminées",
       "cancelled": "Annulées"
+    },
+    "options": {
+      "nav": "Options de location",
+      "catalogueTitle": "Options de location",
+      "catalogueIntro": "Les options communes (siège bébé, GPS…) se créent ici une fois, puis s'activent véhicule par véhicule depuis sa fiche. Une option propre à une voiture (tente de toit) se crée sur sa fiche.",
+      "backToFleet": "Retour à la flotte",
+      "catalogueList": "Catalogue",
+      "catalogueEmpty": "Aucune option dans le catalogue.",
+      "perDay": "{amount} / jour",
+      "enabledOn": "{count, plural, =0 {proposée sur aucun véhicule} one {proposée sur # véhicule} other {proposée sur # véhicules}}",
+      "inactive": "Désactivée",
+      "edit": "Modifier",
+      "add": "+ Ajouter une option au catalogue",
+      "addOwn": "+ Ajouter une option à ce véhicule",
+      "name": "Nom",
+      "price": "Prix par jour (€)",
+      "priceHint": "TTC, ajouté au total sans remise.",
+      "description": "Description",
+      "descriptionHint": "Montrée au client à côté de la case à cocher.",
+      "active": "Proposée aux clients",
+      "activeHint": "Décochée : plus proposée. Les réservations déjà prises la gardent.",
+      "save": "Enregistrer",
+      "saved": "Enregistré.",
+      "vehicleTitle": "Options",
+      "vehicleIntro": "Le client les coche en réservant ; facturées par jour en plus de la location, jamais remisées.",
+      "ownTitle": "Propres à ce véhicule",
+      "ownEmpty": "Aucune option propre à ce véhicule.",
+      "catalogueOnVehicle": "Du catalogue",
+      "offered": "Proposée sur ce véhicule",
+      "notOffered": "Non proposée",
+      "enable": "Proposer",
+      "disable": "Retirer",
+      "manageCatalogue": "Gérer le catalogue des options"
     }
   },
   "NotFound": {
@@ -1993,6 +2027,12 @@
       "already": "Cette réservation est déjà confirmée. Rien d'autre à faire.",
       "expired": "Cette réservation n'est plus en attente : le délai de confirmation est passé ou elle a été annulée. Vous pouvez réserver à nouveau.",
       "cars": "Voir les véhicules"
+    },
+    "options": {
+      "legend": "Options",
+      "price": "{amount} / jour",
+      "perDay": "{days, plural, one {# jour} other {# jours}} × {amount}",
+      "apply": "Mettre à jour le prix"
     }
   },
   "Antai": {
@@ -2110,7 +2150,8 @@
     "partnerOrderScan": "Bon de commande scanné (PDF)",
     "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande.",
     "deliveryLine": "Livraison et reprise",
-    "deliveryLineKm": "Livraison et reprise ({km} km)"
+    "deliveryLineKm": "Livraison et reprise ({km} km)",
+    "optionLine": "Option : {name}"
   },
   "Contract": {
     "title": "Contrat de location",
@@ -2176,7 +2217,8 @@
       "youngDriver": "Caution majorée : jeune conducteur.",
       "delivery": "Livraison et reprise",
       "deliveryKm": "Livraison et reprise ({km} km)",
-      "totalAtReturn": "Calculé à la restitution, facturé au partenaire"
+      "totalAtReturn": "Calculé à la restitution, facturé au partenaire",
+      "optionPerDay": "{days, plural, one {# jour} other {# jours}} × {amount}"
     },
     "driver": {
       "title": "Conducteur",
@@ -2407,6 +2449,12 @@
         "request": "Planning demandé dans son agenda",
         "share": "Agenda partagé",
         "unshare": "Accès à l'agenda retiré"
+      },
+      "option": {
+        "create": "Option de location créée",
+        "update": "Option de location modifiée",
+        "enable": "Option proposée sur un véhicule",
+        "disable": "Option retirée d'un véhicule"
       }
     },
     "targets": {
@@ -2417,7 +2465,8 @@
       "legal": "Mentions légales",
       "site": "Site",
       "staffRole": "Rôle",
-      "partner": "Partenaire SAV"
+      "partner": "Partenaire SAV",
+      "option": "Option de location"
     },
     "detail": {
       "plate": "Immatriculation",
@@ -3598,7 +3647,8 @@
     "agency": "Joindre l'agence",
     "agencyNote": "Donnez votre référence {reference}.",
     "bringTitle": "À apporter au départ :",
-    "bringList": "votre permis de conduire original, votre pièce d'identité et une carte bancaire à votre nom pour la caution."
+    "bringList": "votre permis de conduire original, votre pièce d'identité et une carte bancaire à votre nom pour la caution.",
+    "options": "Options : {names}"
   },
   "Hints": {
     "phase": {

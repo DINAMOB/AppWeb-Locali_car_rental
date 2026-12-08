@@ -155,15 +155,19 @@ export async function InvoiceDocument({
                       ? line.km == null
                         ? t("deliveryLine")
                         : t("deliveryLineKm", { km: line.km })
-                      : t("line", {
-                          vehicle: `${vehicle.brand} ${vehicle.model}`,
-                          plate: vehicle.plate,
-                          start: formatDateTime(format, new Date(booking.startAt)),
-                          end: formatDateTime(format, new Date(booking.endAt)),
-                        })}
+                      : line.kind === "OPTION"
+                        ? t("optionLine", { name: line.name ?? "" })
+                        : t("line", {
+                            vehicle: `${vehicle.brand} ${vehicle.model}`,
+                            plate: vehicle.plate,
+                            start: formatDateTime(format, new Date(booking.startAt)),
+                            end: formatDateTime(format, new Date(booking.endAt)),
+                          })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
-                  {line.kind === "RENTAL" ? t("days", { count: line.quantity }) : null}
+                  {line.kind === "RENTAL" || line.kind === "OPTION"
+                    ? t("days", { count: line.quantity })
+                    : null}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
                   {money(line.unitNetCents)}

@@ -31,6 +31,19 @@ describe("repriceBooking", () => {
     );
     expect(price).toEqual({ days: 2, totalCents: 8000, discountCents: 0 });
   });
+  it("prices the options on the new days, outside the discount (D47)", () => {
+    const price = repriceBooking(
+      {
+        dailyRateCents: 4000,
+        depositCents: 0,
+        discountPercent: 10,
+        deliveryFeeCents: 2000,
+        options: [{ name: "Tente de toit", dailyRateCents: 1500 }],
+      },
+      { start: d("2026-12-01T09:00:00Z"), end: d("2026-12-04T09:00:00Z") },
+    );
+    expect(price).toEqual({ days: 3, totalCents: 10800 + 4500 + 2000, discountCents: 1200 });
+  });
 });
 
 describe("checkReschedule", () => {

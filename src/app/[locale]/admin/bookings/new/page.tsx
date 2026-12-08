@@ -48,6 +48,7 @@ import {
 import { formatCents } from "@/lib/money";
 import { checkPaperPeriod, PAPER_FIELDS, PAPER_PARAM, type PaperStage } from "@/lib/paper-booking";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { quoteRental } from "@/lib/rental-quote";
 import {
   DEFAULT_PICKUP_TIME,
@@ -61,6 +62,7 @@ import { getCurrentTerms } from "@/server/legal-documents";
 import { findClientByEmail, findClients, getClient } from "@/server/agency-clients";
 import { requireAdmin } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
+import { listVehicleOptions, type OfferedOption } from "@/server/rental-options";
 import {
   getActiveVehicle,
   isVehicleFree,
@@ -254,6 +256,11 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           : null,
     ));
   const vehicle = client && vehicleId ? await getActiveVehicle(vehicleId) : null;
+  // Options of the car (D47), never on a courtesy car. Ids of another car (changed meanwhile)
+  // are simply left out: only what this car offers is ticked and priced.
+  const offeredOptions = vehicle && !sav ? await listVehicleOptions(vehicle.id) : [];
+  const optionIds = readOptionIds(query[OPTION_FIELD]);
+  const chosenOptions = offeredOptions.filter((o) => optionIds.includes(o.id));
   const rateRaw = first(query[RATE_PARAM]) ?? "";
   // Rate agreed for this booking (null: the vehicle's own). Read against the car chosen.
   const rate = vehicle ? readAgencyRate(sav ? "" : rateRaw, vehicle.dailyRateCents) : null;
@@ -642,6 +649,29 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 />
               </Field>
             )}
+            {offeredOptions.length > 0 && (
+              <fieldset className="space-y-2">
+                <legend className={`${LABEL} text-muted mb-2`}>{tb("options.legend")}</legend>
+                {offeredOptions.map((o) => (
+                  <label key={o.id} className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      name={OPTION_FIELD}
+                      value={o.id}
+                      defaultChecked={chosenOptions.includes(o)}
+                      className="accent-link mt-0.5 size-6 shrink-0"
+                    />
+                    <span>
+                      {o.name} ·{" "}
+                      {tb("options.price", { amount: formatCents(format, o.dailyRateCents) })}
+                      {o.description && (
+                        <span className="text-muted block text-sm">{o.description}</span>
+                      )}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
           </AutoSubmitForm>
           {delivery && !delivery.ok && (
             <p role="alert" className="text-danger text-sm">
@@ -688,6 +718,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
               negotiatedRateCents={rate.cents}
               partner={partner}
               delivery={delivery?.ok ? delivery : null}
+              options={chosenOptions}
               period={{
                 ...periodQuery(query),
                 ...(places?.pickup && { [PLACE_FIELDS.pickup]: places.pickup }),
@@ -714,11 +745,14 @@ async function AgencySummary({
   negotiatedRateCents,
   partner,
   delivery,
+  options,
   period,
   paperStage,
   locale,
   errorText,
 }: {
+  /** Options ticked (D47): per day on top of the rental, never discounted. */
+  options: OfferedOption[];
   /** Delivery and collection (D38): the fee, and each place with its distance (null: not checked). */
   delivery: {
     delivery: { feeCents: number; km: number | null; unverified: boolean } | null;
@@ -754,8 +788,8 @@ async function AgencySummary({
   const quote = !dates
     ? null
     : agreedRate === null
-      ? quoteRental(vehicle, dates, discounts)
-      : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, dates);
+      ? quoteRental(vehicle, dates, discounts, options)
+      : quoteRental({ ...vehicle, dailyRateCents: agreedRate }, dates, [], options);
   const driverError = checkDriverEligibility(
     client,
     dates ?? { start: search.start, end: search.start },
@@ -795,6 +829,13 @@ async function AgencySummary({
           },
         ]
       : []),
+    ...(quote?.options ?? []).map((o) => ({
+      term: o.name,
+      value: `${formatCents(format, o.totalCents)} (${tb("options.perDay", {
+        days: quote?.days ?? 0,
+        amount: formatCents(format, o.dailyRateCents),
+      })})`,
+    })),
     ...(delivery?.delivery
       ? [
           {
@@ -876,6 +917,7 @@ async function AgencySummary({
         <BookingForm
           action={createAgencyBookingAction.bind(null, client.id, vehicle.id, locale)}
           period={period}
+          optionIds={options.map((o) => o.id)}
           expectedTotalCents={total}
           labels={{
             submit: paperStage ? t("submitPaper") : t("submit"),

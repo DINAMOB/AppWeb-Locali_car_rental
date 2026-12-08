@@ -8,6 +8,7 @@ import type {
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { ELAPSED_FIELD, HONEYPOT_FIELD } from "@/lib/bot-check";
 import { useFieldError } from "@/lib/form-errors";
+import { OPTION_FIELD } from "@/lib/rental-options";
 
 /**
  * Order form of the booking page: the period as hidden fields (the Server Action parses it
@@ -17,6 +18,7 @@ import { useFieldError } from "@/lib/form-errors";
 export function BookingForm({
   action,
   period,
+  optionIds = [],
   expectedTotalCents,
   labels,
   errors,
@@ -25,6 +27,8 @@ export function BookingForm({
 }: {
   action: (prev: BookingFormState, formData: FormData) => Promise<BookingFormState>;
   period: Record<string, string>;
+  /** Options ticked in the summary (D47), priced in the total below. */
+  optionIds?: string[];
   /** The total shown in the summary: the server refuses the order if it has changed since. */
   expectedTotalCents: number;
   labels: { submit: string; submitting: string };
@@ -55,6 +59,9 @@ export function BookingForm({
     >
       {Object.entries(period).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      {optionIds.map((id) => (
+        <input key={id} type="hidden" name={OPTION_FIELD} value={id} />
       ))}
       <input type="hidden" name="expectedTotalCents" value={expectedTotalCents} />
       {/* Robot trap (bot-check): off screen, out of the tab order, hidden from screen readers. */}

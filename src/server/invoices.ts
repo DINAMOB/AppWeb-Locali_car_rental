@@ -76,6 +76,7 @@ export async function issueInvoice(
       totalCents: true,
       dailyRateCents: true,
       deliveryFeeCents: true,
+      options: { select: { name: true, description: true, dailyRateCents: true } },
       deliveryKm: true,
       depositCents: true,
       discountCents: true,
@@ -133,6 +134,7 @@ export async function issueInvoice(
         ? null
         : { percent: booking.discountPercent, amountCents: booking.discountCents },
     delivery: { feeCents: booking.deliveryFeeCents, km: booking.deliveryKm },
+    options: booking.options,
     totalCents: booking.totalCents,
     paymentMethod,
   });
@@ -292,6 +294,7 @@ export async function issueExtensionInvoice(
           reference: true,
           dailyRateCents: true,
           discountPercent: true,
+          options: { select: { name: true, dailyRateCents: true } },
           driverName: true,
           driverAddress: true,
           billedToPartner: true,
@@ -330,6 +333,8 @@ export async function issueExtensionInvoice(
       ext.discountCents > 0
         ? { percent: booking.discountPercent ?? 0, amountCents: ext.discountCents }
         : null,
+    // The options run on the added days too (extensionPrice).
+    options: booking.options,
     totalCents: ext.extraCents,
     paymentMethod,
   });

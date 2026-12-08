@@ -2,6 +2,7 @@
 // Error values are translation keys (messages/*.json, Booking.extension.errors and Admin.errors).
 
 import { discountAmountCents } from "./discount";
+import { optionsDailyCents } from "./rental-options";
 import { agencyDateTime, rentalDays } from "./rental-search";
 
 /** Beyond this, it is a new booking rather than an extension. */
@@ -25,6 +26,8 @@ export type ExtendableBooking = {
   discountPercent: number | null;
   totalCents: number;
   returned: boolean;
+  /** Options taken (D47): each added day bills them too, never discounted. */
+  options?: readonly { dailyRateCents: number }[];
 };
 
 /** Still running or to come, the car not back yet. */
@@ -59,7 +62,7 @@ export function extensionPrice(b: ExtendableBooking, newEnd: Date) {
   const extraDays = rentalDays(b.startAt, newEnd) - rentalDays(b.startAt, b.endAt);
   const grossCents = extraDays * b.dailyRateCents;
   const discountCents = b.discountPercent ? discountAmountCents(grossCents, b.discountPercent) : 0;
-  const extraCents = grossCents - discountCents;
+  const extraCents = grossCents - discountCents + extraDays * optionsDailyCents(b.options ?? []);
   return { extraDays, discountCents, extraCents, totalCents: b.totalCents + extraCents };
 }
 

@@ -24,9 +24,10 @@ import { stripTags, type TermsSection } from "./terms";
 export type ContractContent = {
   /**
    * 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance, 6 customer.phone,
-   * driver.idNumber and places (first page of the agency's CGL), 7 price.delivery (D38).
+   * driver.idNumber and places (first page of the agency's CGL), 7 price.delivery (D38), 8
+   * price.options (D47).
    */
-  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -64,6 +65,11 @@ export type ContractContent = {
     discount?: { percent: number; amountCents: number } | null;
     /** Delivery and collection, already in totalCents (D38). Absent before schema 7. */
     delivery?: { feeCents: number; km: number | null } | null;
+    /**
+     * Options taken (D47), already in totalCents: days billed × their rate, never discounted.
+     * Absent before schema 8. totalCents null: a courtesy car without an end (never has any).
+     */
+    options?: { name: string; description: string; dailyRateCents: number; totalCents: number }[];
     totalCents: number;
     /** The total is paid at the agency counter (no online payment yet). */
     payment: "AT_COUNTER";
@@ -103,8 +109,6 @@ export type ContractContent = {
     date: string;
     draft: boolean;
     title: string;
-    /** Provisional-text warning, when `draft`. */
-    draftNotice: string | null;
     sections: { key: string; title: string; paragraphs: string[] }[];
   };
   /** Conditions shown on the booking summary when the customer ordered (Booking namespace). */
@@ -173,6 +177,8 @@ export type ContractInput = {
     discountPercent: number | null;
     deliveryFeeCents?: number;
     deliveryKm?: number | null;
+    /** Options taken (D47), BookingOption. */
+    options?: { name: string; description: string; dailyRateCents: number }[];
     totalCents: number;
     depositCents: number;
     youngDriver?: boolean;
@@ -217,7 +223,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 7,
+    schema: 8,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -250,6 +256,14 @@ export function buildContractContent(input: ContractInput): ContractContent {
       delivery: booking.deliveryFeeCents
         ? { feeCents: booking.deliveryFeeCents, km: booking.deliveryKm ?? null }
         : null,
+      options: (booking.options ?? []).map((o) => ({
+        name: o.name,
+        description: o.description,
+        dailyRateCents: o.dailyRateCents,
+        totalCents: booking.endAt
+          ? rentalDays(booking.startAt, booking.endAt) * o.dailyRateCents
+          : 0,
+      })),
       totalCents: booking.totalCents,
       payment: "AT_COUNTER",
       depositCents: booking.depositCents,
@@ -279,7 +293,6 @@ export function buildContractContent(input: ContractInput): ContractContent {
       date: input.terms.date,
       draft: input.terms.draft,
       title: tTerms("title"),
-      draftNotice: input.terms.draft ? tTerms("draft") : null,
       sections,
     },
     notes: Object.fromEntries(
@@ -305,7 +318,8 @@ export function parseContractContent(json: unknown): ContractContent | null {
     schema === 4 ||
     schema === 5 ||
     schema === 6 ||
-    schema === 7
+    schema === 7 ||
+    schema === 8
     ? (json as ContractContent)
     : null;
 }

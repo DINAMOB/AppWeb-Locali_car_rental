@@ -19,6 +19,7 @@ export async function getBookingOfferState(userId: string, bookingId: string, no
       depositCents: true,
       totalCents: true,
       deliveryFeeCents: true,
+      options: { select: { name: true, description: true, dailyRateCents: true } },
       vehicle: { select: { id: true, category: true } },
       discountRequests: {
         select: {
@@ -177,6 +178,7 @@ export async function findAgencyOffer(bookingId: string, now: Date) {
       depositCents: true,
       totalCents: true,
       deliveryFeeCents: true,
+      options: { select: { name: true, description: true, dailyRateCents: true } },
       billedToPartner: true,
       vehicle: { select: { id: true, category: true } },
       inspections: { where: { kind: "PICKUP" }, select: { id: true } },

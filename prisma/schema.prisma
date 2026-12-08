@@ -314,13 +314,15 @@ model Vehicle {
   createdAt                DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 
-  bookings     Booking[]
-  ratings      Rating[]
-  damages      Damage[]
-  repairs      Repair[]
-  appointments VehicleAppointment[]
-  discounts    Discount[]
-  scans        ScannedDocument[]
+  bookings      Booking[]
+  ratings       Rating[]
+  damages       Damage[]
+  repairs       Repair[]
+  appointments  VehicleAppointment[]
+  discounts     Discount[]
+  scans         ScannedDocument[]
+  options       RentalOption[]
+  globalOptions VehicleRentalOption[]
 
   @@index([category])
   @@index([fuel])
@@ -421,9 +423,59 @@ model Booking {
   discountRequests     DiscountRequest[]
   cancellationRequests CancellationRequest[]
   scans                ScannedDocument[]
+  options              BookingOption[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
+}
+
+/// Extra the customer may take with a car, billed per day on top of the rental and never
+/// discounted (D47). vehicleId set: that car only (the Duster's roof tent). Null: in the global
+/// catalogue (/admin/vehicles/options), offered on the cars it is switched on for
+/// (VehicleRentalOption). Name and description typed by the agency, shown next to the checkbox.
+/// Deactivated rather than deleted: past bookings keep their own copy (BookingOption).
+model RentalOption {
+  id             String   @id @default(uuid()) @db.Uuid
+  vehicleId      String?  @db.Uuid
+  name           String
+  description    String   @default("")
+  dailyRateCents Int
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  vehicle   Vehicle?              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  enabledOn VehicleRentalOption[]
+  bookings  BookingOption[]
+
+  @@index([vehicleId])
+}
+
+/// A global option (RentalOption without vehicleId) switched on for one car.
+model VehicleRentalOption {
+  vehicleId String @db.Uuid
+  optionId  String @db.Uuid
+
+  vehicle Vehicle      @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  option  RentalOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+
+  @@id([vehicleId, optionId])
+  @@index([optionId])
+}
+
+/// Option taken on a booking, frozen like the daily rate: name, description and rate as agreed,
+/// already in Booking.totalCents (rental days × dailyRateCents each, never discounted, D47).
+model BookingOption {
+  id             String  @id @default(uuid()) @db.Uuid
+  bookingId      String  @db.Uuid
+  optionId       String? @db.Uuid
+  name           String
+  description    String  @default("")
+  dailyRateCents Int
+
+  booking Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  option  RentalOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
 }
 
 /// Star rating of a finished rental: one per booking, only by its customer (verified rating).

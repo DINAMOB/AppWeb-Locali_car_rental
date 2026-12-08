@@ -27,9 +27,11 @@ import {
   type PaperReadings,
   type PaperStage,
 } from "@/lib/paper-booking";
+import { pickOptions } from "@/lib/rental-options";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
 import { listVehicleDiscounts } from "./discounts";
+import { listVehicleOptions } from "./rental-options";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
 /**
@@ -195,6 +197,11 @@ export async function createBooking(
     driver?: DriverProfile;
     /** Staff only (D38): delivery fee for those places (quotePlaces, or the amount agreed). */
     delivery?: { feeCents: number; km: number | null; unverified: boolean };
+    /**
+     * Options ticked on the booking page (D47): ids only, the price is read here among those the
+     * car offers now (listVehicleOptions). One not offered any more refuses as a price change.
+     */
+    optionIds?: string[];
   },
   /** Language of the frozen rental contract (RentalContract.locale). */
   locale: Locale,
@@ -246,8 +253,17 @@ export async function createBooking(
     places,
     delivery,
     driver: typedDriver,
+    optionIds = [],
     ...bookingTerms
   } = terms;
+  // Never on a courtesy car (the partner's rate is the deal, D34).
+  if (optionIds.length > 0 && partner) return { ok: false, error: "priceChanged" };
+  const picked = pickOptions(
+    optionIds.length > 0 ? await listVehicleOptions(vehicle.id) : [],
+    optionIds,
+  );
+  if (!picked.ok) return { ok: false, error: "priceChanged" };
+  const options = picked.options;
   if (delivery && !bookingTerms.createdByStaffName)
     throw new Error("Delivery set outside the agency");
   const deliveryFeeCents = delivery?.feeCents ?? 0;
@@ -268,11 +284,12 @@ export async function createBooking(
     end === null
       ? { totalCents: 0, dailyRateCents: agreedRate!, discount: null }
       : agreedRate
-        ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, { start, end })
+        ? quoteRental({ ...vehicle, dailyRateCents: agreedRate }, { start, end }, [], options)
         : quoteRental(
             vehicle,
             { start, end },
             await listVehicleDiscounts(vehicle, userId, now, promoCode),
+            options,
           );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
@@ -296,6 +313,14 @@ export async function createBooking(
     depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents + deliveryFeeCents,
     deliveryFeeCents,
+    options: {
+      create: options.map((o) => ({
+        optionId: o.id,
+        name: o.name,
+        description: o.description,
+        dailyRateCents: o.dailyRateCents,
+      })),
+    },
     deliveryKm: delivery?.km ?? null,
     deliveryUnverified: delivery?.unverified ?? false,
     dailyRateCents: quote.dailyRateCents,

@@ -41,12 +41,15 @@ import {
 } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { getDriverProfile } from "@/server/bookings";
 import { listVehicleDiscounts } from "@/server/discounts";
+import { listVehicleOptions } from "@/server/rental-options";
+import { OptionsPicker } from "@/components/options-picker";
 import { getActiveVehicle, isVehicleFree } from "@/server/vehicles";
 import { createBookingAction, createGuestBookingAction, type BookingFormError } from "./actions";
 
@@ -124,7 +127,11 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const code = normalizeDiscountCode(typedCode);
   const period = periodQuery(query);
   const order = code ? { ...period, code } : period;
-  const qs = new URLSearchParams(order).toString();
+  // Options ticked in the summary (D47): repeated "option" in the address, like the code.
+  const optionIds = readOptionIds(query[OPTION_FIELD]);
+  const orderParams = new URLSearchParams(order);
+  for (const id of optionIds) orderParams.append(OPTION_FIELD, id);
+  const qs = orderParams.toString();
   const here = `/${locale}/book/${encodeURIComponent(vehicleId)}${qs ? `?${qs}` : ""}`;
   // Signed out: the same summary, with a form to book without an account (or sign in, back
   // here with the same dates).
@@ -199,7 +206,9 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   // Accepted: a discount of this code exists for this car. Applied: it is the one priced (the
   // best one wins, never cumulated: another offer may beat the code).
   const codeKnown = !!code && discounts.some((d) => d.code === code);
-  const quote = quoteRental(vehicle, search, discounts);
+  const offered = await listVehicleOptions(vehicle.id);
+  const chosen = offered.filter((o) => optionIds.includes(o.id));
+  const quote = quoteRental(vehicle, search, discounts, chosen);
   const driver = user && (await getDriverProfile(user.id));
   const driverError = driver && checkDriverEligibility(driver, search, vehicle);
   // A visitor sees the usual deposit; a young driver's is decided when the booking is made.
@@ -225,6 +234,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           },
         ]
       : []),
+    // Options (D47): on top of the rental, never discounted.
+    ...quote.options.map((o) => ({
+      term: o.name,
+      value: formatCents(format, o.totalCents),
+      note: t("options.perDay", {
+        days: search.days,
+        amount: formatCents(format, o.dailyRateCents),
+      }),
+    })),
   ];
 
   const total = formatCents(format, quote.totalCents);
@@ -274,9 +292,30 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
             </div>
           </dl>
           <p className="text-muted text-sm">{t("totalNote")}</p>
+          {offered.length > 0 && (
+            <form method="get" className="border-t pt-5">
+              {Object.entries(order).map(([name, value]) => (
+                <input key={name} type="hidden" name={name} value={value} />
+              ))}
+              <OptionsPicker
+                legend={t("options.legend")}
+                options={offered.map((o) => ({
+                  id: o.id,
+                  name: o.name,
+                  description: o.description,
+                  price: t("options.price", { amount: formatCents(format, o.dailyRateCents) }),
+                }))}
+                chosen={chosen.map((o) => o.id)}
+                submitLabel={t("options.apply")}
+              />
+            </form>
+          )}
           <form method="get" className="space-y-2 border-t pt-5">
             {Object.entries(period).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            {chosen.map((o) => (
+              <input key={o.id} type="hidden" name={OPTION_FIELD} value={o.id} />
             ))}
             <div className="flex items-stretch gap-2">
               <Field label={t("promo.label")} className="flex-1">
@@ -402,6 +441,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 <BookingForm
                   action={createGuestBookingAction.bind(null, vehicle.id, locale)}
                   period={order}
+                  optionIds={chosen.map((o) => o.id)}
                   expectedTotalCents={quote.totalCents}
                   labels={{ submit: t("submit"), submitting: t("submitting") }}
                   errors={Object.fromEntries(GUEST_FORM_ERRORS.map((k) => [k, errorText(k)]))}
@@ -509,6 +549,7 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 <BookingForm
                   action={createBookingAction.bind(null, vehicle.id, locale)}
                   period={order}
+                  optionIds={chosen.map((o) => o.id)}
                   expectedTotalCents={quote.totalCents}
                   labels={{ submit: t("submit"), submitting: t("submitting") }}
                   errors={

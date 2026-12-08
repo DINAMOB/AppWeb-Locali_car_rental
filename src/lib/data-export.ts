@@ -56,6 +56,8 @@ export type DataExportSource = {
     dailyRateCents: number;
     discountPercent: number | null;
     discountCents: number;
+    /** Options taken (D47): name and rate per day as agreed. */
+    options: { name: string; dailyRateCents: number }[];
     totalCents: number;
     depositCents: number;
     depositStatus: string;
@@ -177,6 +179,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         dailyRateCents: b.dailyRateCents,
         discountPercent: b.discountPercent,
         discountCents: b.discountCents,
+        options: b.options,
         totalCents: b.totalCents,
       },
       deposit: {
