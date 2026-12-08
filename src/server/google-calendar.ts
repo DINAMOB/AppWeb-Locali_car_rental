@@ -185,6 +185,9 @@ export async function listCalendarAccess(): Promise<CalendarAccess[] | CalendarS
           r.scope.type === "user" &&
           r.scope.value &&
           r.scope.value.toLowerCase() !== cfg.email.toLowerCase() &&
+          // The calendar is listed as its own owner (…@group.calendar.google.com): not a person.
+          r.scope.value.toLowerCase() !== cfg.calendarId.toLowerCase() &&
+          !r.scope.value.toLowerCase().endsWith("@group.calendar.google.com") &&
           (r.role === "reader" || r.role === "writer" || r.role === "owner"),
       )
       .map((r) => ({
