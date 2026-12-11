@@ -1,13 +1,8 @@
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense, type ReactNode } from "react";
-import {
-  AdminAgenda,
-  countFleetWatch,
-  countPriorities,
-  FleetMaintenance,
-  FleetWatch,
-} from "@/components/admin/agenda";
+import { AdminAgenda, countPriorities } from "@/components/admin/agenda";
+import { countFleetWatch, FleetMaintenance, FleetWatch } from "@/components/admin/fleet-watch";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { Loading } from "@/components/loading";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
@@ -80,16 +75,17 @@ async function Today() {
 
 /*
  * Colour codes of the back office (D42): green free, blue busy, amber waiting, red to act on now.
- * Each figure carries its tone in a round icon badge, a flat tint in the card corner and its
- * gauge; the words always say the state, the colour only ranks it.
+ * Each figure carries its tone in a round icon badge (a dot on phones, like the state badges of
+ * the fleet) and its gauge; the words always say the state, the colour only ranks it. No tint in
+ * the card corner (owner request 2026-12-11: the coloured discs did not match the other screens).
  */
 type Tone = "good" | "busy" | "wait" | "warn" | "quiet";
-const TONE: Record<Tone, { tint: string; badge: string; bar: string }> = {
-  good: { tint: "bg-success/12", badge: "bg-success text-success-foreground", bar: "bg-success" },
-  busy: { tint: "bg-info/12", badge: "bg-info text-info-foreground", bar: "bg-info" },
-  wait: { tint: "bg-warning/14", badge: "bg-warning text-warning-foreground", bar: "bg-warning" },
-  warn: { tint: "bg-danger/12", badge: "bg-danger text-danger-foreground", bar: "bg-danger" },
-  quiet: { tint: "bg-surface", badge: "bg-surface text-foreground border", bar: "bg-selected" },
+const TONE: Record<Tone, { badge: string; bar: string }> = {
+  good: { badge: "bg-success text-success-foreground", bar: "bg-success" },
+  busy: { badge: "bg-info text-info-foreground", bar: "bg-info" },
+  wait: { badge: "bg-warning text-warning-foreground", bar: "bg-warning" },
+  warn: { badge: "bg-danger text-danger-foreground", bar: "bg-danger" },
+  quiet: { badge: "bg-surface text-foreground border", bar: "bg-selected" },
 };
 
 /**
@@ -121,11 +117,6 @@ function Tile({
   const c = TONE[tone];
   const body = (
     <>
-      {/* The tone washes in from the corner as a flat disc: no gradient (D42). */}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute -top-12 -left-12 size-32 rounded-full sm:size-40 ${c.tint}`}
-      />
       <span className="relative block">
         <span
           aria-hidden="true"
@@ -136,7 +127,16 @@ function Tile({
         <span className="block text-xl leading-tight font-bold tracking-tight whitespace-nowrap tabular-nums min-[25rem]:text-2xl sm:text-3xl">
           {value}
         </span>
-        <span className="block text-xs leading-snug font-medium sm:text-sm">{label}</span>
+        <span className="flex items-center gap-1.5 text-xs leading-snug font-medium sm:text-sm">
+          {/* Phones: the tone as a dot before the words (the icon badge is hidden there). */}
+          {tone !== "quiet" && (
+            <span
+              aria-hidden="true"
+              className={`size-2 shrink-0 rounded-full sm:hidden ${c.bar}`}
+            />
+          )}
+          {label}
+        </span>
         {gauge !== undefined && (
           <span
             aria-hidden="true"
@@ -268,7 +268,7 @@ async function Figures() {
             label={t("stopped")}
             value={d.fleet.stopped}
             hint={t("stoppedHint")}
-            href={fleet && "/admin/vehicles?state=outOfService"}
+            href={fleet && "/admin/vehicles?state=stopped"}
             tone={d.fleet.stopped > 0 ? "warn" : "quiet"}
           />
           <Tile
@@ -369,6 +369,7 @@ async function Tabs({
   return (
     <div className="space-y-4 md:space-y-8">
       <TabLinks
+        look="pills"
         tour="dashboard-tabs"
         label={t("title")}
         current={tab}

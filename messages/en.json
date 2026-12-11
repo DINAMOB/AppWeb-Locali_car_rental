@@ -2,7 +2,7 @@
   "Common": {
     "address": {
       "suggestions": "Addresses found",
-      "found": "✓ Address found in the national address base.",
+      "communes": "Matching towns",
       "unknown": "Address not found in the national database: it is still accepted, check it."
     },
     "stepPrevious": "Previous",
@@ -18,7 +18,8 @@
       "today": "Today",
       "clear": "Clear",
       "beforeLinked": "The end date cannot be before the start date.",
-      "close": "Close"
+      "close": "Close",
+      "confirm": "Done"
     },
     "printIgnored": "The browser did not open printing. On iPhone with Safari: tap Share (the square with an arrow), then “Print”. For a PDF: “Options”, “PDF”, then “Save to Files”.",
     "openEnd": "Open-ended"
@@ -157,7 +158,6 @@
     },
     "deposit": "Deposit {amount}",
     "unlimitedKm": "Unlimited km",
-    "pickDates": "Enter your pick-up and return dates: you will only see the cars that are free, with the total price of the rental.",
     "listHeading": "Vehicles offered"
   },
   "Auth": {
@@ -237,7 +237,6 @@
   },
   "Account": {
     "title": "My account",
-    "shortcutsLabel": "Shortcuts",
     "welcome": "Hello {name}",
     "dashboard": "Dashboard",
     "bookings": "My bookings",
@@ -426,7 +425,8 @@
       "invalidEmail": "Invalid email address.",
       "calendarOff": "Google Calendar is not set up on this server.",
       "calendarForbidden": "Google refuses: in the calendar settings, give the service account the “Make changes and manage sharing” right.",
-      "calendarFailed": "Google is not answering. Try again in a few minutes."
+      "calendarFailed": "Google is not answering. Try again in a few minutes.",
+      "rescheduleStartFixed": "The departure already happened: only the return can change."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -554,6 +554,7 @@
       "search": "Search",
       "any": "All",
       "apply": "Filter",
+      "more": "Filters",
       "reset": "Reset",
       "from": "From",
       "to": "To",
@@ -661,6 +662,8 @@
       "deleteNowConfirm": "Delete {name}'s account for good? Their email address was never verified. No email is sent to them.",
       "scheduleDeletion": "Delete in 48 h",
       "scheduleDeletionConfirm": "Schedule the deletion of {name}'s account? An email warns them now, and the account is deleted in 48 h unless you cancel before.",
+      "deleteVerifiedNow": "Delete now",
+      "deleteVerifiedNowConfirm": "Delete {name}'s account right away, without the 48 hours? This cannot be undone: they can no longer sign in, their past rentals stay archived. An email tells them once the account is deleted.",
       "cancelDeletion": "Cancel the deletion"
     },
     "amendment": {
@@ -726,11 +729,15 @@
     "vehicleState": {
       "column": "State",
       "rented": "Rented out",
-      "outOfService": "Out of service",
+      "waiting": "Waiting",
+      "garage": "Garage",
+      "technicalInspection": "Inspection",
+      "unavailable": "Unavailable",
+      "outOfOrder": "Out of order",
+      "since": "since {date}",
       "hidden": "Hidden from the site",
       "available": "Available",
       "returnOn": "Due back {date}",
-      "atGarage": "At the garage",
       "backOn": "{kind} · until {date}"
     },
     "navGroups": {
@@ -740,6 +747,11 @@
       "support": "Support"
     },
     "menu": "Menu",
+    "tabBar": {
+      "label": "Back office navigation",
+      "home": "Home",
+      "profile": "Profile"
+    },
     "menuClose": "Close",
     "menuCollapse": "Collapse menu",
     "menuExpand": "Expand menu",
@@ -762,14 +774,20 @@
     },
     "vehicleSearch": {
       "quick": "Filter by state",
+      "moreFilters": "Filters",
       "states": {
         "all": "All",
         "available": "Available",
         "rented": "Rented out",
-        "atGarage": "At the garage",
-        "outOfService": "Out of service",
+        "waiting": "Waiting",
+        "garage": "Garage",
+        "technicalInspection": "Inspection",
+        "unavailable": "Unavailable",
+        "outOfOrder": "Out of order",
         "hidden": "Hidden",
-        "watch": "With an alert"
+        "watch": "With an alert",
+        "atGarage": "At the garage",
+        "stopped": "Out of service"
       },
       "anyCategory": "All categories",
       "anyFuel": "All energies",
@@ -777,9 +795,14 @@
       "sort": "Sort by",
       "sorts": {
         "watch": "To watch first",
-        "brand": "Brand and model",
+        "brand": "Brand, model and plate",
         "priceAsc": "Price, low to high",
         "priceDesc": "Price, high to low"
+      },
+      "view": "View",
+      "views": {
+        "details": "Details",
+        "grid": "Grid"
       },
       "submit": "Search"
     },
@@ -830,6 +853,7 @@
       "changeVehicleConfirm": "Change this booking's vehicle? An amendment will be added to the contract.",
       "changeVehicleDone": "Vehicle changed, amendment added to the contract.",
       "rescheduleHint": "Typing mistake, flight moved, price agreed with the customer… Possible until the keys go out. The price is worked out again (current rate: {rate} a day); a new daily rate replaces discounts. An amendment is added to the contract and the customer signs again.",
+      "rescheduleOutHint": "The car is out: only the return moves. The price is recalculated (current rate: {rate} a day); a new daily rate replaces the discounts. An amendment is added to the contract and the invoice is corrected: collect or refund the difference at the return.",
       "rescheduleConfirm": "Save these changes? The price will be worked out again and an amendment added to the contract.",
       "rescheduleSubmit": "Save the changes",
       "rescheduleDone": "Booking changed.",
@@ -848,7 +872,8 @@
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
       "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
       "problems": "To sort out on this booking",
-      "option": "Option {name}: {amount} / day"
+      "option": "Option {name}: {amount} / day",
+      "package": "Package {name}: {amount}"
     },
     "account": {
       "manage": "Manage the account",
@@ -879,13 +904,11 @@
     },
     "vehicleRemoval": {
       "deleteTitle": "Delete this vehicle",
-      "deleteText": "It has never been rented: it can be deleted for good (added by mistake, duplicate…). Its appointments are deleted with it.",
+      "deleteText": "Never rented: it is erased for good with its appointments.",
       "delete": "Delete the vehicle",
       "deleteConfirm": "Delete vehicle {plate} for good? This cannot be undone.",
-      "retireTitle": "Retire this vehicle from the fleet",
-      "retireText": "It has been rented before: its contracts and invoices must be kept, so it cannot be erased. Once retired, it disappears from the site, the planning, the alerts and the vehicle list, but stays on its past documents. You can put it back in the fleet.",
-      "retire": "Retire from the fleet",
-      "retireConfirm": "Retire vehicle {plate} from the fleet? It will no longer be offered or shown, except on its past documents.",
+      "retireText": "Already rented: it disappears from the site, the planning, the alerts and the vehicle list, and its upcoming appointments are cancelled. Its contracts and invoices, which the law requires to keep, remain available. It can be put back in the fleet from the bottom of the vehicle list.",
+      "retireConfirm": "Delete the vehicle {plate}? It will no longer be offered or shown; its past contracts and invoices are kept.",
       "retiredOn": "Retired from the fleet on {date}",
       "restore": "Put back in the fleet",
       "restoreConfirm": "Put this vehicle back in the fleet? It stays hidden from the site until you tick “Visible to customers” in its form.",
@@ -915,6 +938,12 @@
       "backToFleet": "Back to the fleet",
       "catalogueList": "Catalogue",
       "catalogueEmpty": "No option in the catalogue.",
+      "packagesTitle": "Packages",
+      "packagesIntro": "One price for the whole rental, whatever the number of days (child seat 15 €). Offered with every vehicle, never discounted.",
+      "packagesEmpty": "No package.",
+      "flat": "{amount} flat rate",
+      "addPackage": "+ Add a package",
+      "packagePrice": "Package price (€)",
       "perDay": "{amount} / day",
       "enabledOn": "{count, plural, =0 {offered on no vehicle} one {offered on # vehicle} other {offered on # vehicles}}",
       "inactive": "Switched off",
@@ -940,6 +969,15 @@
       "enable": "Offer",
       "disable": "Remove",
       "manageCatalogue": "Manage the options catalogue"
+    },
+    "vehicleHold": {
+      "open": "Change state",
+      "title": "Vehicle state",
+      "intro": "Unless “Available”, the vehicle is not offered to customers and its keys cannot be handed over.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "current": "current",
+      "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     }
   },
   "NotFound": {
@@ -952,6 +990,8 @@
     "return": "Return",
     "date": "Date",
     "time": "Time",
+    "hours": "Hours",
+    "minutes": "Minutes",
     "fuel": "Fuel",
     "category": "Vehicle type",
     "all": "All",
@@ -977,6 +1017,7 @@
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
     "close": "Close",
+    "confirm": "Done",
     "sticky": {
       "title": "Your dates",
       "edit": "Change",
@@ -985,6 +1026,7 @@
   },
   "Tabs": {
     "home": "Home",
+    "admin": "Admin",
     "cars": "Cars",
     "myBooking": "My booking",
     "label": "Main navigation",
@@ -1618,6 +1660,16 @@
     }
   },
   "FleetCare": {
+    "tabs": {
+      "label": "Vehicle file",
+      "overview": "Overview",
+      "calendar": "Calendar",
+      "damages": "Damages",
+      "offer": "Price and options",
+      "history": "Inspections",
+      "papers": "Papers"
+    },
+    "back": "All vehicles",
     "kind": {
       "PICKUP": "Handover report",
       "RETURN": "Return report"
@@ -1693,14 +1745,10 @@
     "licenseCheckedLabel": "Original licence",
     "licenseCheckedYes": "Checked at key handover",
     "licenseCheckedNo": "Not checked (report made before this check existed)",
-    "returnConfirm": "Save the return? The rental is closed and the vehicle is out of service until you put it back.",
+    "returnConfirm": "Save the return? The rental will be closed and the vehicle will take the chosen state.",
     "photosReady": "{count, plural, one {# photo ready} other {# photos ready}}",
     "tiles": {
       "price": "Rental",
-      "service": "Service",
-      "inService": "In service",
-      "outOfService": "Out of service",
-      "since": "since {date}",
       "maintenance": "Maintenance",
       "inspection": "Technical inspection",
       "odometer": "Odometer",
@@ -1709,9 +1757,7 @@
       "insurer": "Insurer",
       "policy": "Policy no.",
       "excess": "Excess",
-      "until": "Until",
-      "rented": "Rented out",
-      "rentedBy": "With {name}, due back {date}"
+      "until": "Until"
     },
     "pageTitle": "Vehicle file",
     "part": "Part of the car",
@@ -1752,8 +1798,8 @@
     "mileageWrong": "Wrong reading (found at return)",
     "earlyReturn": "Early return: the rental ends now instead of {date}.",
     "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due.",
-    "backInService": "The vehicle is ready to go out again: put it back in service now",
-    "backInServiceHint": "Otherwise it stays out of service until you put it back from its page (cleaning, checks)."
+    "afterReturn": "Vehicle state after this return",
+    "afterReturnHint": "Available: offered for rent at once. Otherwise it stays out of service until you change its state on its page."
   },
   "Reasons": {
     "cancel": {
@@ -1871,6 +1917,7 @@
       "vehicleNotFound": "This vehicle is no longer available for rent.",
       "invalidDates": "The rental dates are not valid.",
       "startInPast": "The pick-up cannot be in the past.",
+      "startTooSoon": "The pick-up must be at least 1 h 30 from now, to prepare the car. Choose a later time.",
       "unavailable": "This vehicle is no longer available on these dates. Choose other dates or another vehicle.",
       "profileIncomplete": "Your driver details are incomplete.",
       "tooYoung": "The driver must be at least {age} on the pick-up day.",
@@ -1891,7 +1938,7 @@
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
       "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
       "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page.",
-      "paperNotStarted": "This rental has not started yet: untick “Rental on a paper contract” for an upcoming booking.",
+      "paperNotStarted": "This rental has not started yet: choose “Simple” at the top of the page for an upcoming booking.",
       "paperTooOld": "A paper rental more than a year old cannot be typed in.",
       "paperMileage": "Enter the mileage (whole number) from the paper condition report.",
       "paperFuel": "Enter the fuel level, from 0 to 8 eighths.",
@@ -2032,7 +2079,11 @@
       "legend": "Options",
       "price": "{amount} / day",
       "perDay": "{days, plural, one {# day} other {# days}} × {amount}",
-      "apply": "Update the price"
+      "flat": "{amount} flat rate",
+      "flatNote": "Flat rate, whatever the length",
+      "apply": "Update the price",
+      "included": "Options included",
+      "totalWith": "Total with it: {amount}"
     }
   },
   "Antai": {
@@ -2087,6 +2138,7 @@
     },
     "line": "Rental of vehicle {vehicle} ({plate}) from {start} to {end}",
     "days": "{count, plural, one {# day} other {# days}}",
+    "flat": "Flat rate",
     "totals": {
       "net": "Total excl. VAT",
       "vat": "VAT {rate}",
@@ -2218,7 +2270,8 @@
       "delivery": "Delivery and collection",
       "deliveryKm": "Delivery and collection ({km} km)",
       "totalAtReturn": "Counted at the return, invoiced to the partner",
-      "optionPerDay": "{days, plural, one {# day} other {# days}} × {amount}"
+      "optionPerDay": "{days, plural, one {# day} other {# days}} × {amount}",
+      "optionFlat": "Flat rate, whatever the length"
     },
     "driver": {
       "title": "Driver",
@@ -2683,6 +2736,7 @@
       "OTHER": "Other"
     },
     "add": "Add an appointment",
+    "close": "Close",
     "kindLabel": "Type",
     "start": "Start",
     "end": "End",
@@ -2706,18 +2760,18 @@
     "monthNav": "Change month"
   },
   "Quote": {
-    "title": "Your rental estimate",
+    "title": "Your rental",
     "chooseDates": "Choose your pick-up and return dates to see the price and book.",
     "dayUnit": "per day",
     "perDay": "{price} / day",
     "forDays": "for {days, plural, one {# day} other {# days}}",
     "rateLine": "{days, plural, one {# day} other {# days}} × {price}",
-    "mileage": "Mileage",
-    "unlimited": "Unlimited",
+    "mileage": "Unlimited mileage",
     "bookingFee": "Booking fee",
     "total": "Total incl. taxes",
     "vat": "including {rate} VAT: {amount}",
-    "deposit": "Deposit",
+    "deposit": "Deposit {amount}, not charged",
+    "details": "Price details",
     "depositNote": "Not charged: a hold on your card, online a few days before pick-up, or at the counter when the car is handed over.",
     "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter, when you collect the vehicle.",
     "checking": "Checking availability…",
@@ -2961,6 +3015,7 @@
     "createClient": "Create the customer account",
     "driverComplete": "Driver details complete (edit)",
     "driverIncomplete": "Driver details to complete",
+    "driverOptional": "Driver details (optional for a rental already under way)",
     "vehicle": "Vehicle",
     "chooseVehicle": "Choose a vehicle",
     "pickup": "Pick-up",
@@ -2983,8 +3038,6 @@
     "phoneOptional": "Phone",
     "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
     "noEmail": "No email",
-    "paper": "Rental on a paper contract (already started or finished)",
-    "paperHint": "To record a rental signed on paper: the departure may be in the past, up to a year.",
     "paperTitle": "Readings from the paper condition report",
     "paperNoteOngoing": "The booking will be confirmed, deposit taken at the counter, car out. Do the return in the site when it comes back. No email is sent.",
     "paperNoteFinished": "The rental is over: it is recorded as finished, without changing the vehicle's current state. No email is sent.",
@@ -3000,8 +3053,6 @@
     "negotiatedRate": "{price} (vehicle rate: {usual})",
     "rateNote": "Why this price?",
     "rateNoteHint": "Kept on the booking, seen by staff only. E.g. regular customer, monthly rental.",
-    "sav": "After-sales courtesy car (Citroën)",
-    "savHint": "Paid by the after-sales partner at its rate, with no deposit or discount. The customer only signs the contract.",
     "savRate": "{price} (after-sales rate, paid by {partner})",
     "savNoDeposit": "None (courtesy car)",
     "orderNumber": "Partner's purchase-order number",
@@ -3023,7 +3074,42 @@
     "daysAtReturn": "Counted at the return",
     "openEndHint": "After-sales loan: leave empty when the return date is not known. The car stays blocked until its reception.",
     "firstName": "First name",
-    "lastName": "Last name"
+    "lastName": "Last name",
+    "blocked": {
+      "hold": "Vehicle in state “{state}”: put it back in service from its page.",
+      "out": "Vehicle still out with booking {reference}: record its return first.",
+      "majorDamage": "Unrepaired major damage on this vehicle.",
+      "booking": "Booking {reference}: {period}.",
+      "appointment": "{kind}: {period}.",
+      "openVehicle": "Open the vehicle page"
+    },
+    "holdUntil": "Loan without an end date: the car must be back before {date} ({what}).",
+    "underAge": "The driver is under {age}.",
+    "driverIncompleteAlert": "Driver details incomplete: fill them in at step 1.",
+    "recentLicense": "The driver has held a licence for less than {years} years.",
+    "kind": {
+      "label": "Booking type",
+      "simple": "Simple",
+      "simpleHint": "Upcoming rental, at the counter or by phone.",
+      "sav": "After-sales",
+      "savHint": "Citroën courtesy car: paid by the partner, no deposit or discount, return date optional.",
+      "paper": "Already under way",
+      "paperHint": "Rental signed on a paper contract, already started or finished (up to a year)."
+    },
+    "drafts": {
+      "title": "Drafts",
+      "intro": "Bookings started and not yet ordered. They hold no vehicle and are kept {days} days.",
+      "noVehicle": "No vehicle chosen yet",
+      "dates": "From {start} to {end}",
+      "from": "From {start}",
+      "savedBy": "Saved by {name}, {date}",
+      "resume": "Resume",
+      "delete": "Delete",
+      "deleteConfirm": "Delete the draft of {name}?",
+      "save": "Save as draft",
+      "saved": "Draft saved.",
+      "saveHint": "To resume later, on any device. Does not hold the vehicle."
+    }
   },
   "Agenda": {
     "late": "Overdue",
@@ -3068,12 +3154,8 @@
     "extensionRequest": "{name} asks for a return on {to}",
     "inService": "In service: offered to customers.",
     "outOfService": "Out of service since {date}: not offered to customers.",
-    "putInService": "Put back in service",
-    "takeOutOfService": "Take out of service",
-    "takeOutOfServiceConfirm": "Take this vehicle out of service? It will no longer be offered to customers.",
     "toRelease": "To put back in service",
     "toReleaseSince": "returned or taken out on {date}",
-    "putInServiceConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is cleaned and inspected.",
     "toHandle": "{count, plural, one {# thing to handle first} other {# things to handle first}}",
     "now": "now",
     "extensionRequestTitle": "Extension requested",
@@ -3354,7 +3436,7 @@
           "items": [
             {
               "q": "Return report",
-              "a": "Same information as at pick-up. The car then goes “out of service”, unless you tick “ready to go out again” on that same return check: it is put back in service at once. Otherwise, put it back in service from its page when it is ready (cleaning, checks)."
+              "a": "Same information as at pick-up. The car is then available again at once. If it must wait (cleaning, garage, breakdown), pick its state in “Vehicle state after this return”: it stays out of service until you change its state on its page."
             },
             {
               "q": "Damage",
@@ -3399,6 +3481,11 @@
     "title": "Legal documents",
     "nav": "Legal documents",
     "intro": "Contracts and invoices already issued keep the text in force when they were issued: your changes only apply to the next ones.",
+    "tabs": {
+      "terms": "Terms",
+      "signature": "Signature",
+      "legal": "Legal notice"
+    },
     "saved": {
       "legal": "Legal notice saved.",
       "terms": "New version of the terms published. It applies to new bookings from now on.",
@@ -3503,7 +3590,12 @@
   },
   "Support": {
     "title": "Report a problem",
-    "formIntro": "Say what you were doing and what happened. The page and the kind of device are added automatically. Do not write customer data (name, phone, licence): the developer has no access to it.",
+    "tabs": {
+      "new": "Report",
+      "mine": "My reports"
+    },
+    "formIntro": "Say what you were doing and what happened. The page and the device are added automatically.",
+    "privacy": "No customer data (name, phone, licence): the developer has no access to it.",
     "page": "Page concerned",
     "lastPage": "Last page opened ({page})",
     "otherPage": "Another page (type its address)",
@@ -3512,7 +3604,7 @@
     "descriptionPlaceholder": "E.g. clicking “Hand over the keys” leaves the page blank.",
     "submit": "Send the report",
     "sending": "Sending…",
-    "sent": "Report sent, thank you. You follow it below.",
+    "sent": "Report sent, thank you. Follow its status in “My reports”.",
     "errors": {
       "descriptionTooShort": "Describe the problem in a few words (at least {min} characters)."
     },
@@ -3681,8 +3773,11 @@
     },
     "vehicleState": {
       "rented": "Keys handed to a customer, return report not done yet.",
-      "atGarage": "An appointment (garage, inspection…) is running: the vehicle is unavailable.",
-      "outOfService": "Must not go out: to put back in service after a return, major damage or inspection overdue. Not offered to customers.",
+      "waiting": "Returned, to clean and check: put it back in service. Not offered to customers.",
+      "garage": "At the garage (repair, servicing): not offered to customers.",
+      "technicalInspection": "At the technical inspection, or inspection overdue: must not go out.",
+      "unavailable": "Unavailable for another reason: not offered to customers.",
+      "outOfOrder": "Out of order (breakdown, major damage): must not go out.",
       "hidden": "Hidden from the site: customers neither see nor book it.",
       "available": "Ready to go and offered to customers."
     },
@@ -3695,10 +3790,15 @@
       "all": "Every vehicle of the search.",
       "available": "Ready to go and offered to customers.",
       "rented": "With a customer right now.",
-      "atGarage": "At an appointment (garage, inspection) right now.",
-      "outOfService": "Must not go out (return to check, major damage, inspection overdue).",
+      "waiting": "Returned, to put back in service.",
+      "garage": "At the garage now.",
+      "technicalInspection": "At the inspection or inspection overdue.",
+      "unavailable": "Unavailable for another reason.",
+      "outOfOrder": "Out of order: breakdown or major damage.",
       "hidden": "Hidden from the site.",
-      "watch": "With at least one alert (urgent or to plan)."
+      "watch": "With at least one alert (urgent or to plan).",
+      "atGarage": "Appointment in progress: garage, inspection or other (as on the dashboard).",
+      "stopped": "To put back in service, major damage or inspection overdue (as on the dashboard)."
     },
     "planningView": {
       "all": "Every vehicle.",
@@ -3787,7 +3887,11 @@
       "reasonLine": "“Reason” line (cancellation, licence rejected)",
       "noteLine": "“Note from the agency” line",
       "depositReminderDetails": "Deposit reminder: amount and departure",
-      "depositReminderLapse": "Deposit reminder: deadline"
+      "depositReminderLapse": "Deposit reminder: deadline",
+      "statusToConfirm": "Status: to confirm (booking without an account)",
+      "datesOpen": "Dates: open-ended return",
+      "details": "Invoice number and total",
+      "contract": "Contract link"
     },
     "values": "Values you can use: {values}",
     "noValues": "No value to insert.",
@@ -3874,9 +3978,9 @@
             "title": "The return",
             "body": "At return: mileage (never below the departure), fuel, photos and any damage. The rental ends and the car goes \"to put back in service\"."
           },
-          "backInService": {
-            "title": "Back in service",
-            "body": "At return, tick “ready to go out again” on the return check: the car is back in service at once. Without that box, it stays out of service, offered to nobody, until you put it back in service from its page."
+          "afterReturn": {
+            "title": "State after the return",
+            "body": "At return, the car is available again at once. If it must wait (cleaning, garage, breakdown), pick its state on the return check: it then stays out of service until you change its state on its page."
           }
         }
       },
@@ -3893,8 +3997,8 @@
             "body": "Search by email, name or phone. The “New customer” form is just below: the email is optional. Without one, the customer has no online account and receives nothing: contract and documents on paper."
           },
           "paper": {
-            "title": "A paper rental",
-            "body": "Once the customer is chosen, tick \"Rental on a paper contract\" to record a rental already started or finished: copy the readings from the paper condition report."
+            "title": "Simple, after-sales or already under way",
+            "body": "First choose the type at the top of the page: “Simple” for an upcoming rental, “After-sales” for a Citroën courtesy car, “Already under way” to record a rental signed on paper (then copy the readings from the paper condition report)."
           },
           "planning": {
             "title": "The planning",
@@ -4225,9 +4329,9 @@
     "nav": "Delivery",
     "title": "Delivery prices",
     "ratePerKm": "Price per kilometre (€)",
-    "ratePerKmHint": "Mileage allowance scale, e.g. 0.60.",
+    "ratePerKmHint": "Mileage allowance scale.",
     "flatFee": "Flat fee per trip (€)",
-    "flatFeeHint": "Added to each delivery and each collection, e.g. 15.00.",
+    "flatFeeHint": "Per delivery and per collection.",
     "save": "Save",
     "saved": "Saved.",
     "invalid": "Invalid amounts (in euros, at most €5 per km and a €200 flat fee).",
@@ -4314,11 +4418,12 @@
   },
   "TestData": {
     "title": "Test data",
-    "intro": "A customer or a car marked as “test” can be deleted for good with everything linked to it: bookings, contracts, invoices, payments, photos, documents. Real customers and cars keep their documents (legal retention): they cannot be deleted here.",
-    "searchPlaceholder": "Customer (name, email, phone) or car (brand, model, plate)",
-    "empty": "No customer or car matches.",
+    "intro": "A customer, a car or a single booking marked as “test” can be deleted for good with everything linked to it: bookings, contracts, invoices, payments, photos, documents. A test booking alone goes without its customer or car. Real data keep their documents (legal retention): they cannot be deleted here.",
+    "searchPlaceholder": "Customer (name, email, phone), car (brand, model, plate) or booking (LOC-…)",
+    "empty": "No customer, car or booking matches.",
     "customers": "Customers",
     "vehicles": "Cars",
+    "bookings": "Bookings",
     "badge": "Test",
     "mark": "Mark as test",
     "unmark": "Remove the mark",
@@ -4327,6 +4432,7 @@
     "numberingGap": "The numbers of the deleted invoices will leave a gap in the numbering: keep this for test data.",
     "confirmName": "Type the name “{value}” to confirm",
     "confirmPlate": "Type the plate “{value}” to confirm",
+    "confirmReference": "Type the reference “{value}” to confirm",
     "purgeSubmit": "Delete for good",
     "references": "Bookings concerned: {list}.",
     "outcome": {
@@ -4336,8 +4442,13 @@
       "unknown": "Not found: it may already have been deleted.",
       "notTestData": "Not marked as test data: nothing was deleted.",
       "staff": "A staff account is not deleted here.",
-      "realBookings": "This car has bookings by customers not marked as “test”: mark them or keep the car.",
+      "realBookings": "This car has bookings that are not marked as “test” (neither them nor their customer): mark them or keep the car.",
       "confirmMismatch": "The confirmation does not match: nothing was deleted."
     }
+  },
+  "OnlineDraft": {
+    "title": "Booking to finish",
+    "resume": "Resume",
+    "dismiss": "Forget this booking"
   }
 }

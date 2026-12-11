@@ -4,7 +4,7 @@ import { routing } from "@/i18n/routing";
 import { env } from "@/lib/env";
 import { listAvailableVehicles } from "@/server/vehicles";
 
-const PUBLIC_PAGES = ["", "/cars", "/legal", "/terms", "/privacy"];
+const PUBLIC_PAGES = ["", "/cars", "/help", "/legal", "/terms", "/privacy"];
 
 /** Public pages and active vehicles, each in every language. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

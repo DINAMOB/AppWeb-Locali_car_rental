@@ -31,7 +31,13 @@ export const TOURS: Tour[] = [
     id: "day",
     steps: [
       { id: "dashboard", path: "/admin", target: "[data-tour=dashboard-tabs]" },
-      { id: "today", path: "/admin", tab: "today", target: "[aria-labelledby=today]" },
+      {
+        id: "today",
+        path: "/admin",
+        tab: "today",
+        target: "[aria-labelledby=today]",
+        permission: "BOOKINGS",
+      },
       { id: "checklist", path: BOOKING, target: "[aria-labelledby=steps]", permission: "BOOKINGS" },
       {
         id: "licence",
@@ -45,8 +51,13 @@ export const TOURS: Tour[] = [
       { id: "payment", path: BOOKING, target: ["#payment", "#deposit"], permission: "BOOKINGS" },
       { id: "pickup", path: BOOKING, target: "#inspection-PICKUP", permission: "BOOKINGS" },
       { id: "return", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
-      // The "ready to go out again" box sits on the return check.
-      { id: "backInService", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
+      // The state after the return (D53) sits on the return check.
+      {
+        id: "afterReturn",
+        path: BOOKING,
+        target: ["#after-return", "#inspection-RETURN"],
+        permission: "BOOKINGS",
+      },
     ],
   },
   {
@@ -67,7 +78,7 @@ export const TOURS: Tour[] = [
       {
         id: "paper",
         path: "/admin/bookings/new",
-        target: "[data-tour=client-search]",
+        target: "[data-tour=booking-kind]",
         permission: "BOOKINGS",
       },
       {
@@ -76,14 +87,26 @@ export const TOURS: Tour[] = [
         target: "[data-tour=planning-grid]",
         permission: "BOOKINGS",
       },
-      { id: "requests", path: "/admin", tab: "priority", target: "[aria-labelledby=to-handle]" },
+      {
+        id: "requests",
+        path: "/admin",
+        tab: "priority",
+        target: "[aria-labelledby=to-handle]",
+        permission: "BOOKINGS",
+      },
       { id: "cancel", path: BOOKING, target: "[aria-labelledby=cancel]", permission: "BOOKINGS" },
     ],
   },
   {
     id: "incidents",
     steps: [
-      { id: "late", path: "/admin", tab: "priority", target: "[aria-labelledby=to-handle]" },
+      {
+        id: "late",
+        path: "/admin",
+        tab: "priority",
+        target: "[aria-labelledby=to-handle]",
+        permission: "BOOKINGS",
+      },
       {
         id: "noShow",
         path: "/admin/bookings",
@@ -97,8 +120,19 @@ export const TOURS: Tour[] = [
         target: "[data-tour=vehicle-list]",
         permission: "FLEET",
       },
-      { id: "garage", path: VEHICLE, target: "#calendar", permission: "FLEET" },
-      { id: "repairs", path: VEHICLE, target: "[data-tour=damages]", permission: "FLEET" },
+      // The vehicle file is in tabs (D52): on another tab, the bubble points at the tabs instead.
+      {
+        id: "garage",
+        path: VEHICLE,
+        target: ["#calendar", "[data-tour=vehicle-tabs]"],
+        permission: "FLEET",
+      },
+      {
+        id: "repairs",
+        path: VEHICLE,
+        target: ["[data-tour=damages]", "[data-tour=vehicle-tabs]"],
+        permission: "FLEET",
+      },
       {
         id: "alerts",
         path: "/admin",

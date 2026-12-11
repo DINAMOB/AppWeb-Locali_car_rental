@@ -2,7 +2,7 @@
   "Common": {
     "address": {
       "suggestions": "Adresses trouvées",
-      "found": "✓ Adresse trouvée dans la base nationale des adresses.",
+      "communes": "Communes trouvées",
       "unknown": "Adresse non trouvée dans la base nationale : elle est quand même acceptée, vérifiez-la."
     },
     "stepPrevious": "Précédent",
@@ -18,7 +18,8 @@
       "today": "Aujourd’hui",
       "clear": "Effacer",
       "beforeLinked": "La date de fin ne peut pas être avant la date de début.",
-      "close": "Fermer"
+      "close": "Fermer",
+      "confirm": "Valider"
     },
     "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers ».",
     "openEnd": "Fin indéterminée"
@@ -157,7 +158,6 @@
     },
     "deposit": "Caution {amount}",
     "unlimitedKm": "Km illimités",
-    "pickDates": "Indiquez vos dates de départ et de retour : vous verrez seulement les voitures libres, avec le prix total de la location.",
     "listHeading": "Véhicules proposés"
   },
   "Auth": {
@@ -237,7 +237,6 @@
   },
   "Account": {
     "title": "Mon compte",
-    "shortcutsLabel": "Raccourcis",
     "welcome": "Bonjour {name}",
     "dashboard": "Tableau de bord",
     "bookings": "Mes réservations",
@@ -426,7 +425,8 @@
       "invalidEmail": "Adresse e-mail non valide.",
       "calendarOff": "L'agenda Google n'est pas configuré sur ce serveur.",
       "calendarForbidden": "Google refuse : dans les paramètres de l'agenda, donnez au compte de service le droit « Modifier et gérer le partage ».",
-      "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes."
+      "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes.",
+      "rescheduleStartFixed": "Le départ a déjà eu lieu : seule la date de retour peut changer."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -554,6 +554,7 @@
       "search": "Recherche",
       "any": "Tous",
       "apply": "Filtrer",
+      "more": "Filtres",
       "reset": "Réinitialiser",
       "from": "Du",
       "to": "Au",
@@ -661,6 +662,8 @@
       "deleteNowConfirm": "Supprimer définitivement le compte de {name} ? Son adresse e-mail n'a jamais été vérifiée. Aucun e-mail ne lui est envoyé.",
       "scheduleDeletion": "Supprimer dans 48 h",
       "scheduleDeletionConfirm": "Programmer la suppression du compte de {name} ? Un e-mail le prévient maintenant, et le compte sera supprimé dans 48 h, sauf si vous annulez d'ici là.",
+      "deleteVerifiedNow": "Supprimer maintenant",
+      "deleteVerifiedNowConfirm": "Supprimer tout de suite le compte de {name}, sans attendre 48 h ? Irréversible : il ne pourra plus se connecter, ses locations passées restent archivées. Un e-mail le prévient une fois le compte supprimé.",
       "cancelDeletion": "Annuler la suppression"
     },
     "amendment": {
@@ -726,11 +729,15 @@
     "vehicleState": {
       "column": "État",
       "rented": "En location",
-      "outOfService": "Hors service",
+      "waiting": "En attente",
+      "garage": "Garage",
+      "technicalInspection": "CT",
+      "unavailable": "Indisponible",
+      "outOfOrder": "HS",
+      "since": "depuis le {date}",
       "hidden": "Masqué du site",
       "available": "Disponible",
       "returnOn": "Retour prévu {date}",
-      "atGarage": "Au garage",
       "backOn": "{kind} · jusqu'au {date}"
     },
     "navGroups": {
@@ -740,6 +747,11 @@
       "support": "Assistance"
     },
     "menu": "Menu",
+    "tabBar": {
+      "label": "Navigation de l'administration",
+      "home": "Accueil",
+      "profile": "Profil"
+    },
     "menuClose": "Fermer",
     "menuCollapse": "Réduire le menu",
     "menuExpand": "Déployer le menu",
@@ -762,14 +774,20 @@
     },
     "vehicleSearch": {
       "quick": "Filtrer par état",
+      "moreFilters": "Filtres",
       "states": {
         "all": "Tous",
         "available": "Disponibles",
         "rented": "En location",
-        "atGarage": "Au garage",
-        "outOfService": "Hors service",
+        "waiting": "En attente",
+        "garage": "Garage",
+        "technicalInspection": "CT",
+        "unavailable": "Indisponibles",
+        "outOfOrder": "HS",
         "hidden": "Masqués",
-        "watch": "Avec alerte"
+        "watch": "Avec alerte",
+        "atGarage": "Au garage",
+        "stopped": "Hors service"
       },
       "anyCategory": "Toutes catégories",
       "anyFuel": "Toutes énergies",
@@ -777,9 +795,14 @@
       "sort": "Trier par",
       "sorts": {
         "watch": "À surveiller d'abord",
-        "brand": "Marque et modèle",
+        "brand": "Marque, modèle et plaque",
         "priceAsc": "Prix croissant",
         "priceDesc": "Prix décroissant"
+      },
+      "view": "Affichage",
+      "views": {
+        "details": "Détails",
+        "grid": "Grille"
       },
       "submit": "Rechercher"
     },
@@ -830,6 +853,7 @@
       "changeVehicleConfirm": "Changer le véhicule de cette réservation ? Un avenant sera ajouté au contrat.",
       "changeVehicleDone": "Véhicule changé, avenant ajouté au contrat.",
       "rescheduleHint": "Erreur de saisie, vol décalé, prix convenu avec le client… Possible tant que les clés ne sont pas remises. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et le client le signe à nouveau.",
+      "rescheduleOutHint": "La voiture est partie : seul le retour change. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et la facture est corrigée : encaissez ou remboursez la différence au retour.",
       "rescheduleConfirm": "Enregistrer ces changements ? Le prix sera recalculé et un avenant ajouté au contrat.",
       "rescheduleSubmit": "Enregistrer les changements",
       "rescheduleDone": "Réservation modifiée.",
@@ -848,7 +872,8 @@
       "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
       "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
       "problems": "À régler sur cette réservation",
-      "option": "Option {name} : {amount} / jour"
+      "option": "Option {name} : {amount} / jour",
+      "package": "Forfait {name} : {amount}"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -879,13 +904,11 @@
     },
     "vehicleRemoval": {
       "deleteTitle": "Supprimer ce véhicule",
-      "deleteText": "Il n'a jamais été loué : il peut être supprimé définitivement (ajouté par erreur, en double…). Ses rendez-vous sont supprimés avec lui.",
+      "deleteText": "Jamais loué : il est effacé définitivement avec ses rendez-vous.",
       "delete": "Supprimer le véhicule",
       "deleteConfirm": "Supprimer définitivement le véhicule {plate} ? Cette action est irréversible.",
-      "retireTitle": "Retirer ce véhicule de la flotte",
-      "retireText": "Il a déjà été loué : ses contrats et factures doivent être gardés, il ne peut donc pas être effacé. Retiré, il disparaît du site, du planning, des alertes et de la liste des véhicules, mais reste sur ses anciens documents. Vous pourrez le remettre dans la flotte.",
-      "retire": "Retirer de la flotte",
-      "retireConfirm": "Retirer le véhicule {plate} de la flotte ? Il ne sera plus proposé ni affiché, sauf sur ses anciens documents.",
+      "retireText": "Déjà loué : il disparaît du site, du planning, des alertes et de la liste des véhicules, et ses rendez-vous à venir sont annulés. Ses contrats et factures, que la loi oblige à garder, restent consultables. Il peut être remis dans la flotte depuis le bas de la liste des véhicules.",
+      "retireConfirm": "Supprimer le véhicule {plate} ? Il ne sera plus proposé ni affiché ; ses anciens contrats et factures sont gardés.",
       "retiredOn": "Retiré de la flotte le {date}",
       "restore": "Remettre dans la flotte",
       "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site tant que vous ne cochez pas « Visible par les clients » dans sa fiche.",
@@ -915,6 +938,12 @@
       "backToFleet": "Retour à la flotte",
       "catalogueList": "Catalogue",
       "catalogueEmpty": "Aucune option dans le catalogue.",
+      "packagesTitle": "Forfaits",
+      "packagesIntro": "Prix fixe pour toute la location, quel que soit le nombre de jours (siège enfant 15 €). Proposés avec tous les véhicules, jamais remisés.",
+      "packagesEmpty": "Aucun forfait.",
+      "flat": "{amount} le forfait",
+      "addPackage": "+ Ajouter un forfait",
+      "packagePrice": "Prix du forfait (€)",
       "perDay": "{amount} / jour",
       "enabledOn": "{count, plural, =0 {proposée sur aucun véhicule} one {proposée sur # véhicule} other {proposée sur # véhicules}}",
       "inactive": "Désactivée",
@@ -940,6 +969,15 @@
       "enable": "Proposer",
       "disable": "Retirer",
       "manageCatalogue": "Gérer le catalogue des options"
+    },
+    "vehicleHold": {
+      "open": "Changer l'état",
+      "title": "État du véhicule",
+      "intro": "Hors de « Disponible », le véhicule n'est plus proposé aux clients et ses clés ne peuvent pas être remises.",
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "current": "actuel",
+      "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
     }
   },
   "NotFound": {
@@ -952,6 +990,8 @@
     "return": "Retour",
     "date": "Date",
     "time": "Heure",
+    "hours": "Heures",
+    "minutes": "Minutes",
     "fuel": "Énergie",
     "category": "Type de véhicule",
     "all": "Tous",
@@ -977,6 +1017,7 @@
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
     "close": "Fermer",
+    "confirm": "Valider",
     "sticky": {
       "title": "Vos dates",
       "edit": "Modifier",
@@ -985,6 +1026,7 @@
   },
   "Tabs": {
     "home": "Accueil",
+    "admin": "Admin",
     "cars": "Véhicules",
     "myBooking": "Ma réservation",
     "label": "Navigation principale",
@@ -1618,6 +1660,16 @@
     }
   },
   "FleetCare": {
+    "tabs": {
+      "label": "Fiche du véhicule",
+      "overview": "Aperçu",
+      "calendar": "Agenda",
+      "damages": "Dégâts",
+      "offer": "Prix et options",
+      "history": "États des lieux",
+      "papers": "Papiers"
+    },
+    "back": "Tous les véhicules",
     "kind": {
       "PICKUP": "État des lieux de départ",
       "RETURN": "État des lieux de retour"
@@ -1693,14 +1745,10 @@
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
     "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
-    "returnConfirm": "Enregistrer le retour ? La location sera close et le véhicule mis hors service jusqu'à sa remise en service.",
+    "returnConfirm": "Enregistrer le retour ? La location sera close et le véhicule prendra l'état choisi.",
     "photosReady": "{count, plural, one {# photo prête} other {# photos prêtes}}",
     "tiles": {
       "price": "Location",
-      "service": "Service",
-      "inService": "En service",
-      "outOfService": "Hors service",
-      "since": "depuis le {date}",
       "maintenance": "Entretien",
       "inspection": "Contrôle technique",
       "odometer": "Compteur",
@@ -1709,9 +1757,7 @@
       "insurer": "Assureur",
       "policy": "N° de contrat",
       "excess": "Franchise",
-      "until": "Jusqu'au",
-      "rented": "En location",
-      "rentedBy": "Chez {name}, retour prévu le {date}"
+      "until": "Jusqu'au"
     },
     "pageTitle": "Fiche véhicule",
     "part": "Partie du véhicule",
@@ -1752,8 +1798,8 @@
     "mileageWrong": "Relevé erroné (constaté au retour)",
     "earlyReturn": "Retour anticipé : la location se termine maintenant, au lieu du {date}.",
     "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû.",
-    "backInService": "Le véhicule est prêt à repartir : le remettre en service maintenant",
-    "backInServiceHint": "Sinon il reste hors service jusqu'à ce que vous le remettiez en service depuis sa fiche (nettoyage, vérifications)."
+    "afterReturn": "État du véhicule après ce retour",
+    "afterReturnHint": "Disponible : proposé à la location tout de suite. Sinon il reste hors service jusqu'à ce que vous changiez son état depuis sa fiche."
   },
   "Reasons": {
     "cancel": {
@@ -1871,6 +1917,7 @@
       "vehicleNotFound": "Ce véhicule n'est plus proposé à la location.",
       "invalidDates": "Les dates de location ne sont pas valides.",
       "startInPast": "Le départ ne peut pas être dans le passé.",
+      "startTooSoon": "Le départ doit être au moins 1 h 30 après maintenant, le temps de préparer le véhicule. Choisissez une heure plus tardive.",
       "unavailable": "Ce véhicule n'est plus disponible sur ces dates. Choisissez d'autres dates ou un autre véhicule.",
       "profileIncomplete": "Vos informations de conducteur sont incomplètes.",
       "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
@@ -1891,7 +1938,7 @@
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
       "tooManyPending": "Vous avez déjà {max} réservations en attente de caution. Déposez une caution ou annulez l'une d'elles avant d'en faire une autre.",
       "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page.",
-      "paperNotStarted": "Cette location n'a pas encore commencé : décochez « Location sur contrat papier » pour une réservation à venir.",
+      "paperNotStarted": "Cette location n'a pas encore commencé : choisissez « Simple » en haut de la page pour une réservation à venir.",
       "paperTooOld": "Une location papier de plus d'un an ne peut pas être saisie.",
       "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
       "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
@@ -2032,7 +2079,11 @@
       "legend": "Options",
       "price": "{amount} / jour",
       "perDay": "{days, plural, one {# jour} other {# jours}} × {amount}",
-      "apply": "Mettre à jour le prix"
+      "flat": "{amount} le forfait",
+      "flatNote": "Forfait, quelle que soit la durée",
+      "apply": "Mettre à jour le prix",
+      "included": "Options comprises",
+      "totalWith": "Total avec : {amount}"
     }
   },
   "Antai": {
@@ -2087,6 +2138,7 @@
     },
     "line": "Location du véhicule {vehicle} ({plate}) du {start} au {end}",
     "days": "{count, plural, one {# jour} other {# jours}}",
+    "flat": "Forfait",
     "totals": {
       "net": "Total HT",
       "vat": "TVA {rate}",
@@ -2218,7 +2270,8 @@
       "delivery": "Livraison et reprise",
       "deliveryKm": "Livraison et reprise ({km} km)",
       "totalAtReturn": "Calculé à la restitution, facturé au partenaire",
-      "optionPerDay": "{days, plural, one {# jour} other {# jours}} × {amount}"
+      "optionPerDay": "{days, plural, one {# jour} other {# jours}} × {amount}",
+      "optionFlat": "Forfait, quelle que soit la durée"
     },
     "driver": {
       "title": "Conducteur",
@@ -2683,6 +2736,7 @@
       "OTHER": "Autre"
     },
     "add": "Ajouter un rendez-vous",
+    "close": "Fermer",
     "kindLabel": "Type",
     "start": "Début",
     "end": "Fin",
@@ -2706,18 +2760,18 @@
     "monthNav": "Changer de mois"
   },
   "Quote": {
-    "title": "Simulation de votre location",
+    "title": "Votre location",
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "dayUnit": "par jour",
     "perDay": "{price} / jour",
     "forDays": "pour {days, plural, one {# jour} other {# jours}}",
     "rateLine": "{days, plural, one {# jour} other {# jours}} × {price}",
-    "mileage": "Kilométrage",
-    "unlimited": "Illimité",
+    "mileage": "Kilométrage illimité",
     "bookingFee": "Frais de réservation",
     "total": "Total TTC",
     "vat": "dont TVA {rate} : {amount}",
-    "deposit": "Caution",
+    "deposit": "Caution {amount}, non débitée",
+    "details": "Détails du prix",
     "depositNote": "Non débitée : empreinte sur votre carte, en ligne quelques jours avant le départ, ou au comptoir à la remise du véhicule.",
     "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence, à la récupération du véhicule.",
     "checking": "Vérification de la disponibilité…",
@@ -2961,6 +3015,7 @@
     "createClient": "Créer le compte client",
     "driverComplete": "Fiche conducteur complète (modifier)",
     "driverIncomplete": "Fiche conducteur à compléter",
+    "driverOptional": "Fiche conducteur (facultative pour une location déjà en cours)",
     "vehicle": "Véhicule",
     "chooseVehicle": "Choisir un véhicule",
     "pickup": "Départ",
@@ -2983,8 +3038,6 @@
     "phoneOptional": "Téléphone",
     "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",
     "noEmail": "Pas d'e-mail",
-    "paper": "Location sur contrat papier (déjà commencée ou terminée)",
-    "paperHint": "Pour reprendre une location signée sur papier : le départ peut être dans le passé, jusqu'à un an.",
     "paperTitle": "Relevés de l'état des lieux papier",
     "paperNoteOngoing": "La réservation sera confirmée, caution prise au comptoir, véhicule sorti. Faites le retour dans le site le moment venu. Aucun e-mail n'est envoyé.",
     "paperNoteFinished": "La location est terminée : elle sera enregistrée comme terminée, sans changer l'état actuel du véhicule. Aucun e-mail n'est envoyé.",
@@ -3000,8 +3053,6 @@
     "negotiatedRate": "{price} (tarif du véhicule : {usual})",
     "rateNote": "Pourquoi ce prix ?",
     "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois.",
-    "sav": "Véhicule de courtoisie SAV (Citroën)",
-    "savHint": "Payé par le partenaire SAV à son tarif, sans caution ni remise. Le client signe seulement le contrat.",
     "savRate": "{price} (tarif SAV, payé par {partner})",
     "savNoDeposit": "Aucune (véhicule de courtoisie)",
     "orderNumber": "N° de bon de commande du partenaire",
@@ -3023,7 +3074,42 @@
     "daysAtReturn": "Calculés à la restitution",
     "openEndHint": "Location SAV : laissez vide si la date de retour n'est pas connue. Le véhicule reste bloqué jusqu'à sa réception.",
     "firstName": "Prénom",
-    "lastName": "Nom"
+    "lastName": "Nom",
+    "blocked": {
+      "hold": "Véhicule en état « {state} » : remettez-le en service depuis sa fiche.",
+      "out": "Véhicule encore sorti avec la réservation {reference} : enregistrez d'abord son retour.",
+      "majorDamage": "Dégât majeur non réparé sur ce véhicule.",
+      "booking": "Réservation {reference} : {period}.",
+      "appointment": "{kind} : {period}.",
+      "openVehicle": "Ouvrir la fiche du véhicule"
+    },
+    "holdUntil": "Prêt sans date de fin : la voiture doit être revenue avant le {date} ({what}).",
+    "underAge": "Le conducteur a moins de {age} ans.",
+    "driverIncompleteAlert": "Fiche conducteur incomplète : complétez-la à l'étape 1.",
+    "recentLicense": "Le conducteur a son permis depuis moins de {years} ans.",
+    "kind": {
+      "label": "Type de réservation",
+      "simple": "Simple",
+      "simpleHint": "Location à venir, au comptoir ou par téléphone.",
+      "sav": "SAV",
+      "savHint": "Véhicule de courtoisie Citroën : payé par le partenaire, sans caution ni remise, date de retour facultative.",
+      "paper": "Déjà en cours",
+      "paperHint": "Location signée sur contrat papier, déjà commencée ou terminée (jusqu'à un an)."
+    },
+    "drafts": {
+      "title": "Brouillons",
+      "intro": "Réservations commencées et pas encore passées. Elles ne bloquent aucun véhicule et sont gardées {days} jours.",
+      "noVehicle": "Véhicule pas encore choisi",
+      "dates": "Du {start} au {end}",
+      "from": "À partir du {start}",
+      "savedBy": "Enregistré par {name}, {date}",
+      "resume": "Reprendre",
+      "delete": "Supprimer",
+      "deleteConfirm": "Supprimer le brouillon de {name} ?",
+      "save": "Enregistrer en brouillon",
+      "saved": "Brouillon enregistré.",
+      "saveHint": "À reprendre plus tard, sur n'importe quel appareil. Ne bloque pas le véhicule."
+    }
   },
   "Agenda": {
     "late": "En retard",
@@ -3068,12 +3154,8 @@
     "extensionRequest": "{name} demande un retour le {to}",
     "inService": "En service : proposé aux clients.",
     "outOfService": "Hors service depuis le {date} : pas proposé aux clients.",
-    "putInService": "Remettre en service",
-    "takeOutOfService": "Mettre hors service",
-    "takeOutOfServiceConfirm": "Mettre ce véhicule hors service ? Il ne sera plus proposé aux clients.",
     "toRelease": "À remettre en service",
     "toReleaseSince": "rendu ou mis hors service le {date}",
-    "putInServiceConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé.",
     "toHandle": "{count, plural, one {# chose à traiter en priorité} other {# choses à traiter en priorité}}",
     "now": "maintenant",
     "extensionRequestTitle": "Prolongation demandée",
@@ -3354,7 +3436,7 @@
           "items": [
             {
               "q": "État des lieux de retour",
-              "a": "Mêmes informations qu'au départ. Le véhicule passe alors « hors service », sauf si vous cochez « prêt à repartir » sur ce même état des lieux : il est remis en service tout de suite. Sinon, remettez-le en service depuis sa fiche quand il est prêt (nettoyage, vérification)."
+              "a": "Mêmes informations qu'au départ. Le véhicule redevient alors disponible tout de suite. S'il doit attendre (nettoyage, garage, panne), choisissez son état dans « État du véhicule après ce retour » : il reste hors service jusqu'à ce que vous changiez son état depuis sa fiche."
             },
             {
               "q": "Dégâts",
@@ -3399,6 +3481,11 @@
     "title": "Documents juridiques",
     "nav": "Documents juridiques",
     "intro": "Les contrats et factures déjà émis gardent le texte en vigueur au moment de leur émission : vos modifications ne valent que pour les suivants.",
+    "tabs": {
+      "terms": "CGL",
+      "signature": "Signature",
+      "legal": "Mentions légales"
+    },
     "saved": {
       "legal": "Mentions légales enregistrées.",
       "terms": "Nouvelle version des CGL publiée. Elle s'applique dès maintenant aux nouvelles réservations.",
@@ -3503,7 +3590,12 @@
   },
   "Support": {
     "title": "Signaler un problème",
-    "formIntro": "Dites ce que vous faisiez et ce qui s'est passé. La page et le type d'appareil sont ajoutés automatiquement. N'écrivez pas de données de clients (nom, téléphone, permis) : le développeur n'y a pas accès.",
+    "tabs": {
+      "new": "Signaler",
+      "mine": "Mes signalements"
+    },
+    "formIntro": "Dites ce que vous faisiez et ce qui s'est passé. La page et l'appareil sont ajoutés automatiquement.",
+    "privacy": "Pas de données de clients (nom, téléphone, permis) : le développeur n'y a pas accès.",
     "page": "Page concernée",
     "lastPage": "Dernière page ouverte ({page})",
     "otherPage": "Autre page (saisir l'adresse)",
@@ -3512,7 +3604,7 @@
     "descriptionPlaceholder": "Ex. : en cliquant sur « Remettre les clés », la page reste blanche.",
     "submit": "Envoyer le signalement",
     "sending": "Envoi…",
-    "sent": "Signalement envoyé, merci. Vous suivez son état ci-dessous.",
+    "sent": "Signalement envoyé, merci. Suivez son état dans « Mes signalements ».",
     "errors": {
       "descriptionTooShort": "Décrivez le problème en quelques mots (au moins {min} caractères)."
     },
@@ -3681,8 +3773,11 @@
     },
     "vehicleState": {
       "rented": "Clés remises à un client, état des lieux de retour pas encore fait.",
-      "atGarage": "Un rendez-vous (garage, contrôle technique…) est en cours : le véhicule est indisponible.",
-      "outOfService": "Ne doit pas sortir : à remettre en service après un retour, dégât majeur ou contrôle technique dépassé. Il n'est pas proposé aux clients.",
+      "waiting": "Rendu, à nettoyer et contrôler : à remettre en service. Pas proposé aux clients.",
+      "garage": "Au garage (réparation, révision) : pas proposé aux clients.",
+      "technicalInspection": "Au contrôle technique, ou contrôle technique dépassé : ne doit pas sortir.",
+      "unavailable": "Indisponible pour une autre raison : pas proposé aux clients.",
+      "outOfOrder": "Hors service (panne, dégât majeur) : ne doit pas sortir.",
       "hidden": "Masqué du site : les clients ne le voient pas et ne peuvent pas le réserver.",
       "available": "Prêt à partir et proposé aux clients."
     },
@@ -3695,10 +3790,15 @@
       "all": "Tous les véhicules de la recherche.",
       "available": "Prêts à partir et proposés aux clients.",
       "rented": "Chez un client en ce moment.",
-      "atGarage": "En rendez-vous (garage, contrôle) en ce moment.",
-      "outOfService": "Ne doivent pas sortir (retour à contrôler, dégât majeur, contrôle technique dépassé).",
+      "waiting": "Rendus, à remettre en service.",
+      "garage": "Au garage en ce moment.",
+      "technicalInspection": "Au contrôle technique ou contrôle dépassé.",
+      "unavailable": "Indisponibles pour une autre raison.",
+      "outOfOrder": "Hors service : panne ou dégât majeur.",
       "hidden": "Masqués du site.",
-      "watch": "Avec au moins une alerte (urgente ou à prévoir)."
+      "watch": "Avec au moins une alerte (urgente ou à prévoir).",
+      "atGarage": "Rendez-vous en cours : garage, contrôle technique ou autre (comme sur le tableau de bord).",
+      "stopped": "À remettre en service, dégât majeur ou contrôle technique dépassé (comme sur le tableau de bord)."
     },
     "planningView": {
       "all": "Tous les véhicules.",
@@ -3787,7 +3887,11 @@
       "reasonLine": "Ligne « Motif » (annulation, permis refusé)",
       "noteLine": "Ligne « Précision de l'agence »",
       "depositReminderDetails": "Rappel de caution : montant et départ",
-      "depositReminderLapse": "Rappel de caution : date limite"
+      "depositReminderLapse": "Rappel de caution : date limite",
+      "statusToConfirm": "Statut : à confirmer (réservation sans compte)",
+      "datesOpen": "Dates : retour indéterminé",
+      "details": "Numéro et total de la facture",
+      "contract": "Lien du contrat"
     },
     "values": "Valeurs possibles : {values}",
     "noValues": "Aucune valeur à insérer.",
@@ -3874,9 +3978,9 @@
             "title": "Le retour",
             "body": "Au retour : kilométrage (jamais inférieur au départ), carburant, photos et dégâts constatés. La location se termine et la voiture passe « à remettre en service »."
           },
-          "backInService": {
-            "title": "Remettre en service",
-            "body": "Au retour, cochez « prêt à repartir » sur l'état des lieux de retour : la voiture est remise en service tout de suite. Sans cette case, elle reste hors service, proposée à personne, jusqu'à ce que vous la remettiez en service depuis sa fiche."
+          "afterReturn": {
+            "title": "État après le retour",
+            "body": "Au retour, la voiture redevient disponible tout de suite. Si elle doit attendre (nettoyage, garage, panne), choisissez son état sur l'état des lieux de retour : elle reste alors hors service jusqu'à ce que vous changiez son état depuis sa fiche."
           }
         }
       },
@@ -3893,8 +3997,8 @@
             "body": "Cherchez par e-mail, nom ou téléphone. Le formulaire « Nouveau client » est juste en dessous : l'e-mail est facultatif. Sans e-mail, le client n'a pas de compte en ligne et ne reçoit rien : contrat et documents sur papier."
           },
           "paper": {
-            "title": "Une location sur papier",
-            "body": "Une fois le client choisi, cochez « Location sur contrat papier » pour reprendre une location déjà commencée ou terminée : recopiez les relevés de l'état des lieux papier."
+            "title": "Simple, SAV ou déjà en cours",
+            "body": "Choisissez d'abord le type en haut de la page : « Simple » pour une location à venir, « SAV » pour un véhicule de courtoisie Citroën, « Déjà en cours » pour reprendre une location signée sur papier (recopiez alors les relevés de l'état des lieux papier)."
           },
           "planning": {
             "title": "Le planning",
@@ -4225,9 +4329,9 @@
     "nav": "Livraison",
     "title": "Prix de livraison",
     "ratePerKm": "Prix au kilomètre (€)",
-    "ratePerKmHint": "Barème des indemnités kilométriques, ex. : 0,60.",
+    "ratePerKmHint": "Barème kilométrique.",
     "flatFee": "Forfait par trajet (€)",
-    "flatFeeHint": "Ajouté à chaque livraison et à chaque reprise, ex. : 15,00.",
+    "flatFeeHint": "Par livraison et par reprise.",
     "save": "Enregistrer",
     "saved": "Enregistré.",
     "invalid": "Montants non valides (en euros, au plus 5 € le km et 200 € de forfait).",
@@ -4314,11 +4418,12 @@
   },
   "TestData": {
     "title": "Données de test",
-    "intro": "Un client ou un véhicule marqué « test » peut être supprimé définitivement avec tout ce qui s'y rattache : réservations, contrats, factures, paiements, photos, documents. Les vrais clients et véhicules gardent leurs documents (conservation légale) : ils ne peuvent pas être supprimés ici.",
-    "searchPlaceholder": "Client (nom, e-mail, téléphone) ou véhicule (marque, modèle, immatriculation)",
-    "empty": "Aucun client ni véhicule ne correspond.",
+    "intro": "Un client, un véhicule ou une seule réservation marqués « test » peuvent être supprimés définitivement avec tout ce qui s'y rattache : réservations, contrats, factures, paiements, photos, documents. Une réservation de test seule part sans le client ni le véhicule. Les vraies données gardent leurs documents (conservation légale) : elles ne peuvent pas être supprimées ici.",
+    "searchPlaceholder": "Client (nom, e-mail, téléphone), véhicule (marque, modèle, immatriculation) ou réservation (LOC-…)",
+    "empty": "Aucun client, véhicule ni réservation ne correspond.",
     "customers": "Clients",
     "vehicles": "Véhicules",
+    "bookings": "Réservations",
     "badge": "Test",
     "mark": "Marquer comme test",
     "unmark": "Retirer la marque",
@@ -4327,6 +4432,7 @@
     "numberingGap": "Les numéros des factures supprimées laisseront un trou dans la numérotation : à réserver aux données de test.",
     "confirmName": "Tapez le nom « {value} » pour confirmer",
     "confirmPlate": "Tapez l'immatriculation « {value} » pour confirmer",
+    "confirmReference": "Tapez la référence « {value} » pour confirmer",
     "purgeSubmit": "Supprimer définitivement",
     "references": "Réservations concernées : {list}.",
     "outcome": {
@@ -4336,8 +4442,13 @@
       "unknown": "Introuvable : il a peut-être déjà été supprimé.",
       "notTestData": "Pas marqué comme données de test : rien n'a été supprimé.",
       "staff": "Un compte de l'équipe ne se supprime pas ici.",
-      "realBookings": "Ce véhicule a des réservations de clients qui ne sont pas marqués « test » : marquez-les ou gardez le véhicule.",
+      "realBookings": "Ce véhicule a des réservations qui ne sont pas marquées « test » (ni elles ni leur client) : marquez-les ou gardez le véhicule.",
       "confirmMismatch": "La confirmation ne correspond pas : rien n'a été supprimé."
     }
+  },
+  "OnlineDraft": {
+    "title": "Réservation à terminer",
+    "resume": "Reprendre",
+    "dismiss": "Oublier cette réservation"
   }
 }

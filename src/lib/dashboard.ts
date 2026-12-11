@@ -1,5 +1,6 @@
 // Rental business figures of the staff dashboard. Pure: tests.
 import { endOrOpen } from "./open-end";
+import { fleetGroup } from "./vehicle-state";
 
 const HOUR_MS = 3_600_000;
 
@@ -54,9 +55,15 @@ export function fleetCounts(
   let atGarage = 0;
   let stopped = 0;
   for (const v of vehicles) {
-    if (rentedIds.has(v.id)) rented++;
-    else if (garageIds.has(v.id)) atGarage++;
-    else if (!v.inService || v.majorDamage) stopped++;
+    const group = fleetGroup({
+      rented: rentedIds.has(v.id),
+      atGarage: garageIds.has(v.id),
+      inService: v.inService,
+      blocked: v.majorDamage,
+    });
+    if (group === "rented") rented++;
+    else if (group === "atGarage") atGarage++;
+    else if (group === "stopped") stopped++;
   }
   return {
     total: vehicles.length,

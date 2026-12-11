@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   startTransition,
   useActionState,
@@ -39,6 +39,7 @@ function readLastPage() {
  */
 export function ProblemReportForm({ sections }: { sections: { href: string; label: string }[] }) {
   const t = useTranslations("Support");
+  const locale = useLocale();
   const [state, action, pending] = useActionState<ReportState, FormData>(reportProblemAction, {});
   const form = useRef<HTMLFormElement>(null);
   // The last back office page seen (PageTracker) is offered first, and chosen by default.
@@ -57,7 +58,8 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
         e.preventDefault();
         const data = new FormData(e.currentTarget);
         if (choice === LAST) data.set("page", lastPage);
-        else if (choice !== OTHER) data.set("page", choice);
+        // The areas of the list are bare paths: the language makes the developer's link exact.
+        else if (choice !== OTHER) data.set("page", `/${locale}${choice}`);
         data.set(
           "context",
           `${window.innerWidth}x${window.innerHeight} · ${navigator.userAgent.slice(0, 200)}`,
@@ -67,6 +69,10 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
       className="bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6"
     >
       <p className={DESCRIPTION}>{t("formIntro")}</p>
+      {/* The one rule that matters, set apart so it is read. */}
+      <p className="bg-surface rounded-control border-l-warning border-l-4 px-3 py-2 text-sm">
+        {t("privacy")}
+      </p>
       <div className="grid max-w-3xl gap-3 sm:grid-cols-2">
         <Field label={t("page")}>
           <select
@@ -99,7 +105,7 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
         <textarea
           name="description"
           required
-          rows={5}
+          rows={4}
           minLength={PROBLEM_DESCRIPTION.min}
           maxLength={PROBLEM_DESCRIPTION.max}
           placeholder={t("descriptionPlaceholder")}
@@ -112,7 +118,12 @@ export function ProblemReportForm({ sections }: { sections: { href: string; labe
       <p role="status" className="font-medium empty:hidden">
         {state.done && !pending && t("sent")}
       </p>
-      <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
+      <button
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        className={`${BUTTON_PRIMARY} max-sm:w-full`}
+      >
         {pending ? t("sending") : t("submit")}
       </button>
     </form>
