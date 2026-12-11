@@ -20,7 +20,7 @@ export function ForgotPasswordForm() {
     e.preventDefault();
     const email = String(new FormData(e.currentTarget).get("email") ?? "").trim();
     // Checked here, like the sign-in form: the browser's own bubble is in its own language.
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email)) return setState("invalid");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setState("invalid");
     setState("sending");
     // The link in the email goes through /api/auth/reset-password/<token>, then here.
     const { error } = await authClient.requestPasswordReset({

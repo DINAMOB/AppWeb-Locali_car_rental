@@ -363,7 +363,7 @@ valent 0 € par défaut (D38), l'agence peut en saisir ou vider le champ pour r
   récupération saisis à la création (figés dans le contrat, `createContract(…, places)`) ; après « Créer », la fiche
   de la réservation (le récapitulatif a été retiré, D42) ; « Contrat signé » est la dernière
   étape avant la remise des clés ; « Ajouter un conducteur » sur la réservation (avenant).
-- **Adresse** : suggestions de la Base Adresse Nationale (IGN, `/api/address`, utilisateurs connectés) dans la
+- **Adresse** : suggestions de la Base Adresse Nationale (IGN, `/api/address`, ouverte aux visiteurs depuis la réservation sans compte) dans la
   fiche conducteur ; adresse inconnue signalée, jamais refusée. Seule l'adresse tapée part chez l'IGN.
   Code postal et ville : communes de geo.api.gouv.fr (`/api/address/communes`), saisie partielle acceptée
   (« 974 », « Le Tam »), communes de La Réunion en premier ; choisir l'un remplit l'autre.

@@ -1,8 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { PAGE_TITLE } from "@/components/ui";
-import { AuthForm } from "@/components/auth/auth-form";
+import { AuthFormWithProviders } from "@/components/auth/auth-form-with-providers";
 import { TestAccounts } from "@/components/auth/test-accounts";
-import { isGoogleEnabled } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { TEST_ACCOUNTS, TEST_PASSWORD } from "@/lib/test-accounts";
 
@@ -16,8 +15,8 @@ export default async function SignInPage() {
   return (
     <section className="space-y-6">
       <h1 className={PAGE_TITLE}>{t("signInTitle")}</h1>
-      {/* Reads ?next= in the browser (useLocationSearch): part of the static HTML. */}
-      <AuthForm mode="sign-in" googleEnabled={isGoogleEnabled} />
+      {/* Reads ?next= in the browser (useLocationSearch); the Google option is read per request. */}
+      <AuthFormWithProviders mode="sign-in" />
       {/* Seeded accounts: the credentials never reach a production page. */}
       {env.NODE_ENV === "development" && (
         <TestAccounts accounts={TEST_ACCOUNTS} password={TEST_PASSWORD} />
