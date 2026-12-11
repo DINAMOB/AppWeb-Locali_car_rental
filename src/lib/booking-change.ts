@@ -6,12 +6,14 @@
 import { MAX_RATE_NOTE_LENGTH, readAgencyRate } from "./agency-rate";
 import { discountAmountCents } from "./discount";
 import { quoteRental } from "./rental-quote";
+import type { OptionUnit } from "./rental-options";
 
 export type BookingChangeError =
   | "rescheduleInvalid"
   | "rescheduleSame"
   | "rescheduleClosed"
   | "rescheduleExtended"
+  | "rescheduleStartFixed"
   | "rescheduleUnavailable"
   | "invalidRate"
   | "rateNoteRequired"
@@ -27,7 +29,7 @@ type Agreed = {
   /** Delivery agreed (D38): kept as is, new dates do not move the customer's address. */
   deliveryFeeCents?: number;
   /** Options taken (D47): priced per day again on the new dates, never discounted. */
-  options?: readonly { name: string; dailyRateCents: number }[];
+  options?: readonly { name: string; dailyRateCents: number; unit?: OptionUnit }[];
 };
 
 /** Total and discount for a new period, at the booking's agreed rate and discount percent. */
@@ -65,8 +67,9 @@ export function readNewDailyRate(
 }
 
 /**
- * New dates are possible while the car has not gone out, on a booking still on (PENDING or
- * CONFIRMED) and never extended (an extension already moved the return and has its own price).
+ * New dates are possible on a booking still on (PENDING or CONFIRMED) and never extended (an
+ * extension already moved the return and has its own price). Once the car has gone out, only
+ * the return moves (owner request, simpler than an extension): the departure happened.
  */
 export function checkReschedule(
   booking: {
@@ -81,8 +84,10 @@ export function checkReschedule(
   rateChanged = false,
 ): BookingChangeError | null {
   if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return "rescheduleClosed";
-  if (booking.pickedUp) return "rescheduleClosed";
   if (booking.extended) return "rescheduleExtended";
+  if (booking.pickedUp && period.start.getTime() !== booking.startAt.getTime()) {
+    return "rescheduleStartFixed";
+  }
   if (!(period.end > period.start)) return "rescheduleInvalid";
   if (
     period.start.getTime() === booking.startAt.getTime() &&

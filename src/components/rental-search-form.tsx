@@ -67,9 +67,11 @@ export async function RentalSearchForm({
     choose: t("chooseDate"),
     date: t("date"),
     time: t("time"),
+    hours: t("hours"),
+    minutes: t("minutes"),
     previousMonth: t("previousMonth"),
     nextMonth: t("nextMonth"),
-    close: t("close"),
+    confirm: t("confirm"),
   });
 
   /** Home: a cream tile per moment, date on top and time underneath. */
@@ -160,29 +162,40 @@ export async function RentalSearchForm({
   const to = agencyDateTime(values.end ?? "", values.endTime || DEFAULT_RETURN_TIME);
   const period = from && to ? formatDateTimeRange(format, from, to) : null;
 
-  // Phones: the filters are folded, so the available cars come first. A CSS-only checkbox: it works
-  // without JavaScript, and never hides the column on a larger screen, even for an instant.
+  // Below lg: only a bar fixed at the foot of the screen (owner request), above the phone tab bar
+  // (mobile-tab-bar.tsx, 3.5rem + its border); the footer leaves room for it (site-footer.tsx).
+  // Folded, so the cars come first; it unfolds upwards. A CSS-only checkbox: it works without
+  // JavaScript, and never hides the column on a larger screen, even for an instant.
   return (
-    <div className="border-b pb-4 lg:border-b-0 lg:pb-0">
+    <div
+      data-fleet-search
+      className="max-lg:bg-surface max-lg:border-accent max-lg:shadow-raised max-lg:fixed max-lg:inset-x-0 max-lg:z-30 max-lg:flex max-lg:flex-col max-lg:border-t-2 max-lg:py-2 max-md:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] md:max-lg:bottom-0 md:max-lg:pb-[calc(0.5rem+env(safe-area-inset-bottom))] print:hidden"
+    >
       <input id="fleet-filters" type="checkbox" className="peer sr-only lg:hidden" />
       <label
         htmlFor="fleet-filters"
-        className={`${LABEL} rounded-control border-field peer-focus-visible:outline-link flex min-h-12 cursor-pointer items-center justify-between gap-3 border px-4 py-2 peer-focus-visible:outline-2 lg:hidden`}
+        className="max-lg:wrap peer-focus-visible:[&>span]:outline-link block cursor-pointer lg:hidden peer-focus-visible:[&>span]:outline-2"
       >
-        <span className="min-w-0">
-          {activeFilters > 0 ? t("filtersActive", { count: activeFilters }) : t("filters")}
-          {period && (
-            <span className="text-foreground block font-sans text-sm font-medium tracking-normal normal-case tabular-nums">
-              {period}
-            </span>
-          )}
+        <span
+          className={`${LABEL} rounded-control border-field bg-background flex min-h-12 items-center justify-between gap-3 border px-4 py-2`}
+        >
+          <span className="min-w-0">
+            {activeFilters > 0 ? t("filtersActive", { count: activeFilters }) : t("filters")}
+            {period && (
+              <span className="text-foreground block font-sans text-sm font-medium tracking-normal normal-case tabular-nums">
+                {period}
+              </span>
+            )}
+          </span>
+          {/* Unfolds upwards: the arrow points where the panel opens. */}
+          <span aria-hidden="true">▴</span>
         </span>
-        <span aria-hidden="true">▾</span>
       </label>
       <form
         action={action}
         method="get"
-        className="space-y-5 max-lg:mt-4 max-lg:hidden max-lg:peer-checked:block"
+        // order-first: above the bar's button. Scrolls inside: never taller than the screen.
+        className="max-lg:wrap space-y-5 max-lg:order-first max-lg:hidden max-lg:max-h-[calc(100dvh-14rem)] max-lg:overflow-y-auto max-lg:pt-2 max-lg:pb-4 max-lg:peer-checked:block"
       >
         <h2 className={`${SECTION_TITLE} max-lg:sr-only`}>{t("filters")}</h2>
 

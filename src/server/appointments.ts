@@ -1,5 +1,5 @@
 import "server-only";
-import { endsAfter } from "@/lib/open-end";
+import { endsAfter, holdsAfter } from "@/lib/open-end";
 import type { Prisma } from "@/generated/prisma/client";
 import type { AppointmentInput } from "@/lib/appointments";
 import { prisma } from "@/lib/prisma";
@@ -53,6 +53,38 @@ export async function hasAppointmentOverlap(tx: Tx, vehicleId: string, start: Da
   return count > 0;
 }
 
+/**
+ * Hold of a loan without an end (SAV) starting at `start`: until the next booking or appointment
+ * of the car, or null (nothing planned: held for good). Read under lockVehicle, so nothing slips
+ * in between; Booking_no_overlap then checks the bookings with it.
+ */
+export async function openEndHold(
+  tx: Tx,
+  vehicleId: string,
+  start: Date,
+  exceptBookingId?: string,
+) {
+  const [booking, appointment] = await Promise.all([
+    tx.booking.findFirst({
+      where: {
+        vehicleId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        startAt: { gt: start },
+        ...(exceptBookingId && { id: { not: exceptBookingId } }),
+      },
+      select: { startAt: true },
+      orderBy: { startAt: "asc" },
+    }),
+    tx.vehicleAppointment.findFirst({
+      where: { vehicleId, startAt: { gt: start } },
+      select: { startAt: true },
+      orderBy: { startAt: "asc" },
+    }),
+  ]);
+  const dates = [booking?.startAt, appointment?.startAt].filter((d): d is Date => !!d);
+  return dates.length ? new Date(Math.min(...dates.map((d) => d.getTime()))) : null;
+}
+
 export type CreateAppointmentResult =
   { ok: true; id: string } | { ok: false; error: "bookingConflict"; references: string[] };
 
@@ -74,8 +106,9 @@ export async function createAppointment(
         vehicleId,
         status: { in: ["PENDING", "CONFIRMED"] },
         startAt: { lt: input.endAt },
-        // A courtesy car lent without an end (SAV) holds the car until its reception.
-        ...endsAfter(input.startAt),
+        // A courtesy car lent without an end (SAV) holds the car until its reception, or until
+        // the next booking or appointment planned when it was lent (holdUntil).
+        ...holdsAfter(input.startAt),
       },
       select: { reference: true },
       orderBy: { startAt: "asc" },

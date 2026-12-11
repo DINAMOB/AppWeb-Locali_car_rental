@@ -495,10 +495,12 @@ async function ContractBody({
               <>
                 {formatCents(format, o.totalCents)}
                 <span className="text-muted block text-xs">
-                  {t("price.optionPerDay", {
-                    days: c.period.daysBilled ?? 0,
-                    amount: formatCents(format, o.dailyRateCents),
-                  })}
+                  {o.unit === "RENTAL"
+                    ? t("price.optionFlat")
+                    : t("price.optionPerDay", {
+                        days: c.period.daysBilled ?? 0,
+                        amount: formatCents(format, o.dailyRateCents),
+                      })}
                   {o.description && ` · ${o.description}`}
                 </span>
               </>,

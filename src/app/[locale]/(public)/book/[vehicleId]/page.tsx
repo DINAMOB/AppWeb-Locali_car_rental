@@ -1,5 +1,6 @@
 import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
+import { SaveOnlineDraft } from "@/components/online-draft";
 import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -75,6 +76,7 @@ const BOOKING_FORM_ERRORS = [
   "vehicleNotFound",
   "invalidDates",
   "startInPast",
+  "startTooSoon",
   "unavailable",
   "priceChanged",
   "tooManyPending",
@@ -225,7 +227,19 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     { term: t("pickup"), value: date(search.start) },
     { term: t("return"), value: date(search.end), note: t("timeZone") },
     { term: t("daysBilled"), value: t("days", { days: search.days }), note: t("daysRule") },
-    { term: t("dailyRate"), value: formatCents(format, vehicle.dailyRateCents) },
+    // The customer sees one price, never "car + option" (porteur, 11/12/2026): the per-day options
+    // ticked are folded into the daily rate, the flat ones into the total. The contract and the
+    // invoice still itemise them (D47, D54).
+    {
+      term: t("dailyRate"),
+      value: formatCents(
+        format,
+        vehicle.dailyRateCents +
+          quote.options
+            .filter((o) => o.unit === "DAY")
+            .reduce((sum, o) => sum + o.dailyRateCents, 0),
+      ),
+    },
     ...(quote.discount
       ? [
           {
@@ -234,21 +248,30 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
           },
         ]
       : []),
-    // Options (D47): on top of the rental, never discounted.
-    ...quote.options.map((o) => ({
-      term: o.name,
-      value: formatCents(format, o.totalCents),
-      note: t("options.perDay", {
-        days: search.days,
-        amount: formatCents(format, o.dailyRateCents),
-      }),
-    })),
+    // Options (D47, D54): named, their price already in the rate and the total above.
+    ...(quote.options.length > 0
+      ? [
+          {
+            term: t("options.included"),
+            value: format.list(quote.options.map((o) => o.name)),
+          },
+        ]
+      : []),
   ];
 
   const total = formatCents(format, quote.totalCents);
 
   return (
     <article className="space-y-8 md:space-y-10">
+      {/* Remembered in this browser as the booking to finish (D56), until it is ordered. */}
+      <SaveOnlineDraft
+        draft={{
+          path: `/book/${vehicle.id}${qs ? `?${qs}` : ""}`,
+          vehicle: `${vehicle.brand} ${vehicle.model}`,
+          start: search.start.toISOString(),
+          end: search.end.toISOString(),
+        }}
+      />
       <div className="max-w-2xl space-y-3">
         {header}
         <p className="text-muted">{t("intro")}</p>
@@ -303,7 +326,16 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                   id: o.id,
                   name: o.name,
                   description: o.description,
-                  price: t("options.price", { amount: formatCents(format, o.dailyRateCents) }),
+                  // The total the rental would come to with this option, never its own price.
+                  price: t("options.totalWith", {
+                    amount: formatCents(
+                      format,
+                      quoteRental(vehicle, search, discounts, [
+                        ...chosen.filter((c) => c.id !== o.id),
+                        o,
+                      ]).totalCents,
+                    ),
+                  }),
                 }))}
                 chosen={chosen.map((o) => o.id)}
                 submitLabel={t("options.apply")}

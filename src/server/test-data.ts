@@ -3,6 +3,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { platePattern } from "@/lib/admin-filters";
 import { prisma } from "@/lib/prisma";
 import {
+  bookingPurgeRefusal,
   canMarkUser,
   userPurgeRefusal,
   vehiclePurgeRefusal,
@@ -14,8 +15,8 @@ import { deleteObjects } from "./storage";
 import { userIdsByPhone } from "./users";
 import { deleteVehiclePhoto } from "./vehicle-photos";
 
-// Test data purge (D48), developer only (requireDeveloper in the callers). A customer account
-// or a car marked as test data is deleted with everything linked to it, invoices and contracts
+// Test data purge (D48), developer only (requireDeveloper in the callers). A customer account,
+// a car or a single booking marked as test data is deleted with everything linked to it, invoices and contracts
 // included: real ones are kept for the legal retention period (docs/legal.md section 4), so
 // nothing unmarked is ever purged. Files in storage are deleted after the commit.
 
@@ -58,7 +59,28 @@ export function searchTestVehicles(q: string) {
       ],
     },
     select: { id: true, brand: true, model: true, year: true, plate: true, isTestData: true },
-    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
+    take: SEARCH_LIMIT,
+  });
+}
+
+/** Bookings by reference (LOC-XXXXXX, or a part of it), newest first. */
+export function searchTestBookings(q: string) {
+  const query = q.trim().toUpperCase().replace(/\s+/g, "");
+  if (query.length < 3) return Promise.resolve([]);
+  return prisma.booking.findMany({
+    where: { reference: { contains: query } },
+    select: {
+      id: true,
+      reference: true,
+      startAt: true,
+      endAt: true,
+      status: true,
+      isTestData: true,
+      user: { select: { name: true } },
+      vehicle: { select: { plate: true } },
+    },
+    orderBy: { startAt: "desc" },
     take: SEARCH_LIMIT,
   });
 }
@@ -92,10 +114,27 @@ export async function setVehicleTestData(actor: AuditActor, vehicleId: string, o
   return true;
 }
 
-/** Bookings of a car whose customer is not marked as test data: they block its purge. */
+export async function setBookingTestData(actor: AuditActor, bookingId: string, on: boolean) {
+  const { count } = await prisma.booking.updateMany({
+    where: { id: bookingId },
+    data: { isTestData: on },
+  });
+  if (count === 0) return false;
+  await logAudit(actor, {
+    action: on ? "testData.mark" : "testData.unmark",
+    targetType: "booking",
+    targetId: bookingId,
+  });
+  return true;
+}
+
+/**
+ * Bookings of a car that are real: neither the booking nor its customer is marked as test data.
+ * They block its purge.
+ */
 function realBookingsOf(db: Tx | typeof prisma, vehicleId: string) {
   return db.booking.findMany({
-    where: { vehicleId, user: { isTestData: false } },
+    where: { vehicleId, isTestData: false, user: { isTestData: false } },
     select: { reference: true },
     orderBy: { startAt: "asc" },
   });
@@ -168,6 +207,17 @@ export async function previewVehiclePurge(vehicleId: string): Promise<PurgePrevi
       scans: [{ vehicleId }],
     }),
   };
+}
+
+/** What purging this booking alone would delete, or why it is refused. */
+export async function previewBookingPurge(bookingId: string): Promise<PurgePreview> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { isTestData: true, reference: true },
+  });
+  const refusal = bookingPurgeRefusal(booking);
+  if (refusal || !booking) return { ok: false, error: refusal ?? "unknown" };
+  return { ok: true, label: booking.reference, counts: await countsFor(prisma, [bookingId]) };
 }
 
 /**
@@ -318,5 +368,37 @@ export async function purgeTestVehicle(actor: AuditActor, vehicleId: string): Pr
     await deleteObjects(keys);
     await deleteVehiclePhoto(imageUrl);
   }
+  return result;
+}
+
+/**
+ * A test booking alone: its contract, invoices, payments, inspections and scans. The customer
+ * and the car stay, and so do the damages found at its inspections (on the car's file, as for a
+ * test customer: a test rental must not erase a real dent).
+ */
+export async function purgeTestBooking(actor: AuditActor, bookingId: string): Promise<PurgeResult> {
+  const keys: string[] = [];
+  const result = await prisma.$transaction(async (tx): Promise<PurgeResult> => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: { isTestData: true, reference: true },
+    });
+    const refusal = bookingPurgeRefusal(booking);
+    if (refusal || !booking) return { ok: false, error: refusal ?? "unknown" };
+    const counts = await countsFor(tx, [bookingId]);
+    keys.push(...(await deleteBookings(tx, [bookingId], { keepDamages: true })));
+    await logAudit(
+      actor,
+      {
+        action: "testData.purge",
+        targetType: "booking",
+        targetId: bookingId,
+        details: { ...counts, reference: booking.reference },
+      },
+      tx,
+    );
+    return { ok: true, counts };
+  }, PURGE_TX);
+  if (result.ok) await deleteObjects(keys);
   return result;
 }

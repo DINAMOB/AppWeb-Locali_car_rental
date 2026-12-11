@@ -35,7 +35,7 @@ const bookingFields = {
   dailyRateCents: true,
   discountPercent: true,
   totalCents: true,
-  options: { select: { dailyRateCents: true } },
+  options: { select: { dailyRateCents: true, unit: true } },
   inspections: { select: { kind: true } },
   extensions: { where: { status: "REQUESTED" }, select: { id: true } },
 } as const;

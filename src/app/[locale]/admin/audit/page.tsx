@@ -3,8 +3,9 @@ import { formatDateTimeSeconds } from "@/lib/date-format";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
-import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
+import { ACTION_LINK, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
+import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
+import { FilterForm } from "@/components/admin/filter-form";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import {
@@ -141,9 +142,7 @@ async function AuditList({
   return (
     <div className="space-y-5">
       {/* GET form: the filters stay in the URL. */}
-      <form
-        className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end`}
-      >
+      <FilterForm resetHref="/admin/audit" filtered={Object.values(values).some(Boolean)}>
         <Field label={t("filters.from")}>
           <DateField name="from" defaultValue={values.from} className={FIELD_PICKER} />
         </Field>
@@ -170,39 +169,50 @@ async function AuditList({
             ))}
           </select>
         </Field>
-        <div className="flex flex-wrap items-center gap-4">
-          <button type="submit" className={BUTTON_PRIMARY}>
-            {t("filters.submit")}
-          </button>
-          <Link href="/admin/audit" className={ACTION_LINK}>
-            {t("filters.reset")}
-          </Link>
-        </div>
-      </form>
+      </FilterForm>
 
       {rows.length === 0 ? (
         <p className={`${PANEL} text-muted p-6 text-center`}>{t("empty")}</p>
       ) : (
-        <div className={`${PANEL} overflow-hidden px-4 py-2`}>
-          <DataTable
-            headers={[
-              t("columns.time"),
-              t("columns.actor"),
-              t("columns.action"),
-              t("columns.target"),
-              t("columns.details"),
-            ]}
-            rows={rows.map((r) => [
-              <span key="time" className="whitespace-nowrap tabular-nums">
-                {formatDateTimeSeconds(format, r.createdAt)}
-              </span>,
-              r.actorName,
-              actionLabel(r.action),
-              target(r.targetType, r.targetId),
-              details(r.action, r.details),
-            ])}
-          />
-        </div>
+        <>
+          {/* Phones: one card per line, the action first; the table from md. */}
+          <ul className="space-y-2 md:hidden">
+            {rows.map((r) => (
+              <li key={r.id} className={`${PANEL} space-y-1.5 p-3`}>
+                <p className="flex items-baseline justify-between gap-3 text-xs">
+                  <span className="text-muted tabular-nums">
+                    {formatDateTimeSeconds(format, r.createdAt)}
+                  </span>
+                  <span className="truncate font-medium">{r.actorName}</span>
+                </p>
+                <p className="font-semibold">{actionLabel(r.action)}</p>
+                <div className="text-sm">{target(r.targetType, r.targetId)}</div>
+                {/* No "—" on a card: an empty detail is simply left out. */}
+                {details(r.action, r.details) !== EMPTY && details(r.action, r.details)}
+              </li>
+            ))}
+          </ul>
+          <div className={`${PANEL} overflow-hidden px-4 py-2 max-md:hidden`}>
+            <DataTable
+              headers={[
+                t("columns.time"),
+                t("columns.actor"),
+                t("columns.action"),
+                t("columns.target"),
+                t("columns.details"),
+              ]}
+              rows={rows.map((r) => [
+                <span key="time" className="whitespace-nowrap tabular-nums">
+                  {formatDateTimeSeconds(format, r.createdAt)}
+                </span>,
+                r.actorName,
+                actionLabel(r.action),
+                target(r.targetType, r.targetId),
+                details(r.action, r.details),
+              ])}
+            />
+          </div>
+        </>
       )}
 
       <div className="flex flex-wrap gap-6 empty:hidden">

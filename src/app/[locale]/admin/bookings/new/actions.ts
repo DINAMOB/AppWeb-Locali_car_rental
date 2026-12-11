@@ -29,7 +29,7 @@ import {
   parsePaperReadings,
   type PaperReadings,
 } from "@/lib/paper-booking";
-import { parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
+import { agencyEarliestStart, parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { createClientAccount, getClient } from "@/server/agency-clients";
@@ -41,6 +41,8 @@ import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { saveDriverDetails } from "@/server/users";
+import type { AdminFormState } from "@/lib/admin-action";
+import { clearCustomerDraft, deleteBookingDraft, saveBookingDraft } from "@/server/booking-drafts";
 
 // Bookings taken by the agency (counter, phone). Admin only: each action checks the role itself.
 
@@ -66,11 +68,20 @@ export async function createClientAction(pageLocale: string, formData: FormData)
     await logAudit(admin, { action: "user.create", targetType: "user", targetId: created.id });
   }
   // New customer: open their file. Address already taken: the search finds that customer.
-  const query = created?.id
-    ? { client: created.id }
-    : created
-      ? { q: created.email }
-      : { q: String(formData.get("q") ?? email), invalid: "1" };
+  // The kind of booking chosen on the page (SAV, paper) is kept.
+  const kind = Object.fromEntries(
+    [PAPER_PARAM, PARTNER_PARAM]
+      .filter((name) => formData.get(name) === "1")
+      .map((name) => [name, "1"]),
+  );
+  const query = {
+    ...(created?.id
+      ? { client: created.id }
+      : created
+        ? { q: created.email }
+        : { q: String(formData.get("q") ?? email), invalid: "1" }),
+    ...kind,
+  };
   return redirect({ href: { pathname: "/admin/bookings/new", query }, locale });
 }
 
@@ -134,8 +145,8 @@ export async function createAgencyBookingAction(
   // Courtesy car with no return date typed: open-ended until its reception (meeting 2026-12-04).
   const search =
     sav && !field("end")
-      ? parseOpenStart(periodParams, now)
-      : parseRentalSearch(periodParams, paper ? new Date(0) : now);
+      ? parseOpenStart(periodParams, agencyEarliestStart(now))
+      : parseRentalSearch(periodParams, paper ? new Date(0) : agencyEarliestStart(now));
   if (search.kind === "none") return { error: "invalidForm" };
   if (search.kind === "invalid") {
     return { error: search.error === "startInPast" ? "startInPast" : "invalidDates" };
@@ -201,6 +212,8 @@ export async function createAgencyBookingAction(
     now,
   );
   if (!result.ok) return { error: result.error };
+  // Ordered: the draft kept for this customer (D55) has done its job.
+  await clearCustomerDraft(userId);
 
   const { user: customer, ...booking } = result.booking;
   await logAudit(admin, {
@@ -238,4 +251,23 @@ export async function createAgencyBookingAction(
     await sendSignLink(booking.id);
   }
   return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
+}
+
+/**
+ * Keeps the steps as they are, to take them up later (D55). Bound to the page's query; the
+ * server keeps only the booking parameters and checks the customer. Holds no car.
+ */
+export async function saveBookingDraftAction(query: string): Promise<AdminFormState> {
+  const { user } = await requireAdmin("BOOKINGS");
+  const result = await saveBookingDraft(user, query);
+  return result.ok ? { done: true } : { error: result.error };
+}
+
+/** Throws a draft away (D55). */
+export async function deleteBookingDraftAction(draftId: string): Promise<AdminFormState> {
+  await requireAdmin("BOOKINGS");
+  if (!isId(draftId)) return { error: "invalidForm" };
+  await deleteBookingDraft(draftId);
+  refresh();
+  return { done: true };
 }

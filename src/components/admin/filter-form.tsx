@@ -12,25 +12,53 @@ import { FILTER_BAR } from "@/components/admin/console-panel";
 /** QuickSearch's field: no visible label, so it keeps its own frame. */
 const INPUT = "rounded-control border-field bg-field-background min-h-12 w-full border px-3 py-2";
 
-/** The form frame: fields, then "Filter" and, when something is filtered, "Reset". */
+/**
+ * The form frame: the search, the other fields, then "Filter" and, when something is filtered,
+ * "Reset". Phones (owner request 2026-12-11: the form filled the screen): the search alone on a
+ * line with "Filters" and an arrow; the other fields open under "Filters" (a checkbox, no
+ * JavaScript), open already when one of them is set.
+ */
 export async function FilterForm({
   resetHref,
   filtered,
+  search,
   children,
   extra,
 }: {
   resetHref: string;
   filtered: boolean;
+  /** The free text search (SearchField): kept in view on phones. */
+  search?: ReactNode;
   children: ReactNode;
   /** Next to the buttons, e.g. a checkbox. */
   extra?: ReactNode;
 }) {
   const t = await getTranslations("Admin.filters");
+  const toggle = `filters${resetHref.replace(/\W/g, "-")}`;
   return (
     // One grid: the button takes the cell after the last field, not a row of its own.
     <form className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end`}>
-      {children}
-      <div className="flex flex-wrap items-center gap-4 sm:col-span-2 lg:col-span-1 lg:justify-end">
+      <input id={toggle} type="checkbox" defaultChecked={filtered} className="peer sr-only" />
+      <div className="flex items-end gap-2 sm:contents">
+        {search && <div className="min-w-0 flex-1 sm:contents">{search}</div>}
+        {/* Without a search, "Filters" alone takes the line (nothing to send yet). */}
+        <label
+          htmlFor={toggle}
+          className={`rounded-control border-field bg-field-background inline-flex min-h-12 cursor-pointer items-center border px-3 text-sm font-medium sm:hidden ${search ? "shrink-0" : "flex-1 justify-center"}`}
+        >
+          {t("more")}
+        </label>
+        {search && (
+          <button type="submit" className={`${BUTTON_PRIMARY} shrink-0 px-4 sm:hidden`}>
+            <span className="sr-only">{t("apply")}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        )}
+      </div>
+      <div className="contents max-sm:hidden max-sm:peer-checked:grid max-sm:peer-checked:gap-4">
+        {children}
+      </div>
+      <div className="flex flex-wrap items-center gap-4 max-sm:hidden max-sm:peer-checked:flex sm:col-span-2 lg:col-span-1 lg:justify-end">
         {extra}
         <button type="submit" className={BUTTON_PRIMARY}>
           {t("apply")}
@@ -131,11 +159,12 @@ export async function QuickSearch({
 }) {
   const t = await getTranslations("Admin.filters");
   return (
-    <form role="search" className={`${FILTER_BAR} flex flex-wrap items-center gap-3`}>
+    // Phones (owner request 2026-12-11): the field and an arrow on one line.
+    <form role="search" className={`${FILTER_BAR} flex items-center gap-2 sm:flex-wrap sm:gap-3`}>
       {Object.entries(hidden).map(([name, v]) => (
         <input key={name} type="hidden" name={name} value={v} />
       ))}
-      <label className="relative min-w-0 flex-1 basis-60">
+      <label className="relative min-w-0 flex-1 sm:basis-60">
         <span className="sr-only">{t("search")}</span>
         <svg
           aria-hidden="true"
@@ -157,8 +186,11 @@ export async function QuickSearch({
           className={`${INPUT} pl-10`}
         />
       </label>
-      <button type="submit" className={BUTTON_PRIMARY}>
-        {t("searchSubmit")}
+      <button type="submit" className={`${BUTTON_PRIMARY} shrink-0 max-sm:px-4`}>
+        <span className="max-sm:sr-only">{t("searchSubmit")}</span>
+        <span aria-hidden="true" className="sm:hidden">
+          →
+        </span>
       </button>
       {value && (
         <Link href={resetHref} className="text-link text-sm underline">

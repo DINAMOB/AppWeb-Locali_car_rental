@@ -1,6 +1,11 @@
 import "server-only";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
-import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
+import {
+  hasAppointmentOverlap,
+  isVehicleOperational,
+  lockVehicle,
+  openEndHold,
+} from "./appointments";
 import { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
@@ -8,7 +13,7 @@ import type { CANCEL_REASONS } from "@/lib/admin-action";
 import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
 import { generateBookingReference } from "@/lib/booking-reference";
 import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
-import { endOrOpen, endsAfter } from "@/lib/open-end";
+import { endsAfter } from "@/lib/open-end";
 import {
   checkDriverEligibility,
   driverDepositCents,
@@ -28,18 +33,12 @@ import {
   type PaperStage,
 } from "@/lib/paper-booking";
 import { pickOptions } from "@/lib/rental-options";
+import { agencyEarliestStart, onlineEarliestStart } from "@/lib/rental-search";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
 import { listVehicleDiscounts } from "./discounts";
 import { listVehicleOptions } from "./rental-options";
 import { issueCreditNote, issueInvoice } from "./invoices";
-
-/**
- * How long an unpaid booking holds its slot once online payment exists (Stripe Checkout).
- * Not used yet: with payment at the counter, bookings are created with expiresAt null and
- * staff confirms or cancels them by hand.
- */
-export const PENDING_PAYMENT_MINUTES = 30;
 
 /**
  * A visitor who books without an account confirms their email within this time (the link sent
@@ -115,6 +114,7 @@ export type BookingError =
   | "vehicleNotFound"
   | "invalidDates"
   | "startInPast"
+  | "startTooSoon"
   | "unavailable"
   | "priceChanged"
   | "tooManyPending"
@@ -215,7 +215,13 @@ export async function createBooking(
   // A paper rental started already (and may be over); anything else starts in the future.
   const paperPeriod = terms.paper && end ? checkPaperPeriod(start, end, now) : null;
   if (paperPeriod && !paperPeriod.ok) return { ok: false, error: paperPeriod.error };
-  if (!paperPeriod && start < now) return { ok: false, error: "startInPast" };
+  // The agency may type the time the car actually left, up to 10 minutes ago (owner request).
+  const earliest = terms.createdByStaffName ? agencyEarliestStart(now) : now;
+  if (!paperPeriod && start < earliest) return { ok: false, error: "startInPast" };
+  // Online, time to prepare the car: no pick-up within ONLINE_MIN_LEAD_MINUTES.
+  if (!terms.createdByStaffName && start < onlineEarliestStart(now)) {
+    return { ok: false, error: "startTooSoon" };
+  }
   const paperStage = paperPeriod?.ok ? paperPeriod.stage : null;
   if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
 
@@ -242,7 +248,14 @@ export async function createBooking(
   ]);
   if (!vehicle) return { ok: false, error: "vehicleNotFound" };
   // Open end: the licence must at least be valid when the car leaves.
-  const driverError = checkDriverEligibility(driver, { start, end: end ?? start }, vehicle);
+  // At the agency, a driver under the age is only told (owner request 2026-12-10).
+  // A paper rental already under way (D28) was checked on paper: no driver detail is required
+  // to type it in (owner request 2026-12-10); what is on file is still copied.
+  const driverError = terms.paper
+    ? null
+    : checkDriverEligibility(driver, { start, end: end ?? start }, vehicle, {
+        agency: !!terms.createdByStaffName,
+      });
   if (driverError) return { ok: false, error: driverError };
 
   const {
@@ -319,6 +332,7 @@ export async function createBooking(
         name: o.name,
         description: o.description,
         dailyRateCents: o.dailyRateCents,
+        unit: o.unit,
       })),
     },
     deliveryKm: delivery?.km ?? null,
@@ -353,14 +367,18 @@ export async function createBooking(
         // Appointments (technical inspection, garage…) block the car too, from another table:
         // lock the vehicle row so a concurrent createAppointment cannot slip in between.
         await lockVehicle(tx, vehicle.id);
-        if (await hasAppointmentOverlap(tx, vehicle.id, start, endOrOpen(end))) return null;
+        // An open end (SAV) needs its start free only, then holds the car until the next booking
+        // or appointment (holdUntil), which Booking_no_overlap checks with the bookings.
+        const until = end ?? new Date(start.getTime() + 1);
+        if (await hasAppointmentOverlap(tx, vehicle.id, start, until)) return null;
+        const holdUntil = end ? null : await openEndHold(tx, vehicle.id, start);
         // Not back from its last rental, or with major damage: no new booking. A paper rental
         // already over is history: the car's state today does not matter (the overlap still does).
         if (paperStage !== "finished" && !(await isVehicleOperational(tx, vehicle.id))) {
           return null;
         }
         const created = await tx.booking.create({
-          data: { ...data, reference: newReference() },
+          data: { ...data, holdUntil, reference: newReference() },
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale, places);
@@ -385,7 +403,7 @@ export function listUserBookings(userId: string) {
   return prisma.booking.findMany({
     where: { userId },
     include: {
-      vehicle: { select: { brand: true, model: true, imageUrl: true } },
+      vehicle: { select: { brand: true, model: true, imageUrl: true, category: true } },
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
       inspections: { select: { kind: true } },

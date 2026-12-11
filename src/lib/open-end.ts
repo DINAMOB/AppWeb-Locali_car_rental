@@ -22,6 +22,21 @@ export function endsAfter(at: Date, inclusive = false) {
 }
 
 /**
+ * Prisma filter "still holds the car after `at`", for availability: like endsAfter, but an open
+ * end holds only until its holdUntil (the next booking or appointment planned when the loan was
+ * made), as Booking_no_overlap reads it. Put it under AND when the query has another OR.
+ */
+export function holdsAfter(at: Date) {
+  return {
+    OR: [
+      { endAt: { gt: at } },
+      { endAt: null, holdUntil: null },
+      { endAt: null, holdUntil: { gt: at } },
+    ],
+  };
+}
+
+/**
  * Prisma filter "over before `at`", for the retention purges: an open-ended booking cancelled
  * before its reception keeps a null end forever, so its start dates it instead. One still on is
  * never over.

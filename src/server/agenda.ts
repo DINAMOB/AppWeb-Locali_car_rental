@@ -78,6 +78,7 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
       insurancePolicyNumber: true,
       insuranceExcessCents: true,
       inService: true,
+      holdReason: true,
       outOfServiceSince: true,
       // A major damage not repaired yet keeps the car in (operationalVehicle).
       _count: { select: { damages: { where: { repairId: null, severity: "MAJOR" } } } },
@@ -97,7 +98,7 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
         select: { inspections: { where: { mileageWrong: false }, select: { mileageKm: true } } },
       },
     },
-    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
   });
   const today = agencyToday(now);
   return vehicles.map((v) => {
@@ -115,6 +116,7 @@ export async function listMaintenance(now: Date, vehicleId?: string) {
         excessCents: v.insuranceExcessCents,
       },
       inService: v.inService,
+      holdReason: v.holdReason,
       outOfServiceSince: v.outOfServiceSince,
       majorDamage: v._count.damages > 0,
       currentKm,

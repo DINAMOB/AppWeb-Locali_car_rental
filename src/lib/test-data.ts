@@ -2,7 +2,7 @@
 // Only a customer account or a car the developer has marked as test data can be purged
 // completely; real ones keep their invoices and contracts for the legal retention period.
 
-export type TestDataKind = "user" | "vehicle";
+export type TestDataKind = "user" | "vehicle" | "booking";
 
 export type PurgeRefusal =
   | "unknown"
@@ -27,6 +27,16 @@ export function vehiclePurgeRefusal(
   if (!vehicle) return "unknown";
   if (!vehicle.isTestData) return "notTestData";
   if (realBookings > 0) return "realBookings";
+  return null;
+}
+
+/**
+ * Why this booking cannot be purged on its own, or null. Any booking may be marked (a test taken
+ * on a real customer or a real car): the mark is the developer's statement that it is not real.
+ */
+export function bookingPurgeRefusal(booking: { isTestData: boolean } | null): PurgeRefusal | null {
+  if (!booking) return "unknown";
+  if (!booking.isTestData) return "notTestData";
   return null;
 }
 

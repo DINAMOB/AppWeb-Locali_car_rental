@@ -13,9 +13,12 @@ type State = { error?: "invalid"; saved?: boolean };
 export function DeliverySettingsForm({
   action,
   values,
+  example,
 }: {
   action: (prev: State, formData: FormData) => Promise<State>;
   values: { ratePerKm: string; flatFee: string };
+  /** A worked example with the prices in force, shown above the button. */
+  example: string;
 }) {
   const t = useTranslations("Delivery");
   const [state, run, pending] = useActionState(action, {});
@@ -24,8 +27,9 @@ export function DeliverySettingsForm({
       action={run}
       className="bg-background rounded-card shadow-card max-w-2xl space-y-4 border p-4 sm:p-6"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("ratePerKm")} hint={t("ratePerKmHint")} className="max-w-40">
+      {/* Two short amounts: side by side, even on a phone; each hint under its own field. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <Field label={t("ratePerKm")} hint={t("ratePerKmHint")}>
           <input
             name="ratePerKm"
             required
@@ -34,7 +38,7 @@ export function DeliverySettingsForm({
             className={INPUT}
           />
         </Field>
-        <Field label={t("flatFee")} hint={t("flatFeeHint")} className="max-w-40">
+        <Field label={t("flatFee")} hint={t("flatFeeHint")}>
           <input
             name="flatFee"
             required
@@ -44,8 +48,9 @@ export function DeliverySettingsForm({
           />
         </Field>
       </div>
+      <p className="bg-surface rounded-control px-3 py-2 text-sm">{example}</p>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending} className={BUTTON_PRIMARY}>
+        <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} max-sm:w-full`}>
           {t("save")}
         </button>
         {state.error && (

@@ -20,7 +20,7 @@ export default async function AccountSecurityPage({
   searchParams,
 }: PageProps<"/[locale]/account/security">) {
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="w-full max-w-4xl space-y-6">
       <SettingsHeader current="security" />
       <Suspense fallback={<Loading />}>
         <Security searchParams={searchParams} />

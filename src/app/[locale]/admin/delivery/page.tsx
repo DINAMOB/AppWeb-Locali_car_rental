@@ -42,19 +42,18 @@ async function Form() {
   // A worked example with the prices in force: Saint-Denis → Saint-Paul, about 28 km one way.
   const example = quoteDelivery([{ km: 28 }], settings);
   return (
-    <div className="space-y-4">
-      <NextIntlClientProvider messages={{ Delivery }}>
-        <DeliverySettingsForm
-          action={saveDeliverySettingsAction}
-          values={{
-            ratePerKm: euros(settings.ratePerKmCents),
-            flatFee: euros(settings.flatFeeCents),
-          }}
-        />
-      </NextIntlClientProvider>
-      <p className="text-muted max-w-2xl px-1 text-sm">
-        {t("example", { km: example.km ?? 0, price: formatCents(format, example.feeCents) })}
-      </p>
-    </div>
+    <NextIntlClientProvider messages={{ Delivery }}>
+      <DeliverySettingsForm
+        action={saveDeliverySettingsAction}
+        values={{
+          ratePerKm: euros(settings.ratePerKmCents),
+          flatFee: euros(settings.flatFeeCents),
+        }}
+        example={t("example", {
+          km: example.km ?? 0,
+          price: formatCents(format, example.feeCents),
+        })}
+      />
+    </NextIntlClientProvider>
   );
 }

@@ -19,7 +19,7 @@ export default async function AccountProfilePage({
   searchParams,
 }: PageProps<"/[locale]/account/profile">) {
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="w-full max-w-4xl space-y-6">
       <SettingsHeader current="profile" />
       <Suspense fallback={<Loading />}>
         <Profile searchParams={searchParams} />

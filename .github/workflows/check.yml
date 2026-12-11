@@ -47,5 +47,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      # Booking rules only the database enforces, on a locali_test base of its own.
+      - run: npm run test:db
       - run: npx prisma migrate deploy
       - run: npm run build

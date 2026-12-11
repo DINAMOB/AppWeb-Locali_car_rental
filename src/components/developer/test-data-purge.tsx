@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { purgeTestDataAction, setTestDataAction } from "@/app/[locale]/developer/actions";
 import { PANEL } from "@/components/admin/console-panel";
 import { QuickSearch } from "@/components/admin/filter-form";
@@ -12,10 +12,13 @@ import {
   FIELD_CONTROL,
   SECTION_TITLE,
 } from "@/components/ui";
+import { formatDateTimeRange } from "@/lib/date-format";
 import type { TestDataKind } from "@/lib/test-data";
 import {
+  previewBookingPurge,
   previewUserPurge,
   previewVehiclePurge,
+  searchTestBookings,
   searchTestUsers,
   searchTestVehicles,
   type PurgePreview,
@@ -37,19 +40,24 @@ const GOOD: Outcome[] = ["marked", "unmarked", "purged"];
 
 /**
  * Test data purge (D48), in the developer space only; the caller checks requireDeveloper().
- * Search a customer or a car, mark it as test data, then delete it with everything linked.
+ * Search a customer, a car or a booking (by reference), mark it as test data, then delete it with
+ * everything linked.
  */
 export async function TestDataPurge({ q, outcome }: { q: string; outcome?: string }) {
-  const [t, locale, users, vehicles] = await Promise.all([
+  const [t, tc, format, locale, users, vehicles, bookings] = await Promise.all([
     getTranslations("TestData"),
+    getTranslations("Common"),
+    getFormatter(),
     getLocale(),
     searchTestUsers(q),
     searchTestVehicles(q),
+    searchTestBookings(q),
   ]);
   // The purge preview (counts, or why it is refused) only for marked rows: the others cannot go.
-  const [userPreviews, vehiclePreviews] = await Promise.all([
+  const [userPreviews, vehiclePreviews, bookingPreviews] = await Promise.all([
     Promise.all(users.map((u) => (u.isTestData ? previewUserPurge(u.id) : null))),
     Promise.all(vehicles.map((v) => (v.isTestData ? previewVehiclePurge(v.id) : null))),
+    Promise.all(bookings.map((b) => (b.isTestData ? previewBookingPurge(b.id) : null))),
   ]);
   const searched = q.trim().length >= 2;
 
@@ -102,9 +110,14 @@ export async function TestDataPurge({ q, outcome }: { q: string; outcome?: strin
             >
               <input type="hidden" name="q" value={q} />
               <Field
-                label={t(kind === "user" ? "confirmName" : "confirmPlate", {
-                  value: preview.label,
-                })}
+                label={t(
+                  kind === "user"
+                    ? "confirmName"
+                    : kind === "vehicle"
+                      ? "confirmPlate"
+                      : "confirmReference",
+                  { value: preview.label },
+                )}
               >
                 <input name="confirm" required autoComplete="off" className={FIELD_CONTROL} />
               </Field>
@@ -143,7 +156,7 @@ export async function TestDataPurge({ q, outcome }: { q: string; outcome?: strin
         placeholder={t("searchPlaceholder")}
         resetHref="/developer#test-data"
       />
-      {searched && users.length === 0 && vehicles.length === 0 && (
+      {searched && users.length === 0 && vehicles.length === 0 && bookings.length === 0 && (
         <p className="text-muted">{t("empty")}</p>
       )}
       {users.length > 0 && (
@@ -178,6 +191,26 @@ export async function TestDataPurge({ q, outcome }: { q: string; outcome?: strin
                 `${v.brand} ${v.model} (${v.year})`,
                 <span className="font-mono">{v.plate}</span>,
                 vehiclePreviews[i],
+              ),
+            )}
+          </ul>
+        </div>
+      )}
+      {bookings.length > 0 && (
+        <div>
+          <h3 className="text-muted text-sm font-semibold">{t("bookings")}</h3>
+          <ul className="divide-y">
+            {bookings.map((b, i) =>
+              row(
+                "booking",
+                b.id,
+                b.isTestData,
+                <span className="font-mono">{b.reference}</span>,
+                <>
+                  {b.user.name} · <span className="font-mono">{b.vehicle.plate}</span> ·{" "}
+                  {formatDateTimeRange(format, b.startAt, b.endAt ?? tc("openEnd"))}
+                </>,
+                bookingPreviews[i],
               ),
             )}
           </ul>

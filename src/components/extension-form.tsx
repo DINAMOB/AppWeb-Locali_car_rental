@@ -61,7 +61,13 @@ export function ExtensionForm({
       ) : (
         <>
           <Field label={labels.date} className="min-w-40">
-            <DateField name="date" required defaultValue={defaults.date} className={FIELD_PICKER} />
+            <DateField
+              name="date"
+              required
+              min="today"
+              defaultValue={defaults.date}
+              className={FIELD_PICKER}
+            />
           </Field>
           <Field label={labels.time} className="w-28">
             <select name="time" defaultValue={defaults.time} className={FIELD_CONTROL}>

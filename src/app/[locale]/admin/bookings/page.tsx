@@ -20,6 +20,7 @@ import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
 import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
+import { BOTTOM_DOCK } from "@/components/tab-links";
 import {
   BOOKING_STATUSES,
   dayValues,
@@ -45,7 +46,12 @@ export default async function AdminBookingsPage({
     <section className="space-y-4 md:space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
-        <Link href="/admin/bookings/new" className={BUTTON_PRIMARY} data-tour="new-booking">
+        {/* Phones: the "+" of the bottom bar does it. */}
+        <Link
+          href="/admin/bookings/new"
+          className={`${BUTTON_PRIMARY} max-md:hidden`}
+          data-tour="new-booking"
+        >
           {t("newBooking")}
         </Link>
       </div>
@@ -102,8 +108,11 @@ async function BookingTable({
   );
   return (
     <div className="space-y-4">
-      <FilterForm resetHref="/admin/bookings" filtered={isFiltered(filter)}>
-        <SearchField value={filter.q} placeholder={t("filters.placeholders.bookings")} />
+      <FilterForm
+        resetHref="/admin/bookings"
+        filtered={isFiltered(filter)}
+        search={<SearchField value={filter.q} placeholder={t("filters.placeholders.bookings")} />}
+      >
         <SelectField
           name="status"
           label={t("columns.status")}
@@ -116,9 +125,10 @@ async function BookingTable({
       {/* Quick filters by what is going on: one click, the count on each (as for the vehicles). */}
       <nav
         aria-label={t("bookingGroups.label")}
-        className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+        // Phones: docked at the bottom like the tabs of the other pages (owner request 2026-12-11).
+        className={`-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 ${BOTTOM_DOCK}`}
       >
-        <div className="bg-background shadow-card rounded-card inline-flex min-w-max gap-1 border p-1">
+        <div className="bg-background md:shadow-card md:rounded-card inline-flex min-w-max gap-1 md:border md:p-1">
           {BOOKING_GROUPS.map((g) => {
             const active = group === g;
             return (
@@ -128,8 +138,8 @@ async function BookingTable({
                 aria-current={active ? "page" : undefined}
                 className={`rounded-control inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-selected text-selected-foreground font-semibold"
-                    : "text-muted hover:bg-surface hover:text-foreground"
+                    ? "bg-selected text-selected-foreground font-semibold max-md:border max-md:border-transparent"
+                    : "text-muted hover:bg-surface hover:text-foreground max-md:border-field max-md:text-foreground max-md:border"
                 } ${g === "toHandle" && counts.toHandle > 0 && !active ? "text-danger" : ""}`}
               >
                 <span>{t(`bookingGroups.${g}`)}</span>

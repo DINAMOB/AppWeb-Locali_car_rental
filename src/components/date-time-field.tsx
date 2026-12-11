@@ -12,7 +12,9 @@ import {
   toDate,
   type Day,
 } from "@/lib/calendar";
-import { agencyDayAndTime, defaultSearchPeriod, TIME_SLOTS } from "@/lib/rental-search";
+import { agencyDayAndTime, earliestPickup, TIME_SLOTS } from "@/lib/rental-search";
+import { TimeWheel } from "@/components/time-wheel";
+import { BUTTON_PRIMARY_SMALL } from "@/components/ui";
 
 // Date and time of a pick-up or a return, in the brand's colours: one button opens a panel
 // with a month calendar and the time slots. Replaces the browser's own date picker and time
@@ -27,13 +29,17 @@ export type DateTimeFieldLabels = {
   choose: string;
   date: string;
   time: string;
+  /** Names of the two time wheels, for screen readers. */
+  hours: string;
+  minutes: string;
   previousMonth: string;
   nextMonth: string;
-  close: string;
+  /** Button that closes the panel once the date and time are chosen. */
+  confirm: string;
 };
 
 /** Panel size and its distance to the window edges, in px (tablet and up). */
-const PANEL_WIDTH = 400;
+const PANEL_WIDTH = 500;
 const PANEL_HEIGHT = 440;
 const PANEL_MARGIN = 12;
 
@@ -68,7 +74,10 @@ export function DateTimeField({
    * column that scrolls (the /cars sidebar) can neither clip it nor scroll sideways under it.
    */
   const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
-  /** Pick-up only: first slot of today (two hours ahead), earlier ones are greyed out. */
+  /**
+   * First slot open on one day, earlier ones greyed out: for the pick-up, two hours from now
+   * (evening included); for the return, the slot after the pick-up, on the pick-up day.
+   */
   const [earliest, setEarliest] = useState<{ day: Day; time: string } | null>(null);
 
   const root = useRef<HTMLDivElement>(null);
@@ -125,15 +134,20 @@ export function DateTimeField({
     // Earliest day: today at the agency, and for the return, the pick-up day.
     const now = new Date();
     const today = agencyDayAndTime(now).day;
-    if (name === "start") {
-      const first = defaultSearchPeriod(now);
-      setEarliest({ day: first.start, time: first.startTime });
-    }
     let floor: Day = minDay && minDay > today ? minDay : today;
-    if (name === "end") {
-      const start = (dateInput.current?.form?.elements.namedItem("start") as HTMLInputElement)
-        ?.value;
+    if (name === "start") {
+      const first = earliestPickup(now);
+      setEarliest(first);
+      // Late evening: nothing left today, the calendar starts tomorrow.
+      if (first.day > floor) floor = first.day;
+    } else {
+      const form = dateInput.current?.form;
+      const start = (form?.elements.namedItem("start") as HTMLInputElement | null)?.value;
+      const startTime = (form?.elements.namedItem("startTime") as HTMLInputElement | null)?.value;
       if (isDay(start) && start > floor) floor = start;
+      const next = startTime ? TIME_SLOTS[TIME_SLOTS.indexOf(startTime) + 1] : undefined;
+      if (isDay(start) && startTime && !next) floor = addDays(start, 1);
+      setEarliest(isDay(start) && next ? { day: start, time: next } : null);
     }
     const target = date && date >= floor ? date : floor;
     setPlace(panelPlace());
@@ -186,14 +200,6 @@ export function DateTimeField({
     grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focused}"]`)?.focus();
   }, [open, focused, month]);
 
-  // Chosen time visible in its scrolling list.
-  useEffect(() => {
-    if (!open) return;
-    times.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.scrollIntoView({
-      block: "center",
-    });
-  }, [open]);
-
   // A click outside closes the panel.
   useEffect(() => {
     if (!open) return;
@@ -245,9 +251,7 @@ export function DateTimeField({
     // Today with a time already gone: move to the first possible slot.
     choose(day, tooEarly(day, time) && earliest ? earliest.time : time);
     // Next step: the time.
-    requestAnimationFrame(() =>
-      times.current?.querySelector<HTMLElement>("[aria-pressed=true]")?.focus(),
-    );
+    requestAnimationFrame(() => times.current?.focus());
   }
 
   // The year only when it is not this one: the field keeps room for the time, the key value.
@@ -368,7 +372,7 @@ export function DateTimeField({
           style={place}
           className="bg-background text-foreground rounded-panel shadow-raised fixed z-[60] max-h-[calc(100vh-1.5rem)] overflow-y-auto overscroll-contain border p-4 max-sm:inset-x-3 max-sm:bottom-3"
         >
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_5.5rem]">
+          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <div ref={grid}>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="font-semibold capitalize" aria-live="polite">
@@ -434,37 +438,19 @@ export function DateTimeField({
 
             <div>
               <p className="mb-2 font-semibold">{labels.time}</p>
-              <div
-                ref={times}
-                role="group"
-                aria-label={labels.time}
-                className="grid max-h-40 grid-cols-4 gap-1 overflow-y-auto overscroll-contain pr-1 sm:max-h-[16.5rem] sm:grid-cols-1"
-              >
-                {TIME_SLOTS.map((slot) => (
-                  <button
-                    key={slot}
-                    type="button"
-                    aria-pressed={slot === time}
-                    disabled={tooEarly(date, slot)}
-                    onClick={() => {
-                      choose(date, slot);
-                      if (date) close();
-                    }}
-                    className="rounded-control hover:bg-surface aria-pressed:bg-selected aria-pressed:text-selected-foreground disabled:text-muted min-h-10 px-2 text-sm tabular-nums transition-colors disabled:cursor-not-allowed disabled:line-through disabled:hover:bg-transparent aria-pressed:font-semibold"
-                  >
-                    {slot}
-                  </button>
-                ))}
-              </div>
+              <TimeWheel
+                wheelRef={times}
+                value={time}
+                onChange={(next) => choose(date, next)}
+                isTooEarly={(slot) => tooEarly(date, slot)}
+                hourLabel={`${labels.legend}, ${labels.hours}`}
+                minuteLabel={`${labels.legend}, ${labels.minutes}`}
+              />
             </div>
           </div>
           <div className="mt-3 flex justify-end border-t pt-3">
-            <button
-              type="button"
-              onClick={() => close()}
-              className="rounded-control hover:bg-surface min-h-10 px-4 text-sm font-medium"
-            >
-              {labels.close}
+            <button type="button" onClick={() => close()} className={BUTTON_PRIMARY_SMALL}>
+              {labels.confirm}
             </button>
           </div>
         </div>

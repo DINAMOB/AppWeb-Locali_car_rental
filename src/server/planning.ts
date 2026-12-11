@@ -43,6 +43,7 @@ export async function getPlanning(filter: {
       active: true,
       category: true,
       inService: true,
+      holdReason: true,
       technicalInspectionDueOn: true,
       bookings: {
         where: {

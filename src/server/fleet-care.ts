@@ -210,7 +210,7 @@ export async function recordInspection(
         const again = await check(await load(tx));
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
-        const { pickupMileageWrong, repriceEarly, backInService, ...report } = input;
+        const { pickupMileageWrong, repriceEarly, afterReturn, ...report } = input;
         if (kind === "RETURN" && pickupMileageWrong && again.pickupKm! > input.mileageKm) {
           // The handover reading stays as written, flagged: no longer the car's mileage.
           await tx.inspection.update({
@@ -235,7 +235,9 @@ export async function recordInspection(
               endAt: true,
               dailyRateCents: true,
               deliveryFeeCents: true,
-              options: { select: { name: true, description: true, dailyRateCents: true } },
+              options: {
+                select: { name: true, description: true, dailyRateCents: true, unit: true },
+              },
               depositCents: true,
               discountPercent: true,
               billedToPartner: true,
@@ -266,6 +268,7 @@ export async function recordInspection(
                 status: "COMPLETED",
                 ...(start !== terms.startAt && { startAt: start }),
                 endAt: end,
+                holdUntil: null, // the real end replaces the hold (Booking_hold_only_open_end)
                 totalCents: price.totalCents,
                 discountCents: price.discountCents,
               },
@@ -293,13 +296,12 @@ export async function recordInspection(
             await issueInvoice(tx, bookingId, now);
             partnerInvoiced = true;
           }
-          // Back at the agency: out of service until staff says it is ready (cleaning, checks),
-          // which they may say right here when it already is (owner request).
+          // Back at the agency: available at once, unless staff picks a hold on the report (D53).
           await tx.vehicle.update({
             where: { id: again.vehicleId! },
-            data: backInService
-              ? { inService: true, outOfServiceSince: null }
-              : { inService: false, outOfServiceSince: new Date() },
+            data: afterReturn
+              ? { inService: false, holdReason: afterReturn, outOfServiceSince: new Date() }
+              : { inService: true, holdReason: null, outOfServiceSince: null },
           });
         }
         return { ok: true, partnerInvoiced } as const;
@@ -447,7 +449,7 @@ export function getBookingInspections(bookingId: string) {
       flightNumber: true,
       customerNote: true,
       deliveryFeeCents: true,
-      options: { select: { name: true, description: true, dailyRateCents: true } },
+      options: { select: { name: true, description: true, dailyRateCents: true, unit: true } },
       deliveryUnverified: true,
       totalCents: true,
       dailyRateCents: true,
@@ -498,6 +500,8 @@ export function getBookingInspections(bookingId: string) {
           brand: true,
           model: true,
           plate: true,
+          category: true,
+          imageUrl: true,
           inService: true,
           technicalInspectionDueOn: true,
         },
@@ -519,7 +523,7 @@ export function getCustomerBookingFile(userId: string, bookingId: string) {
       totalCents: true,
       discountCents: true,
       discountPercent: true,
-      options: { select: { name: true, dailyRateCents: true } },
+      options: { select: { name: true, dailyRateCents: true, unit: true } },
       depositCents: true,
       dailyRateCents: true,
       depositStatus: true,

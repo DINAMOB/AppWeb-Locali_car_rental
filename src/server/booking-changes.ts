@@ -6,11 +6,15 @@ import {
   repriceBooking,
   type BookingChangeError,
 } from "@/lib/booking-change";
-import { endOrOpen } from "@/lib/open-end";
-import { optionsDailyCents } from "@/lib/rental-options";
+import { optionTotalCents } from "@/lib/rental-options";
 import { rentalDays } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
-import { hasAppointmentOverlap, isVehicleOperational, lockVehicle } from "./appointments";
+import {
+  hasAppointmentOverlap,
+  isVehicleOperational,
+  lockVehicle,
+  openEndHold,
+} from "./appointments";
 import { addAmendment } from "./contracts";
 import { reissueInvoice } from "./invoices";
 import { listVehicleOptions } from "./rental-options";
@@ -78,7 +82,7 @@ async function reschedule(
           vehicleId: true,
           dailyRateCents: true,
           deliveryFeeCents: true,
-          options: { select: { name: true, description: true, dailyRateCents: true } },
+          options: { select: { name: true, description: true, dailyRateCents: true, unit: true } },
           depositCents: true,
           discountPercent: true,
           totalCents: true,
@@ -115,6 +119,7 @@ async function reschedule(
         data: {
           startAt: period.start,
           endAt: period.end,
+          holdUntil: null, // a loan without an end gets one: no hold any more
           totalCents: price.totalCents,
           discountCents: price.discountCents,
           ...(rate && {
@@ -213,7 +218,14 @@ async function changeVehicle(
         dailyRateCents: true,
         deliveryFeeCents: true,
         options: {
-          select: { id: true, optionId: true, name: true, description: true, dailyRateCents: true },
+          select: {
+            id: true,
+            optionId: true,
+            name: true,
+            description: true,
+            dailyRateCents: true,
+            unit: true,
+          },
         },
         depositCents: true,
         discountPercent: true,
@@ -253,18 +265,25 @@ async function changeVehicle(
 
     // Both rows, always in the same order: two swaps the other way round cannot deadlock.
     for (const id of [b.vehicleId, vehicle.id].sort()) await lockVehicle(tx, id);
+    // A loan without an end (SAV) needs its start free on the new car, held until its next
+    // booking or appointment, as createBooking does.
+    const until = b.endAt ?? new Date(b.startAt.getTime() + 1);
     if (
       !(await isVehicleOperational(tx, vehicle.id)) ||
-      (await hasAppointmentOverlap(tx, vehicle.id, b.startAt, endOrOpen(b.endAt)))
+      (await hasAppointmentOverlap(tx, vehicle.id, b.startAt, until))
     ) {
       return { ok: false as const, error: "vehicleChangeUnavailable" as const };
     }
+    const holdUntil = b.endAt ? null : await openEndHold(tx, vehicle.id, b.startAt, bookingId);
 
     // Options (D47): those the new car does not offer are dropped, and their price with them.
     const offered = new Set((await listVehicleOptions(vehicle.id, tx)).map((o) => o.id));
     const kept = b.options.filter((o) => o.optionId !== null && offered.has(o.optionId));
     const dropped = b.options.filter((o) => !kept.includes(o));
-    const droppedCents = b.endAt ? rentalDays(b.startAt, b.endAt) * optionsDailyCents(dropped) : 0;
+    const days = b.endAt ? rentalDays(b.startAt, b.endAt) : 0;
+    const droppedCents = b.endAt
+      ? dropped.reduce((sum, o) => sum + optionTotalCents(o, days), 0)
+      : 0;
     // The new car's rate only when asked, never for a courtesy car (partner rate, D34).
     const newRate = reprice && !b.billedToPartner;
     const dailyRateCents = newRate ? vehicle.dailyRateCents : b.dailyRateCents;
@@ -288,6 +307,7 @@ async function changeVehicle(
       where: { id: bookingId },
       data: {
         vehicleId: vehicle.id,
+        holdUntil,
         depositCents,
         ...(newRate && { dailyRateCents, dailyRateNote: null }),
         ...(price && { discountCents: price.discountCents }),

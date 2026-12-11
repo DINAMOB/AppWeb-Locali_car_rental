@@ -28,6 +28,7 @@ import {
   setPermissionsAction,
   cancelDeletionAction,
   deleteUnverifiedAction,
+  deleteVerifiedNowAction,
   resetTwoFactorAction,
   setTwoFactorOptionalAction,
   scheduleDeletionAction,
@@ -95,6 +96,10 @@ async function Tabs({
   );
 }
 
+/** A fold's title drawn as a small outlined button, so it reads as clickable. */
+const SUMMARY_BUTTON =
+  "rounded-control border-field hover:border-foreground inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 border px-3 text-sm font-medium transition-colors [&::-webkit-details-marker]:hidden";
+
 /** Small tag for one right ("Bookings and planning"). */
 function RightTag({ children }: { children: React.ReactNode }) {
   return <span className="bg-surface rounded-control px-2 py-0.5 text-xs">{children}</span>;
@@ -138,7 +143,7 @@ async function Team() {
           {t(owner ? "team.introShort" : "team.introReadOnly")}
         </p>
       </div>
-      <ul className="divide-y border-t">
+      <ul className="grid gap-3 lg:grid-cols-2">
         {staff.map((u) => {
           const editable = owner && u.role === "ADMIN" && u.id !== me.id;
           // The developer also acts on the owner's account (checkRoleChange).
@@ -152,12 +157,12 @@ async function Team() {
                 ? u.staffRole.name
                 : t("team.customRole");
           return (
-            <li key={u.id} className="space-y-3 py-4">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <li key={u.id} className="rounded-card space-y-3 border p-3 sm:p-4">
+              {/* One card per member: who, their role, their rights, then the actions. */}
+              <div className="flex items-start gap-3">
                 <Initials name={u.name} />
-                {/* Phones: name and email beside the initials, badges and buttons underneath. */}
-                <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
-                  <p className="font-semibold">
+                <div className="min-w-0 flex-1">
+                  <p className="leading-snug font-semibold">
                     {u.name}
                     {u.id === me.id && (
                       <span className="text-muted text-sm font-normal">
@@ -168,14 +173,8 @@ async function Team() {
                   </p>
                   <p className="text-muted text-sm wrap-anywhere">{u.email}</p>
                 </div>
-                {/* Visible to the whole team: who is excused from the second factor (D29). */}
-                {u.twoFactorOptional && !u.twoFactorEnabled && (
-                  <span className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                    {t("account.twoFactorOptionalBadge")}
-                  </span>
-                )}
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
                     u.role === "OWNER"
                       ? "bg-selected text-selected-foreground border-transparent"
                       : "border-accent"
@@ -183,16 +182,14 @@ async function Team() {
                 >
                   {roleLabel}
                 </span>
-                {removable && (
-                  <ActionButton
-                    variant="danger"
-                    label={t("team.remove")}
-                    confirm={t("team.removeConfirm", { name: u.name })}
-                    action={setUserRoleAction.bind(null, u.id, "CLIENT")}
-                  />
-                )}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 pl-14">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Visible to the whole team: who is excused from the second factor (D29). */}
+                {u.twoFactorOptional && !u.twoFactorEnabled && (
+                  <span className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                    {t("account.twoFactorOptionalBadge")}
+                  </span>
+                )}
                 {u.role === "OWNER" ? (
                   <RightTag>{t("team.all")}</RightTag>
                 ) : rights.length > 0 ? (
@@ -201,121 +198,135 @@ async function Team() {
                   <span className="text-danger text-sm">{t("team.none")}</span>
                 )}
               </div>
-              {editable && (
-                <details className="pl-14">
-                  <summary className="text-link cursor-pointer py-1 text-sm font-medium underline underline-offset-2">
-                    {t("team.customize")}
-                  </summary>
-                  <form
-                    // New key once saved: the fields show the saved choice, not the old one.
-                    key={`rights-${u.staffRole?.id ?? "custom"}-${rights.join(",")}`}
-                    action={setPermissionsAction.bind(null, u.id)}
-                    className="bg-surface rounded-card mt-3 max-w-2xl space-y-3 p-4"
-                  >
-                    <Field label={t("staffRoles.roleOf", { name: u.name })} className="max-w-sm">
-                      <select
-                        name="staffRoleId"
-                        defaultValue={u.staffRole?.id ?? ""}
-                        className={FIELD_CONTROL}
+              {(editable || manageable || removable) && (
+                <div className="flex flex-wrap items-center gap-2 border-t pt-3">
+                  {editable && (
+                    <details className="open:basis-full">
+                      <summary className={SUMMARY_BUTTON}>{t("team.customize")}</summary>
+                      <form
+                        // New key once saved: the fields show the saved choice, not the old one.
+                        key={`rights-${u.staffRole?.id ?? "custom"}-${rights.join(",")}`}
+                        action={setPermissionsAction.bind(null, u.id)}
+                        className="bg-surface rounded-card mt-3 max-w-2xl space-y-3 p-4"
                       >
-                        <option value="">{t("staffRoles.custom")}</option>
-                        {roles.map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
-                    <fieldset className="space-y-1">
-                      <legend className={`${INFO_TERM} pb-1`}>
-                        {t("staffRoles.customRights")}
-                      </legend>
-                      <div className="grid gap-1 sm:grid-cols-2">
-                        {ADMIN_PERMISSIONS.map((p) => (
-                          <label key={p} className="flex items-center gap-2 text-sm">
-                            <input
-                              type="checkbox"
-                              name="permission"
-                              value={p}
-                              defaultChecked={u.adminPermissions.includes(p)}
-                              className="accent-link size-6 shrink-0"
+                        <Field
+                          label={t("staffRoles.roleOf", { name: u.name })}
+                          className="max-w-sm"
+                        >
+                          <select
+                            name="staffRoleId"
+                            defaultValue={u.staffRole?.id ?? ""}
+                            className={FIELD_CONTROL}
+                          >
+                            <option value="">{t("staffRoles.custom")}</option>
+                            {roles.map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                        <fieldset className="space-y-1">
+                          <legend className={`${INFO_TERM} pb-1`}>
+                            {t("staffRoles.customRights")}
+                          </legend>
+                          <div className="grid gap-1 sm:grid-cols-2">
+                            {ADMIN_PERMISSIONS.map((p) => (
+                              <label key={p} className="flex items-center gap-2 text-sm">
+                                <input
+                                  type="checkbox"
+                                  name="permission"
+                                  value={p}
+                                  defaultChecked={u.adminPermissions.includes(p)}
+                                  className="accent-link size-6 shrink-0"
+                                />
+                                {t(`permission.${p}`)}
+                              </label>
+                            ))}
+                          </div>
+                        </fieldset>
+                        <button type="submit" className={BUTTON_SECONDARY}>
+                          {t("team.save")}
+                        </button>
+                      </form>
+                    </details>
+                  )}
+                  {manageable && (
+                    <details className="open:basis-full">
+                      <summary className={SUMMARY_BUTTON}>{t("account.manage")}</summary>
+                      <div className="bg-surface rounded-card mt-3 max-w-3xl space-y-5 p-4">
+                        <p className="text-muted text-sm">{t("account.intro")}</p>
+                        <AccountIdentityForm
+                          action={updateIdentityAction.bind(null, u.id)}
+                          name={u.name}
+                          email={u.email}
+                        />
+                        <div className="space-y-2">
+                          <p className={INFO_TERM}>{t("account.grade")}</p>
+                          {u.role === "OWNER" ? (
+                            <ActionButton
+                              label={t("account.makeAdmin")}
+                              confirm={t("account.makeAdminConfirm", { name: u.name })}
+                              action={setUserRoleAction.bind(null, u.id, "ADMIN")}
                             />
-                            {t(`permission.${p}`)}
-                          </label>
-                        ))}
+                          ) : (
+                            <ActionButton
+                              label={t("account.makeOwner")}
+                              confirm={t("account.makeOwnerConfirm", { name: u.name })}
+                              action={setUserRoleAction.bind(null, u.id, "OWNER")}
+                            />
+                          )}
+                        </div>
+                        <div className="flex flex-col items-start gap-3 border-t pt-4">
+                          <ActionButton
+                            label={t("account.resetPassword")}
+                            doneLabel={t("account.resetPasswordDone")}
+                            action={sendPasswordResetAction.bind(null, u.id)}
+                          />
+                          <ActionButton
+                            label={t("account.revokeSessions")}
+                            confirm={t("account.revokeSessionsConfirm", { name: u.name })}
+                            doneLabel={t("account.revokeSessionsDone")}
+                            action={revokeSessionsAction.bind(null, u.id)}
+                          />
+                          {u.twoFactorOptional ? (
+                            <ActionButton
+                              label={t("account.makeTwoFactorRequired")}
+                              doneLabel={t("account.makeTwoFactorRequiredDone")}
+                              action={setTwoFactorOptionalAction.bind(null, u.id, false)}
+                            />
+                          ) : (
+                            <ActionButton
+                              variant="danger"
+                              label={t("account.makeTwoFactorOptional")}
+                              confirm={t("account.makeTwoFactorOptionalConfirm", { name: u.name })}
+                              doneLabel={t("account.makeTwoFactorOptionalDone")}
+                              action={setTwoFactorOptionalAction.bind(null, u.id, true)}
+                            />
+                          )}
+                          <ActionButton
+                            variant="danger"
+                            label={t("account.resetTwoFactor")}
+                            confirm={t("account.resetTwoFactorConfirm", { name: u.name })}
+                            doneLabel={t("account.resetTwoFactorDone")}
+                            action={resetTwoFactorAction.bind(null, u.id)}
+                          />
+                        </div>
                       </div>
-                    </fieldset>
-                    <button type="submit" className={BUTTON_SECONDARY}>
-                      {t("team.save")}
-                    </button>
-                  </form>
-                </details>
-              )}
-              {manageable && (
-                <details className="pl-14">
-                  <summary className="text-link cursor-pointer py-1 text-sm font-medium underline underline-offset-2">
-                    {t("account.manage")}
-                  </summary>
-                  <div className="bg-surface rounded-card mt-3 max-w-3xl space-y-5 p-4">
-                    <p className="text-muted text-sm">{t("account.intro")}</p>
-                    <AccountIdentityForm
-                      action={updateIdentityAction.bind(null, u.id)}
-                      name={u.name}
-                      email={u.email}
-                    />
-                    <div className="space-y-2">
-                      <p className={INFO_TERM}>{t("account.grade")}</p>
-                      {u.role === "OWNER" ? (
-                        <ActionButton
-                          label={t("account.makeAdmin")}
-                          confirm={t("account.makeAdminConfirm", { name: u.name })}
-                          action={setUserRoleAction.bind(null, u.id, "ADMIN")}
-                        />
-                      ) : (
-                        <ActionButton
-                          label={t("account.makeOwner")}
-                          confirm={t("account.makeOwnerConfirm", { name: u.name })}
-                          action={setUserRoleAction.bind(null, u.id, "OWNER")}
-                        />
-                      )}
-                    </div>
-                    <div className="flex flex-col items-start gap-3 border-t pt-4">
+                    </details>
+                  )}
+                  {removable && (
+                    <div className="ml-auto">
                       <ActionButton
-                        label={t("account.resetPassword")}
-                        doneLabel={t("account.resetPasswordDone")}
-                        action={sendPasswordResetAction.bind(null, u.id)}
-                      />
-                      <ActionButton
-                        label={t("account.revokeSessions")}
-                        confirm={t("account.revokeSessionsConfirm", { name: u.name })}
-                        doneLabel={t("account.revokeSessionsDone")}
-                        action={revokeSessionsAction.bind(null, u.id)}
-                      />
-                      {u.twoFactorOptional ? (
-                        <ActionButton
-                          label={t("account.makeTwoFactorRequired")}
-                          doneLabel={t("account.makeTwoFactorRequiredDone")}
-                          action={setTwoFactorOptionalAction.bind(null, u.id, false)}
-                        />
-                      ) : (
-                        <ActionButton
-                          variant="danger"
-                          label={t("account.makeTwoFactorOptional")}
-                          confirm={t("account.makeTwoFactorOptionalConfirm", { name: u.name })}
-                          doneLabel={t("account.makeTwoFactorOptionalDone")}
-                          action={setTwoFactorOptionalAction.bind(null, u.id, true)}
-                        />
-                      )}
-                      <ActionButton
+                        small
                         variant="danger"
-                        label={t("account.resetTwoFactor")}
-                        confirm={t("account.resetTwoFactorConfirm", { name: u.name })}
-                        doneLabel={t("account.resetTwoFactorDone")}
-                        action={resetTwoFactorAction.bind(null, u.id)}
+                        label={t("team.remove")}
+                        confirm={t("team.removeConfirm", { name: u.name })}
+                        action={setUserRoleAction.bind(null, u.id, "CLIENT")}
                       />
                     </div>
-                  </div>
-                </details>
+                  )}
+                </div>
               )}
             </li>
           );
@@ -474,17 +485,33 @@ async function Customers({
                 />
               )}
               {developer &&
-                (u.deletionScheduledAt ? (
+                (u.emailVerified ? (
+                  <>
+                    {u.deletionScheduledAt ? (
+                      <ActionButton
+                        label={t("customers.cancelDeletion")}
+                        action={cancelDeletionAction.bind(null, u.id)}
+                      />
+                    ) : (
+                      <ActionButton
+                        variant="danger"
+                        label={t("customers.scheduleDeletion")}
+                        confirm={t("customers.scheduleDeletionConfirm", { name: u.name })}
+                        action={scheduleDeletionAction.bind(null, u.id)}
+                      />
+                    )}
+                    {/* Without the 48 h (owner request): confirmed, the person told afterwards. */}
+                    <ActionButton
+                      variant="danger"
+                      label={t("customers.deleteVerifiedNow")}
+                      confirm={t("customers.deleteVerifiedNowConfirm", { name: u.name })}
+                      action={deleteVerifiedNowAction.bind(null, u.id)}
+                    />
+                  </>
+                ) : u.deletionScheduledAt ? (
                   <ActionButton
                     label={t("customers.cancelDeletion")}
                     action={cancelDeletionAction.bind(null, u.id)}
-                  />
-                ) : u.emailVerified ? (
-                  <ActionButton
-                    variant="danger"
-                    label={t("customers.scheduleDeletion")}
-                    confirm={t("customers.scheduleDeletionConfirm", { name: u.name })}
-                    action={scheduleDeletionAction.bind(null, u.id)}
                   />
                 ) : (
                   <ActionButton

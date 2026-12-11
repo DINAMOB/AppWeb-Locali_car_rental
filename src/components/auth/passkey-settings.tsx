@@ -2,7 +2,13 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_DANGER,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  FIELD_CONTROL,
+} from "@/components/ui";
 import { Field } from "@/components/field";
 import { useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -65,14 +71,14 @@ export function PasskeySettings({ passkeys }: { passkeys: PasskeyRow[] }) {
                     type="button"
                     onClick={() => remove(p.id)}
                     disabled={busy}
-                    className="text-danger underline"
+                    className={BUTTON_DANGER}
                   >
                     {t("confirmRemove")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(null)}
-                    className="text-link underline"
+                    className={ACTION_LINK}
                   >
                     {t("cancel")}
                   </button>
@@ -81,7 +87,7 @@ export function PasskeySettings({ passkeys }: { passkeys: PasskeyRow[] }) {
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(p.id)}
-                  className="text-danger underline"
+                  className={BUTTON_DANGER}
                 >
                   {t("remove")}
                 </button>
@@ -105,7 +111,7 @@ export function PasskeySettings({ passkeys }: { passkeys: PasskeyRow[] }) {
             <button type="submit" disabled={busy} className={BUTTON_PRIMARY}>
               {t("create")}
             </button>
-            <button type="button" onClick={() => setAdding(false)} className="text-link underline">
+            <button type="button" onClick={() => setAdding(false)} className={ACTION_LINK}>
               {t("cancel")}
             </button>
           </div>

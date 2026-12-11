@@ -45,14 +45,19 @@ export async function UserMenu() {
           <span className="sm:hidden">{t("devShort")}</span>
         </Link>
       )}
-      <NextIntlClientProvider messages={{ Nav, StaffAlerts }}>
-        <ProfileMenu
-          name={session.user.name}
-          email={session.user.email}
-          staff={staff}
-          pushKey={pushKey}
-        />
-      </NextIntlClientProvider>
+      {/* Phones, customers: the "My account" tab leads to the same place (owner: two things doing
+          the same on one screen); the account area has its own tabs and the sign-out. Staff keep
+          it for the back office. */}
+      <div className={staff ? "contents" : "contents max-md:hidden"}>
+        <NextIntlClientProvider messages={{ Nav, StaffAlerts }}>
+          <ProfileMenu
+            name={session.user.name}
+            email={session.user.email}
+            staff={staff}
+            pushKey={pushKey}
+          />
+        </NextIntlClientProvider>
+      </div>
     </>
   );
 }

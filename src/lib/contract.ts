@@ -1,6 +1,7 @@
 import { createTranslator, type Locale, type Messages } from "next-intl";
 import type { LegalInfo } from "./legal-info";
 import { CURRENCY } from "./money";
+import { optionTotalCents, type OptionUnit } from "./rental-options";
 import {
   rentalDays,
   type FuelType,
@@ -69,7 +70,14 @@ export type ContractContent = {
      * Options taken (D47), already in totalCents: days billed × their rate, never discounted.
      * Absent before schema 8. totalCents null: a courtesy car without an end (never has any).
      */
-    options?: { name: string; description: string; dailyRateCents: number; totalCents: number }[];
+    /** unit absent (before D54): per day. */
+    options?: {
+      name: string;
+      description: string;
+      dailyRateCents: number;
+      unit?: OptionUnit;
+      totalCents: number;
+    }[];
     totalCents: number;
     /** The total is paid at the agency counter (no online payment yet). */
     payment: "AT_COUNTER";
@@ -178,7 +186,7 @@ export type ContractInput = {
     deliveryFeeCents?: number;
     deliveryKm?: number | null;
     /** Options taken (D47), BookingOption. */
-    options?: { name: string; description: string; dailyRateCents: number }[];
+    options?: { name: string; description: string; dailyRateCents: number; unit?: OptionUnit }[];
     totalCents: number;
     depositCents: number;
     youngDriver?: boolean;
@@ -260,8 +268,9 @@ export function buildContractContent(input: ContractInput): ContractContent {
         name: o.name,
         description: o.description,
         dailyRateCents: o.dailyRateCents,
+        unit: o.unit ?? "DAY",
         totalCents: booking.endAt
-          ? rentalDays(booking.startAt, booking.endAt) * o.dailyRateCents
+          ? optionTotalCents(o, rentalDays(booking.startAt, booking.endAt))
           : 0,
       })),
       totalCents: booking.totalCents,

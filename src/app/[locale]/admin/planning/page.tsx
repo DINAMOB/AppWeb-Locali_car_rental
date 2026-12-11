@@ -5,7 +5,8 @@ import { Fragment, Suspense, type CSSProperties } from "react";
 import { Loading } from "@/components/loading";
 import { ScrollX } from "@/components/scroll-x";
 import { Tip } from "@/components/tip";
-import { BUTTON_PRIMARY, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import { BOTTOM_DOCK } from "@/components/tab-links";
+import { BUTTON_PRIMARY, DISCLOSURE, LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { agencyToday } from "@/lib/fleet-care";
@@ -26,6 +27,7 @@ import {
   type PlanningView,
 } from "@/lib/planning";
 import { agencyDateTime, VEHICLE_CATEGORIES } from "@/lib/rental-search";
+import { holdState, type VehicleHold } from "@/lib/vehicle-state";
 import { requireAdmin } from "@/server/auth";
 import { getPlanning } from "@/server/planning";
 import { listAllDiscounts } from "@/server/discounts";
@@ -100,18 +102,22 @@ async function Planning({
       d.vehicleId ? d.vehicleId === v.id : !d.category || d.category === v.category,
     );
   const tc = await getTranslations("Cars");
+  const ts = await getTranslations("Admin.vehicleState");
   const shortDay = (d: Date) => format.dateTime(d, { day: "numeric", month: "short" });
   const today = agencyToday(now);
   /** Why a car must not go out now (not back in service, inspection overdue), else null. */
   const blockedReason = (v: {
     _count: { damages: number };
     inService: boolean;
+    holdReason: VehicleHold | null;
     technicalInspectionDueOn: Date | null;
   }) =>
     v._count.damages > 0
       ? t("majorDamageHint")
       : !v.inService
-        ? t("notInService")
+        ? v.holdReason && v.holdReason !== "WAITING"
+          ? ts(holdState(v.holdReason))
+          : t("notInService")
         : v.technicalInspectionDueOn &&
             v.technicalInspectionDueOn.toISOString().slice(0, 10) < today
           ? t("inspectionOverdue")
@@ -171,12 +177,13 @@ async function Planning({
     row: 2 + laidOut.slice(0, i).reduce((sum, p) => sum + p.count, 0),
   }));
 
-  const columns = `minmax(8.5rem, 13rem) repeat(${params.days}, minmax(2.75rem, 1fr))`;
+  // --vehicle-col: narrower on phones (class on the grid), so more days show.
+  const columns = `minmax(var(--vehicle-col), 13rem) repeat(${params.days}, minmax(2.75rem, 1fr))`;
   const gridStyle: CSSProperties = {
     gridTemplateColumns: columns,
     // Explicit minimum: the grid itself (not only its tracks) must be as wide as the
     // columns, so the sticky vehicle column keeps sticking up to the last day.
-    minWidth: `calc(8.5rem + ${params.days} * 2.75rem)`,
+    minWidth: `calc(var(--vehicle-col) + ${params.days} * 2.75rem)`,
   };
   const dayCell = (day: string) =>
     day === today ? "bg-surface border-x-2 border-accent" : isWeekend(day) ? "bg-surface" : "";
@@ -185,19 +192,22 @@ async function Planning({
     <div className="space-y-4">
       <Filters params={params} counts={counts} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-medium">
+      {/* Phones (owner request 2026-12-11: the top of the planning took the whole screen): the
+          dates and the arrows on one line, the words of the arrows for screen readers only. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        <p className="text-sm font-medium sm:text-base">
           {t("range", {
             from: format.dateTime(noon(days[0]), { dateStyle: "medium" }),
             to: format.dateTime(noon(days[days.length - 1]), { dateStyle: "medium" }),
           })}
         </p>
-        <nav className="flex flex-wrap gap-2" aria-label={t("title")}>
+        <nav className="flex gap-2" aria-label={t("title")}>
           <Link
             href={`/admin/planning${planningQuery(params, { start: addDays(params.start, -params.days) })}`}
             className={nav}
           >
-            <span aria-hidden="true">←</span> {t("previous")}
+            <span aria-hidden="true">←</span>{" "}
+            <span className="max-sm:sr-only">{t("previous")}</span>
           </Link>
           <Link href={`/admin/planning${planningQuery(params, { start: null })}`} className={nav}>
             {t("today")}
@@ -206,12 +216,19 @@ async function Planning({
             href={`/admin/planning${planningQuery(params, { start: addDays(params.start, params.days) })}`}
             className={nav}
           >
-            {t("next")} <span aria-hidden="true">→</span>
+            <span className="max-sm:sr-only">{t("next")}</span> <span aria-hidden="true">→</span>
           </Link>
         </nav>
       </div>
 
-      <Legend />
+      {/* Phones: the legend folded, opened when needed; wider screens: always shown. */}
+      <details className="text-sm md:hidden">
+        <summary className={`${DISCLOSURE} text-sm`}>{t("legend")}</summary>
+        <Legend />
+      </details>
+      <div className="max-md:hidden">
+        <Legend />
+      </div>
 
       {params.discounts && (
         <section
@@ -270,7 +287,10 @@ async function Planning({
           className="bg-background rounded-card shadow-card border"
           style={{ scrollPaddingLeft: "13.5rem" }}
         >
-          <div className="grid text-sm" style={gridStyle}>
+          <div
+            className="grid text-sm [--vehicle-col:8.5rem] max-md:[--vehicle-col:6.5rem]"
+            style={gridStyle}
+          >
             <div
               className={`${LABEL} text-muted bg-background sticky left-0 z-20 border-r border-b px-3 py-2`}
               style={{ gridRow: 1, gridColumn: 1 }}
@@ -315,8 +335,9 @@ async function Planning({
                     <span className="text-muted block font-mono text-xs">{v.plate}</span>
                     {/* Unavailable for dates to come (meeting of 2026-12-04): the vehicle's form. */}
                     <Link
-                      href={`/admin/vehicles/${v.id}?block=1#block`}
-                      className="text-link block text-xs underline-offset-2 hover:underline print:hidden"
+                      href={`/admin/vehicles/${v.id}?tab=calendar&block=1#block`}
+                      // Phones: left out, the column stays narrow (the vehicle page has the button).
+                      className="text-link block text-xs underline-offset-2 hover:underline max-md:hidden print:hidden"
                     >
                       {t("block")}
                     </Link>
@@ -428,7 +449,7 @@ async function Planning({
                     return (
                       <Link
                         key={a.id}
-                        href={`/admin/vehicles/${v.id}#calendar`}
+                        href={`/admin/vehicles/${v.id}?tab=calendar`}
                         title={label}
                         aria-label={label}
                         className={`relative z-0 mx-0.5 my-1 flex min-w-0 items-center overflow-hidden border-2 px-1.5 py-0.5 text-xs whitespace-nowrap hover:underline ${APPOINTMENT_BAR} ${
@@ -511,7 +532,7 @@ async function Filters({
     getTranslations("Hints"),
   ]);
   const chip = (active: boolean) =>
-    `rounded-control inline-flex min-h-11 items-center gap-2 border px-3 text-sm font-medium transition-colors ${
+    `rounded-control inline-flex min-h-10 shrink-0 items-center gap-2 border px-3 text-sm font-medium whitespace-nowrap transition-colors sm:min-h-11 ${
       active
         ? "bg-selected text-selected-foreground border-transparent"
         : "border-field bg-field-background hover:border-foreground"
@@ -520,7 +541,7 @@ async function Filters({
     <div className="space-y-3">
       <form
         role="search"
-        className="bg-background rounded-card shadow-card flex flex-wrap items-center gap-3 border p-3 sm:p-4"
+        className="bg-background rounded-card shadow-card flex items-center gap-2 border p-2 sm:flex-wrap sm:gap-3 sm:p-4"
       >
         <input type="hidden" name="start" value={params.start} />
         {params.days !== DEFAULT_PLANNING_SPAN && (
@@ -528,7 +549,7 @@ async function Filters({
         )}
         {params.view !== "all" && <input type="hidden" name="view" value={params.view} />}
         {params.discounts && <input type="hidden" name="discounts" value="1" />}
-        <label className="relative min-w-0 flex-1 basis-56">
+        <label className="relative min-w-0 flex-1 sm:basis-56">
           <span className="sr-only">{t("search")}</span>
           <svg
             aria-hidden="true"
@@ -551,7 +572,7 @@ async function Filters({
             className={`${INPUT} pl-10`}
           />
         </label>
-        <label className="min-w-0 basis-52">
+        <label className="w-32 min-w-0 shrink-0 sm:w-auto sm:basis-52">
           <span className="sr-only">{t("category")}</span>
           <select name="category" defaultValue={params.category ?? ""} className={INPUT}>
             <option value="">{t("allCategories")}</option>
@@ -562,14 +583,23 @@ async function Filters({
             ))}
           </select>
         </label>
-        <button type="submit" className={BUTTON_PRIMARY}>
-          {t("apply")}
+        {/* Phones: an arrow, the word for screen readers. */}
+        <button type="submit" className={`${BUTTON_PRIMARY} max-sm:px-3`}>
+          <span className="max-sm:sr-only">{t("apply")}</span>
+          <span aria-hidden="true" className="sm:hidden">
+            →
+          </span>
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Quick views: what the agency looks for, with how many cars each one holds. */}
-        <nav aria-label={t("viewsLabel")} className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        {/* Quick views: what the agency looks for, with how many cars each one holds. Phones:
+            one row docked at the bottom like the tabs of the other pages (owner request
+            2026-12-11), scrolling sideways. */}
+        <nav
+          aria-label={t("viewsLabel")}
+          className={`flex gap-2 overflow-x-auto md:flex-wrap ${BOTTOM_DOCK}`}
+        >
           {PLANNING_VIEWS.map((v) => (
             <Link
               key={v}

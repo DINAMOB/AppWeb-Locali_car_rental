@@ -1,26 +1,29 @@
 import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
 import { ACTION_LINK, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
-import { getAgenda, listMaintenance } from "@/server/agenda";
+import { getAgenda } from "@/server/agenda";
 import { googleCalendarConfigured, googleCalendarStatus } from "@/server/google-calendar";
 import { listPendingCancellationRequests } from "@/server/cancellation-requests";
 import { listPendingExtensions } from "@/server/extensions";
 import { listPendingDiscountRequests } from "@/server/discount-requests";
 import { formatCents } from "@/lib/money";
-
-/** Row action: outlined so it reads as a button, quieter than the page's main action. */
-const ROW_ACTION =
-  "rounded-control border-field bg-field-background hover:border-foreground inline-flex min-h-10 items-center gap-2 border px-3 text-sm font-medium whitespace-nowrap transition-colors";
-/** Same shape, filled: what is late is the first thing to do. */
-const ROW_ACTION_URGENT =
-  "rounded-control bg-primary text-primary-foreground shadow-card inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap";
-/** A visible link inside a row (phone, vehicle file). */
-const ROW_LINK = "text-link underline underline-offset-2 hover:no-underline";
+import {
+  ROW_ACTION,
+  ROW_ACTION_URGENT,
+  ROW_LINK,
+  KindTag,
+  Plate,
+  KeyIcon,
+  ReturnIcon,
+  WrenchIcon,
+  PhoneIcon,
+  CheckIcon,
+  AlertIcon,
+} from "./agenda-parts";
 
 /**
  * Staff dashboard: what is late, today's movements on a day ruler, the fleet's alerts and the
@@ -71,7 +74,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
     const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
     const href =
       item.kind === "appointment"
-        ? `/admin/vehicles/${vehicle.id}#calendar`
+        ? `/admin/vehicles/${vehicle.id}?tab=calendar`
         : `/admin/bookings/${item.booking.id}`;
     const action =
       item.kind === "appointment"
@@ -269,7 +272,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               {urgent > 0 ? t("toHandle", { count: urgent }) : t("nothingUrgent")}
             </h2>
             {urgent > 0 && (
-              <ul className="border-t">
+              <ul className="space-y-2">
                 {priorities.slice(0, SUMMARY_ITEMS).map((p) => (
                   <PriorityRow {...p} key={p.key} />
                 ))}
@@ -319,7 +322,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             <AlertIcon />
             {t("toHandle", { count: urgent })}
           </h2>
-          <ul className="border-t">
+          <ul className="space-y-2 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 2xl:grid-cols-3">
             {priorities.map((p) => (
               <PriorityRow {...p} key={p.key} />
             ))}
@@ -491,446 +494,44 @@ type Priority = {
  * the customer (phone to call at once) on the second, the action on the right.
  */
 function PriorityRow({ label, when, vehicle, reference, customer, note, href, action }: Priority) {
+  // Each priority its own card (owner request 2026-12-11: the rows ran together): the problem as a
+  // red tag, then the car, the customer and the action, each on its line.
   return (
-    <li className="grid gap-x-4 gap-y-2 border-b py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-      <div className="min-w-0 space-y-1">
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="text-danger font-semibold">{label}</span>
-          <span className="text-muted text-sm">{when}</span>
-        </p>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-          <span className="font-medium">
-            {vehicle.brand} {vehicle.model}
-          </span>
-          <Plate>{vehicle.plate}</Plate>
-          <span className="text-muted font-mono text-xs">{reference}</span>
-          <span>{customer.name}</span>
-          {customer.phone && (
-            <a
-              href={`tel:${customer.phone}`}
-              className={`${ROW_LINK} inline-flex items-center gap-1`}
-            >
-              <PhoneIcon />
-              {customer.phone}
-            </a>
-          )}
-        </p>
-        {note && <p className="text-danger text-sm font-medium">{note}</p>}
-      </div>
-      <Link href={href} className={`${ROW_ACTION_URGENT} justify-self-start`}>
-        {action}
-      </Link>
-    </li>
-  );
-}
-
-/** How many cars the "Fleet" tab lists: its badge. */
-export async function countFleetWatch(now: Date) {
-  const fleet = await listMaintenance(now);
-  // Cars concerned (one car may have several alerts), as on the vehicles list.
-  return fleet.filter((m) => m.alerts.length > 0 || !m.inService || m.majorDamage).length;
-}
-
-type FleetCategory = "release" | "damage" | "inspection" | "service";
-const FLEET_CATEGORIES: FleetCategory[] = ["release", "damage", "inspection", "service"];
-
-/**
- * The "Fleet" tab of the dashboard: every car that needs the agency, sorted into its own
- * category (to put back in service, kept in by a damage, inspection, servicing),
- * with a count per category at the top. The page has run requireAdmin and checked FLEET.
- */
-export async function FleetWatch({ now }: { now: Date }) {
-  const [t, format, fleet] = await Promise.all([
-    getTranslations("Agenda"),
-    getFormatter(),
-    listMaintenance(now),
-  ]);
-  const day = (iso: string) =>
-    format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" });
-  type Row = {
-    key: string;
-    vehicle: (typeof fleet)[number]["vehicle"];
-    urgent: boolean;
-    text: string;
-    detail: string | null;
-    href: string;
-    action: string;
-  };
-  const rows: Record<FleetCategory, Row[]> = {
-    release: [],
-    damage: [],
-    inspection: [],
-    service: [],
-  };
-  for (const m of fleet) {
-    if (!m.inService) {
-      rows.release.push({
-        key: `release-${m.vehicle.id}`,
-        vehicle: m.vehicle,
-        urgent: false,
-        text: t("toRelease"),
-        detail: m.outOfServiceSince
-          ? t("toReleaseSince", {
-              date: format.dateTime(m.outOfServiceSince, { dateStyle: "medium" }),
-            })
-          : null,
-        href: `/admin/vehicles/${m.vehicle.id}`,
-        action: t("action.release"),
-      });
-    }
-    if (m.majorDamage) {
-      rows.damage.push({
-        key: `damage-${m.vehicle.id}`,
-        vehicle: m.vehicle,
-        urgent: true,
-        text: t("fleetWatch.damageText"),
-        detail: null,
-        href: `/admin/vehicles/${m.vehicle.id}`,
-        action: t("fleetWatch.damageAction"),
-      });
-    }
-    for (const a of m.alerts) {
-      const base = {
-        key: `${a.kind}-${m.vehicle.id}`,
-        vehicle: m.vehicle,
-        detail: null,
-        href: `/admin/vehicles/${m.vehicle.id}/edit`,
-        action: t("action.update"),
-      };
-      if (a.kind === "inspection") {
-        rows.inspection.push({
-          ...base,
-          urgent: a.overdue,
-          text: t(a.overdue ? "inspectionOverdue" : "inspectionDue", { date: day(a.dueOn) }),
-        });
-      } else if (a.kind === "service") {
-        rows.service.push({
-          ...base,
-          urgent: a.overdue,
-          text: t(a.overdue ? "serviceOverdue" : "serviceDue", {
-            due: format.number(a.dueKm),
-            km: format.number(a.currentKm),
-          }),
-        });
-      }
-    }
-  }
-  for (const c of FLEET_CATEGORIES) rows[c].sort((a, b) => Number(b.urgent) - Number(a.urgent));
-
-  return (
-    <div className="space-y-6">
-      {/* One count per category, red when one of its cars is overdue; a click scrolls to it. */}
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
-        {FLEET_CATEGORIES.map((c) => {
-          const urgent = rows[c].some((r) => r.urgent);
-          return (
-            <li key={c}>
-              <a
-                href={`#fleet-${c}`}
-                className={`bg-background rounded-card shadow-card hover:shadow-raised block h-full border border-l-4 p-3 transition-shadow sm:p-4 ${
-                  urgent ? "border-l-danger" : rows[c].length ? "border-l-warning" : "border-l-line"
-                }`}
-              >
-                <span
-                  className={`block text-3xl font-bold tracking-tight tabular-nums ${urgent ? "text-danger" : ""}`}
-                >
-                  {rows[c].length}
-                </span>
-                <span className="text-sm">{t(`fleetWatch.categories.${c}`)}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-
-      {FLEET_CATEGORIES.map((c) => (
-        <section
-          key={c}
-          id={`fleet-${c}`}
-          aria-labelledby={`fleet-${c}-title`}
-          className="bg-background rounded-card shadow-card scroll-mt-20 space-y-2 border p-4 sm:p-5"
-        >
-          <h2 id={`fleet-${c}-title`} className={`${SECTION_TITLE} flex items-baseline gap-2`}>
-            {t(`fleetWatch.categories.${c}`)}
-            <span className="text-muted text-base font-normal tabular-nums">
-              ({rows[c].length})
-            </span>
-          </h2>
-          <p className="text-muted text-sm">{t(`fleetWatch.hints.${c}`)}</p>
-          {rows[c].length === 0 ? (
-            <p className="text-muted inline-flex items-center gap-2 text-sm">
-              <CheckIcon />
-              {t("fleetWatch.none")}
-            </p>
-          ) : (
-            <ul className="border-t">
-              {rows[c].map((r) => (
-                <FleetRow
-                  key={r.key}
-                  vehicle={r.vehicle}
-                  tone={r.urgent ? "danger" : "neutral"}
-                  text={r.text}
-                  detail={r.detail}
-                  action={
-                    <Link href={r.href} className={r.urgent ? ROW_ACTION_URGENT : ROW_ACTION}>
-                      {r.action}
-                    </Link>
-                  }
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Cars to service, inspect, insure or put back in service, worst first. Shown at the top of the
- * dashboard to staff with the FLEET right (the page checks it).
- */
-export async function FleetMaintenance({ now, limit }: { now: Date; limit?: number }) {
-  const [t, format, fleet] = await Promise.all([
-    getTranslations("Agenda"),
-    getFormatter(),
-    listMaintenance(now),
-  ]);
-  const shortDate = (d: Date) => format.dateTime(d, { dateStyle: "medium" });
-  const alerts = fleet
-    .flatMap((m) => m.alerts.map((alert) => ({ ...m, alert })))
-    .sort((a, b) => Number(b.alert.overdue) - Number(a.alert.overdue));
-  const toRelease = fleet.filter((m) => !m.inService);
-  const total = toRelease.length + alerts.length;
-  // Cars concerned, the figure of the "Fleet" tab (a car may have several alerts).
-  const cars = fleet.filter((m) => m.alerts.length > 0 || !m.inService || m.majorDamage).length;
-  // Overview tab: the first few only (cars to put back in service first), then "see all".
-  const releaseShown = limit === undefined ? toRelease : toRelease.slice(0, limit);
-  const alertsShown =
-    limit === undefined ? alerts : alerts.slice(0, Math.max(0, limit - releaseShown.length));
-  if (toRelease.length === 0 && alerts.length === 0) {
-    return (
-      <section aria-labelledby="fleet" className="space-y-2">
-        <h2 id="fleet" className={SECTION_TITLE}>
-          {t("maintenance")}
-        </h2>
-        <p className="text-muted inline-flex items-center gap-2">
-          <CheckIcon />
-          {t("maintenanceNone")}
-        </p>
-      </section>
-    );
-  }
-  const groupTitle = "text-muted border-b pb-1 text-sm font-semibold";
-  return (
-    <section
-      aria-labelledby="fleet"
-      className="bg-background rounded-card shadow-card space-y-5 border p-4 sm:p-5"
-    >
-      <h2 id="fleet" className={SECTION_TITLE}>
-        {t("maintenance")}{" "}
-        <span className="text-muted text-base font-normal tabular-nums">({cars})</span>
-      </h2>
-      {releaseShown.length > 0 && (
-        <div className="space-y-1">
-          <h3 className={groupTitle}>{t("groupRelease", { count: toRelease.length })}</h3>
-          <ul>
-            {releaseShown.map(({ vehicle, outOfServiceSince }) => (
-              <FleetRow
-                key={`release-${vehicle.id}`}
-                vehicle={vehicle}
-                tone="neutral"
-                text={t("toRelease")}
-                detail={
-                  outOfServiceSince
-                    ? t("toReleaseSince", { date: shortDate(outOfServiceSince) })
-                    : null
-                }
-                action={
-                  <Link href={`/admin/vehicles/${vehicle.id}`} className={ROW_ACTION}>
-                    {t("action.release")}
-                  </Link>
-                }
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-      {alertsShown.length > 0 && (
-        <div className="space-y-1">
-          <h3 className={groupTitle}>{t("groupDue", { count: alerts.length })}</h3>
-          <ul>
-            {alertsShown.map(({ vehicle, alert }) => (
-              <FleetRow
-                key={`${vehicle.id}-${alert.kind}`}
-                vehicle={vehicle}
-                tone={alert.overdue ? "danger" : "neutral"}
-                text={
-                  alert.kind === "inspection"
-                    ? t(alert.overdue ? "inspectionOverdue" : "inspectionDue", {
-                        date: format.dateTime(new Date(alert.dueOn), {
-                          dateStyle: "medium",
-                          timeZone: "UTC",
-                        }),
-                      })
-                    : t(alert.overdue ? "serviceOverdue" : "serviceDue", {
-                        due: format.number(alert.dueKm),
-                        km: format.number(alert.currentKm),
-                      })
-                }
-                detail={null}
-                action={
-                  <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={ROW_ACTION}>
-                    {t("action.update")}
-                  </Link>
-                }
-              />
-            ))}
-          </ul>
-        </div>
-      )}
-      {limit !== undefined && total > limit && (
-        <Link href="/admin?tab=fleet" className={ACTION_LINK}>
-          {t("seeFleet", { count: cars })}
-        </Link>
-      )}
-    </section>
-  );
-}
-
-/** Kind of task, as a word with its sign: never colour alone. */
-function KindTag({
-  kind,
-  done,
-  children,
-}: {
-  kind: AgendaTask["kind"];
-  done: boolean;
-  children: ReactNode;
-}) {
-  const late = kind === "lateDeparture" || kind === "lateReturn";
-  const icon =
-    kind === "appointment" ? (
-      <WrenchIcon />
-    ) : kind === "departure" || kind === "lateDeparture" ? (
-      <KeyIcon />
-    ) : (
-      <ReturnIcon />
-    );
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-sm font-medium ${
-        late ? "text-danger" : done ? "text-muted" : ""
-      }`}
-    >
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-function FleetRow({
-  vehicle,
-  tone,
-  text,
-  detail,
-  action,
-}: {
-  vehicle: { id: string; brand: string; model: string; plate: string };
-  tone: "danger" | "neutral";
-  text: string;
-  detail: string | null;
-  action: ReactNode;
-}) {
-  return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link href={`/admin/vehicles/${vehicle.id}`} className={`${ROW_LINK} font-medium`}>
-          {vehicle.brand} {vehicle.model}
-        </Link>
-        <Plate>{vehicle.plate}</Plate>
-        <span className={`text-sm ${tone === "danger" ? "text-danger font-medium" : ""}`}>
-          {text}
+    <li className="bg-surface rounded-card space-y-2 p-3 sm:p-4">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-semibold">
+          {label}
         </span>
-        {detail && <span className="text-muted text-sm">{detail}</span>}
+        <span className="text-muted text-xs">{when}</span>
+      </p>
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="font-semibold">
+          {vehicle.brand} {vehicle.model}
+        </span>
+        <Plate>{vehicle.plate}</Plate>
+      </p>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span>{customer.name}</span>
+        {customer.phone && (
+          <a
+            href={`tel:${customer.phone}`}
+            className={`${ROW_LINK} inline-flex items-center gap-1`}
+          >
+            <PhoneIcon />
+            {customer.phone}
+          </a>
+        )}
+      </p>
+      {note && <p className="text-danger text-sm font-medium">{note}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <span className="text-muted font-mono text-xs">{reference}</span>
+        <Link href={href} className={ROW_ACTION_URGENT}>
+          {action}
+        </Link>
       </div>
-      {action}
     </li>
   );
 }
-
-/** Registration plate drawn as one: framed, with the band on the left. */
-function Plate({ children }: { children: ReactNode }) {
-  return (
-    <span className="border-foreground bg-background inline-flex items-stretch overflow-hidden rounded-[4px] border font-mono text-xs leading-none font-medium tracking-wide">
-      <span className="bg-selected w-1.5" />
-      <span className="px-1.5 py-1">{children}</span>
-    </span>
-  );
-}
-
-const iconProps = {
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 2,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-  "aria-hidden": true,
-  className: "size-4 shrink-0",
-} as const;
-
-function KeyIcon() {
-  return (
-    <svg {...iconProps}>
-      <circle cx="8" cy="15" r="4" />
-      <path d="m10.85 12.15 8.65-8.65M18 5l2 2M15 8l2 2" />
-    </svg>
-  );
-}
-
-function ReturnIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M9 14 4 9l5-5" />
-      <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-    </svg>
-  );
-}
-
-function WrenchIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z" />
-    </svg>
-  );
-}
-
-function PhoneIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" />
-    </svg>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg {...iconProps}>
-      <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
-function AlertIcon() {
-  return (
-    <svg {...iconProps} className="size-5 shrink-0">
-      <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-      <path d="M12 9v4M12 17h.01" />
-    </svg>
-  );
-}
-
 /** One task of the day in the "Today" tab: big time and state, then the car, the customer, the action. */
 function TodayCard({
   item,
@@ -951,7 +552,7 @@ function TodayCard({
   const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
   const href =
     item.kind === "appointment"
-      ? `/admin/vehicles/${vehicle.id}#calendar`
+      ? `/admin/vehicles/${vehicle.id}?tab=calendar`
       : `/admin/bookings/${item.booking.id}`;
   const noDeposit = item.kind === "departure" && !item.done && item.booking.depositMissing;
   return (

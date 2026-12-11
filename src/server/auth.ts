@@ -95,12 +95,6 @@ export async function requireOwner() {
   return session;
 }
 
-/** For Route Handlers, which read the session from the request themselves. */
-export async function staffHasPermission(userId: string, permission: AdminPermission) {
-  const access = await getStaffAccess(userId);
-  return !!access && hasPermission(access, permission);
-}
-
 /**
  * Route Handlers serving staff files (photos, invoice export): the same rule as requireAdmin,
  * two-factor included in production, and at least one of `permissions`.

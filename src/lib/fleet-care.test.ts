@@ -42,17 +42,17 @@ describe("parseInspectionForm", () => {
         licenseChecked: false,
         pickupMileageWrong: false,
         repriceEarly: false,
-        backInService: false,
+        afterReturn: null,
       },
     });
   });
   it("reads the back-in-service box at return only", () => {
     const at = (kind: "PICKUP" | "RETURN") =>
-      parseInspectionForm(form({ mileageKm: "10", fuelEighths: "8", backInService: "on" }), kind);
+      parseInspectionForm(form({ mileageKm: "10", fuelEighths: "8", afterReturn: "GARAGE" }), kind);
     const back = at("RETURN");
     const pickup = at("PICKUP");
-    expect(back.ok && back.value.backInService).toBe(true);
-    expect(pickup.ok && pickup.value.backInService).toBe(false);
+    expect(back.ok && back.value.afterReturn).toBe("GARAGE");
+    expect(pickup.ok && pickup.value.afterReturn).toBeNull();
   });
   it("rejects a missing or impossible mileage", () => {
     expect(parseInspectionForm(form({ mileageKm: "", fuelEighths: "4" }), "RETURN")).toEqual({

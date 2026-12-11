@@ -17,7 +17,7 @@ import { Field } from "@/components/field";
 import { DOCUMENT_NUMBER_PATTERN, DRIVER_ERROR_FIELDS, PHONE_PATTERN } from "@/lib/driver-form";
 import { useFieldError } from "@/lib/form-errors";
 import { DateField } from "@/components/date-field";
-import { AddressField } from "@/components/address-field";
+import { AddressField, CommuneField } from "@/components/address-field";
 import { CountryField } from "@/components/country-field";
 
 // Driver details of the customer (contract, ANTAI designation). The Server Action
@@ -129,24 +129,14 @@ export function DriverFields({ values }: { values: Partial<DriverFormValues> }) 
         </Field>
         <div className={FIELD_ROW.postalCityCountry}>
           <Field label={t("postalCode")}>
-            <input
-              name="postalCode"
-              required
-              maxLength={12}
-              autoComplete="postal-code"
+            <CommuneField
+              kind="postcode"
               defaultValue={values.postalCode ?? ""}
               className={INPUT}
             />
           </Field>
           <Field label={t("city")}>
-            <input
-              name="city"
-              required
-              maxLength={100}
-              autoComplete="address-level2"
-              defaultValue={values.city ?? ""}
-              className={INPUT}
-            />
+            <CommuneField kind="city" defaultValue={values.city ?? ""} className={INPUT} />
           </Field>
           <Field label={t("country")}>
             <CountryField

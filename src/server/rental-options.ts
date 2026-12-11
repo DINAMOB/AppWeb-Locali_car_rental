@@ -1,9 +1,11 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import type { OptionUnit } from "@/lib/rental-options";
 
 // Options a customer may take with a car (D47, src/lib/rental-options.ts): the car's own and the
-// global ones of the catalogue switched on for it. Only active ones are ever offered or accepted.
+// global ones of the catalogue switched on for it, and the packages (D54: billed once, offered with
+// every car). Only active ones are ever offered or accepted.
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -12,6 +14,7 @@ const optionFields = {
   name: true,
   description: true,
   dailyRateCents: true,
+  unit: true,
 } as const;
 
 export type OfferedOption = {
@@ -19,6 +22,7 @@ export type OfferedOption = {
   name: string;
   description: string;
   dailyRateCents: number;
+  unit: OptionUnit;
 };
 
 /** What this car offers right now: createBooking accepts exactly this set, nothing else. */
@@ -26,34 +30,17 @@ export function listVehicleOptions(vehicleId: string, db: Db = prisma): Promise<
   return db.rentalOption.findMany({
     where: {
       active: true,
-      OR: [{ vehicleId }, { vehicleId: null, enabledOn: { some: { vehicleId } } }],
-    },
-    select: optionFields,
-    // The car's own first (the roof tent of this Duster), then the catalogue's.
-    orderBy: [{ vehicleId: { sort: "asc", nulls: "last" } }, { name: "asc" }],
-  });
-}
-
-/** Offered options of several cars at once (the fleet list), by vehicle id. */
-export async function listOptionsByVehicle(vehicleIds: string[]) {
-  if (vehicleIds.length === 0) return new Map<string, OfferedOption[]>();
-  const rows = await prisma.rentalOption.findMany({
-    where: {
-      active: true,
       OR: [
-        { vehicleId: { in: vehicleIds } },
-        { vehicleId: null, enabledOn: { some: { vehicleId: { in: vehicleIds } } } },
+        { vehicleId },
+        { vehicleId: null, unit: "DAY", enabledOn: { some: { vehicleId } } },
+        // Packages: with every car, nothing to switch on.
+        { vehicleId: null, unit: "RENTAL" },
       ],
     },
-    select: { ...optionFields, vehicleId: true, enabledOn: { select: { vehicleId: true } } },
-    orderBy: { name: "asc" },
+    select: optionFields,
+    // The car's own first (the roof tent of this Duster), then the catalogue's, packages last.
+    orderBy: [{ vehicleId: { sort: "asc", nulls: "last" } }, { unit: "asc" }, { name: "asc" }],
   });
-  const byVehicle = new Map<string, OfferedOption[]>(vehicleIds.map((id) => [id, []]));
-  for (const { vehicleId, enabledOn, ...option } of rows) {
-    const ids = vehicleId ? [vehicleId] : enabledOn.map((e) => e.vehicleId);
-    for (const id of ids) byVehicle.get(id)?.push(option);
-  }
-  return byVehicle;
 }
 
 /** Vehicle page (FLEET): the car's own options, active or not, and the catalogue with its switch. */
@@ -65,7 +52,7 @@ export async function getVehicleOptionsAdmin(vehicleId: string) {
       orderBy: [{ active: "desc" }, { name: "asc" }],
     }),
     prisma.rentalOption.findMany({
-      where: { vehicleId: null },
+      where: { vehicleId: null, unit: "DAY" },
       select: {
         ...optionFields,
         active: true,
@@ -80,20 +67,39 @@ export async function getVehicleOptionsAdmin(vehicleId: string) {
   };
 }
 
-/** Catalogue page (FLEET): every global option, with how many cars offer it. */
+/** Catalogue page (FLEET): every global per-day option, with how many cars offer it. */
 export function listCatalogueOptions() {
   return prisma.rentalOption.findMany({
-    where: { vehicleId: null },
+    where: { vehicleId: null, unit: "DAY" },
     select: { ...optionFields, active: true, _count: { select: { enabledOn: true } } },
+    orderBy: [{ active: "desc" }, { name: "asc" }],
+  });
+}
+
+/** Catalogue page (FLEET): the packages (D54), billed once per rental, with every car. */
+export function listPackages() {
+  return prisma.rentalOption.findMany({
+    where: { vehicleId: null, unit: "RENTAL" },
+    select: { ...optionFields, active: true },
     orderBy: [{ active: "desc" }, { name: "asc" }],
   });
 }
 
 export type OptionInput = { name: string; description: string; dailyRateCents: number };
 
-/** A new option: the car's own (vehicleId) or in the catalogue (null). */
-export function createRentalOption(vehicleId: string | null, input: OptionInput) {
-  return prisma.rentalOption.create({ data: { ...input, vehicleId }, select: { id: true } });
+/**
+ * A new option: the car's own (vehicleId) or in the catalogue (null). A package (RENTAL) is
+ * always global: it is offered with every car.
+ */
+export function createRentalOption(
+  vehicleId: string | null,
+  input: OptionInput,
+  unit: OptionUnit = "DAY",
+) {
+  return prisma.rentalOption.create({
+    data: { ...input, vehicleId: unit === "RENTAL" ? null : vehicleId, unit },
+    select: { id: true },
+  });
 }
 
 /**
@@ -105,15 +111,20 @@ export async function updateRentalOption(
   id: string,
   vehicleId: string | null,
   input: OptionInput & { active: boolean },
+  unit: OptionUnit = "DAY",
 ) {
-  const { count } = await prisma.rentalOption.updateMany({ where: { id, vehicleId }, data: input });
+  // The unit in the filter: the packages form never edits a per-day option, nor the reverse.
+  const { count } = await prisma.rentalOption.updateMany({
+    where: { id, vehicleId, unit },
+    data: input,
+  });
   return count === 1;
 }
 
 /** Switches a catalogue option on or off for one car. */
 export async function setGlobalOptionOnVehicle(vehicleId: string, optionId: string, on: boolean) {
   const option = await prisma.rentalOption.findFirst({
-    where: { id: optionId, vehicleId: null },
+    where: { id: optionId, vehicleId: null, unit: "DAY" },
     select: { id: true },
   });
   if (!option) return false;

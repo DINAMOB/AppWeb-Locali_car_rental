@@ -57,7 +57,7 @@ export type DataExportSource = {
     discountPercent: number | null;
     discountCents: number;
     /** Options taken (D47): name and rate per day as agreed. */
-    options: { name: string; dailyRateCents: number }[];
+    options: { name: string; dailyRateCents: number; unit: "DAY" | "RENTAL" }[];
     totalCents: number;
     depositCents: number;
     depositStatus: string;

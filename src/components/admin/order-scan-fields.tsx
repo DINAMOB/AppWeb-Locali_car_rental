@@ -10,6 +10,7 @@ import {
   ORDER_SCAN_FIELD,
   ORDER_NUMBER_FIELD,
   PLATE_FIELD,
+  readPlate,
 } from "@/lib/service-partner";
 
 /** Longest side of the photo: readable for the text recognition, light to send. */
@@ -144,6 +145,7 @@ export function OrderScanFields({
             name={PLATE_FIELD}
             value={plate}
             onChange={(e) => setPlate(e.target.value.toUpperCase())}
+            onBlur={(e) => setPlate(readPlate(e.target.value) ?? e.target.value)}
             required={required}
             maxLength={15}
             autoComplete="off"

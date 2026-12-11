@@ -3,12 +3,13 @@
 import { useLocale } from "next-intl";
 import { NAV_LINK } from "./ui";
 
-export function SignOutButton({ label }: { label: string }) {
+/** `className`: another look where it stands alone (account page on a phone: a full button). */
+export function SignOutButton({ label, className }: { label: string; className?: string }) {
   const locale = useLocale();
   return (
     <button
       type="button"
-      className={`${NAV_LINK} text-muted hover:text-foreground`}
+      className={className ?? `${NAV_LINK} text-muted hover:text-foreground`}
       onClick={async () => {
         // Loaded on click: the auth client (passkey, 2FA) would weigh on every page otherwise.
         const { authClient } = await import("@/lib/auth-client");

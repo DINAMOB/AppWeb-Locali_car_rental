@@ -3,15 +3,18 @@ import { Tip } from "@/components/tip";
 import type { VehicleState } from "@/lib/vehicle-state";
 
 /**
- * Same family as StatusBadge, D42 codes: green = free or out (filled when out), amber dashed =
- * at the garage, red = cannot go out, grey = hidden. The text always says the state, colour is
- * only a cue.
+ * Same family as StatusBadge, D42 codes: green = free or out (filled when out), blue = waiting
+ * after a return, amber = away or unavailable (dashed while at a garage or the inspection),
+ * red = out of order, grey = hidden. The text always says the state, colour is only a cue.
  */
 const STYLE: Record<VehicleState, string> = {
   available: "border-success text-success bg-success/10",
   rented: "bg-success text-success-foreground border-transparent",
-  atGarage: "border-warning border-dashed text-warning bg-warning/10",
-  outOfService: "border-danger text-danger bg-danger/10",
+  waiting: "border-info text-info bg-info/10",
+  garage: "border-warning border-dashed text-warning bg-warning/10",
+  technicalInspection: "border-warning border-dashed text-warning bg-warning/10",
+  unavailable: "border-warning text-warning bg-warning/10",
+  outOfOrder: "border-danger text-danger bg-danger/10",
   hidden: "bg-surface text-muted border-transparent",
 };
 

@@ -12,10 +12,13 @@ import { setProblemStatus } from "@/server/problem-reports";
 import { setMaintenance } from "@/server/site-settings";
 import { purgeConfirmed } from "@/lib/test-data";
 import {
+  previewBookingPurge,
   previewUserPurge,
   previewVehiclePurge,
+  purgeTestBooking,
   purgeTestUser,
   purgeTestVehicle,
+  setBookingTestData,
   setUserTestData,
   setVehicleTestData,
 } from "@/server/test-data";
@@ -49,7 +52,7 @@ export async function setMaintenanceAction(pageLocale: string, formData: FormDat
   redirect({ href: "/developer", locale: toLocale(pageLocale) });
 }
 
-const testTarget = z.object({ kind: z.enum(["user", "vehicle"]), id: z.uuid() });
+const testTarget = z.object({ kind: z.enum(["user", "vehicle", "booking"]), id: z.uuid() });
 
 /** Back to the test data search, with the outcome to show (D48). */
 function backToTestData(pageLocale: string, q: string, outcome: string): never {
@@ -57,7 +60,7 @@ function backToTestData(pageLocale: string, q: string, outcome: string): never {
   return redirect({ href: `/developer?${query}#test-data`, locale: toLocale(pageLocale) });
 }
 
-/** Developers only: marks a customer or a car as test data, or removes the mark (D48). */
+/** Developers only: marks a customer, a car or one booking as test data, or removes the mark (D48). */
 export async function setTestDataAction(
   pageLocale: string,
   kind: string,
@@ -70,16 +73,14 @@ export async function setTestDataAction(
   if (!target.success) backToTestData(pageLocale, q, "unknown");
   const on = formData.get("on") === "true";
   const actor = { id: user.id, name: user.name };
-  const ok =
-    target.data.kind === "user"
-      ? await setUserTestData(actor, target.data.id, on)
-      : await setVehicleTestData(actor, target.data.id, on);
+  const mark = { user: setUserTestData, vehicle: setVehicleTestData, booking: setBookingTestData };
+  const ok = await mark[target.data.kind](actor, target.data.id, on);
   backToTestData(pageLocale, q, ok ? (on ? "marked" : "unmarked") : "unknown");
 }
 
 /**
- * Developers only: deletes a customer or a car marked as test data, with everything linked,
- * invoices and contracts included (D48). The name or plate must be typed again to confirm.
+ * Developers only: deletes a customer, a car or one booking marked as test data, with everything
+ * linked, invoices and contracts included (D48). The name, plate or reference must be typed again.
  */
 export async function purgeTestDataAction(
   pageLocale: string,
@@ -91,17 +92,17 @@ export async function purgeTestDataAction(
   const target = testTarget.safeParse({ kind, id });
   const q = String(formData.get("q") ?? "").slice(0, 100);
   if (!target.success) backToTestData(pageLocale, q, "unknown");
-  const preview =
-    target.data.kind === "user"
-      ? await previewUserPurge(target.data.id)
-      : await previewVehiclePurge(target.data.id);
+  const previews = {
+    user: previewUserPurge,
+    vehicle: previewVehiclePurge,
+    booking: previewBookingPurge,
+  };
+  const preview = await previews[target.data.kind](target.data.id);
   if (!preview.ok) backToTestData(pageLocale, q, preview.error);
   if (!purgeConfirmed(String(formData.get("confirm") ?? ""), preview.label))
     backToTestData(pageLocale, q, "confirmMismatch");
   const actor = { id: user.id, name: user.name };
-  const result =
-    target.data.kind === "user"
-      ? await purgeTestUser(actor, target.data.id)
-      : await purgeTestVehicle(actor, target.data.id);
+  const purges = { user: purgeTestUser, vehicle: purgeTestVehicle, booking: purgeTestBooking };
+  const result = await purges[target.data.kind](actor, target.data.id);
   backToTestData(pageLocale, q, result.ok ? "purged" : result.error);
 }

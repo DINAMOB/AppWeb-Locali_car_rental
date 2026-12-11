@@ -18,7 +18,16 @@ import { DateField } from "@/components/date-field";
 const INPUT = FIELD_CONTROL;
 const ERROR_FIELDS = { invalidDates: "endDate" };
 
-export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today: string }) {
+export function AppointmentForm({
+  vehicleId,
+  today,
+  onSaved,
+}: {
+  vehicleId: string;
+  today: string;
+  /** Called once the appointment is saved (the dialog closes). */
+  onSaved?: () => void;
+}) {
   const t = useTranslations("Appointments");
   const [state, action, pending] = useActionState<AppointmentState, FormData>(
     createAppointmentAction.bind(null, vehicleId),
@@ -28,8 +37,10 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
   useFieldError(form, state, ERROR_FIELDS);
   // Emptied only once saved: a refused slot keeps what staff typed.
   useEffect(() => {
-    if (state.saved) form.current?.reset();
-  }, [state]);
+    if (!state.saved) return;
+    form.current?.reset();
+    onSaved?.();
+  }, [state, onSaved]);
 
   return (
     <form
@@ -39,7 +50,7 @@ export function AppointmentForm({ vehicleId, today }: { vehicleId: string; today
         const formData = new FormData(e.currentTarget);
         startTransition(() => action(formData));
       }}
-      className="bg-surface rounded-card space-y-4 border p-4 sm:p-6"
+      className="space-y-4"
     >
       <Field label={t("kindLabel")}>
         <select name="kind" defaultValue="TECHNICAL_INSPECTION" className={INPUT}>

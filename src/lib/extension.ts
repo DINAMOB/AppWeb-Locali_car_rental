@@ -2,7 +2,7 @@
 // Error values are translation keys (messages/*.json, Booking.extension.errors and Admin.errors).
 
 import { discountAmountCents } from "./discount";
-import { optionsDailyCents } from "./rental-options";
+import { optionsDailyCents, type OptionUnit } from "./rental-options";
 import { agencyDateTime, rentalDays } from "./rental-search";
 
 /** Beyond this, it is a new booking rather than an extension. */
@@ -27,7 +27,7 @@ export type ExtendableBooking = {
   totalCents: number;
   returned: boolean;
   /** Options taken (D47): each added day bills them too, never discounted. */
-  options?: readonly { dailyRateCents: number }[];
+  options?: readonly { dailyRateCents: number; unit?: OptionUnit }[];
 };
 
 /** Still running or to come, the car not back yet. */

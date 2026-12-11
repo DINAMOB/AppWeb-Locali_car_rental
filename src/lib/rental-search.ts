@@ -17,6 +17,13 @@ export type FleetOption = { fuel: FuelType; category: VehicleCategory; transmiss
 export const AGENCY_UTC_OFFSET = "+04:00";
 
 export const DEFAULT_PICKUP_TIME = "09:00";
+
+/**
+ * The agency types the time the car actually left, even a little after (owner request
+ * 2026-12-10): its start may be up to 10 minutes in the past. Online, the start is never past.
+ */
+export const AGENCY_PAST_START_MS = 10 * 60_000;
+export const agencyEarliestStart = (now: Date) => new Date(now.getTime() - AGENCY_PAST_START_MS);
 export const DEFAULT_RETURN_TIME = "09:00";
 
 /** Times offered in the search form, 24-hour clock: "00:00", "00:15" … "23:45". */
@@ -37,10 +44,56 @@ export const DEFAULT_DAY = { first: "08:00", last: "19:00" } as const;
 /** Earliest pick-up offered by default: two hours from now, time to prepare the car. */
 export const DEFAULT_LEAD_MINUTES = 120;
 
+/**
+ * Online, the server refuses a pick-up sooner than this (owner request 2026-12-11). Shorter than
+ * the two hours greyed in the picker: a customer who took the first slot and then filled the form
+ * for a while is not refused. The agency is not concerned (agencyEarliestStart).
+ */
+export const ONLINE_MIN_LEAD_MINUTES = 90;
+export const onlineEarliestStart = (now: Date) =>
+  new Date(now.getTime() + ONLINE_MIN_LEAD_MINUTES * 60_000);
+
 /** Agency calendar day "YYYY-MM-DD" and time "HH:MM" of an instant. */
 export function agencyDayAndTime(d: Date): { day: string; time: string } {
   const iso = new Date(d.getTime() + AGENCY_OFFSET_MS).toISOString();
   return { day: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+/**
+ * Time pre-filled in the agency booking form: the current time, to the minute, at the agency
+ * (owner request 2026-12-11: "the time we are at"). Pure: the page passes `now`.
+ */
+export function agencyDefaultTime(now: Date): string {
+  return agencyDayAndTime(now).time;
+}
+
+/**
+ * Every minute from AGENCY_PAST_START_MS ago to now, at the agency: the agency may set the
+ * pick-up a few minutes back (the time the car actually left), not only on a quarter hour.
+ */
+export function agencyRecentTimes(now: Date): string[] {
+  const steps = AGENCY_PAST_START_MS / 60_000;
+  return Array.from(
+    { length: steps + 1 },
+    (_, i) => agencyDayAndTime(new Date(now.getTime() - (steps - i) * 60_000)).time,
+  );
+}
+
+/** The time list with `extra` times added in their place when not a quarter hour ("14:23"). */
+export function timeSlotsWith(...extra: string[]): readonly string[] {
+  const added = extra.filter((t) => !TIME_SLOTS.includes(t));
+  return added.length === 0 ? TIME_SLOTS : [...new Set([...TIME_SLOTS, ...added])].sort();
+}
+
+/**
+ * Earliest pick-up a customer can pick in the search (agency day and time): DEFAULT_LEAD_MINUTES
+ * from now, rounded up to the next quarter. Unlike defaultSearchPeriod, never moved to the next
+ * morning: in the evening, today's later slots stay open and only the gone ones are greyed out.
+ */
+export function earliestPickup(now: Date): { day: string; time: string } {
+  return agencyDayAndTime(
+    new Date(Math.ceil((now.getTime() + DEFAULT_LEAD_MINUTES * 60_000) / QUARTER_MS) * QUARTER_MS),
+  );
 }
 
 /**

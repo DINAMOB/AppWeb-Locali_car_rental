@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { CAR_PARTS, DAMAGE_PLAN_HEIGHT, DAMAGE_PLAN_WIDTH, type CarPart } from "./damage-plan";
 import { agencyDateTime } from "./rental-search";
+import { VEHICLE_HOLDS, type VehicleHold } from "@/lib/vehicle-state";
 
 /** Fuel gauge in eighths: 0 = empty, 8 = full. Same scale for an electric car's battery. */
 export const FUEL_EIGHTHS_MAX = 8;
@@ -79,8 +80,11 @@ export type InspectionInput = {
   pickupMileageWrong: boolean;
   /** Early return only: price the real days and correct the invoice (D36). */
   repriceEarly: boolean;
-  /** Return only: staff says the car is ready to go out again (owner request), at once. */
-  backInService: boolean;
+  /**
+   * Return only: the state the car is left in (D53). null = available at once, the default;
+   * otherwise a hold (waiting for cleaning, garage, out of order…).
+   */
+  afterReturn: VehicleHold | null;
 };
 
 /**
@@ -105,7 +109,11 @@ export function parseInspectionForm(
   const licenseChecked = kind === "PICKUP";
   const pickupMileageWrong = kind === "RETURN" && formData.get("pickupMileageWrong") === "on";
   const repriceEarly = kind === "RETURN" && formData.get("repriceEarly") === "on";
-  const backInService = kind === "RETURN" && formData.get("backInService") === "on";
+  const chosen = formData.get("afterReturn");
+  const afterReturn =
+    kind === "RETURN" && VEHICLE_HOLDS.includes(chosen as VehicleHold)
+      ? (chosen as VehicleHold)
+      : null;
   return {
     ok: true,
     value: {
@@ -114,7 +122,7 @@ export function parseInspectionForm(
       licenseChecked,
       pickupMileageWrong,
       repriceEarly,
-      backInService,
+      afterReturn,
     },
   };
 }

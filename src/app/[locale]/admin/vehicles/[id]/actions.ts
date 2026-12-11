@@ -19,7 +19,8 @@ import { logAudit } from "@/server/audit";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin } from "@/server/auth";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
-import { setDailyRate, setVehicleInService } from "@/server/vehicles";
+import { setDailyRate, setVehicleHold } from "@/server/vehicles";
+import { VEHICLE_HOLDS } from "@/lib/vehicle-state";
 import { deleteVehicle, restoreVehicle, retireVehicle } from "@/server/vehicle-removal";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
@@ -138,24 +139,34 @@ export async function deleteAppointmentAction(appointmentId: string): Promise<Ad
   return {};
 }
 
-/** Bound in the page: back in service after a return, or out of it. */
-export async function setVehicleInServiceAction(
+/** Bound in the page: the state chosen in the list (D49), "IN_SERVICE" to put it back in service. */
+export async function setVehicleHoldAction(
   vehicleId: string,
-  inService: boolean,
-): Promise<AdminActionState> {
+  _state: AdminFormState,
+  form: FormData,
+): Promise<AdminFormState> {
   const { user } = await requireAdmin("FLEET");
-  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
-  if (!(await setVehicleInService(vehicleId, inService))) return { error: "statusChanged" };
+  const parsed = z
+    .object({ vehicleId: z.uuid(), hold: z.enum([...VEHICLE_HOLDS, "IN_SERVICE"]) })
+    .safeParse({ vehicleId, hold: form.get("hold") });
+  if (!parsed.success) return { error: "invalidForm" };
+  const hold = parsed.data.hold === "IN_SERVICE" ? null : parsed.data.hold;
+  if (!(await setVehicleHold(vehicleId, hold))) return { error: "statusChanged" };
   await logAudit(user, {
-    action: inService ? "vehicle.release" : "vehicle.hold",
+    action: hold ? "vehicle.hold" : "vehicle.release",
     targetType: "vehicle",
     targetId: vehicleId,
+    ...(hold && { details: { hold } }),
   });
   refresh();
-  return {};
+  return { done: true };
 }
 
-/** A car never rented: deleted, then back to the fleet list. */
+/**
+ * "Delete the vehicle", then back to the fleet list. Never rented and nothing on file: erased.
+ * Otherwise its documents must be kept (docs/legal.md section 4): it leaves the fleet instead,
+ * hidden everywhere (owner request: one delete button for every car).
+ */
 export async function deleteVehicleAction(
   vehicleId: string,
   pageLocale: string,
@@ -163,6 +174,12 @@ export async function deleteVehicleAction(
   const { user } = await requireAdmin("FLEET");
   if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
   const result = await deleteVehicle(vehicleId);
+  if (!result.ok && (result.error === "hasBookings" || result.error === "hasHistory")) {
+    const retired = await retireVehicle(vehicleId, new Date());
+    if (!retired.ok) return { error: retired.error };
+    await logAudit(user, { action: "vehicle.retire", targetType: "vehicle", targetId: vehicleId });
+    return redirect({ href: "/admin/vehicles", locale: toLocale(pageLocale) });
+  }
   if (!result.ok) return { error: result.error };
   await logAudit(user, {
     action: "vehicle.delete",
@@ -171,17 +188,6 @@ export async function deleteVehicleAction(
     details: { plate: result.plate },
   });
   return redirect({ href: "/admin/vehicles", locale: toLocale(pageLocale) });
-}
-
-/** A car with rentals behind it: out of the fleet, kept for its documents. */
-export async function retireVehicleAction(vehicleId: string): Promise<AdminActionState> {
-  const { user } = await requireAdmin("FLEET");
-  if (!z.uuid().safeParse(vehicleId).success) return { error: "invalidForm" };
-  const result = await retireVehicle(vehicleId, new Date());
-  if (!result.ok) return { error: result.error };
-  await logAudit(user, { action: "vehicle.retire", targetType: "vehicle", targetId: vehicleId });
-  refresh();
-  return {};
 }
 
 /** Back in the fleet (still hidden from the site until its form shows it). */

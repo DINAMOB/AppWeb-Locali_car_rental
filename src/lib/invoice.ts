@@ -2,6 +2,7 @@
 // Database side: src/server/invoices.ts. Display: src/components/invoice-document.tsx.
 
 import type { PaymentMethod } from "./payment";
+import { optionTotalCents, type OptionUnit } from "./rental-options";
 
 /** VAT rate in La Réunion (DOM, art. 296 CGI), in basis points: 850 = 8.5 %. */
 export const VAT_RATE_BP = 850;
@@ -102,6 +103,8 @@ export type InvoiceContent = {
     percent?: number;
     /** OPTION line only: its name as agreed on the booking (quantity: days). */
     name?: string;
+    /** OPTION only: a package (D54), one at its whole price rather than per day. */
+    flat?: boolean;
     /** DELIVERY line only: kilometres billed, null when an address could not be checked. */
     km?: number | null;
     quantity: number;
@@ -135,7 +138,7 @@ export type InvoiceSource = {
   /** Delivery and collection (D38), already in totalCents. */
   delivery?: { feeCents: number; km: number | null } | null;
   /** Options taken (D47), already in totalCents: `days` × their rate each, never discounted. */
-  options?: { name: string; dailyRateCents: number }[];
+  options?: { name: string; dailyRateCents: number; unit?: OptionUnit }[];
   totalCents: number;
   vatRateBp?: number;
   paymentMethod?: PaymentMethod;
@@ -150,7 +153,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   const discount = s.discount ?? null;
   const delivery = s.delivery && s.delivery.feeCents > 0 ? s.delivery : null;
   const deliveryCents = delivery?.feeCents ?? 0;
-  const options = (s.options ?? []).map((o) => ({ ...o, totalCents: s.days * o.dailyRateCents }));
+  const options = (s.options ?? []).map((o) => ({ ...o, totalCents: optionTotalCents(o, s.days) }));
   const optionsCents = options.reduce((sum, o) => sum + o.totalCents, 0);
   const rentalTotal = s.totalCents - deliveryCents - optionsCents + (discount?.amountCents ?? 0);
   type Line = InvoiceContent["lines"][number];
@@ -185,7 +188,9 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
       line({
         kind: "OPTION",
         name: o.name,
-        quantity: s.days,
+        // A package (D54): one, at its whole price.
+        quantity: o.unit === "RENTAL" ? 1 : s.days,
+        ...(o.unit === "RENTAL" ? { flat: true } : {}),
         unitPriceCents: o.dailyRateCents,
         totalCents: o.totalCents,
       }),

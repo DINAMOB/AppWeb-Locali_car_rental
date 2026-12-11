@@ -7,8 +7,6 @@ export function getServicePartner() {
   return prisma.servicePartner.findUnique({ where: { id: 1 } });
 }
 
-export type ServicePartner = NonNullable<Awaited<ReturnType<typeof getServicePartner>>>;
-
 /** Staff saves the partner. Invoices already issued keep the details they were issued with. */
 export function saveServicePartner(staff: { name: string }, input: ServicePartnerInput) {
   const data = { ...input, updatedByName: staff.name };

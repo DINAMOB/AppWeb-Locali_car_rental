@@ -17,6 +17,22 @@ const RULE = {
 };
 
 describe("quoteRental", () => {
+  it("adds a package once and per-day options by the day, both after the discount (D54)", () => {
+    const quote = quoteRental(
+      VEHICLE,
+      { start: at("2026-10-01T08:00:00+04:00"), end: at("2026-10-08T08:00:00+04:00") },
+      [RULE],
+      [
+        { name: "Siège enfant", dailyRateCents: 1500, unit: "RENTAL" },
+        { name: "GPS", dailyRateCents: 300 },
+      ],
+    );
+    expect(quote.days).toBe(7);
+    expect(quote.options.map((o) => o.totalCents)).toEqual([1500, 2100]);
+    // 7 × 49 = 343, -10 % = 308.70, + 15 + 21.
+    expect(quote.totalCents).toBe(34300 - 3430 + 1500 + 2100);
+  });
+
   it("multiplies the billed days by the daily rate", () => {
     const quote = quoteRental(VEHICLE, {
       start: at("2026-12-20T05:00Z"),
@@ -79,8 +95,8 @@ describe("quoteRental", () => {
     // 3 days: 147.00 - 10 % = 132.30, plus 3 × (15 + 5) = 60.00 of options.
     expect(quote.discount?.amountCents).toBe(1470);
     expect(quote.options).toEqual([
-      { id: "tent", name: "Tente de toit", dailyRateCents: 1500, totalCents: 4500 },
-      { id: "seat", name: "Siège bébé", dailyRateCents: 500, totalCents: 1500 },
+      { id: "tent", name: "Tente de toit", dailyRateCents: 1500, unit: "DAY", totalCents: 4500 },
+      { id: "seat", name: "Siège bébé", dailyRateCents: 500, unit: "DAY", totalCents: 1500 },
     ]);
     expect(quote.optionsCents).toBe(6000);
     expect(quote.totalCents).toBe(13230 + 6000);

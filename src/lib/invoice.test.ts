@@ -183,6 +183,21 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
       expect(parseInvoiceContent(c).schema).toBe(5);
     }
   });
+  it("bills a package once, as one flat line (D54)", () => {
+    const c = buildInvoiceContent({
+      ...source,
+      discount: null,
+      options: [{ name: "Siège enfant", dailyRateCents: 1_500, unit: "RENTAL" }],
+      totalCents: 13_500 + 1_500,
+    });
+    expect(c.lines[0].totalCents).toBe(13_500);
+    expect(c.lines.find((l) => l.kind === "OPTION")).toMatchObject({
+      quantity: 1,
+      flat: true,
+      unitPriceCents: 1_500,
+      totalCents: 1_500,
+    });
+  });
   it("bills each option on its own line per day, outside the discount (D47)", () => {
     // 135.00 - 10 % = 121.50, plus 3 days × 15.00 of roof tent, plus 48.60 of delivery.
     for (const discount of [{ percent: 10, amountCents: 1_350 }, null]) {

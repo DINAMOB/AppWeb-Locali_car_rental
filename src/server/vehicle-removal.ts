@@ -10,12 +10,7 @@ import { deleteVehiclePhoto } from "./vehicle-photos";
 //   restorable.
 
 export type VehicleRemovalError =
-  | "unknownVehicle"
-  | "hasBookings"
-  | "hasHistory"
-  | "hasDiscounts"
-  | "openBookings"
-  | "upcomingAppointments";
+  "unknownVehicle" | "hasBookings" | "hasHistory" | "hasDiscounts" | "openBookings";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: VehicleRemovalError };
 
@@ -65,7 +60,7 @@ export async function deleteVehicle(vehicleId: string): Promise<Result<{ plate: 
 
 /**
  * A car with rentals behind it leaves the fleet: hidden everywhere, kept for its documents.
- * Refused while it is booked or out (PENDING / CONFIRMED) or has an appointment to come.
+ * Refused while it is booked or out (PENDING / CONFIRMED); its appointments to come are cancelled.
  */
 export async function retireVehicle(vehicleId: string, now: Date): Promise<Result> {
   return prisma.$transaction(async (tx) => {
@@ -76,12 +71,16 @@ export async function retireVehicle(vehicleId: string, now: Date): Promise<Resul
     });
     if (!vehicle || vehicle.retiredAt)
       return { ok: false as const, error: "unknownVehicle" as const };
-    const [open, appointments] = await Promise.all([
-      tx.booking.count({ where: { vehicleId, status: { in: ["PENDING", "CONFIRMED"] } } }),
-      tx.vehicleAppointment.count({ where: { vehicleId, endAt: { gt: now } } }),
-    ]);
+    const open = await tx.booking.count({
+      where: { vehicleId, status: { in: ["PENDING", "CONFIRMED"] } },
+    });
     if (open > 0) return { ok: false as const, error: "openBookings" as const };
-    if (appointments > 0) return { ok: false as const, error: "upcomingAppointments" as const };
+    // Garage, inspection… to come: pointless for a car leaving the fleet (owner request).
+    await tx.vehicleAppointment.deleteMany({ where: { vehicleId, startAt: { gt: now } } });
+    await tx.vehicleAppointment.updateMany({
+      where: { vehicleId, startAt: { lte: now }, endAt: { gt: now } },
+      data: { endAt: now },
+    });
     await tx.vehicle.update({
       where: { id: vehicleId },
       data: { retiredAt: now, active: false },

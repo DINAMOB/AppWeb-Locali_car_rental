@@ -6,6 +6,7 @@ import type { BookingStatus } from "./booking-status";
 import type { DiscountRule } from "./discount";
 import { RENTAL_POLICY } from "./rental-policy";
 import { quoteRental } from "./rental-quote";
+import type { OptionUnit } from "./rental-options";
 
 const DAY_MS = 86_400_000;
 
@@ -18,7 +19,7 @@ type RequestableBooking = {
   totalCents: number;
   deliveryFeeCents?: number;
   /** Options taken (D47): in the total, never discounted. */
-  options?: readonly { name: string; dailyRateCents: number }[];
+  options?: readonly { name: string; dailyRateCents: number; unit?: OptionUnit }[];
 };
 
 /** The window closes RENTAL_POLICY.offerRequestDaysBeforeStart before pick-up. */

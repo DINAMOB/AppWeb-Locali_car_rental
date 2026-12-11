@@ -52,8 +52,12 @@ describe("checkReschedule", () => {
     expect(checkReschedule(open, period)).toBeNull();
     expect(checkReschedule({ ...open, status: "PENDING" }, period)).toBeNull();
   });
-  it("refuses once out, closed, extended, or with the return before the departure", () => {
-    expect(checkReschedule({ ...open, pickedUp: true }, period)).toBe("rescheduleClosed");
+  it("moves only the return once the car is out", () => {
+    const out = { ...open, pickedUp: true };
+    expect(checkReschedule(out, { start: open.startAt, end: period.end })).toBeNull();
+  });
+  it("refuses a new departure once out, closed, extended, or with the return before the departure", () => {
+    expect(checkReschedule({ ...open, pickedUp: true }, period)).toBe("rescheduleStartFixed");
     expect(checkReschedule({ ...open, status: "CANCELLED" }, period)).toBe("rescheduleClosed");
     expect(checkReschedule({ ...open, extended: true }, period)).toBe("rescheduleExtended");
     expect(checkReschedule(open, { start: open.startAt, end: open.endAt })).toBe("rescheduleSame");

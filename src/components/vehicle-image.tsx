@@ -31,7 +31,7 @@ export function VehicleImage({
 }) {
   return (
     <div
-      className={`relative w-full overflow-hidden ${bare ? "" : "bg-surface rounded-card"} ${wide ? "aspect-3/2" : "aspect-16/10"}`}
+      className={`relative w-full overflow-hidden ${bare ? "" : "bg-surface rounded-card"} ${wide ? "aspect-video sm:aspect-3/2" : "aspect-16/10"}`}
     >
       {src ? (
         <Image
