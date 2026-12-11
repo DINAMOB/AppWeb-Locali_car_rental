@@ -1,15 +1,12 @@
 import type { NextRequest } from "next/server";
 import { ADDRESS_SEARCH_URL, addressQuery, parseAddressResults } from "@/lib/address-search";
-import { auth } from "@/lib/auth";
 
 /**
- * Address suggestions for the driver form (signed-in users: customers and staff), from the
- * national address base. Only the typed address leaves for the IGN service, never who typed it.
+ * Address suggestions for the driver form, from the national address base. Open to visitors too:
+ * a booking without an account (D37) fills the same form. Caddy limits the request rate. Only the typed address leaves for the IGN service, never who typed it.
  * Any failure gives an empty list: the check helps, it never blocks a form.
  */
 export async function GET(request: NextRequest) {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session) return Response.json([], { status: 401 });
   const q = addressQuery(request.nextUrl.searchParams.get("q"));
   if (!q) return Response.json([]);
   try {
