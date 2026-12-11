@@ -10,6 +10,7 @@ import {
   LABEL,
 } from "@/components/ui";
 import { Field } from "@/components/field";
+import { PlateInput } from "@/components/plate-input";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -83,7 +84,7 @@ async function Lookup({
         className={`${FILTER_BAR} grid gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[1fr_1fr_8rem_auto]`}
       >
         <Field label={t("plate")}>
-          <input
+          <PlateInput
             name="plate"
             required
             defaultValue={values.plate}

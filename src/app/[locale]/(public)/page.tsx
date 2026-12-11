@@ -100,7 +100,8 @@ export default function HomePage({ searchParams }: Props) {
         </section>
       </div>
 
-      {/* Once the panel has scrolled away, the dates stay editable in a bar under the header. */}
+      {/* Once the panel has scrolled away, the dates stay editable in a bar: under the header,
+          at the screen's foot on a phone. */}
       <StickySearchBar
         formId={EXPRESS_FORM_ID}
         labels={{

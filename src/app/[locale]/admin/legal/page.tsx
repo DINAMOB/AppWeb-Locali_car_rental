@@ -2,6 +2,7 @@ import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
+import { pickTab, TabLinks } from "@/components/tab-links";
 import { ACTION_LINK, BUTTON_PRIMARY, FIELD_CONTROL, SECTION_TITLE } from "@/components/ui";
 import { ConsolePageHead, PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 import { AddressField } from "@/components/address-field";
@@ -31,29 +32,52 @@ export default async function AdminLegalPage({ searchParams }: PageProps<"/[loca
     <section className="max-w-3xl space-y-5">
       <ConsolePageHead title={t("title")} description={t("intro")} />
       <Suspense fallback={<Loading />}>
-        <div className="space-y-5">
-          <Saved searchParams={searchParams} />
-          <Terms />
-          <AgencySignatureSection />
-          <LegalInfoForm />
-        </div>
+        <Content searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-async function Saved({
+// Three tabs, one part each, the selector docked at the bottom on phones (like the other pages).
+// After a save the action lands on ?saved=<part>, which opens that part's tab.
+const TABS = ["terms", "signature", "legal"] as const;
+
+async function Content({
   searchParams,
 }: {
   searchParams: PageProps<"/[locale]/admin/legal">["searchParams"];
 }) {
   await requireAdmin("LEGAL");
-  const [{ saved }, t] = await Promise.all([searchParams, getTranslations("LegalAdmin")]);
-  if (saved !== "legal" && saved !== "terms" && saved !== "signature") return null;
+  const [{ tab: asked, saved }, t] = await Promise.all([
+    searchParams,
+    getTranslations("LegalAdmin"),
+  ]);
+  const tab = pickTab(asked ?? saved, TABS);
   return (
-    <p role="status" className={`${PANEL} border-l-success border-l-4 px-4 py-3 font-medium`}>
-      {t(`saved.${saved}`)}
-    </p>
+    <div className="space-y-5">
+      <TabLinks
+        look="pills"
+        label={t("title")}
+        current={tab}
+        tabs={TABS.map((k) => ({
+          key: k,
+          label: t(`tabs.${k}`),
+          href: k === "terms" ? "/admin/legal" : `/admin/legal?tab=${k}`,
+        }))}
+      />
+      {saved === tab && (
+        <p role="status" className={`${PANEL} border-l-success border-l-4 px-4 py-3 font-medium`}>
+          {t(`saved.${tab}`)}
+        </p>
+      )}
+      {tab === "terms" ? (
+        <Terms />
+      ) : tab === "signature" ? (
+        <AgencySignatureSection />
+      ) : (
+        <LegalInfoForm />
+      )}
+    </div>
   );
 }
 
@@ -81,7 +105,7 @@ async function Terms() {
       </p>
       {versions.length === 0 && <p className="text-muted text-sm">{t("terms.builtIn")}</p>}
       <div className="flex flex-wrap items-center gap-4">
-        <Link href="/admin/legal/terms" className={BUTTON_PRIMARY}>
+        <Link href="/admin/legal/terms" className={`${BUTTON_PRIMARY} max-sm:w-full`}>
           {t("terms.new")}
         </Link>
         <Link href="/terms" className={ACTION_LINK}>
@@ -119,7 +143,7 @@ async function AgencySignatureSection() {
   ]);
   const owner = hasAllRights(user);
   return (
-    <section id="signature" className={`${PANEL_BODY} scroll-mt-24 space-y-4`}>
+    <section id="signature" className={`${PANEL_BODY} space-y-4`}>
       <h2 className={SECTION_TITLE}>{t("title")}</h2>
       <p className="text-muted text-sm">{t("intro")}</p>
       {signature ? (
@@ -133,7 +157,7 @@ async function AgencySignatureSection() {
           <SignatureImage
             drawing={signature.drawing}
             label={t("title")}
-            className="bg-background rounded-control block h-24 w-60 border"
+            className="bg-background rounded-control block h-24 w-full max-w-60 border"
           />
         </div>
       ) : (
@@ -201,7 +225,7 @@ async function LegalInfoForm() {
           </Field>
         ))}
       </div>
-      <button type="submit" className={BUTTON_PRIMARY}>
+      <button type="submit" className={`${BUTTON_PRIMARY} max-sm:w-full`}>
         {t("legal.save")}
       </button>
     </form>

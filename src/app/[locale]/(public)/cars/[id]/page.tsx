@@ -88,23 +88,25 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
 
       {/* A real page rather than a dialog: a customer opens two and compares. Laptop: the large
           photo and the characteristics on the left, the price and the dates in a column on the
-          right that stays in view. Phone: photo, characteristics, then the price. */}
-      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-12 xl:gap-16">
-        <div className="min-w-0 space-y-6">
+          right that stays in view. Phone: photo and characteristics side by side, then the dates and
+          the price. */}
+      <div className="mt-6 grid items-start gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-6 xl:gap-x-16">
+        {/* Below lg the characteristics sit beside the photo (owner request: seen at a glance,
+            not after a long scroll), as a short list; from lg the photo is wide and they become
+            chips under it. A definition list, which is what they are. */}
+        <div className="grid min-w-0 grid-cols-2 items-center gap-4 sm:gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block">
           <VehicleImage
             src={vehicle.imageUrl}
-            sizes="(min-width: 1024px) 55vw, 100vw"
+            sizes="(min-width: 1024px) 55vw, 50vw"
             priority
             wide
             kind={vehicle.category}
           />
-
-          {/* Characteristics as a definition list (that is what they are), drawn as chips. */}
-          <dl className="flex flex-wrap gap-2">
+          <dl className="min-w-0 space-y-1.5 text-sm sm:text-base lg:mt-6 lg:flex lg:flex-wrap lg:gap-2 lg:space-y-0">
             {specs.map((s) => (
               <div
                 key={s.term}
-                className="border-field flex min-h-11 items-baseline gap-2 rounded-full border px-4 py-2"
+                className="lg:border-field flex items-baseline gap-2 lg:min-h-11 lg:rounded-full lg:border lg:px-4 lg:py-2"
               >
                 <dt className={INFO_TERM}>{s.term}</dt>
                 <dd className={`${INFO_VALUE} tabular-nums`}>{s.value}</dd>
@@ -115,7 +117,7 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
 
         {/* Booking happens on its own page: pre-contract summary, driver check, terms. Above
             the photo when a date picker opens (z-30). */}
-        <div className="min-w-0 lg:sticky lg:top-20 lg:z-30">
+        <div className="min-w-0 lg:sticky lg:top-20 lg:z-30 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {/* The root layout sends the browser only a few namespaces: the simulation needs "Quote". */}
           <NextIntlClientProvider messages={{ Quote }}>
             <VehicleQuote

@@ -131,12 +131,7 @@
   }
 }
 
-/* Home diagonal marquee (showcase-carousel.tsx, no longer on the home page): each row holds
-   its cards twice, so sliding by half loops seamlessly. Duration comes from
-   --marquee-duration, set per row. */
 @theme {
-  --animate-marquee-left: marquee-left var(--marquee-duration, 60s) linear infinite;
-  --animate-marquee-right: marquee-right var(--marquee-duration, 60s) linear infinite;
   /* Home "scroll down" cue: the mouse wheel glows, rolls down and fades, a slow, quiet loop. */
   --animate-scroll-wheel: scroll-wheel 1.8s var(--ease-brand) 0.6s infinite;
   /* The cue arrives once, shortly after the page: up and in. */
@@ -167,22 +162,6 @@
     100% {
       transform: translateY(0);
       opacity: 0;
-    }
-  }
-  @keyframes marquee-left {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-  @keyframes marquee-right {
-    from {
-      transform: translate3d(-50%, 0, 0);
-    }
-    to {
-      transform: translate3d(0, 0, 0);
     }
   }
 }
@@ -243,13 +222,6 @@
 }
 
 /* Page column: full width up to 88rem, with a gutter that grows with the screen. */
-/* "My details" pages (profile, documents, security): their tabs replace the account sidebar,
-   and the page takes the full width. */
-/* Not once the page is left: Next keeps it in the document, hidden (LeftBehindFlag). */
-body:has([data-settings]):not([data-left-settings]) [data-account-nav] {
-  display: none;
-}
-
 /* Tinted panels: tables scrolling inside them blend their edge covers with the panel. */
 .bg-surface {
   --scroll-cover: var(--color-surface);
@@ -274,6 +246,11 @@ body:has([data-settings]):not([data-left-settings]) [data-account-nav] {
  * own menu. Not once the console is left: Next keeps it in the document, hidden, and the public
  * site kept its grey ground and lost its footer after a visit to the back office (LeftBehindFlag).
  */
+/* The "+" new booking (admin/new-booking-fab.tsx) belongs to the back office only. */
+body:not(:has([data-console])) [data-new-booking] {
+  display: none;
+}
+
 body:has([data-console]):not([data-left-console]) {
   /* A cool tinted ground under white panels (side menu, figures), like an app dashboard. */
   background-color: var(--color-canvas);
@@ -621,5 +598,22 @@ body:has([data-console]):not([data-left-console]) {
   details[data-print-open]::details-content {
     content-visibility: visible;
     display: contents;
+  }
+}
+
+/* Bars at the foot of the screen: the footer leaves room for them, under the tab bar's 3.5rem
+   on a phone. Home page (sticky-search-bar.tsx, 7.5rem) and /cars below lg (rental-search-form.tsx,
+   4.25rem). Unlayered: it must win over the footer's own padding utility. */
+@media (width < 48rem) {
+  html:has([data-sticky-search]) [data-site-footer] {
+    padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+  }
+  html:has([data-fleet-search]) [data-site-footer] {
+    padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+  }
+}
+@media (48rem <= width < 64rem) {
+  html:has([data-fleet-search]) [data-site-footer] {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }

@@ -17,11 +17,14 @@ export function OptionForm({
   action,
   current,
   openLabel,
+  flat = false,
 }: {
   action: (prev: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   /** Editing: the option as it is, price in euros ("15,00"). Creating: absent. */
   current?: { name: string; description: string; price: string; active: boolean };
   openLabel: string;
+  /** A package (D54): its price is for the whole rental, not per day. */
+  flat?: boolean;
 }) {
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
@@ -55,7 +58,11 @@ export function OptionForm({
               className={FIELD_CONTROL}
             />
           </Field>
-          <Field label={t("options.price")} hint={t("options.priceHint")} hintId={`${id}-price`}>
+          <Field
+            label={t(flat ? "options.packagePrice" : "options.price")}
+            hint={t("options.priceHint")}
+            hintId={`${id}-price`}
+          >
             <input
               name="price"
               required

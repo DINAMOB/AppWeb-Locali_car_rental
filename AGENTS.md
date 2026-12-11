@@ -31,6 +31,8 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
 - `npm run setup` — installation complète (Docker requis). Relançable.
 - `npm run dev` — serveur local, http://localhost:3000.
 - `npm run check` — lint + format + types + tests. **Doit passer avant de déclarer une tâche finie.**
+- `npm run test:db` — tests sur une vraie base (`*.db.test.ts`, base `locali_test` vidée à chaque test,
+  Docker requis). À lancer après toute modification des réservations, rendez-vous ou prolongations.
 - `npm run db:migrate -- --name <nom>` — après toute modification de `prisma/schema.prisma`.
 - `npm run db:reset` — repart d'une base vide (migrations + seed).
 
@@ -192,15 +194,19 @@ Conséquences :
 - Options de véhicule (D47, `RentalOption`, `src/lib/rental-options.ts`, `src/server/rental-options.ts`) : propres à une voiture
   ou du catalogue activées par voiture ; prix par jour **jamais remisé**, passé en 4e argument de `quoteRental`. `createBooking`
   ne reçoit que des ids et relit les prix (`listVehicleOptions`) ; copiées sur `BookingOption`. Tout recalcul du total les rajoute.
+- Forfaits (D54) : option globale d'unité `RENTAL`, proposée avec tous les véhicules, facturée une fois. Tout calcul d'option
+  passe par `optionTotalCents` (jamais `jours × dailyRateCents`) ; une prolongation ne les refacture pas (`optionsDailyCents`).
 
 ## Réservation prise par l'agence
 
+- Brouillons (D55, `src/server/booking-drafts.ts`) : l'adresse des étapes, un par client, jamais de blocage du
+  véhicule ; supprimé à la commande de ce client. Nouveau paramètre des étapes = l'ajouter à `KEPT` (`src/lib/booking-draft.ts`).
 - `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique
   qui l'a prise et déclaré l'acceptation des CGL. Un compte créé par l'agence n'a pas de mot de passe :
   le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
 - **Location sur contrat papier** (D28, `src/lib/paper-booking.ts`) : départ passé (un an au plus), même
   `createBooking` (verrou, contrainte, contrat). Créée CONFIRMED, caution ON_SITE, état des lieux de départ
-  daté du départ ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail.
+  daté du départ, aucune donnée du conducteur exigée (nom du client seul) ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail.
 - **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
   n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
 
@@ -221,10 +227,14 @@ Conséquences :
 - **Sans date de fin (D42)** : `Booking.endAt` nul pour une location SAV dont le retour n'est pas connu ; la réception
   fixe la fin et le prix. Contrainte `Booking_open_end_sav` (migration `sav_open_end`) : la recopier si les migrations
   sont régénérées. Fin nulle = jamais finie : filtres `endsAfter` / `endedBefore` (`src/lib/open-end.ts`), jamais
-  `endAt: { gt }` seul sur une réservation.
+  `endAt: { gt }` seul sur une réservation. Elle ne demande que son départ libre et tient la voiture jusqu'à la
+  prochaine réservation ou le prochain rendez-vous (`Booking.holdUntil`, `openEndHold`, nul = pour toujours) ; disponibilité
+  par `holdsAfter`. `Booking_no_overlap` lit `COALESCE(endAt, holdUntil)` (migration `open_end_hold`, à recopier).
 
 ## Réservation sans compte, livraison, alertes (D37 à D39)
 
+- Brouillon en ligne (D56, `src/lib/online-draft.ts`) : dans le navigateur seulement, jamais de donnée personnelle ; un
+  chemin repris est vérifié (`/book/<id>` seul).
 - Réserver ne demande plus de se connecter (D37) : `createGuestBooking`, en attente jusqu'au lien (`/book/confirm/[id]`,
   jeton `booking-confirm`). Un visiteur n'écrase jamais les données d'un compte existant ; compte de l'équipe refusé.
 - Frais de livraison (D38) : `quoteDelivery` (pur) et `src/server/delivery.ts` (IGN). Dans `totalCents`, jamais
@@ -253,18 +263,28 @@ Conséquences :
 - « Confirmée » ne veut pas dire payée : la preuve du paiement est la facture. Pas de remise des clés sans
   permis vérifié (bouton « Vérifier » de la réservation, D32 : la seule vérification du permis), caution ni paiement (`checkInspectable`).
 - Jeune conducteur : moins de 22 ans **ou** moins de 3 ans de permis. Refusé, sauf si le véhicule a une
-  `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`.
+  `youngDriverDepositCents`. Toujours passer par `driverLimits` et `driverDepositCents`. À l'agence, l'âge et
+  l'ancienneté du permis ne sont qu'un avertissement (`checkDriverEligibility(..., { agency: true })`, `isUnderAge`,
+  `isLicenseTooRecent`) ; un permis expiré reste un refus.
+- Départ saisi par l'agence : jusqu'à 10 minutes dans le passé (`agencyEarliestStart`). En ligne : le calendrier grise
+  les 2 h qui viennent (`earliestPickup`), le serveur refuse un départ à moins d'1 h 30 (`onlineEarliestStart`, `startTooSoon`).
+- Véhicule indisponible au récapitulatif de l'agence : la raison est donnée (`vehicleBlockers`, mêmes règles que `freeDuring`).
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
-- Remise en service : l'état des lieux de retour passe `Vehicle.inService` à false, sauf si l'agence coche
-  « prêt à repartir » sur ce même retour ; seule l'agence le remet à true. Hors service = jamais proposé, pas de remise des clés.
+- Après le retour (D53) : le véhicule redevient disponible, sauf si l'agence choisit un état sur l'état des lieux de retour
+  (`afterReturn` : En attente, Garage, HS…) ; il reste alors hors service jusqu'à ce que l'agence change son état. Hors service = jamais proposé, pas de remise des clés.
+  États du véhicule (D49, `Vehicle.holdReason`, `src/lib/vehicle-state.ts`) : changer `inService` toujours avec `holdReason`
+  (contrainte `Vehicle_hold_matches_service`, à recopier si les migrations sont régénérées), via `setVehicleHold`.
 - Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
   copié sur le contrat (schéma 5) ; ni alerte ni blocage.
 - E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
   le demander au porteur.
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`
-  (`deletionScheduledAt`), annulable. Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).
+  (`deletionScheduledAt`), annulable, ou tout de suite après confirmation (`deleteVerifiedAccountNow`, e-mail après coup). Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).
+- Données de test (D48, `src/server/test-data.ts`, `/developer`) : seul un client, un véhicule ou une réservation marqués
+  `isTestData` par le développeur se supprime avec tout (factures comprises) ; une réservation seule laisse client et véhicule. Nouvelle table liée à une réservation, un client ou un véhicule =
+  l'ajouter à `deleteBookings` / `purgeTestUser` / `purgeTestVehicle`.
 - Export RGPD du client : `src/server/data-export.ts`, `select` explicites. Une nouvelle donnée client s'y ajoute ;
   jamais de secret, d'identifiant interne ni de nom du personnel.
 - Disponibilité : `operationalVehicle` (`src/server/appointments.ts`) exclut une voiture sortie et non rendue,
@@ -277,7 +297,7 @@ Conséquences :
   l'avenant « nouvelles dates / prix par jour » écrit par `rescheduleBooking` (D36), avant la remise des clés ;
   un nouveau prix par jour demande un motif et remplace les remises (comme D31).
 - Changements après coup (D36, `src/lib/booking-change.ts`, `src/server/booking-changes.ts`) : nouvelles dates avant
-  la remise des clés, retour anticipé (`plannedEndAt`), facture corrigée par avoir + nouvelle facture
+  la remise des clés, puis seulement la date de retour une fois la voiture partie (D50), retour anticipé (`plannedEndAt`), facture corrigée par avoir + nouvelle facture
   (`reissueInvoice`, `Invoice.voidedAt`). Toute lecture de « la facture » ou de « payé » filtre `voidedAt: null`.
 - `suggestDailyRate` n'est qu'une indication : aucun prix ne change sans l'agence.
 

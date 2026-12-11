@@ -17,6 +17,7 @@ import {
   type DayBound,
 } from "@/lib/calendar";
 import { agencyDayAndTime } from "@/lib/rental-search";
+import { BUTTON_PRIMARY_SMALL } from "@/components/ui";
 
 // A date, in the brand's colours, everywhere a form asks for one: the browser's own picker
 // looks different on each device and is unreadable in dark mode on Windows. One button opens a
@@ -410,12 +411,8 @@ export function DateField({
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => close()}
-              className="rounded-control hover:bg-surface min-h-10 px-4 text-sm font-medium"
-            >
-              {t("close")}
+            <button type="button" onClick={() => close()} className={BUTTON_PRIMARY_SMALL}>
+              {t("confirm")}
             </button>
           </div>
         </div>

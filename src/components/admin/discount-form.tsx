@@ -1,14 +1,7 @@
 "use client";
 
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  startTransition,
-  useActionState,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { createDiscountAction, type DiscountState } from "@/app/[locale]/admin/discounts/actions";
 import {
   BUTTON_PRIMARY,
@@ -24,6 +17,8 @@ import { DateField } from "@/components/date-field";
 import { Field } from "@/components/field";
 import { showFieldError } from "@/lib/form-errors";
 import { PANEL } from "@/components/admin/console-panel";
+import { Choice, CHOICE, NumberInput, Question } from "@/components/admin/discount-form-parts";
+import { discountFormFields, EMPTY, PRESETS, presetDraft, type Draft } from "@/lib/discount-draft";
 
 // New discount, as a few plain questions with a live summary. The form still posts the fields
 // parseDiscountForm reads (name, percent, scope, clientEmail, minDays, maxDays, from, to): the
@@ -40,160 +35,14 @@ const ERROR_FIELDS = {
   invalidCode: "code",
   codeTaken: "code",
 } as const;
-/** A choice drawn as a button: the radio stays in the page for keyboards and screen readers. */
-const CHOICE =
-  "rounded-control border-field bg-field-background hover:border-foreground has-[:checked]:border-transparent has-[:checked]:bg-selected has-[:checked]:text-selected-foreground has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 inline-flex min-h-11 cursor-pointer items-center gap-2 border px-4 py-2 text-sm font-medium";
 /** Same look for the toggle buttons (percent, typical offers): selected = filled, with a check. */
 const PRESSED =
   "aria-pressed:border-transparent aria-pressed:bg-selected aria-pressed:text-selected-foreground";
 
 type Option = { value: string; label: string };
-type Who = "all" | "one";
-type Duration = "any" | "from" | "upTo" | "between" | "exact";
-type Period = "always" | "dates" | "days";
-type Trigger = "auto" | "code";
-
-type Draft = {
-  percent: string;
-  scope: string;
-  who: Who;
-  email: string;
-  duration: Duration;
-  min: string;
-  max: string;
-  period: Period;
-  from: string;
-  to: string;
-  /** Exact departure days (period "days"), YYYY-MM-DD. */
-  days: string[];
-  /** Departure weekdays, ISO 1 Monday … 7 Sunday; empty: every day. */
-  weekdays: number[];
-  trigger: Trigger;
-  code: string;
-};
-
-const EMPTY: Draft = {
-  percent: "",
-  scope: "all",
-  who: "all",
-  email: "",
-  duration: "any",
-  min: "7",
-  max: "",
-  period: "always",
-  from: "",
-  to: "",
-  days: [],
-  weekdays: [],
-  trigger: "auto",
-  code: "",
-};
-
-const PRESETS = ["long", "month", "lastMinute", "client"] as const;
-
-/** yyyy-mm-dd of the browser's day plus `days` (an input type="date" value). */
-function isoDay(days: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-function presetDraft(preset: (typeof PRESETS)[number]): Draft {
-  switch (preset) {
-    case "long":
-      return { ...EMPTY, percent: "10", duration: "from", min: "7" };
-    case "month":
-      return { ...EMPTY, percent: "20", duration: "from", min: "28" };
-    case "lastMinute":
-      return { ...EMPTY, percent: "15", period: "dates", from: isoDay(0), to: isoDay(7) };
-    case "client":
-      return { ...EMPTY, percent: "10", who: "one" };
-  }
-}
 
 /** Questions, then the summary with the button: on a phone, one of them per screen. */
 const LAST_STEP = 7;
-
-function Question({
-  step,
-  current,
-  title,
-  nav,
-  children,
-}: {
-  step: number;
-  /** The step shown on a phone; wider screens show every question. */
-  current: number;
-  title: string;
-  nav: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <fieldset
-      data-step={step}
-      className={`space-y-3 border-t pt-5 ${step === current ? "" : "max-sm:hidden"}`}
-    >
-      <legend className={`${SUBSECTION_TITLE} float-left mb-3 flex w-full items-center gap-3`}>
-        <span
-          aria-hidden="true"
-          className="bg-selected text-selected-foreground inline-flex size-7 shrink-0 items-center justify-center rounded-full text-sm"
-        >
-          {step}
-        </span>
-        {title}
-      </legend>
-      <div className="clear-both space-y-3">{children}</div>
-      {nav}
-    </fieldset>
-  );
-}
-
-function Choice({
-  name,
-  checked,
-  onChange,
-  children,
-}: {
-  name: string;
-  checked: boolean;
-  onChange: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className={CHOICE}>
-      <input type="radio" name={name} checked={checked} onChange={onChange} className="sr-only" />
-      {checked && <span aria-hidden="true">✓</span>}
-      {children}
-    </label>
-  );
-}
-
-function NumberInput(props: {
-  name: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  max?: number;
-  required?: boolean;
-}) {
-  return (
-    <Field label={props.label} className="w-32">
-      <input
-        name={props.name}
-        type="number"
-        inputMode="numeric"
-        min={1}
-        max={props.max ?? 365}
-        step={1}
-        required={props.required}
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-        className={FIELD_CONTROL}
-      />
-    </Field>
-  );
-}
 
 type Props = {
   categories: Option[];
@@ -344,23 +193,7 @@ function GuidedForm({
     .join(" · ");
   const name = ownName ?? shortName.slice(0, 100);
 
-  // The fields parseDiscountForm expects.
-  const fields = {
-    name,
-    percent: draft.percent,
-    scope: draft.scope,
-    clientEmail: draft.who === "one" ? draft.email : "",
-    minDays: draft.duration === "any" || draft.duration === "upTo" ? "1" : String(min),
-    maxDays:
-      draft.duration === "exact" || draft.duration === "upTo"
-        ? String(min)
-        : draft.duration === "between"
-          ? draft.max
-          : "",
-    from: draft.period === "dates" ? draft.from : "",
-    to: draft.period === "dates" ? draft.to : "",
-    code: draft.trigger === "code" ? draft.code : "",
-  };
+  const fields = discountFormFields(draft, name);
 
   return (
     <form

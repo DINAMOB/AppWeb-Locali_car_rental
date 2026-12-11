@@ -263,6 +263,10 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
 - **Écartés** (non demandés) : prix libre repris du papier, e-mail facultatif pour une réservation
   à venir.
 
+Complément (porteur, 10/12/2026) : une location « Déjà en cours » n'exige **aucune donnée du conducteur** (téléphone,
+naissance, adresse, permis) : elle a été vérifiée sur le papier. Le nom du client suffit ; la fiche conducteur reste
+proposée, fermée, et ce qui y est rempli est recopié sur la réservation. Ni âge ni ancienneté du permis contrôlés.
+
 ### D29. Double authentification facultative pour un admin, sur décision du développeur — Pris (porteur, 26/11/2026)
 
 - **Besoin** : dispenser un membre de l'équipe de la double authentification imposée en production.
@@ -345,6 +349,10 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   signature reste liée à l'empreinte du contrat affiché.
 - **Écarté** : _compte client pour le SAV_ ; _plusieurs garages_ (un seul pour l'instant).
 
+Véhicule de courtoisie (porteur, 11/12/2026) : à `/admin/bookings/new`, le lieu de départ est prérempli avec l'adresse
+du partenaire (`ServicePartner.address`, `/admin/partner`), l'agence peut le changer ou le vider ; les frais de livraison
+valent 0 € par défaut (D38), l'agence peut en saisir ou vider le champ pour retrouver le calcul habituel.
+
 ### D35. Fin de la liste du porteur : scan des papiers du véhicule, permis en un clic, parcours agence — Pris (porteur, 27/11/2026)
 
 - **Scan** : gardé pour les seuls papiers du véhicule (factures fournisseurs et nouveau type `VEHICLE_DOCUMENT` :
@@ -357,6 +365,8 @@ Statuts : **Pris** (appliqué dans le code), **À valider** (appliqué, à confi
   étape avant la remise des clés ; « Ajouter un conducteur » sur la réservation (avenant).
 - **Adresse** : suggestions de la Base Adresse Nationale (IGN, `/api/address`, utilisateurs connectés) dans la
   fiche conducteur ; adresse inconnue signalée, jamais refusée. Seule l'adresse tapée part chez l'IGN.
+  Code postal et ville : communes de geo.api.gouv.fr (`/api/address/communes`), saisie partielle acceptée
+  (« 974 », « Le Tam »), communes de La Réunion en premier ; choisir l'un remplit l'autre.
 - **Facture** : envoyée au client après l'encaissement, avec le lien vers son contrat (liens signés, sans compte).
 
 ### D36. Retours du porteur : dates, retour anticipé, facture corrigée, kilométrage, plan des dégâts — Pris (porteur, 27/11/2026)
@@ -523,3 +533,106 @@ réservation (`BookingOption`, nom, description, prix) : la modifier ne change j
 recalculs (nouvelles dates, retour anticipé, offre, prolongation : chaque jour ajouté la facture aussi) ; un changement
 de véhicule (D46) retire celles que la nouvelle voiture ne propose pas. Contrat (schéma 8) et facture (schéma 6, une
 ligne par option) la montrent.
+
+### D48. Suppression des données de test — Pris (porteur, 08/12/2026)
+
+Des comptes et des véhicules d'essai (« 108 Test »…) se mêlent aux vrais en production. Le développeur (`/developer`,
+section « Données de test ») peut **marquer** un compte client ou un véhicule comme données de test
+(`User.isTestData`, `Vehicle.isTestData`, jamais modifiables ailleurs : `input: false` dans Better Auth), puis le
+**supprimer définitivement avec tout ce qui s'y rattache** : réservations, contrats et avenants, factures et avoirs,
+paiements, prolongations, états des lieux, dégâts, réparations, rendez-vous, photos et documents numérisés (fichiers
+effacés du stockage après la transaction), remises qui lui sont réservées, connexions. Seul ce qui est marqué peut
+partir : les vrais clients et véhicules gardent leurs documents (conservation légale, `docs/legal.md` section 4) et
+passent toujours par la suppression ou le retrait habituels. Garde-fous : jamais un compte de l'équipe ; un véhicule
+qui a des réservations de clients non marqués est refusé (les références sont listées) ; il faut retaper le nom ou
+l'immatriculation ; le récapitulatif dit ce qui sera supprimé. Une ligne d'audit (`testData.purge`, compteurs, sans
+nom du client) reste. Conséquence assumée : les numéros des factures supprimées laissent un trou dans la numérotation,
+c'est pourquoi la suppression est réservée aux données de test.
+
+Complément (porteur, 10/12/2026) : une **réservation seule** peut aussi être marquée (`Booking.isTestData`), pour une
+réservation d'essai prise sur un vrai client ou un vrai véhicule. Retrouvée par sa référence, elle se supprime avec son
+contrat, ses factures, paiements, prolongations, états des lieux et documents ; le client et le véhicule restent, comme
+les dégâts relevés à ses états des lieux (sur la fiche du véhicule). Confirmation en retapant la référence. Une
+réservation marquée ne bloque plus la suppression d'un véhicule de test.
+
+### D49. États du véhicule à la place du bouton « hors service » — Pris (porteur, 10/12/2026)
+
+Le bouton « Mettre hors service / Remettre en service » de la fiche véhicule devient un choix d'**état** : Disponible,
+En attente, Garage, CT, Indisponible, HS (`Vehicle.holdReason`, enum `VehicleHold`). Tout état autre que Disponible met
+le véhicule hors service (`inService` faux) : jamais proposé, pas de remise des clés. La contrainte
+`Vehicle_hold_matches_service` (migration `vehicle_hold`) impose un état exactement quand le véhicule est hors service :
+la recopier si les migrations sont régénérées. L'état des lieux de retour met « En attente » (remplacé par D53). « En location » ne se
+choisit pas : il vient de la remise des clés. Un rendez-vous en cours s'affiche selon son type (CT, Indisponible, sinon
+Garage) ; un dégât majeur ouvert s'affiche HS et un contrôle technique dépassé CT, sans changer l'état enregistré.
+
+### D50. Retour modifiable après le départ, un seul bouton « Supprimer » — Pris (porteur, 10/12/2026)
+
+La prolongation côté agence est jugée trop lourde. Tant que la voiture n'est pas rendue (et sans prolongation), l'agence
+change la **date de retour** et le prix par jour depuis le bloc « Modifier les dates » de la réservation, comme avant le
+départ (D36) : même verrou, même contrainte `Booking_no_overlap`, avenant, facture corrigée par avoir. Le départ, lui,
+ne bouge plus (`rescheduleStartFixed`) et le changement de véhicule reste réservé à avant la remise des clés. La
+différence de prix s'encaisse ou se rembourse au comptoir.
+
+La fiche véhicule n'a plus qu'un bouton « Supprimer le véhicule ». Jamais loué et sans historique : effacé. Sinon il est
+retiré de la flotte (caché partout, contrats et factures gardés : `docs/legal.md` section 4), ses rendez-vous à venir
+sont annulés ; refusé seulement s'il a une réservation en attente, à venir ou en cours.
+
+### D51. Le développeur supprime un compte client vérifié tout de suite — Pris (porteur, 10/12/2026)
+
+Jusqu'ici, un compte à l'adresse vérifiée ne se supprimait que 48 h après un e-mail de prévenance. Le développeur peut
+désormais le supprimer **tout de suite** (`/admin/users`, « Supprimer maintenant », `deleteVerifiedAccountNow`), y compris
+s'il était déjà programmé, après une confirmation qui dit que c'est irréversible. Mêmes règles que la suppression
+programmée (`deleteUserAccount`) : refus si une location n'est pas close, jamais un compte de l'équipe, archives gardées
+s'il a déjà loué. La personne reçoit l'e-mail « compte supprimé » une fois la suppression faite ; ligne d'audit
+`user.delete` (`immediate`).
+
+### D52. Barre d'onglets en bas partout, sur téléphone — Pris (porteur, 10/12/2026)
+
+Remplace le point « Admin sur téléphone » de D42 (menu en haut à gauche, pas de barre en bas). Sur téléphone, la barre
+du bas est **toujours visible** : sur le site public dès l'arrivée sur l'accueil (elle attendait un défilement), et dans
+le back-office, sur la même base (`TAB_BAR`, `src/components/mobile-tab-bar.tsx`) : Accueil (tableau de bord),
+Réservations (droit Réservations), Menu (le tiroir de toutes les rubriques) et Profil. Le « + » nouvelle réservation
+n'apparaît plus que dans le back-office : sur le site public, il cachait le texte de l'accueil.
+
+Les pages métier longues se découpent en onglets (`?tab=`, comme le tableau de bord), en boutons vers d'autres pages ou
+en fenêtres d'information, une tâche par écran plutôt qu'une page à faire défiler. Première page : la fiche véhicule.
+
+### D53. Au retour, le véhicule redevient disponible par défaut — Pris (porteur, 11/12/2026)
+
+Le client trouvait le véhicule « systématiquement mis hors service » au retour (D49 mettait « En attente », sauf case
+« prêt à repartir » cochée). L'état des lieux de retour propose maintenant « État du véhicule après ce retour » : Disponible
+(par défaut), En attente, Garage, CT, Indisponible, HS. Tout autre choix que Disponible met le véhicule hors service avec
+cet état (`afterReturn`, `recordInspection`). Un dégât majeur ouvert le bloque toujours, quel que soit l'état choisi.
+
+### D54. Forfaits : un prix pour toute la location — Pris (porteur, 11/12/2026)
+
+Le porteur veut des prix « au forfait », identiques quel que soit le nombre de jours (siège enfant 15 €), à côté des
+options par jour (D47). Un forfait est une `RentalOption` globale d'unité `RENTAL` (enum `OptionUnit`, migration
+`option_unit`) : créé dans « Options de location », section Forfaits, proposé avec **tous** les véhicules sans activation,
+facturé une fois (`optionTotalCents`), jamais remisé, jamais refacturé par une prolongation. L'unité est copiée sur
+`BookingOption`, le contrat (`price.options[].unit`) et la facture (ligne `flat`) : modifier un forfait ne change pas une
+réservation prise. Les options par jour restent propres à un véhicule ou activées véhicule par véhicule.
+
+Prix vu par le client (porteur, 11/12/2026) : jamais « 30 € + 35 € tente de toit ». Sur `/book`, le prix par jour
+comprend les options par jour cochées, le total comprend les forfaits ; les options sont seulement nommées. Chaque case
+montre le total de la location avec elle, pas son propre prix. L'agence, le contrat et la facture gardent le détail.
+
+### D55. Brouillons de réservation de l'agence — Pris (porteur, 11/12/2026)
+
+Le porteur veut pouvoir commencer une réservation et la finir plus tard. Un brouillon (`BookingDraft`, migration
+`booking_draft`) garde l'adresse des étapes de `/admin/bookings/new` (paramètres de réservation seulement,
+`readDraftQuery`) : un par client, remplacé quand on l'enregistre de nouveau, partagé par l'équipe (droit Réservations),
+repris depuis n'importe quel appareil. Il ne bloque **jamais** le véhicule : seule une réservation le fait ; à la reprise,
+la page revérifie tout (dates passées, voiture prise entre-temps). Supprimé quand la réservation de ce client est passée
+(`createAgencyBookingAction`), à la main, ou après 30 jours sans nouvel enregistrement (`/api/cron/bookings`).
+Le motif d'un prix convenu, saisi au récapitulatif, n'est pas gardé. Client ou véhicule supprimé : le brouillon part avec
+le client, perd le véhicule.
+
+### D56. Brouillon de la réservation en ligne, dans le navigateur — Pris (porteur, 11/12/2026)
+
+Le visiteur qui quitte le récapitulatif (`/book/<véhicule>`) le retrouve : la page s'enregistre dans **son navigateur**
+(`localStorage`, `src/lib/online-draft.ts`), avec ou sans compte ; rien n'est envoyé au serveur, aucune donnée
+personnelle n'est gardée (véhicule, dates, options, code). Un bandeau « Réservation à terminer » (layout, masqué sur
+`/book`, `/admin`, `/developer`) propose « Reprendre » ou l'oublier. Il ne bloque jamais le véhicule ; la reprise
+refait toutes les vérifications. Oublié une fois commandé, au départ passé ou après 14 jours. Pas de reprise sur un
+autre appareil (ce serait un brouillon en base, comme D55, réservé aux comptes).

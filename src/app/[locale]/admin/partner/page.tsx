@@ -30,9 +30,9 @@ export default async function AdminPartnerPage() {
 
 async function Form() {
   await requireAdmin("PAYMENTS");
-  const [partner, { Partner }] = await Promise.all([getServicePartner(), getMessages()]);
+  const [partner, { Partner, Common }] = await Promise.all([getServicePartner(), getMessages()]);
   return (
-    <NextIntlClientProvider messages={{ Partner }}>
+    <NextIntlClientProvider messages={{ Partner, Common }}>
       <PartnerForm
         action={saveServicePartnerAction}
         values={{

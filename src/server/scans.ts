@@ -114,8 +114,6 @@ const listed = {
   createdByName: true,
 } as const;
 
-export type ScanListItem = Awaited<ReturnType<typeof listScans>>[number];
-
 /** Scans of one vehicle or booking, newest first, limited to the kinds asked for. */
 export function listScans(
   target: { vehicleId: string } | { bookingId: string },

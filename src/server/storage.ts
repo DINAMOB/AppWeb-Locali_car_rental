@@ -153,12 +153,15 @@ export async function deleteObjects(keys: string[]) {
   try {
     if (diskRoot()) return await deleteObjectsOrThrow(keys);
     const { s3, bucket } = getClient();
-    await s3.send(
-      new DeleteObjectsCommand({
-        Bucket: bucket,
-        Delete: { Objects: keys.map((Key) => ({ Key })) },
-      }),
-    );
+    // S3 takes at most 1000 keys per call.
+    for (let i = 0; i < keys.length; i += 1000) {
+      await s3.send(
+        new DeleteObjectsCommand({
+          Bucket: bucket,
+          Delete: { Objects: keys.slice(i, i + 1000).map((Key) => ({ Key })) },
+        }),
+      );
+    }
   } catch (e) {
     console.error("[storage] cleanup failed:", e instanceof Error ? e.message : e);
   }

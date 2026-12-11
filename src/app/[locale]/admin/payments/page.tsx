@@ -85,8 +85,11 @@ async function Invoices({
         </button>
       </form>
 
-      <FilterForm resetHref="/admin/payments" filtered={isFiltered(filter)}>
-        <SearchField value={filter.q} placeholder={ta("filters.placeholders.invoices")} />
+      <FilterForm
+        resetHref="/admin/payments"
+        filtered={isFiltered(filter)}
+        search={<SearchField value={filter.q} placeholder={ta("filters.placeholders.invoices")} />}
+      >
         <SelectField
           name="kind"
           label={t("list.columns.kind")}

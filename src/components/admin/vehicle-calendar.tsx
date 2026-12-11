@@ -85,7 +85,7 @@ export async function VehicleCalendar({
       appointmentKind: a.kind,
     })),
   ];
-  const href = (target: string) => `/admin/vehicles/${vehicleId}?month=${target}#calendar`;
+  const href = (target: string) => `/admin/vehicles/${vehicleId}?tab=calendar&month=${target}`;
 
   return (
     <div className="space-y-4">
@@ -158,7 +158,7 @@ export async function VehicleCalendar({
                     key={`${e.id}-${week[0].day}`}
                     href={`/admin/bookings/${e.id}`}
                     translate="no"
-                    className={style}
+                    className={`${style} cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-offset-1`}
                     style={place}
                     title={`${e.reference} · ${e.name} · ${tacc(`status.${e.status}`)} · ${period}`}
                   >

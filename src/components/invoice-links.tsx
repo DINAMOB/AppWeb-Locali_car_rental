@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { LABEL } from "@/components/ui";
+import { ACTION_LINK, LABEL } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { listBookingInvoices } from "@/server/invoices";
 
@@ -21,18 +21,19 @@ export async function InvoiceLinks({
   ]);
   if (invoices.length === 0) return null;
   const base = customerId === undefined ? "/admin/invoices" : "/account/invoices";
+  // A plain list of links, like the site's other links: pills wrapped badly on a phone.
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-      <span className={`${LABEL} text-muted`}>{t("documents")}</span>
-      {invoices.map((i) => (
-        <Link
-          key={i.id}
-          href={`${base}/${i.id}`}
-          className="border-field hover:border-foreground inline-flex min-h-11 items-center gap-2 rounded-full border px-4 font-medium transition-colors"
-        >
-          {t(`kind.${i.kind}`)} {i.number}
-        </Link>
-      ))}
-    </p>
+    <div className="text-sm">
+      <p className={`${LABEL} text-muted mb-2`}>{t("documents")}</p>
+      <ul className="flex flex-col items-start gap-x-6 gap-y-3 sm:flex-row sm:flex-wrap">
+        {invoices.map((i) => (
+          <li key={i.id}>
+            <Link href={`${base}/${i.id}`} className={`${ACTION_LINK} tabular-nums`}>
+              {t(`kind.${i.kind}`)} {i.number}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

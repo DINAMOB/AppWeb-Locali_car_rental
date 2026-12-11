@@ -476,7 +476,7 @@ export async function seedScenarios(prisma: PrismaClient, adminId: string, admin
   });
   await prisma.vehicle.update({
     where: { id: back.vehicleId },
-    data: { inService: false, outOfServiceSince: back.endAt },
+    data: { inService: false, holdReason: "WAITING", outOfServiceSince: back.endAt },
   });
   // Back with a major damage: immobilised until repaired.
   const crashed = await book(lucas, "GE-104-AE", at(-12, 9), at(-8, 9), {

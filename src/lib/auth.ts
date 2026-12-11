@@ -156,6 +156,8 @@ export const auth = betterAuth({
       locale: { type: "string", required: false, defaultValue: "fr" },
       // Read by requireAdmin (mustSetUpTwoFactor); only the developer's action sets it.
       twoFactorOptional: { type: "boolean", required: false, defaultValue: false, input: false },
+      // Test data mark (D48): only the developer's action on /developer sets it.
+      isTestData: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
   // Google access, refresh and id tokens are only needed during sign-in: the app never calls

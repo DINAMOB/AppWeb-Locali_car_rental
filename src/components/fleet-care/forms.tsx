@@ -108,11 +108,14 @@ export function InspectionForm({
   bookingId,
   kind,
   plannedEnd,
+  afterReturnChoices = [],
 }: {
   bookingId: string;
   kind: InspectionKind;
   /** Return before the planned end (D36): that end, formatted. */
   plannedEnd?: string;
+  /** Return only: the states the car may be left in, "" (available) first (D53). */
+  afterReturnChoices?: { value: string; label: string }[];
 }) {
   const t = useTranslations("FleetCare");
   const [state, action, pending] = useActionState<FleetCareState, FormData>(
@@ -170,15 +173,20 @@ export function InspectionForm({
           </label>
         </div>
       )}
-      {/* Ready to go out again (owner request): back in service with the return itself. */}
+      {/* State after the return (D53): available by default, staff holds the car back when needed. */}
       {kind === "RETURN" && (
-        <label className="flex items-start gap-3 text-sm">
-          <input type="checkbox" name="backInService" className="mt-0.5 size-5 shrink-0" />
-          <span>
-            {t("backInService")}
-            <span className="text-muted block">{t("backInServiceHint")}</span>
-          </span>
-        </label>
+        <div id="after-return">
+          <Field label={t("afterReturn")}>
+            <select name="afterReturn" defaultValue="" className={INPUT}>
+              {afterReturnChoices.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <p className="text-muted mt-1 text-sm">{t("afterReturnHint")}</p>
+        </div>
       )}
       {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
     </FleetCareForm>

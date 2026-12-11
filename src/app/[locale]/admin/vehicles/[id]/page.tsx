@@ -6,11 +6,13 @@ import { endOrOpen } from "@/lib/open-end";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
-import { AppointmentForm } from "@/components/admin/appointment-form";
+import { AppointmentDialog } from "@/components/admin/appointment-dialog";
 import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
 import { DamageItem, DamageList, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
+import { pickTab, TabLinks } from "@/components/tab-links";
+import { Tip } from "@/components/tip";
 import {
   ACTION_LINK,
   BUTTON_SECONDARY,
@@ -22,7 +24,8 @@ import {
 import { PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { VehicleImage } from "@/components/vehicle-image";
-import { vehicleState } from "@/lib/vehicle-state";
+import { VEHICLE_HOLDS, holdState, vehicleState } from "@/lib/vehicle-state";
+import { VehicleHoldForm } from "@/components/admin/vehicle-hold-form";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import type { CarPart } from "@/lib/damage-plan";
@@ -46,9 +49,8 @@ import {
   deleteAppointmentAction,
   deleteVehicleAction,
   restoreVehicleAction,
-  retireVehicleAction,
   setDailyRateAction,
-  setVehicleInServiceAction,
+  setVehicleHoldAction,
 } from "./actions";
 
 export async function generateMetadata() {
@@ -68,6 +70,7 @@ export default function AdminVehiclePage({
 }
 
 const DAY = { dateStyle: "medium" } as const;
+const TABS = ["overview", "calendar", "damages", "offer", "history", "papers"] as const;
 
 async function VehicleFile({
   params,
@@ -94,26 +97,36 @@ async function VehicleFile({
     listMaintenance(now, id),
   ]);
   if (!vehicle) notFound();
-  const [removal, tr, locale, garages] = await Promise.all([
+  const [removal, tr, th, locale, garages] = await Promise.all([
     vehicleRemovalKind(id),
     getTranslations("Admin.vehicleRemoval"),
+    getTranslations("Hints.vehicleState"),
     getLocale(),
     listKnownGarages(),
   ]);
   const today = agencyToday(now);
-  // Who has the car right now (a confirmed booking under way), for the "Service" tile.
+  // Who has the car right now (a confirmed booking under way), for the state badge.
   const current = calendar.bookings.find(
     (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
   );
-  const openEnd = (await getTranslations("Common"))("openEnd");
   const when = (d: Date) => formatDateTime(format, d);
+  const tab = pickTab(
+    query.tab ?? (query.block === "1" || query.month ? "calendar" : undefined),
+    TABS,
+  );
   const tc = await getTranslations("Cars");
   // What the car is doing now, same badge as the fleet list.
+  const hold = maintenance?.holdReason ?? vehicle.holdReason;
   const state = vehicleState({
     active: vehicle.active,
-    inService: maintenance?.inService ?? vehicle.inService,
+    hold,
     out: !!current,
-    atGarage: calendar.appointments.some((a) => a.startAt <= now && a.endAt > now),
+    appointment: calendar.appointments.find((a) => a.startAt <= now && a.endAt > now)?.kind,
+    blocker: maintenance?.majorDamage
+      ? "majorDamage"
+      : maintenance?.alerts.some((a) => a.kind === "inspection" && a.overdue)
+        ? "inspectionOverdue"
+        : null,
   });
 
   const place = (d: { part: CarPart | null; location: string }) =>
@@ -136,20 +149,28 @@ async function VehicleFile({
   return (
     <article className="space-y-5">
       <header className="space-y-4">
+        <Link href="/admin/vehicles" className={ACTION_LINK}>
+          <span aria-hidden="true">←</span>
+          {t("back")}
+        </Link>
         {/* The car: photo, name, plate and what it is doing now, its main actions. */}
         <div
-          className={`${PANEL} grid gap-4 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-4`}
+          // Phones (owner request 2026-12-11): a thumbnail beside the name and the actions on one
+          // row, so the tabs and the overview come on the first screen, as in a console.
+          className={`${PANEL} grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:gap-6 sm:p-4`}
         >
-          <VehicleImage
-            src={vehicle.imageUrl}
-            kind={vehicle.category}
-            sizes="(min-width: 640px) 16rem, 100vw"
-            priority
-          />
-          <div className="min-w-0 space-y-3 max-sm:px-1 max-sm:pb-1">
-            <div className="space-y-2">
+          <div>
+            <VehicleImage
+              src={vehicle.imageUrl}
+              kind={vehicle.category}
+              sizes="(min-width: 640px) 16rem, 6rem"
+              priority
+            />
+          </div>
+          <div className="contents sm:block sm:min-w-0 sm:space-y-3">
+            <div className="min-w-0 space-y-1 sm:space-y-2">
               <p className={`${LABEL} text-muted`}>{tc(`category.${vehicle.category}`)}</p>
-              <h1 className={PAGE_TITLE}>
+              <h1 className={`${PAGE_TITLE} max-sm:!text-xl`}>
                 {vehicle.brand} {vehicle.model}
               </h1>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -160,21 +181,22 @@ async function VehicleFile({
                 <VehicleStateBadge state={state} label={ta(`vehicleState.${state}`)} />
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Phones: three equal buttons across the panel, smaller than elsewhere. */}
+            <div className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-3 max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-xs">
               <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
                 {ta("vehicleForm.edit")}
               </Link>
               <Link href="/admin/planning" className={BUTTON_SECONDARY}>
                 {tp("openPlanning")}
               </Link>
-              {maintenance && (
-                <ActionButton
-                  variant={maintenance.inService ? "danger" : "primary"}
-                  label={tag(maintenance.inService ? "takeOutOfService" : "putInService")}
-                  confirm={tag(
-                    maintenance.inService ? "takeOutOfServiceConfirm" : "putInServiceConfirm",
-                  )}
-                  action={setVehicleInServiceAction.bind(null, vehicle.id, !maintenance.inService)}
+              {!vehicle.retiredAt && (
+                <VehicleHoldForm
+                  current={hold ?? "IN_SERVICE"}
+                  action={setVehicleHoldAction.bind(null, vehicle.id)}
+                  choices={(["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
+                    const s = value === "IN_SERVICE" ? "available" : holdState(value);
+                    return { value, state: s, label: ta(`vehicleState.${s}`), hint: th(s) };
+                  })}
                 />
               )}
             </div>
@@ -206,287 +228,304 @@ async function VehicleFile({
         )}
       </header>
 
-      {/* The car at a glance: four tiles, red when something needs doing. */}
-      {maintenance && (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Tile title={tt("price")}>
-            <p className="text-2xl font-semibold tabular-nums">
-              {formatCents(format, vehicle.dailyRateCents)}
-              <span className="text-muted text-sm font-normal"> {ta("vehicleForm.perDay")}</span>
-            </p>
-            <p className="text-sm">
-              {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
-            </p>
-            <DailyRateForm
-              action={setDailyRateAction.bind(null, vehicle.id)}
-              current={(vehicle.dailyRateCents / 100).toFixed(2).replace(".", ",")}
-            />
-          </Tile>
-          <Tile title={tt("service")} warn={!maintenance.inService}>
-            <p className="text-lg font-semibold">
-              {current
-                ? tt("rented")
-                : maintenance.inService
-                  ? tt("inService")
-                  : tt("outOfService")}
-            </p>
-            {current && (
-              <p className="text-sm">
-                {tt("rentedBy", {
-                  name: current.user.name,
-                  date: formatDateTime(format, current.endAt ?? openEnd),
-                })}
+      {/* One task per tab (owner request, D52): the file used to be one long scroll. Each tab
+          has its own address (?tab=), so the planning and the dashboard link straight to it. */}
+      <TabLinks
+        look="pills"
+        tour="vehicle-tabs"
+        label={t("tabs.label")}
+        current={tab}
+        tabs={TABS.map((k) => ({
+          key: k,
+          label: t(`tabs.${k}`),
+          href:
+            k === "overview"
+              ? `/admin/vehicles/${vehicle.id}`
+              : `/admin/vehicles/${vehicle.id}?tab=${k}`,
+          count:
+            k === "damages" ? open.length : k === "calendar" ? calendar.upcoming.length : undefined,
+        }))}
+      />
+
+      {tab === "overview" && (
+        <>
+          {/* The car at a glance: two tiles, red when something needs doing. */}
+          {maintenance && (
+            <ul className="grid gap-4 sm:grid-cols-2">
+              <Tile title={tt("maintenance")} warn={maintenance.alerts.some((a) => a.overdue)}>
+                <dl className="space-y-1 text-sm">
+                  {[
+                    [
+                      tt("inspection"),
+                      maintenance.technicalInspectionDueOn
+                        ? format.dateTime(maintenance.technicalInspectionDueOn, {
+                            dateStyle: "medium",
+                            timeZone: "UTC",
+                          })
+                        : tag("notFilled"),
+                    ],
+                    [
+                      tt("odometer"),
+                      maintenance.currentKm === null
+                        ? tag("notFilled")
+                        : t("km", { km: format.number(maintenance.currentKm) }),
+                    ],
+                    [tt("nextService"), t("km", { km: format.number(maintenance.nextServiceKm) })],
+                  ].map(([term, value]) => (
+                    <div key={term} className="flex justify-between gap-3">
+                      <dt className="text-muted">{term}</dt>
+                      <dd className="text-right font-medium tabular-nums">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Tile>
+              <Tile title={tt("insurance")}>
+                <dl className="space-y-1 text-sm">
+                  {[
+                    [tt("insurer"), maintenance.insurance.insurerName ?? tag("notFilled")],
+                    [tt("policy"), maintenance.insurance.policyNumber ?? tag("notFilled")],
+                    [
+                      tt("excess"),
+                      maintenance.insurance.excessCents === null
+                        ? tag("notFilled")
+                        : formatCents(format, maintenance.insurance.excessCents),
+                    ],
+                  ].map(([term, value]) => (
+                    <div key={term} className="flex justify-between gap-3">
+                      <dt className="text-muted">{term}</dt>
+                      <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Tile>
+            </ul>
+          )}
+          {/* Last in the overview, out of the daily work: taking the car out of the fleet for good. */}
+          {(removal === "delete" || removal === "retire") && (
+            <section
+              aria-labelledby="removal"
+              className={`${PANEL_BODY} border-l-danger space-y-3 border-l-4`}
+            >
+              <h2 id="removal" className={SECTION_TITLE}>
+                {tr("deleteTitle")}
+              </h2>
+              <p className="text-muted max-w-prose text-sm">
+                {tr(removal === "delete" ? "deleteText" : "retireText")}
               </p>
-            )}
-            {!maintenance.inService && maintenance.outOfServiceSince && (
-              <p className="text-sm">
-                {tt("since", {
-                  date: formatDateTime(format, maintenance.outOfServiceSince),
+              <ActionButton
+                variant="danger"
+                label={tr("delete")}
+                confirm={tr(removal === "delete" ? "deleteConfirm" : "retireConfirm", {
+                  plate: vehicle.plate,
                 })}
-              </p>
-            )}
-          </Tile>
-          <Tile title={tt("maintenance")} warn={maintenance.alerts.some((a) => a.overdue)}>
-            <dl className="space-y-1 text-sm">
-              {[
-                [
-                  tt("inspection"),
-                  maintenance.technicalInspectionDueOn
-                    ? format.dateTime(maintenance.technicalInspectionDueOn, {
-                        dateStyle: "medium",
-                        timeZone: "UTC",
-                      })
-                    : tag("notFilled"),
-                ],
-                [
-                  tt("odometer"),
-                  maintenance.currentKm === null
-                    ? tag("notFilled")
-                    : t("km", { km: format.number(maintenance.currentKm) }),
-                ],
-                [tt("nextService"), t("km", { km: format.number(maintenance.nextServiceKm) })],
-              ].map(([term, value]) => (
-                <div key={term} className="flex justify-between gap-3">
-                  <dt className="text-muted">{term}</dt>
-                  <dd className="text-right font-medium tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Tile>
-          <Tile title={tt("insurance")}>
-            <dl className="space-y-1 text-sm">
-              {[
-                [tt("insurer"), maintenance.insurance.insurerName ?? tag("notFilled")],
-                [tt("policy"), maintenance.insurance.policyNumber ?? tag("notFilled")],
-                [
-                  tt("excess"),
-                  maintenance.insurance.excessCents === null
-                    ? tag("notFilled")
-                    : formatCents(format, maintenance.insurance.excessCents),
-                ],
-              ].map(([term, value]) => (
-                <div key={term} className="flex justify-between gap-3">
-                  <dt className="text-muted">{term}</dt>
-                  <dd className="min-w-0 text-right font-medium break-words">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </Tile>
-        </ul>
+                action={deleteVehicleAction.bind(null, vehicle.id, locale)}
+              />
+            </section>
+          )}
+        </>
       )}
 
-      <section id="calendar" className={`${PANEL_BODY} scroll-mt-20 space-y-5`}>
-        <div className="space-y-2">
-          <h2 className={SECTION_TITLE}>{tap("title")}</h2>
-        </div>
-        <VehicleCalendar
-          vehicleId={vehicle.id}
-          month={month}
-          today={today}
-          bookings={calendar.bookings}
-          appointments={calendar.appointments}
-        />
-        <div className="space-y-3">
-          <h3 className={SUBSECTION_TITLE}>{tap("upcoming")}</h3>
-          {calendar.upcoming.length === 0 ? (
-            <p className="text-muted text-sm">{tap("noUpcoming")}</p>
+      {tab === "calendar" && (
+        <section id="calendar" className={`${PANEL_BODY} scroll-mt-20 space-y-5`}>
+          {/* The title and, beside it, the button that opens the appointment popup. */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className={SECTION_TITLE}>{tap("title")}</h2>
+            {/* id "block": the planning's "block dates" link lands here (?block=1). */}
+            <div id="block" className="scroll-mt-20">
+              <AppointmentDialog
+                vehicleId={vehicle.id}
+                today={today}
+                openAtFirst={query.block === "1"}
+              />
+            </div>
+          </div>
+          <VehicleCalendar
+            vehicleId={vehicle.id}
+            month={month}
+            today={today}
+            bookings={calendar.bookings}
+            appointments={calendar.appointments}
+          />
+          <div className="space-y-3">
+            <h3 className={SUBSECTION_TITLE}>{tap("upcoming")}</h3>
+            {calendar.upcoming.length === 0 ? (
+              <p className="text-muted text-sm">{tap("noUpcoming")}</p>
+            ) : (
+              <ul className="divide-y border-t">
+                {calendar.upcoming.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm"
+                  >
+                    <span className="text-danger font-medium">{tap(`kind.${a.kind}`)}</span>
+                    <span>{tap("period", { start: when(a.startAt), end: when(a.endAt) })}</span>
+                    {a.notes && <span className="text-muted">{a.notes}</span>}
+                    {a.createdBy && (
+                      <span className="text-muted text-xs">
+                        {tap("createdBy", { name: a.createdBy.name })}
+                      </span>
+                    )}
+                    <span className="ml-auto">
+                      <ActionButton
+                        variant="danger"
+                        label={tap("delete")}
+                        confirm={tap("deleteConfirm")}
+                        action={deleteAppointmentAction.bind(null, a.id)}
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      )}
+
+      {tab === "damages" && (
+        <>
+          <section data-tour="damages" className={`${PANEL_BODY} space-y-5`}>
+            <h2 className={SECTION_TITLE}>
+              {t("openDamages")}{" "}
+              <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>
+                ({open.length})
+              </span>
+            </h2>
+            {open.length === 0 ? (
+              <p className="text-muted">{t("noOpenDamage")}</p>
+            ) : (
+              <DamageList damages={open} meta={source} />
+            )}
+            <details className="group">
+              <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
+                {t("addDamage")}
+              </summary>
+              <div className="mt-4">
+                <DamageForm vehicleId={vehicle.id} />
+              </div>
+            </details>
+          </section>
+
+          <section className={`${PANEL_BODY} space-y-5`}>
+            <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
+            <details className="group">
+              <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
+                {t("addRepair")}
+              </summary>
+              <div className="mt-4">
+                <RepairForm
+                  vehicleId={vehicle.id}
+                  today={today}
+                  garages={garages}
+                  openDamages={open.map((d) => ({
+                    id: d.id,
+                    label: `${place(d)} — ${d.description}`,
+                  }))}
+                />
+              </div>
+            </details>
+            {vehicle.repairs.length === 0 ? (
+              <p className="text-muted">{t("noRepair")}</p>
+            ) : (
+              <ol className="space-y-6">
+                {vehicle.repairs.map((r) => (
+                  <li key={r.id} className="space-y-3 border-t pt-4">
+                    <p className={`${LABEL} text-muted`}>
+                      {[
+                        format.dateTime(r.performedAt, DAY),
+                        r.garage,
+                        r.mileageKm !== null && t("km", { km: format.number(r.mileageKm) }),
+                        r.costCents !== null && formatCents(format, r.costCents),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
+                    <p className="whitespace-pre-line">{r.description}</p>
+                    {r.damages.length > 0 && (
+                      <p className="text-sm">
+                        {t("fixed")} {r.damages.map(place).join(", ")}
+                      </p>
+                    )}
+                    {r.createdBy && (
+                      <p className="text-muted text-xs">
+                        {t("loggedBy", { name: r.createdBy.name })}
+                      </p>
+                    )}
+                    <PhotoGrid photos={r.photos} />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          {fixed.length > 0 && (
+            <section className={`${PANEL_BODY} space-y-5`}>
+              <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
+              {fixed.map((d) => (
+                <DamageItem
+                  key={d.id}
+                  damage={d}
+                  meta={`${source(d)} · ${t("repairedOn", { date: format.dateTime(d.repair!.performedAt, DAY) })}`}
+                />
+              ))}
+            </section>
+          )}
+        </>
+      )}
+
+      {tab === "offer" && maintenance && (
+        <>
+          <ul className="grid gap-4 sm:grid-cols-2">
+            <Tile title={tt("price")}>
+              <p className="text-2xl font-semibold tabular-nums">
+                {formatCents(format, vehicle.dailyRateCents)}
+                <span className="text-muted text-sm font-normal"> {ta("vehicleForm.perDay")}</span>
+              </p>
+              <p className="text-sm">
+                {ta(vehicle.active ? "vehicleForm.isActive" : "vehicleForm.isInactive")}
+              </p>
+              <DailyRateForm
+                action={setDailyRateAction.bind(null, vehicle.id)}
+                current={(vehicle.dailyRateCents / 100).toFixed(2).replace(".", ",")}
+              />
+            </Tile>
+          </ul>
+          <VehicleDiscounts vehicle={vehicle} now={now} />
+          <VehicleOptions vehicleId={vehicle.id} />
+        </>
+      )}
+
+      {tab === "history" && (
+        <section className={`${PANEL_BODY} space-y-5`}>
+          <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
+          {vehicle.bookings.length === 0 ? (
+            <p className="text-muted">{t("noInspection")}</p>
           ) : (
             <ul className="divide-y border-t">
-              {calendar.upcoming.map((a) => (
-                <li key={a.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
-                  <span className="text-danger font-medium">{tap(`kind.${a.kind}`)}</span>
-                  <span>{tap("period", { start: when(a.startAt), end: when(a.endAt) })}</span>
-                  {a.notes && <span className="text-muted">{a.notes}</span>}
-                  {a.createdBy && (
-                    <span className="text-muted text-xs">
-                      {tap("createdBy", { name: a.createdBy.name })}
+              {vehicle.bookings.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
+                  <Link href={`/admin/bookings/${b.id}`} className="text-link font-mono underline">
+                    {b.reference}
+                  </Link>
+                  {b.inspections.map((i) => (
+                    <span key={i.kind} className="inline-flex flex-wrap items-center gap-2">
+                      <span className={`${LABEL} text-muted`}>{t(`kind.${i.kind}`)}</span>
+                      <span className="tabular-nums">
+                        {t("km", { km: format.number(i.mileageKm) })}
+                      </span>
+                      <FuelGauge eighths={i.fuelEighths} />
                     </span>
-                  )}
-                  <span className="ml-auto">
-                    <ActionButton
-                      variant="danger"
-                      label={tap("delete")}
-                      confirm={tap("deleteConfirm")}
-                      action={deleteAppointmentAction.bind(null, a.id)}
-                    />
-                  </span>
+                  ))}
                 </li>
               ))}
             </ul>
           )}
-        </div>
-        {/* Opened from the planning's "block dates" link (?block=1). */}
-        <details id="block" className="group scroll-mt-20" open={query.block === "1"}>
-          <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{tap("add")}</summary>
-          <div className="mt-4">
-            <AppointmentForm vehicleId={vehicle.id} today={today} />
-          </div>
-        </details>
-      </section>
-
-      <section data-tour="damages" className={`${PANEL_BODY} space-y-5`}>
-        <h2 className={SECTION_TITLE}>
-          {t("openDamages")}{" "}
-          <span className={`tabular-nums ${open.length > 0 ? "text-danger" : "text-muted"}`}>
-            ({open.length})
-          </span>
-        </h2>
-        {open.length === 0 ? (
-          <p className="text-muted">{t("noOpenDamage")}</p>
-        ) : (
-          <DamageList damages={open} meta={source} />
-        )}
-        <details className="group">
-          <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addDamage")}</summary>
-          <div className="mt-4">
-            <DamageForm vehicleId={vehicle.id} />
-          </div>
-        </details>
-      </section>
-
-      <section className={`${PANEL_BODY} space-y-5`}>
-        <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
-        <details className="group">
-          <summary className={`${ACTION_LINK} cursor-pointer list-none`}>{t("addRepair")}</summary>
-          <div className="mt-4">
-            <RepairForm
-              vehicleId={vehicle.id}
-              today={today}
-              garages={garages}
-              openDamages={open.map((d) => ({
-                id: d.id,
-                label: `${place(d)} — ${d.description}`,
-              }))}
-            />
-          </div>
-        </details>
-        {vehicle.repairs.length === 0 ? (
-          <p className="text-muted">{t("noRepair")}</p>
-        ) : (
-          <ol className="space-y-6">
-            {vehicle.repairs.map((r) => (
-              <li key={r.id} className="space-y-3 border-t pt-4">
-                <p className={`${LABEL} text-muted`}>
-                  {[
-                    format.dateTime(r.performedAt, DAY),
-                    r.garage,
-                    r.mileageKm !== null && t("km", { km: format.number(r.mileageKm) }),
-                    r.costCents !== null && formatCents(format, r.costCents),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-                <p className="whitespace-pre-line">{r.description}</p>
-                {r.damages.length > 0 && (
-                  <p className="text-sm">
-                    {t("fixed")} {r.damages.map(place).join(", ")}
-                  </p>
-                )}
-                {r.createdBy && (
-                  <p className="text-muted text-xs">{t("loggedBy", { name: r.createdBy.name })}</p>
-                )}
-                <PhotoGrid photos={r.photos} />
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
-      <VehicleDiscounts vehicle={vehicle} now={now} />
-      <VehicleOptions vehicleId={vehicle.id} />
-
-      {fixed.length > 0 && (
-        <section className={`${PANEL_BODY} space-y-5`}>
-          <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
-          {fixed.map((d) => (
-            <DamageItem
-              key={d.id}
-              damage={d}
-              meta={`${source(d)} · ${t("repairedOn", { date: format.dateTime(d.repair!.performedAt, DAY) })}`}
-            />
-          ))}
         </section>
       )}
 
-      <section className={`${PANEL_BODY} space-y-5`}>
-        <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
-        {vehicle.bookings.length === 0 ? (
-          <p className="text-muted">{t("noInspection")}</p>
-        ) : (
-          <ul className="divide-y border-t">
-            {vehicle.bookings.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
-                <Link href={`/admin/bookings/${b.id}`} className="text-link font-mono underline">
-                  {b.reference}
-                </Link>
-                {b.inspections.map((i) => (
-                  <span key={i.kind} className="inline-flex flex-wrap items-center gap-2">
-                    <span className={`${LABEL} text-muted`}>{t(`kind.${i.kind}`)}</span>
-                    <span className="tabular-nums">
-                      {t("km", { km: format.number(i.mileageKm) })}
-                    </span>
-                    <FuelGauge eighths={i.fuelEighths} />
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {/* Papers of the car (D35): registration, inspection report, insurance; supplier invoices. */}
-      <section className={`${PANEL_BODY} space-y-8`}>
-        <ScanSection kind="VEHICLE_DOCUMENT" targetId={vehicle.id} level={2} />
-        <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
-      </section>
-
-      {/* Last on the page, out of the daily work: taking the car out of the fleet for good. */}
-      {(removal === "delete" || removal === "retire") && (
-        <section
-          aria-labelledby="removal"
-          className={`${PANEL_BODY} border-l-danger space-y-3 border-l-4`}
-        >
-          <h2 id="removal" className={SECTION_TITLE}>
-            {tr(removal === "delete" ? "deleteTitle" : "retireTitle")}
-          </h2>
-          <p className="text-muted max-w-prose text-sm">
-            {tr(removal === "delete" ? "deleteText" : "retireText")}
-          </p>
-          {removal === "delete" ? (
-            <ActionButton
-              variant="danger"
-              label={tr("delete")}
-              confirm={tr("deleteConfirm", { plate: vehicle.plate })}
-              action={deleteVehicleAction.bind(null, vehicle.id, locale)}
-            />
-          ) : (
-            <ActionButton
-              variant="danger"
-              label={tr("retire")}
-              confirm={tr("retireConfirm", { plate: vehicle.plate })}
-              action={retireVehicleAction.bind(null, vehicle.id)}
-            />
-          )}
+      {tab === "papers" && (
+        <section className={`${PANEL_BODY} space-y-8`}>
+          <ScanSection kind="VEHICLE_DOCUMENT" targetId={vehicle.id} level={2} />
+          <ScanSection kind="SUPPLIER_INVOICE" targetId={vehicle.id} level={2} />
         </section>
       )}
     </article>
@@ -612,8 +651,12 @@ async function VehicleOptions({ vehicleId }: { vehicleId: string }) {
   const perDay = (cents: number) => t("perDay", { amount: formatCents(format, cents) });
   return (
     <section id="options" className={`${PANEL_BODY} scroll-mt-20 space-y-5`}>
-      <h2 className={SECTION_TITLE}>{t("vehicleTitle")}</h2>
-      <p className="text-muted text-sm">{t("vehicleIntro")}</p>
+      <h2 className={`${SECTION_TITLE} flex items-center gap-2`}>
+        {t("vehicleTitle")}
+        <Tip text={t("vehicleIntro")} focusable>
+          <InfoIcon />
+        </Tip>
+      </h2>
       <div className="space-y-3">
         <h3 className="font-semibold">{t("ownTitle")}</h3>
         {own.length === 0 ? (
@@ -676,5 +719,17 @@ async function VehicleOptions({ vehicleId }: { vehicleId: string }) {
         </Link>
       </div>
     </section>
+  );
+}
+
+/** The "i" of an info bubble (Tip): the explanation opens on hover, tap or keyboard focus. */
+function InfoIcon() {
+  return (
+    <span
+      aria-hidden="true"
+      className="text-muted grid size-5 place-items-center rounded-full border text-xs font-semibold"
+    >
+      i
+    </span>
   );
 }

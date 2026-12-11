@@ -9,6 +9,7 @@ import { parsePermissions, parseStaffRoleName } from "@/server/roles";
 import {
   cancelAccountDeletion,
   deleteUnverifiedAccount,
+  deleteVerifiedAccountNow,
   scheduleAccountDeletion,
 } from "@/server/account-deletion";
 import {
@@ -231,6 +232,22 @@ export async function scheduleDeletionAction(userId: string): Promise<AdminFormS
     targetType: "user",
     targetId: userId,
     details: { at: result.at.toISOString() },
+  });
+  refresh();
+  return { done: true };
+}
+
+/** Developer only: a verified customer deleted now, without the 48 h; told by email once done. */
+export async function deleteVerifiedNowAction(userId: string): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
+  const result = await deleteVerifiedAccountNow(userId, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "user.delete",
+    targetType: "user",
+    targetId: userId,
+    details: { immediate: true },
   });
   refresh();
   return { done: true };

@@ -32,9 +32,15 @@ export function StickySearchBar({
   const action = getPathname({ href: "/cars", locale: useLocale() });
 
   useEffect(() => {
-    const form = document.getElementById(formId);
-    if (!(form instanceof HTMLFormElement)) return;
+    // The hero form is looked up each time, never kept: the Suspense fallback form is replaced
+    // by the prefilled one after this effect may have run, and a kept node would be detached.
+    const heroForm = () => {
+      const form = document.getElementById(formId);
+      return form instanceof HTMLFormElement ? form : null;
+    };
     const read = () => {
+      const form = heroForm();
+      if (!form) return;
       const get = (name: string) =>
         (form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "";
       setValues({
@@ -44,17 +50,29 @@ export function StickySearchBar({
         endTime: get("endTime"),
       });
     };
+    const onChange = (e: Event) => {
+      if ((e.target as HTMLInputElement | null)?.form?.id === formId) read();
+    };
+    // Shown once the panel is above the header (60px); hidden again when it comes back. On a
+    // phone it stays down to the end of the page: the footer leaves room for it (site-footer.tsx).
+    let wasShown = false;
+    const place = () => {
+      const form = heroForm();
+      const now = form !== null && form.getBoundingClientRect().bottom < 60;
+      // Take the hero's latest dates as the bar comes in (the prefilled form may be new).
+      if (now && !wasShown) read();
+      wasShown = now;
+      setShown(now);
+    };
     read();
-    form.addEventListener("change", read);
-    // Shown once the panel is above the screen; hidden again when it comes back.
-    const observer = new IntersectionObserver(
-      ([entry]) => setShown(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      { rootMargin: "-60px 0px 0px 0px" },
-    );
-    observer.observe(form);
+    place();
+    document.addEventListener("change", onChange);
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", place);
     return () => {
-      form.removeEventListener("change", read);
-      observer.disconnect();
+      document.removeEventListener("change", onChange);
+      window.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
     };
   }, [formId]);
 
@@ -94,8 +112,13 @@ export function StickySearchBar({
       // inert: off screen, its fields must not be reachable with the keyboard either.
       inert={!shown}
       aria-hidden={!shown}
+      // The footer reads it to leave room for the bar on a phone (site-footer.tsx).
+      data-sticky-search
       // Its own surface and an orange rule: it must not read as part of the header above it.
-      className={`bg-surface shadow-raised border-accent fixed inset-x-0 top-15 z-30 border-b-2 motion-safe:transition-transform motion-safe:duration-200 print:hidden ${shown ? "translate-y-0" : "-translate-y-[calc(100%+4rem)]"}`}
+      // Phone: at the foot of the screen, just above the tab bar (mobile-tab-bar.tsx, 3.5rem + its
+      // border), within thumb reach (owner request); it slides up from behind the tab bar.
+      // Tablet and up: under the header, sliding down from behind it.
+      className={`bg-surface shadow-raised border-accent fixed inset-x-0 z-30 motion-safe:transition-transform motion-safe:duration-200 max-md:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-md:border-t-2 md:top-15 md:border-b-2 print:hidden ${shown ? "translate-y-0" : "max-md:translate-y-[calc(100%+5rem)] md:-translate-y-[calc(100%+4rem)]"}`}
     >
       <form
         action={action}

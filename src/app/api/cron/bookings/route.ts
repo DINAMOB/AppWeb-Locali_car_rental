@@ -2,6 +2,7 @@ import { env } from "@/lib/env";
 import { checkCronAuthorization } from "@/lib/retention";
 import { expireStaleBookings } from "@/server/bookings";
 import { runScheduledDeletions } from "@/server/account-deletion";
+import { purgeStaleDrafts } from "@/server/booking-drafts";
 import { sendDepositReminders } from "@/server/deposits";
 import { sendSignReminders } from "@/server/staff-alerts";
 
@@ -22,8 +23,10 @@ export async function POST(request: Request) {
   const signReminders = await sendSignReminders(now);
   // Accounts whose 48 h warning is over (src/server/account-deletion.ts).
   const accounts = await runScheduledDeletions(now);
+  // Agency drafts not saved again for 30 days (D55).
+  const drafts = await purgeStaleDrafts(now);
   return Response.json(
-    { released, reminded, signReminders, accounts },
+    { released, reminded, signReminders, accounts, drafts },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

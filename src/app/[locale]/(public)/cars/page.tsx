@@ -78,13 +78,6 @@ async function SearchResults({
           </p>
         )}
 
-        {/* No dates yet: the price shown is per day and every car is listed, booked or not. */}
-        {search.kind === "none" && (
-          <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3 text-sm">
-            {t("pickDates")}
-          </p>
-        )}
-
         <p role="status" className={`${LABEL} text-muted`}>
           {search.kind === "valid"
             ? ts("results", { count: vehicles.length })
@@ -110,7 +103,7 @@ async function SearchResults({
                       category={t(`category.${v.category}`)}
                       kind={v.category}
                       imageUrl={v.imageUrl}
-                      sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 640px) 50vw, 30vw"
+                      sizes="(min-width: 1280px) 30vw, (min-width: 1024px) 40vw, (min-width: 640px) 50vw, 88px"
                       specs={[
                         t("seats", { count: v.seats }),
                         t(`transmission.${v.transmission}`),

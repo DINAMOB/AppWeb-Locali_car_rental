@@ -16,6 +16,7 @@ export function ActionButton({
   confirm,
   variant = "secondary",
   doneLabel,
+  small = false,
 }: {
   action: () => Promise<AdminFormState>;
   label: string;
@@ -24,6 +25,8 @@ export function ActionButton({
   variant?: "primary" | "secondary" | "danger";
   /** Shown once the action succeeded, when it has no other visible effect (email sent…). */
   doneLabel?: string;
+  /** Lower and narrower, for a row of actions at the foot of a card. */
+  small?: boolean;
 }) {
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState<AdminFormState>(() => action(), {});
@@ -39,13 +42,13 @@ export function ActionButton({
         type="submit"
         disabled={pending}
         aria-busy={pending}
-        className={
+        className={`${
           variant === "primary"
             ? BUTTON_PRIMARY
             : variant === "danger"
               ? BUTTON_DANGER
               : BUTTON_SECONDARY
-        }
+        } ${small ? "!min-h-10 !px-3" : ""}`}
       >
         {pending ? t("working") : label}
       </button>

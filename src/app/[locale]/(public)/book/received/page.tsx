@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
+import { ClearOnlineDraft } from "@/components/online-draft";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
 import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE } from "@/components/ui";
@@ -72,6 +73,7 @@ async function Received({
     : (["step1", "linkStep2", "linkStep3"] as const);
   return (
     <article className="mx-auto max-w-2xl space-y-8 py-4 md:py-8">
+      <ClearOnlineDraft />
       <header className="space-y-3">
         <h1 className="text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
         {reference && (

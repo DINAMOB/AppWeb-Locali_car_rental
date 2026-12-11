@@ -30,6 +30,7 @@ export function RescheduleForm({
   action,
   defaults,
   labels,
+  startFixed = false,
 }: {
   action: (prev: RescheduleFormState, formData: FormData) => Promise<RescheduleFormState>;
   defaults: {
@@ -39,6 +40,8 @@ export function RescheduleForm({
     rate: string;
   };
   labels: Labels;
+  /** The car is out: the departure happened, only the return moves (sent unchanged). */
+  startFixed?: boolean;
 }) {
   const [state, run, pending] = useActionState(action, {});
   const slots = (time: string) => (TIME_SLOTS.includes(time) ? TIME_SLOTS : [...TIME_SLOTS, time]);
@@ -49,6 +52,7 @@ export function RescheduleForm({
         <DateField
           name={`${name}Date`}
           required
+          min="today"
           after={name === "end" ? "startDate" : undefined}
           className={FIELD_PICKER}
           defaultValue={value.date}
@@ -76,7 +80,14 @@ export function RescheduleForm({
       }}
       className="space-y-4"
     >
-      {moment("start", labels.departure, defaults.start)}
+      {startFixed ? (
+        <>
+          <input type="hidden" name="startDate" value={defaults.start.date} />
+          <input type="hidden" name="startTime" value={defaults.start.time} />
+        </>
+      ) : (
+        moment("start", labels.departure, defaults.start)
+      )}
       {moment("end", labels.return, defaults.end)}
       <div className="grid max-w-xl gap-3 sm:grid-cols-[10rem_1fr]">
         <Field label={labels.rate}>

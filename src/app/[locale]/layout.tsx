@@ -1,11 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow_Condensed, Geist_Mono, Poppins } from "next/font/google";
+import { OnlineDraftBanner } from "@/components/online-draft";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
-import { MobileTabBar } from "@/components/mobile-tab-bar";
+import { PublicTabBar } from "@/components/public-tab-bar";
 import { TipLayer } from "@/components/tip-layer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -69,9 +70,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   // Only namespaces used by Client Components are sent to the browser.
   // Add one here when a new "use client" component calls useTranslations, or, for a namespace
   // used in one section only, in that section (admin/layout.tsx, account/layout.tsx).
-  const [{ Nav, Auth, Common, Errors, Tabs }, tNav] = await Promise.all([
+  const [{ Nav, Auth, Common, Errors, Tabs }, tNav, tDraft] = await Promise.all([
     getMessages(),
     getTranslations({ locale, namespace: "Nav" }),
+    getTranslations({ locale, namespace: "OnlineDraft" }),
   ]);
 
   return (
@@ -101,13 +103,24 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <Suspense fallback={null}>
             <AdminSecurityBanner />
           </Suspense>
+          {/* An online booking left on its summary (D56): read in the browser only. It reads the
+              current path (usePathname), unknown before the request on [id] pages: hence Suspense. */}
+          <Suspense fallback={null}>
+            <OnlineDraftBanner
+              labels={{
+                title: tDraft("title"),
+                resume: tDraft("resume"),
+                dismiss: tDraft("dismiss"),
+              }}
+            />
+          </Suspense>
           <main id="main" tabIndex={-1} className="wrap flex-1 py-8 outline-none">
             {children}
           </main>
           <SiteFooter />
           {/* Reads the current path: request data, hence Suspense. */}
           <Suspense fallback={null}>
-            <MobileTabBar />
+            <PublicTabBar />
           </Suspense>
           <TipLayer />
         </NextIntlClientProvider>

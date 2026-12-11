@@ -1,21 +1,34 @@
 // Options a customer may take with a car (D47): a car's own options (the Duster's roof tent) and
 // the global ones of the catalogue switched on for it (a baby seat). Billed per rental day on top
-// of the rental, never discounted. Pure: the booking pages, createBooking and the tests.
+// of the rental, never discounted. Packages ("forfaits", D54): global options billed once per
+// rental whatever its length (a child seat 15 €), offered with every car. Pure: the booking
+// pages, createBooking and the tests.
+
+/** Mirrors the Prisma enum OptionUnit: per rental day, or once for the whole rental. */
+export const OPTION_UNITS = ["DAY", "RENTAL"] as const;
+export type OptionUnit = (typeof OPTION_UNITS)[number];
 
 /** An option as offered, or as frozen on a booking (BookingOption: no id once it is gone). */
 export type RentalOptionPrice = {
   id?: string | null;
   name: string;
   description?: string;
+  /** Per day for DAY (the default, also for copies made before D54); whole price for RENTAL. */
   dailyRateCents: number;
+  unit?: OptionUnit;
 };
+
+/** What one option costs over a rental of `days` billed days. */
+export const optionTotalCents = (o: { dailyRateCents: number; unit?: OptionUnit }, days: number) =>
+  o.unit === "RENTAL" ? o.dailyRateCents : days * o.dailyRateCents;
 
 /** Query string / form field carrying the chosen option ids (repeated). */
 export const OPTION_FIELD = "option";
 
-/** Per-day amount of the options, for an extension (days × this). */
-export const optionsDailyCents = (options: readonly { dailyRateCents: number }[]) =>
-  options.reduce((sum, o) => sum + o.dailyRateCents, 0);
+/** Per-day amount of the options, for an extension (days × this): packages are billed once only. */
+export const optionsDailyCents = (
+  options: readonly { dailyRateCents: number; unit?: OptionUnit }[],
+) => options.reduce((sum, o) => sum + (o.unit === "RENTAL" ? 0 : o.dailyRateCents), 0);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** At most this many ids are read: a car never offers more. */

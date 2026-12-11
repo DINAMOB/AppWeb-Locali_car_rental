@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import { BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, FIELD_CONTROL } from "@/components/ui";
 import { Field } from "@/components/field";
 import { authClient } from "@/lib/auth-client";
 
@@ -31,11 +31,7 @@ export function ChangeEmailForm({
 
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="text-link inline-flex min-h-11 items-center underline"
-      >
+      <button type="button" onClick={() => setOpen(true)} className={ACTION_LINK}>
         {t("start")}
       </button>
     );
@@ -79,7 +75,7 @@ export function ChangeEmailForm({
         <button type="submit" disabled={state === "sending"} className={BUTTON_PRIMARY}>
           {t("submit")}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="text-link underline">
+        <button type="button" onClick={() => setOpen(false)} className={ACTION_LINK}>
           {t("cancel")}
         </button>
       </div>

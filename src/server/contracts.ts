@@ -38,7 +38,7 @@ export async function createContract(
       endAt: true,
       dailyRateCents: true,
       deliveryFeeCents: true,
-      options: { select: { name: true, description: true, dailyRateCents: true } },
+      options: { select: { name: true, description: true, dailyRateCents: true, unit: true } },
       deliveryKm: true,
       discountCents: true,
       discountPercent: true,

@@ -1,7 +1,9 @@
 import { getLegalInfo } from "@/server/legal-documents";
 import { PhaseBadge } from "@/components/status-badge";
+import { ClearOnlineDraft } from "@/components/online-draft";
 import { phaseOf } from "@/lib/booking-status";
 import { AgencyLocation } from "@/components/agency-location";
+import { AGENCY } from "@/lib/agency";
 import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -13,9 +15,8 @@ import { ExtensionForm } from "@/components/extension-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, DISCLOSURE, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
+import { DISCLOSURE, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
 import { Field } from "@/components/field";
-import { Link } from "@/i18n/navigation";
 import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
 import { agencyParts, isExtendable } from "@/lib/extension";
 import { formatCents } from "@/lib/money";
@@ -125,8 +126,12 @@ async function BookingReports({
     previous: formatCents(format, r.previousTotalCents),
   });
 
+  const atAgency = places.pickup === AGENCY.address && places.dropoff === AGENCY.address;
+
   return (
     <article className="space-y-10">
+      {/* Just ordered online: the draft kept in this browser (D56) has done its job. */}
+      {justBooked && <ClearOnlineDraft />}
       {justBooked && (
         <section
           role="status"
@@ -138,30 +143,31 @@ async function BookingReports({
           <p className="text-sm">{tb("booked.next")}</p>
         </section>
       )}
-      <header className="space-y-3">
-        <Link href="/account/bookings" className={ACTION_LINK}>
-          <span aria-hidden="true">←</span>
-          {ta("bookings")}
-        </Link>
-        <p className={`${LABEL} text-muted font-mono`}>{booking.reference}</p>
-        <p className="text-muted text-sm">
-          {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
-        </p>
-        <h1 className="font-display text-[clamp(2.25rem,1.6rem+2.4vw,3.5rem)]">
-          {booking.vehicle.brand} {booking.vehicle.model}{" "}
-          <span className="text-muted font-mono text-base font-normal tracking-normal normal-case">
-            {booking.vehicle.plate}
-          </span>
+      {/* Same head as the other account pages (rule, small label, condensed title); the account
+          menu leads back to the list. The plate on its own line: glued to the title, it broke. */}
+      <header className="space-y-3 border-t pt-6">
+        <p className={`${LABEL} text-muted`}>{ta("reference", { reference: booking.reference })}</p>
+        <h1 className="font-display text-[clamp(2rem,1.4rem+1.8vw,3rem)]">
+          {booking.vehicle.brand} {booking.vehicle.model}
         </h1>
+        {booking.vehicle.plate && (
+          <p className="text-muted font-mono text-sm tracking-widest">{booking.vehicle.plate}</p>
+        )}
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
           <span>
             {formatDateTimeRange(format, booking.startAt, booking.endAt ?? tc("openEnd"))}
           </span>
           <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
         </p>
-        <div>
-          <RentalPlaces places={places} />
-        </div>
+        {/* At the agency both ways, the agency card below says where (with the route links). */}
+        {!atAgency && (
+          <div>
+            <RentalPlaces places={places} />
+          </div>
+        )}
+        <p className="text-muted text-sm">
+          {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
+        </p>
         {inspectionDue && (
           <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
             {ta("inspectionPending")}
@@ -236,7 +242,9 @@ async function BookingReports({
         side="customer"
       />
 
-      <AgencyLocation variant="compact" />
+      {(places.pickup === AGENCY.address || places.dropoff === AGENCY.address) && (
+        <AgencyLocation variant="compact" />
+      )}
 
       <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
         <h2 className={SECTION_TITLE}>{tb("depositHold.title", { amount: depositAmount })}</h2>
@@ -326,9 +334,11 @@ async function BookingReports({
                     choose: tsearch("chooseDate"),
                     date: tsearch("date"),
                     time: tsearch("time"),
+                    hours: tsearch("hours"),
+                    minutes: tsearch("minutes"),
                     previousMonth: tsearch("previousMonth"),
                     nextMonth: tsearch("nextMonth"),
-                    close: tsearch("close"),
+                    confirm: tsearch("confirm"),
                   },
                 }}
                 labels={{
@@ -364,37 +374,39 @@ async function BookingReports({
         </section>
       )}
       {offers?.latest?.status === "PENDING" && booking.status === "PENDING" && (
-        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-4 text-sm">
           {tb("offerRequest.pending", offerValues(offers.latest))}
         </p>
       )}
       {offers?.latest?.status === "APPROVED" && (
-        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-4 text-sm">
           {tb("offerRequest.approved", offerValues(offers.latest))}
         </p>
       )}
       {offers?.latest?.status === "REJECTED" && !offers.offer && (
-        <p role="status" className="border-accent border-l-4 py-2 pl-4 text-sm">
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-4 text-sm">
           {tb("offerRequest.rejected", offerValues(offers.latest))}
         </p>
       )}
 
       {cancellation?.latest?.status === "PENDING" && (
-        <p role="status" className="border-accent border-l-4 py-2 pl-4">
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-4 text-sm">
           {tb("cancelRequest.pending", {
             date: formatDateTime(format, cancellation.latest.createdAt),
           })}
         </p>
       )}
       {cancellation?.latest?.status === "REJECTED" && cancellation.latest.decidedAt && (
-        <p role="status" className="border-accent border-l-4 py-2 pl-4">
+        <p role="status" className="bg-surface border-accent rounded-card border-l-4 p-4 text-sm">
           {tb("cancelRequest.rejected", {
             date: formatDateTime(format, cancellation.latest.decidedAt),
           })}
         </p>
       )}
       {cancellation?.availability === "tooLate" && (
-        <p className="text-muted text-sm">{tb("cancelRequest.tooLate")}</p>
+        <p className="bg-surface rounded-card text-muted p-4 text-sm">
+          {tb("cancelRequest.tooLate")}
+        </p>
       )}
       {cancellation?.canRequest && (
         <details className="rounded-card border px-4 py-2 sm:px-5">
@@ -425,7 +437,7 @@ async function BookingReports({
       )}
 
       {booking.inspections.length === 0 ? (
-        <p className="text-muted text-sm">{t("noReportYet")}</p>
+        <p className="bg-surface rounded-card text-muted p-4 text-sm">{t("noReportYet")}</p>
       ) : (
         <>
           {/* What these reports are for, next to them rather than under the title. */}

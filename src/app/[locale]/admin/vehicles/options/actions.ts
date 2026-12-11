@@ -7,6 +7,7 @@ import {
   MAX_OPTION_DESCRIPTION_LENGTH,
   MAX_OPTION_NAME_LENGTH,
   readOptionRate,
+  type OptionUnit,
 } from "@/lib/rental-options";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -55,6 +56,24 @@ export async function saveOptionAction(
   _prev: AdminFormState,
   formData: FormData,
 ): Promise<AdminFormState> {
+  return saveOption(vehicleId, optionId, "DAY", formData);
+}
+
+/** Creates (packageId null) or edits a package (D54): global, billed once per rental. */
+export async function savePackageAction(
+  packageId: string | null,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  return saveOption(null, packageId, "RENTAL", formData);
+}
+
+async function saveOption(
+  vehicleId: string | null,
+  optionId: string | null,
+  unit: OptionUnit,
+  formData: FormData,
+): Promise<AdminFormState> {
   const { user } = await requireAdmin("FLEET");
   if ((vehicleId !== null && !isId(vehicleId)) || (optionId !== null && !isId(optionId))) {
     return { error: "invalidForm" };
@@ -64,13 +83,13 @@ export async function saveOptionAction(
   let id = optionId;
   if (optionId === null) {
     try {
-      ({ id } = await createRentalOption(vehicleId, input.value));
+      ({ id } = await createRentalOption(vehicleId, input.value, unit));
     } catch {
       return { error: "unknownVehicle" }; // the car was deleted meanwhile
     }
   } else {
     const active = formData.get("active") === "on";
-    if (!(await updateRentalOption(optionId, vehicleId, { ...input.value, active }))) {
+    if (!(await updateRentalOption(optionId, vehicleId, { ...input.value, active }, unit))) {
       return { error: "invalidForm" };
     }
   }
@@ -78,7 +97,7 @@ export async function saveOptionAction(
     action: optionId === null ? "option.create" : "option.update",
     targetType: vehicleId ? "vehicle" : "option",
     targetId: vehicleId ?? id ?? undefined,
-    details: { dailyRateCents: input.value.dailyRateCents },
+    details: { dailyRateCents: input.value.dailyRateCents, unit },
   });
   refresh();
   return { done: true };

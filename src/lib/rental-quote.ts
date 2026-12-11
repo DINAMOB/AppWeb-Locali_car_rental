@@ -3,7 +3,7 @@
 
 import { bestDiscount, discountAmountCents, type DiscountRule } from "./discount";
 import { splitVat, VAT_RATE_BP } from "./invoice";
-import type { RentalOptionPrice } from "./rental-options";
+import { optionTotalCents, type OptionUnit, type RentalOptionPrice } from "./rental-options";
 import { rentalDays } from "./rental-search";
 
 export type RentalQuote = {
@@ -13,7 +13,13 @@ export type RentalQuote = {
   grossCents: number;
   discount: { id: string; percent: number; amountCents: number } | null;
   /** Options taken (D47): days × their rate each, on top of the rental, never discounted. */
-  options: { id: string | null; name: string; dailyRateCents: number; totalCents: number }[];
+  options: {
+    id: string | null;
+    name: string;
+    dailyRateCents: number;
+    unit: OptionUnit;
+    totalCents: number;
+  }[];
   optionsCents: number;
   /** All taxes included, discount taken off: what the customer pays at the counter. */
   totalCents: number;
@@ -26,7 +32,7 @@ export type RentalQuote = {
 
 /**
  * `rules`: the discounts of this vehicle (discountsForVehicle). `options`: those chosen (D47),
- * priced at their own rate per rental day, added after the discount.
+ * priced at their own rate per rental day (a package once, D54), added after the discount.
  */
 export function quoteRental(
   vehicle: { dailyRateCents: number; depositCents: number },
@@ -46,7 +52,8 @@ export function quoteRental(
     id: o.id ?? null,
     name: o.name,
     dailyRateCents: o.dailyRateCents,
-    totalCents: days * o.dailyRateCents,
+    unit: o.unit ?? "DAY",
+    totalCents: optionTotalCents(o, days),
   }));
   const optionsCents = optionLines.reduce((sum, o) => sum + o.totalCents, 0);
   const totalCents = grossCents - (discount?.amountCents ?? 0) + optionsCents;

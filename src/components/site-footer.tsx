@@ -15,7 +15,8 @@ export function SiteFooter() {
     "text-inverse-muted hover:text-inverse-foreground inline-flex min-h-10 items-center transition-colors";
 
   return (
-    // Bottom padding on phones: room for the fixed tab bar, in the footer's own colour.
+    // Bottom padding on phones: room for the fixed tab bar, in the footer's own colour. A search
+    // bar fixed at the screen's foot adds its own room (globals.css, "Bars at the foot").
     <footer
       data-site-footer
       className="dark-island bg-inverse text-inverse-muted max-md:pb-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden"

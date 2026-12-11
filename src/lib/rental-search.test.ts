@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import { BOOKING_REFERENCE_PATTERN, generateBookingReference } from "./booking-reference";
 import {
   agencyDateTime,
+  agencyDefaultTime,
+  agencyRecentTimes,
   defaultSearchPeriod,
+  earliestPickup,
   parseRentalSearch,
   rentalDays,
   TIME_SLOTS,
+  timeSlotsWith,
 } from "./rental-search";
 
 const NOW = new Date("2026-10-08T06:00:00Z"); // 10:00 in Réunion
@@ -101,6 +105,23 @@ describe("TIME_SLOTS", () => {
   });
 });
 
+describe("earliestPickup", () => {
+  it("is two hours ahead, rounded up to the quarter, and stays today in the evening", () => {
+    // 20:29 in Réunion (16:29 UTC) -> 22:30 the same day, not the next morning
+    expect(earliestPickup(new Date("2026-12-10T16:29:00Z"))).toEqual({
+      day: "2026-12-10",
+      time: "22:30",
+    });
+  });
+  it("moves to the next day only when the two hours pass midnight", () => {
+    // 22:50 in Réunion -> 01:00 the next day
+    expect(earliestPickup(new Date("2026-12-10T18:50:00Z"))).toEqual({
+      day: "2026-12-11",
+      time: "01:00",
+    });
+  });
+});
+
 describe("defaultSearchPeriod", () => {
   it("starts two hours from now, rounded up to the next quarter hour, agency time", () => {
     // 10:07 in Réunion (06:07 UTC) -> 12:15, back the next day at 12:15
@@ -140,5 +161,38 @@ describe("defaultSearchPeriod", () => {
     const period = defaultSearchPeriod(now);
     expect(TIME_SLOTS).toContain(period.startTime);
     expect(parseRentalSearch(period, now)).toMatchObject({ kind: "valid", days: 1 });
+  });
+});
+
+describe("agencyDefaultTime", () => {
+  it("is now, to the minute, at the agency (UTC+4)", () => {
+    expect(agencyDefaultTime(new Date("2026-12-10T10:13:40Z"))).toBe("14:13");
+    expect(agencyDefaultTime(new Date("2026-12-10T19:55:00Z"))).toBe("23:55");
+  });
+  it("offers each minute of the last ten, oldest first", () => {
+    const recent = agencyRecentTimes(new Date("2026-12-10T10:13:40Z"));
+    expect(recent).toHaveLength(11);
+    expect(recent[0]).toBe("14:03");
+    expect(recent.at(-1)).toBe("14:13");
+    expect(timeSlotsWith("14:13", ...recent).filter((s) => s >= "14:00" && s <= "14:15")).toEqual([
+      "14:00",
+      "14:03",
+      "14:04",
+      "14:05",
+      "14:06",
+      "14:07",
+      "14:08",
+      "14:09",
+      "14:10",
+      "14:11",
+      "14:12",
+      "14:13",
+      "14:15",
+    ]);
+  });
+  it("adds a time that is not a quarter hour to the list, in its place", () => {
+    const slots = timeSlotsWith("14:23");
+    expect(slots.indexOf("14:23")).toBe(slots.indexOf("14:15") + 1);
+    expect(timeSlotsWith("14:30")).toBe(TIME_SLOTS);
   });
 });

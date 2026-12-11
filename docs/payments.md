@@ -57,10 +57,10 @@ la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancel
 
 ## Remise en service
 
-L'état des lieux de retour met le véhicule **hors service**. Il n'est plus proposé aux clients, et ses clés ne
-peuvent pas être remises, jusqu'à ce que l'agence le remette en service depuis sa fiche (après nettoyage et
-vérifications). Le tableau de bord liste les véhicules à remettre en service. L'agence peut aussi mettre un
-véhicule hors service à tout moment (garage, sinistre…).
+L'état des lieux de retour met le véhicule **en attente**. Il n'est plus proposé aux clients, et ses clés ne
+peuvent pas être remises, jusqu'à ce que l'agence le remette « Disponible » depuis sa fiche (après nettoyage et
+vérifications). Le tableau de bord liste les véhicules à remettre en service. L'agence peut aussi choisir à tout
+moment un autre état qui le retire de la location : Garage, CT, Indisponible, HS (D49).
 
 ## Véhicule pas encore revenu
 

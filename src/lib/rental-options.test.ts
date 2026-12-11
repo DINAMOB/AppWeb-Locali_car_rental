@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { optionsDailyCents, pickOptions, readOptionIds, readOptionRate } from "./rental-options";
+import {
+  optionsDailyCents,
+  optionTotalCents,
+  pickOptions,
+  readOptionIds,
+  readOptionRate,
+} from "./rental-options";
 
 const TENT = {
   id: "8d6d0f1e-6a4b-4a63-9a0e-2f8f0f6b1a01",
@@ -54,5 +60,17 @@ describe("optionsDailyCents", () => {
   it("adds the rates per day", () => {
     expect(optionsDailyCents([TENT, SEAT])).toBe(2000);
     expect(optionsDailyCents([])).toBe(0);
+  });
+});
+
+describe("packages (D54): one price for the whole rental", () => {
+  const CHILD_SEAT = { dailyRateCents: 1500, unit: "RENTAL" as const };
+  it("bills a package once, whatever the number of days", () => {
+    expect(optionTotalCents(CHILD_SEAT, 1)).toBe(1500);
+    expect(optionTotalCents(CHILD_SEAT, 10)).toBe(1500);
+    expect(optionTotalCents({ dailyRateCents: 300 }, 7)).toBe(2100); // per day by default
+  });
+  it("adds nothing per extra day of an extension", () => {
+    expect(optionsDailyCents([CHILD_SEAT, { dailyRateCents: 300, unit: "DAY" }])).toBe(300);
   });
 });

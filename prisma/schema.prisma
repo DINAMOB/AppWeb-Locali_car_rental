@@ -153,6 +153,9 @@ model User {
   /// Admin excused from the second factor required in production. Set by the developer only
   /// (/admin/users, staff account), logged (user.twoFactorOptional). Decision D29.
   twoFactorOptional     Boolean           @default(false)
+  /// Marked by the developer as test data (/developer, D48): only such an account can be purged
+  /// completely, invoices and contracts included. Never set elsewhere (input: false in auth).
+  isTestData            Boolean           @default(false)
   /// When the customer asked for the offers newsletter (proof of consent, CPCE L34-5). Null: not
   /// subscribed. Set only by the customer's own action, erased when they leave.
   offersOptInAt         DateTime?         @db.Timestamptz(3)
@@ -214,6 +217,9 @@ model User {
   /// Discounts reserved for this customer.
   personalDiscounts   Discount[]           @relation("DiscountCustomer")
   problemReports      ProblemReport[]
+  /// Agency bookings started for this customer and not yet ordered (D55).
+  bookingDrafts       BookingDraft[]       @relation("DraftCustomer")
+  draftsSaved         BookingDraft[]       @relation("DraftAuthor")
   /// Licence scans of this customer, kept until the licence is verified or rejected.
   licenseScans        ScannedDocument[]    @relation("ScanCustomer")
   scansMade           ScannedDocument[]    @relation("ScanCreator")
@@ -307,10 +313,16 @@ model Vehicle {
   /// False from the return report until staff puts the car back in service (cleaning, checks),
   /// or whenever staff takes it out. Never offered to customers while false.
   inService                Boolean         @default(true)
+  /// Why the car is not in service (D49): set exactly when inService is false, CHECK
+  /// Vehicle_hold_matches_service (hand-written). The return report sets WAITING.
+  holdReason               VehicleHold?
   outOfServiceSince        DateTime?       @db.Timestamptz(3)
   /// Out of the fleet for good (src/server/vehicle-removal.ts): hidden everywhere, kept for the
   /// documents of its past rentals. Null: in the fleet.
   retiredAt                DateTime?       @db.Timestamptz(3)
+  /// Marked by the developer as test data (/developer, D48): only such a car can be purged
+  /// completely, with its bookings, invoices and contracts.
+  isTestData               Boolean         @default(false)
   createdAt                DateTime        @default(now()) @db.Timestamptz(3)
   updatedAt                DateTime        @updatedAt @db.Timestamptz(3)
 
@@ -319,6 +331,7 @@ model Vehicle {
   damages       Damage[]
   repairs       Repair[]
   appointments  VehicleAppointment[]
+  bookingDrafts BookingDraft[]
   discounts     Discount[]
   scans         ScannedDocument[]
   options       RentalOption[]
@@ -340,6 +353,9 @@ model Booking {
   /// Null only for a courtesy car lent to the partner (SAV) whose return is not known yet: the car
   /// stays blocked until its reception, which sets the real end (constraint Booking_open_end_sav).
   endAt                   DateTime?     @db.Timestamptz(3)
+  /// Open end only: the car is held until the next booking or appointment already planned when
+  /// the loan was made (null: none, held for good). Booking_no_overlap reads COALESCE(endAt, it).
+  holdUntil               DateTime?     @db.Timestamptz(3)
   /// Planned return when the car came back early: endAt then holds the real return (D36).
   plannedEndAt            DateTime?     @db.Timestamptz(3)
   status                  BookingStatus @default(PENDING)
@@ -389,6 +405,9 @@ model Booking {
   /// Staff member who took the booking (counter, phone) and recorded the customer's acceptance
   /// of the terms. Null: the customer ordered online. A copy, like licenseVerifiedByName.
   createdByStaffName      String?
+  /// Marked by the developer as test data (/developer, D48): only such a booking can be purged on
+  /// its own, invoices and contracts included, whoever its customer and car are.
+  isTestData              Boolean       @default(false)
   /// Courtesy car lent for the after-sales partner (SAV Citroën, D34): billed to the partner at its
   /// fixed rate, no deposit, the end customer only signs. Never changed after creation.
   billedToPartner         Boolean       @default(false)
@@ -434,14 +453,24 @@ model Booking {
 /// catalogue (/admin/vehicles/options), offered on the cars it is switched on for
 /// (VehicleRentalOption). Name and description typed by the agency, shown next to the checkbox.
 /// Deactivated rather than deleted: past bookings keep their own copy (BookingOption).
+/// How an option is billed (D54): per rental day, or once for the whole rental (a package,
+/// "forfait": the same price whatever the length).
+enum OptionUnit {
+  DAY
+  RENTAL
+}
+
 model RentalOption {
-  id             String   @id @default(uuid()) @db.Uuid
-  vehicleId      String?  @db.Uuid
+  id             String     @id @default(uuid()) @db.Uuid
+  vehicleId      String?    @db.Uuid
   name           String
-  description    String   @default("")
+  description    String     @default("")
+  /// Per day for unit DAY; the whole price for unit RENTAL (a package).
   dailyRateCents Int
-  active         Boolean  @default(true)
-  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  /// RENTAL: a package, always global (vehicleId null) and offered with every car.
+  unit           OptionUnit @default(DAY)
+  active         Boolean    @default(true)
+  createdAt      DateTime   @default(now()) @db.Timestamptz(3)
 
   vehicle   Vehicle?              @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
   enabledOn VehicleRentalOption[]
@@ -465,12 +494,14 @@ model VehicleRentalOption {
 /// Option taken on a booking, frozen like the daily rate: name, description and rate as agreed,
 /// already in Booking.totalCents (rental days × dailyRateCents each, never discounted, D47).
 model BookingOption {
-  id             String  @id @default(uuid()) @db.Uuid
-  bookingId      String  @db.Uuid
-  optionId       String? @db.Uuid
+  id             String     @id @default(uuid()) @db.Uuid
+  bookingId      String     @db.Uuid
+  optionId       String?    @db.Uuid
   name           String
-  description    String  @default("")
+  description    String     @default("")
+  /// Per day for unit DAY; the whole price for unit RENTAL (D54).
   dailyRateCents Int
+  unit           OptionUnit @default(DAY)
 
   booking Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
   option  RentalOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
@@ -969,6 +1000,16 @@ model DiscountRequest {
 }
 
 // Labels live in messages/*.json (Appointments.kind).
+/// What keeps a car from going out, chosen by staff on the vehicle page (D49). "Rented" is not one:
+/// it comes from the handover and the return reports.
+enum VehicleHold {
+  WAITING // back from a rental, to clean and check
+  GARAGE
+  TECHNICAL_INSPECTION
+  UNAVAILABLE
+  OUT_OF_ORDER // HS
+}
+
 enum AppointmentKind {
   TECHNICAL_INSPECTION // contrôle technique
   INSURANCE // assessor, claim, insurance appointment
@@ -1174,4 +1215,25 @@ model CalendarAccessRequest {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// A booking the agency started and left before ordering (D55): the steps of
+/// /admin/bookings/new as they were, kept to be taken up later, from any device. One per
+/// customer, replaced when saved again, removed once that customer's booking is ordered.
+/// Never holds the car: only a booking does.
+model BookingDraft {
+  id          String   @id @default(uuid()) @db.Uuid
+  customerId  String   @unique @db.Uuid
+  customer    User     @relation("DraftCustomer", fields: [customerId], references: [id], onDelete: Cascade)
+  /// The car picked, if any: shown in the list. A car removed takes the choice with it.
+  vehicleId   String?  @db.Uuid
+  vehicle     Vehicle? @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+  /// Query string of the steps (without the step number), checked when saved (booking-draft.ts).
+  query       String
+  savedById   String?  @db.Uuid
+  savedBy     User?    @relation("DraftAuthor", fields: [savedById], references: [id], onDelete: SetNull)
+  savedByName String
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([updatedAt])
 }

@@ -2,7 +2,7 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ACTION_LINK, BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, BUTTON_PRIMARY, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
 import { discountDaysText, durationKind, type DiscountRule } from "@/lib/discount";
@@ -56,17 +56,6 @@ export function VehicleQuote({
   // A native listener, not React's onChange: the date picker writes hidden inputs and
   // announces it with a native "change" event, which React's onChange does not relay.
   const box = useRef<HTMLDivElement>(null);
-  // Phones: the fixed price bar steps aside while the price panel itself is on screen.
-  const [panelInView, setPanelInView] = useState(false);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => setPanelInView(entry.isIntersecting), {
-      threshold: 0.25,
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
   const handler = useRef<(e: Event) => void>(undefined);
   useEffect(() => {
     const el = box.current;
@@ -148,9 +137,10 @@ export function VehicleQuote({
 
   return (
     // One panel: price, dates and the booking button read as a single object.
-    <div ref={box} className="bg-surface rounded-panel scroll-mt-24 p-5 sm:p-7">
-      {/* Dates chosen: the total first, in showroom capitals, the daily rate under it. */}
-      <div aria-live="polite" aria-atomic="true">
+    <div ref={box} className="bg-surface rounded-panel scroll-mt-24 p-5 max-md:mb-20 sm:p-7">
+      {/* Dates chosen: the total first, in showroom capitals, the daily rate under it. Phones:
+          the fixed bar below already shows it, the panel opens on the dates (less to scroll). */}
+      <div aria-live="polite" aria-atomic="true" className="max-md:hidden">
         <p className="font-display text-[clamp(3rem,2.2rem+2.4vw,4.5rem)] tabular-nums">
           {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
         </p>
@@ -161,7 +151,7 @@ export function VehicleQuote({
         </p>
       </div>
 
-      <div className="mt-6 space-y-5 border-t pt-6">
+      <div className="space-y-5 md:mt-6 md:border-t md:pt-6">
         {discounts.length > 0 && (
           <ul className="border-accent space-y-1 border-l-4 pl-4 text-sm">
             {discounts.map((d) => (
@@ -201,12 +191,6 @@ export function VehicleQuote({
                     </dd>
                   </div>
                 )}
-                {RENTAL_POLICY.unlimitedMileage && (
-                  <div className="flex justify-between gap-5 border-b py-2">
-                    <dt>{t("mileage")}</dt>
-                    <dd>{t("unlimited")}</dd>
-                  </div>
-                )}
                 {RENTAL_POLICY.bookingFeeCents > 0 && (
                   <div className="flex justify-between gap-5 border-b py-2">
                     <dt>{t("bookingFee")}</dt>
@@ -215,41 +199,52 @@ export function VehicleQuote({
                     </dd>
                   </div>
                 )}
-                <div className="flex items-baseline justify-between gap-5 border-b py-3">
+                <div className="flex items-baseline justify-between gap-5 py-3">
                   <dt className="font-semibold">{t("total")}</dt>
-                  <dd className="text-right">
-                    <span className="text-lg font-semibold tabular-nums">
-                      {formatCents(format, quote.totalCents)}
-                    </span>
-                    <span className="text-muted block text-xs">
-                      {t("vat", {
-                        rate: format.number(quote.vatRateBp / 10_000, {
-                          style: "percent",
-                          maximumFractionDigits: 1,
-                        }),
-                        amount: formatCents(format, quote.vatCents),
-                      })}
-                    </span>
+                  <dd className="text-xl font-semibold tabular-nums">
+                    {formatCents(format, quote.totalCents)}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-5 border-b py-2">
-                  <dt>
-                    {t("deposit")}
-                    <span className="text-muted block text-xs">{t("depositNote")}</span>
-                    {vehicle.youngDriverDepositCents !== null && (
-                      <span className="text-muted block text-xs">
-                        {t("youngDriverDeposit", {
-                          age: RENTAL_POLICY.minDriverAge,
-                          years: RENTAL_POLICY.minLicenseYears,
-                          amount: formatCents(format, vehicle.youngDriverDepositCents),
-                        })}
-                      </span>
-                    )}
-                  </dt>
-                  <dd className="tabular-nums">{formatCents(format, quote.depositCents)}</dd>
-                </div>
               </dl>
-              <p className="text-muted mt-2 text-xs">{t("notes")}</p>
+              {/* At a glance (owner request): what is included and the deposit in one line each;
+                  the fine print (VAT, how the deposit works, billing rule) folded below. */}
+              <ul className="space-y-1 text-sm">
+                {RENTAL_POLICY.unlimitedMileage && (
+                  <li>
+                    <span aria-hidden="true">✓ </span>
+                    {t("mileage")}
+                  </li>
+                )}
+                <li>
+                  <span aria-hidden="true">✓ </span>
+                  {t("deposit", { amount: formatCents(format, quote.depositCents) })}
+                </li>
+              </ul>
+              <details className="mt-3 border-t pt-1 text-sm">
+                <summary className={`${DISCLOSURE} text-sm`}>{t("details")}</summary>
+                <div className="text-muted space-y-2 pb-2 text-xs">
+                  <p>
+                    {t("vat", {
+                      rate: format.number(quote.vatRateBp / 10_000, {
+                        style: "percent",
+                        maximumFractionDigits: 1,
+                      }),
+                      amount: formatCents(format, quote.vatCents),
+                    })}
+                  </p>
+                  <p>{t("depositNote")}</p>
+                  {vehicle.youngDriverDepositCents !== null && (
+                    <p>
+                      {t("youngDriverDeposit", {
+                        age: RENTAL_POLICY.minDriverAge,
+                        years: RENTAL_POLICY.minLicenseYears,
+                        amount: formatCents(format, vehicle.youngDriverDepositCents),
+                      })}
+                    </p>
+                  )}
+                  <p>{t("notes")}</p>
+                </div>
+              </details>
             </section>
 
             <div aria-live="polite" className="space-y-4">
@@ -265,11 +260,12 @@ export function VehicleQuote({
                 </>
               )}
             </div>
-            {/* Unknown: the customer may go on, the booking itself is checked by the database. */}
+            {/* Unknown: the customer may go on, the booking itself is checked by the database.
+                Phones: only the fixed bar below books (owner request), not a second button here. */}
             {(availability === "free" || availability === "unknown") && (
               <Link
                 href={{ pathname: `/book/${vehicle.id}`, query }}
-                className={`${BUTTON_PRIMARY} min-h-14 w-full text-base`}
+                className={`${BUTTON_PRIMARY} min-h-14 w-full text-base max-md:hidden`}
               >
                 {t("book")}
                 <span aria-hidden="true">→</span>
@@ -279,14 +275,9 @@ export function VehicleQuote({
         )}
       </div>
 
-      {/* Phones: the price and the next step stay in view while the visitor reads the car's
-          details, above the tab bar. Dates missing: the button leads to the date fields. */}
-      <div className="h-20 md:hidden" aria-hidden="true" />
-      <div
-        inert={panelInView}
-        aria-hidden={panelInView}
-        className={`bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-3 motion-safe:transition-transform md:hidden print:hidden ${panelInView ? "translate-y-[150%]" : ""}`}
-      >
+      {/* Phones: the price and the booking button always in view (owner request), above the tab
+          bar; the only booking button on a phone. Dates missing: it leads to the date fields. */}
+      <div className="bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-3 md:hidden print:hidden">
         <div className="min-w-0">
           <p className="font-display text-3xl tabular-nums">
             {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}

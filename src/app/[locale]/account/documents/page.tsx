@@ -19,7 +19,7 @@ export default async function AccountDocumentsPage({
   searchParams,
 }: PageProps<"/[locale]/account/documents">) {
   return (
-    <section className="mx-auto w-full max-w-4xl space-y-6">
+    <section className="w-full max-w-4xl space-y-6">
       <SettingsHeader current="documents" />
       <Suspense fallback={<Loading />}>
         <DriverDetails searchParams={searchParams} />

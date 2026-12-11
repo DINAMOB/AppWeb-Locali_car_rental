@@ -1,5 +1,5 @@
 import "server-only";
-import { endOrOpen, endsAfter } from "@/lib/open-end";
+import { holdsAfter } from "@/lib/open-end";
 import { cache } from "react";
 import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
@@ -12,6 +12,7 @@ import { agencyToday } from "@/lib/fleet-care";
 import { platePattern } from "@/lib/admin-filters";
 import type { AdminVehicleFilter } from "@/lib/admin-vehicle-filter";
 import type { VehicleFormError, VehicleInput } from "@/lib/vehicle-form";
+import type { VehicleHold } from "@/lib/vehicle-state";
 
 /**
  * Active vehicles, optionally limited to one fuel, category and gearbox, and to those free on a
@@ -48,16 +49,34 @@ export async function listAvailableVehicles(filter: {
  * offered, even after its planned return.
  */
 function freeDuring(
-  /** end null: from the start on, for a courtesy car lent without an end (SAV). */
+  /** end null: a courtesy car lent without an end (SAV), from its start on. */
   period: { start: Date; end: Date | null },
   now: Date,
   exceptBookingId?: string,
   history = false,
 ) {
-  const end = endOrOpen(period.end);
-  const overlap = { startAt: { lt: end }, endAt: { gt: period.start } };
-  // A courtesy car lent without an end (SAV) holds the car from its start on, like the constraint.
-  const bookingOverlap = { startAt: { lt: end }, AND: [endsAfter(period.start)] };
+  const { holding, bookingOverlap, appointmentOverlap } = periodRules(period, now);
+  return {
+    // A rental already over (paper rental typed in afterwards, D28): today's state of the car
+    // says nothing about that period.
+    ...(history ? {} : operationalVehicle(exceptBookingId)),
+    bookings: { none: { ...holding, ...bookingOverlap } },
+    // Staff appointments (technical inspection, garage…) block the car as well.
+    appointments: { none: appointmentOverlap },
+  };
+}
+
+/**
+ * What a period collides with, as Prisma filters (freeDuring and vehicleBlockers share them).
+ * An open end (SAV loan) needs its start free only: it then holds the car until the next booking
+ * or appointment (holdUntil, set by createBooking), which the agency sees on the summary.
+ * A booking already lent without an end holds the car until its own holdUntil (holdsAfter).
+ */
+function periodRules(period: { start: Date; end: Date | null }, now: Date) {
+  // [start, end), or the start instant alone for an open end.
+  const until = period.end ?? new Date(period.start.getTime() + 1);
+  const appointmentOverlap = { startAt: { lt: until }, endAt: { gt: period.start } };
+  const bookingOverlap = { startAt: { lt: until }, AND: [holdsAfter(period.start)] };
   // A PENDING booking past its confirmation window or lapsed (expireStaleBookings) holds nothing,
   // even before it is cancelled.
   const holding = {
@@ -70,14 +89,7 @@ function freeDuring(
       },
     ],
   };
-  return {
-    // A rental already over (paper rental typed in afterwards, D28): today's state of the car
-    // says nothing about that period.
-    ...(history ? {} : operationalVehicle(exceptBookingId)),
-    bookings: { none: { ...holding, ...bookingOverlap } },
-    // Staff appointments (technical inspection, garage…) block the car as well.
-    appointments: { none: overlap },
-  };
+  return { holding, bookingOverlap, appointmentOverlap };
 }
 
 /**
@@ -100,6 +112,101 @@ export async function isVehicleFree(
   return found === 1;
 }
 
+export type VehicleBlocker =
+  | { kind: "hold"; hold: VehicleHold }
+  | { kind: "out"; reference: string }
+  | { kind: "majorDamage" }
+  | { kind: "booking"; reference: string; start: Date; end: Date | null }
+  | { kind: "appointment"; appointment: string; start: Date; end: Date };
+
+/**
+ * Why isVehicleFree says no, for the agency (owner request: "not available" alone left staff
+ * guessing). Same rules, read one by one; empty when the car is free.
+ */
+export async function vehicleBlockers(
+  vehicleId: string,
+  period: { start: Date; end: Date | null },
+  { history = false }: { history?: boolean } = {},
+): Promise<VehicleBlocker[]> {
+  const now = new Date();
+  const { holding, bookingOverlap, appointmentOverlap } = periodRules(period, now);
+  const v = await prisma.vehicle.findUnique({
+    where: { id: vehicleId },
+    select: {
+      inService: true,
+      holdReason: true,
+      bookings: {
+        where: { AND: [holding, bookingOverlap] },
+        select: { reference: true, startAt: true, endAt: true, holdUntil: true },
+        orderBy: { startAt: "asc" },
+        take: 5,
+      },
+      appointments: {
+        where: appointmentOverlap,
+        select: { kind: true, startAt: true, endAt: true },
+        orderBy: { startAt: "asc" },
+        take: 5,
+      },
+    },
+  });
+  if (!v) return [];
+  const blockers: VehicleBlocker[] = [];
+  if (!history) {
+    const [out, damage] = await Promise.all([
+      prisma.booking.findFirst({
+        // Same rule as operationalVehicle: picked up, not brought back.
+        where: {
+          vehicleId,
+          status: "CONFIRMED",
+          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+        },
+        select: { reference: true },
+      }),
+      prisma.damage.count({ where: { vehicleId, repairId: null, severity: "MAJOR" } }),
+    ]);
+    if (!v.inService) blockers.push({ kind: "hold", hold: v.holdReason ?? "WAITING" });
+    if (out) blockers.push({ kind: "out", reference: out.reference });
+    if (damage > 0) blockers.push({ kind: "majorDamage" });
+  }
+  for (const b of v.bookings) {
+    blockers.push({
+      kind: "booking",
+      reference: b.reference,
+      start: b.startAt,
+      end: b.endAt ?? b.holdUntil,
+    });
+  }
+  for (const a of v.appointments) {
+    blockers.push({ kind: "appointment", appointment: a.kind, start: a.startAt, end: a.endAt });
+  }
+  return blockers;
+}
+
+/**
+ * What a loan without an end (SAV) would have to come back before: the next booking or
+ * appointment of the car after its start, shown on the agency summary. Null: nothing planned.
+ */
+export async function nextCommitment(vehicleId: string, start: Date) {
+  const now = new Date();
+  const { holding } = periodRules({ start, end: null }, now);
+  const [booking, appointment] = await Promise.all([
+    prisma.booking.findFirst({
+      where: { vehicleId, startAt: { gt: start }, ...holding },
+      select: { reference: true, startAt: true },
+      orderBy: { startAt: "asc" },
+    }),
+    prisma.vehicleAppointment.findFirst({
+      where: { vehicleId, startAt: { gt: start } },
+      select: { kind: true, startAt: true },
+      orderBy: { startAt: "asc" },
+    }),
+  ]);
+  if (appointment && (!booking || appointment.startAt < booking.startAt)) {
+    return { at: appointment.startAt, appointment: appointment.kind, reference: null };
+  }
+  return booking ? { at: booking.startAt, appointment: null, reference: booking.reference } : null;
+}
+
 /**
  * Cars a booking could move to (owner request, changeBookingVehicle): free on its period by the
  * search's own rule, its current car left out. The change re-checks it under lock.
@@ -115,7 +222,7 @@ export function listReplacementVehicles(
       ...freeDuring(period, new Date()),
     },
     select: { id: true, brand: true, model: true, plate: true, dailyRateCents: true },
-    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
   });
 }
 
@@ -123,7 +230,7 @@ export function listReplacementVehicles(
  * The cars the agency can book now (owner request: only those in the agency booking form). With a
  * period: free on it, by the search's own rule (an open end holds from the start on, SAV).
  * Without: fit to go out today (operationalVehicle). Technical inspection valid until the return.
- * Cheapest first, as in the search.
+ * Brand and model, then plate (owner request: two alike cars told apart by their plate).
  */
 export function listBookableVehicles(period: { start: Date; end: Date | null } | null) {
   // The technical inspection must cover the return (the day the car leaves for an open end,
@@ -135,7 +242,7 @@ export function listBookableVehicles(period: { start: Date; end: Date | null } |
       ...(period ? freeDuring(period, new Date()) : operationalVehicle()),
       OR: [{ technicalInspectionDueOn: null }, { technicalInspectionDueOn: { gte: lastDay } }],
     },
-    orderBy: { dailyRateCents: "asc" },
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
   });
 }
 
@@ -240,7 +347,7 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
         ],
       }),
     },
-    orderBy: [{ brand: "asc" }, { model: "asc" }],
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
     include: {
       // Open damage (not linked to a repair yet), shown in the admin list.
       _count: { select: { damages: { where: { repairId: null } } } },
@@ -271,12 +378,26 @@ export async function getVehicle(id: string) {
   return prisma.vehicle.findUnique({ where: { id } });
 }
 
-/** Staff puts the car back in service after a return, or takes it out (cleaning, garage…). */
-export async function setVehicleInService(vehicleId: string, inService: boolean) {
+/**
+ * Staff sets what keeps the car in (D49): waiting after a return, garage, technical inspection,
+ * unavailable, out of order; null puts it back in service. False when it already was in that
+ * state (double click, another tab). Switching reasons keeps the date it went out of service.
+ */
+export async function setVehicleHold(vehicleId: string, hold: VehicleHold | null) {
   const { count } = await prisma.vehicle.updateMany({
-    where: { id: vehicleId, inService: !inService },
-    data: { inService, outOfServiceSince: inService ? null : new Date() },
+    where: hold
+      ? { id: vehicleId, OR: [{ holdReason: null }, { holdReason: { not: hold } }] }
+      : { id: vehicleId, inService: false },
+    data: hold
+      ? { inService: false, holdReason: hold }
+      : { inService: true, holdReason: null, outOfServiceSince: null },
   });
+  if (count === 1 && hold) {
+    await prisma.vehicle.updateMany({
+      where: { id: vehicleId, outOfServiceSince: null },
+      data: { outOfServiceSince: new Date() },
+    });
+  }
   return count === 1;
 }
 

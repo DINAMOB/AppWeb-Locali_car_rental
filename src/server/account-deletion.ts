@@ -14,7 +14,9 @@ import { deleteUserAccount } from "./users";
 // Customer accounts removed by the developer (requireDeveloper in the caller):
 // - email never verified: deleted at once (sign-up never finished, often a typo or a robot);
 // - verified: deletion scheduled ACCOUNT_DELETION_DELAY_MS later, the person is warned by email
-//   and may ask the agency to cancel; /api/cron/bookings (every 15 min) then deletes it.
+//   and may ask the agency to cancel; /api/cron/bookings (every 15 min) then deletes it;
+// - verified, deleted now: the developer's choice, confirmed on screen; the person is told by
+//   email once it is done (the same email as after the 48 h).
 // The deletion itself is the customer's own one (deleteUserAccount): refused while a rental is
 // open, past rentals kept as an archive for the legal retention period.
 
@@ -82,6 +84,27 @@ export async function scheduleAccountDeletion(
   const when = formatDateTime(createFormatter({ locale, timeZone: AGENCY_TIME_ZONE }), at);
   await sendEmail(accountDeletionScheduledEmail(user.email, locale, user.name, when));
   return { ok: true, at };
+}
+
+/**
+ * A verified account deleted now, without the 48 h (developer, after a confirmation). Also for one
+ * already scheduled. Same rules as the scheduled deletion: a rental still open refuses it.
+ */
+export async function deleteVerifiedAccountNow(userId: string, now: Date): Promise<Result> {
+  const found = await customer(userId);
+  if (!found.user) return { ok: false, error: found.error };
+  const { user } = found;
+  if (!user.emailVerified) return { ok: false, error: "notVerified" };
+  const result = await deleteUserAccount(userId, now);
+  if (!result.ok) return { ok: false, error: result.error };
+  // Archived (past rentals): the row stays, a schedule left on it is done.
+  await prisma.user.updateMany({ where: { id: userId }, data: { deletionScheduledAt: null } });
+  try {
+    await sendEmail(accountDeletedByAgencyEmail(user.email, emailLocale(user.locale), user.name));
+  } catch (e) {
+    console.error("[account deletion] email failed:", e instanceof Error ? e.message : e);
+  }
+  return { ok: true };
 }
 
 /** Cancels a scheduled deletion (a mistake, or the customer asked to keep the account). */

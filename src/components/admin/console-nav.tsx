@@ -6,6 +6,7 @@ import { LABEL } from "@/components/ui";
 import { CONSOLE_NAV_COOKIE } from "@/lib/console-nav";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { AdminSectionGroup } from "@/server/admin-nav";
+import { SITE_HOME, TAB_BAR, TAB_ICONS, TAB_LINK, TabIcon } from "@/components/mobile-tab-bar";
 import { ConsoleIcon } from "./console-icon";
 
 /** The dashboard matches exactly; any other entry also covers its sub-pages. */
@@ -24,7 +25,7 @@ const ITEM_CURRENT = `${ITEM} bg-selected text-selected-foreground shadow-card f
 
 /**
  * The menu's groups, each folding under its heading (owner request: closed by default on wide
- * screens, all open in the phone drawer). The
+ * screens). The
  * group holding the current page opens by itself; a group the user opened or closed keeps that
  * choice while they move between pages. Folded rail: no headings, every icon shown.
  */
@@ -32,12 +33,9 @@ function GroupList({
   groups,
   pathname,
   folded = false,
-  allOpen = false,
 }: {
   groups: AdminSectionGroup[];
   pathname: string;
-  /** Phone drawer (owner request): every group open at first, each one still foldable. */
-  allOpen?: boolean;
   /** Icons only: labels stay for screen readers and show as a tooltip on hover. */
   folded?: boolean;
 }) {
@@ -47,7 +45,7 @@ function GroupList({
     <div className={folded ? "space-y-3" : "space-y-1"}>
       {groups.map((g, i) => {
         const holdsCurrent = g.items.some((item) => isCurrent(item.href, pathname));
-        const open = folded || (chosen[g.label] ?? (allOpen || holdsCurrent));
+        const open = folded || (chosen[g.label] ?? holdsCurrent);
         const listId = `${id}-${i}`;
         return (
           <div key={g.label}>
@@ -113,9 +111,10 @@ function GroupList({
 
 /**
  * Back office navigation, like a hosting console. From md up: a sticky side menu grouped by
- * kind of work. Phones (meeting of 2026-12-04): a "Menu" button at the top left, naming the
- * current area, opens every area in a drawer from the left (a modal dialog: focus trapped,
- * Escape closes it). No bottom bar: the screen is left to the figures.
+ * kind of work. Phones (owner request, 2026-12-10, replacing the "Menu" button at the top left
+ * of 2026-12-04): a bottom bar on the public site's base, Home, Bookings, Menu and Profile;
+ * Menu opens every area as tiles in a sheet from the bottom, above the bar, which stays in view
+ * and usable (owner request 2026-12-11): a non-modal dialog, so Escape and a tap outside close it.
  */
 export function ConsoleNav({
   title,
@@ -128,8 +127,16 @@ export function ConsoleNav({
   initialFolded?: boolean;
 }) {
   const t = useTranslations("Admin");
+  const tb = useTranslations("Admin.tabBar");
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  function openMenu() {
+    dialog.current?.show();
+    setMenuOpen(true);
+    // Non-modal: the focus moves into the sheet by hand, on its close button.
+    dialog.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }
   const [folded, setFolded] = useState(initialFolded);
   function toggle() {
     const next = !folded;
@@ -140,7 +147,9 @@ export function ConsoleNav({
   useEffect(() => dialog.current?.close(), [pathname]);
 
   const all = groups.flatMap((g) => g.items);
-  const current = all.find((i) => isCurrent(i.href, pathname));
+  const hasBookings = all.some((i) => i.href === "/admin/bookings");
+  // A page the Bookings tab does not cover (the dashboard included): the Menu tab stands for it.
+  const inMenu = !(hasBookings && isCurrent("/admin/bookings", pathname));
 
   return (
     <>
@@ -178,26 +187,87 @@ export function ConsoleNav({
         </div>
       </nav>
 
-      {/* Small screens: the side menu gives way to this button, top left. */}
-      <button
-        type="button"
-        onClick={() => dialog.current?.showModal()}
-        aria-haspopup="dialog"
-        className="rounded-control bg-background hover:bg-surface flex min-h-11 items-center gap-2 self-start border px-3 text-sm font-medium md:hidden print:hidden"
+      {/* Small screens: the side menu gives way to a bottom bar on the public site's base. */}
+      <nav
+        aria-label={tb("label")}
+        // Five columns on a phone: sentence case, so "Réservations" fits its fifth of the width.
+        className={`${TAB_BAR} ${hasBookings ? "grid-cols-5 [&>*]:tracking-normal [&>*]:normal-case" : "grid-cols-3"}`}
       >
-        <MenuIcon className="size-5" />
-        {t("menu")}
-        {current && <span className="text-muted font-normal">· {current.label}</span>}
-      </button>
+        {/* Home: the client home (owner request 2026-12-11); the dashboard is in the Menu. */}
+        <Link href={SITE_HOME} className={TAB_LINK}>
+          <TabIcon d={TAB_ICONS.home} />
+          {tb("home")}
+        </Link>
+        {hasBookings && (
+          <Link
+            href="/admin/bookings"
+            aria-current={
+              isCurrent("/admin/bookings", pathname) && pathname !== "/admin/bookings/new"
+                ? "page"
+                : undefined
+            }
+            className={TAB_LINK}
+          >
+            <TabIcon d={TAB_ICONS.bookings} />
+            {t("bookings")}
+          </Link>
+        )}
+        {/* New booking (owner request 2026-12-11): in the middle of the bar rather than floating
+            over the page, where it covered figures. Same right as the Bookings tab. */}
+        {hasBookings && (
+          <Link
+            href="/admin/bookings/new"
+            aria-label={t("newBooking")}
+            title={t("newBooking")}
+            aria-current={pathname === "/admin/bookings/new" ? "page" : undefined}
+            className="grid min-h-14 place-items-center"
+          >
+            <span
+              aria-hidden="true"
+              className="bg-primary text-primary-foreground shadow-card grid size-12 place-items-center rounded-full text-3xl leading-none"
+            >
+              +
+            </span>
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => (menuOpen ? dialog.current?.close() : openMenu())}
+          aria-haspopup="dialog"
+          aria-expanded={menuOpen}
+          // Lit like a current tab when the page is one the other tabs do not cover.
+          aria-current={inMenu ? "page" : undefined}
+          className={TAB_LINK}
+        >
+          <TabIcon d={TAB_ICONS.menu} />
+          {t("menu")}
+        </button>
+        <Link href="/account/profile" className={TAB_LINK}>
+          <TabIcon d={TAB_ICONS.account} />
+          {tb("profile")}
+        </Link>
+      </nav>
 
+      {/* Dims the page, not the bar (z-50, above it); a tap on it closes the menu. */}
+      {menuOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => dialog.current?.close()}
+          className="bg-inverse/50 fixed inset-0 z-[45] md:hidden"
+        />
+      )}
       <dialog
         ref={dialog}
         aria-label={title}
-        // Click on the dimmed backdrop (the dialog element itself, outside the panel): close.
-        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="bg-background text-foreground backdrop:bg-inverse/50 m-0 h-dvh max-h-none w-[85vw] max-w-xs p-0 md:hidden"
+        onClose={() => setMenuOpen(false)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") dialog.current?.close();
+        }}
+        // A sheet rising from the bottom, within thumb reach, ending on the bar (owner request
+        // 2026-12-11: the desktop list in a side drawer was awkward on a phone). Tiles, three a row.
+        className="bg-background text-foreground rounded-t-panel shadow-raised fixed inset-x-0 top-auto bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[45] m-0 max-h-[calc(85dvh-3.5rem)] w-full max-w-none overflow-y-auto p-0 md:hidden"
       >
-        <div className="space-y-4 p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <div className="space-y-5 px-4 pt-4 pb-4">
           <div className="flex items-center justify-between">
             <p className="text-lg font-semibold">{title}</p>
             <button
@@ -208,7 +278,32 @@ export function ConsoleNav({
               {t("menuClose")}
             </button>
           </div>
-          <GroupList groups={groups} pathname={pathname} allOpen />
+          {groups.map((g) => (
+            <section key={g.label} aria-label={g.label}>
+              <p className={`${LABEL} text-muted mb-2 px-1`}>{g.label}</p>
+              <ul className="grid grid-cols-3 gap-2">
+                {g.items.map((item) => {
+                  const here = isCurrent(item.href, pathname);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        aria-current={here ? "page" : undefined}
+                        className={`rounded-control flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center text-xs font-medium transition-colors ${
+                          here
+                            ? "bg-selected text-selected-foreground border-transparent font-semibold"
+                            : "bg-surface hover:border-foreground border-transparent"
+                        }`}
+                      >
+                        <ConsoleIcon name={item.icon} />
+                        <span className="line-clamp-2 break-words">{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
         </div>
       </dialog>
     </>
@@ -256,21 +351,5 @@ export function ConsoleBreadcrumb({
         )}
       </ol>
     </nav>
-  );
-}
-
-function MenuIcon({ className }: { className: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </svg>
   );
 }

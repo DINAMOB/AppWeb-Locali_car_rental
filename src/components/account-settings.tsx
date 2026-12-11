@@ -1,46 +1,24 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { TabLinks } from "@/components/tab-links";
-import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
-import { LeftBehindFlag } from "./left-behind-flag";
+import { SECTION_TITLE } from "@/components/ui";
+import { AccountPageHead } from "./account-page-head";
 
-// Shared frame of the three "about me" pages (profile, documents, security): one title, tabs
-// between them, and each topic in its own card with its state said up front.
+// Shared frame of the three "about me" pages (profile, documents, security): the account's head,
+// and each topic in its own card with its state said up front.
 
 export type SettingsTab = "profile" | "documents" | "security";
 
+/** The page's head: the account's own (AccountPageHead); the account menu leads between them. */
 export async function SettingsHeader({ current }: { current: SettingsTab }) {
-  const [t, ta] = await Promise.all([
-    getTranslations("AccountSettings"),
-    getTranslations("Account"),
-  ]);
-  return (
-    // data-settings: globals.css hides the account sidebar here; tabs and this link replace it.
-    <header data-settings className="space-y-5">
-      <LeftBehindFlag name="settings" />
-      <Link href="/account" className={ACTION_LINK}>
-        <span aria-hidden="true">←</span>
-        {ta("title")}
-      </Link>
-      <h1 className={PAGE_TITLE}>{t("title")}</h1>
-      <TabLinks
-        label={t("title")}
-        current={current}
-        tabs={[
-          { key: "profile", label: t("profile"), href: "/account/profile" },
-          { key: "documents", label: t("documents"), href: "/account/documents" },
-          { key: "security", label: t("security"), href: "/account/security" },
-        ]}
-      />
-    </header>
-  );
+  const t = await getTranslations("AccountSettings");
+  return <AccountPageHead title={t(current)} />;
 }
 
+// State colours of the charter (D42), as on the booking badges: green = done, amber = to do.
 type Tone = "good" | "warn" | "neutral";
 const TONE: Record<Tone, string> = {
-  good: "bg-selected text-selected-foreground border-transparent",
-  warn: "border-danger text-danger",
+  good: "border-success text-success bg-success/10",
+  warn: "border-warning text-warning bg-warning/10",
   neutral: "border-line text-muted",
 };
 
@@ -98,7 +76,7 @@ export function Checklist({ items }: { items: { label: string; done: boolean; no
           <span
             aria-hidden="true"
             className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-              i.done ? "bg-selected text-selected-foreground" : "border-danger text-danger border"
+              i.done ? "bg-success text-success-foreground" : "border-warning text-warning border"
             }`}
           >
             {i.done ? "✓" : "!"}

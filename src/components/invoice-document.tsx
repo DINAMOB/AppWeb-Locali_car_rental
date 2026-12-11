@@ -165,9 +165,11 @@ export async function InvoiceDocument({
                           })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
-                  {line.kind === "RENTAL" || line.kind === "OPTION"
-                    ? t("days", { count: line.quantity })
-                    : null}
+                  {line.flat
+                    ? t("flat")
+                    : line.kind === "RENTAL" || line.kind === "OPTION"
+                      ? t("days", { count: line.quantity })
+                      : null}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
                   {money(line.unitNetCents)}

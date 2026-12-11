@@ -7,6 +7,7 @@ import { FILE_INPUT, shrink } from "@/components/fleet-care/photo-picker";
 import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { FormSection, SaveBar } from "@/components/admin/form-section";
 import { Field } from "@/components/field";
+import { PlateInput } from "@/components/plate-input";
 import { useFieldError } from "@/lib/form-errors";
 import { VehicleImage } from "@/components/vehicle-image";
 import { DEFAULT_SERVICE_INTERVAL_KM } from "@/lib/maintenance";
@@ -174,7 +175,7 @@ export function VehicleForm({
         </div>
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">
           <Field label={t("plate")} hint={t("plateHint")}>
-            <input
+            <PlateInput
               name="plate"
               required
               maxLength={14}

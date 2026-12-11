@@ -94,6 +94,22 @@ export const driverDepositCents = (
     ? vehicle.youngDriverDepositCents
     : vehicle.depositCents;
 
+/** Younger on the first day than the age this car asks for (driverLimits). */
+export function isUnderAge(p: DriverProfile, start: Date, vehicle: YoungDriverVehicle): boolean {
+  if (!p.birthDate) return false;
+  return fullYears(calendarDay(p.birthDate), agencyDay(start)) < driverLimits(vehicle).age;
+}
+
+/** Licence held on the first day for fewer years than this car asks for (driverLimits). */
+export function isLicenseTooRecent(
+  p: DriverProfile,
+  start: Date,
+  vehicle: YoungDriverVehicle,
+): boolean {
+  if (!p.licenseIssuedOn) return false;
+  return fullYears(calendarDay(p.licenseIssuedOn), agencyDay(start)) < driverLimits(vehicle).years;
+}
+
 /**
  * Whether this customer may drive for a rental from `start` to `end`: complete details, old
  * enough and licence held long enough on the first day, licence still valid on the last day.
@@ -103,14 +119,15 @@ export function checkDriverEligibility(
   p: DriverProfile,
   rental: { start: Date; end: Date },
   vehicle: YoungDriverVehicle,
+  /**
+   * Agency (owner request 2026-12-10): a driver under the age or with too recent a licence is
+   * told, not refused (isUnderAge, isLicenseTooRecent).
+   */
+  { agency = false }: { agency?: boolean } = {},
 ): DriverError | null {
   if (!isProfileComplete(p)) return "profileIncomplete";
-  const first = agencyDay(rental.start);
-  const limits = driverLimits(vehicle);
-  if (fullYears(calendarDay(p.birthDate!), first) < limits.age) return "tooYoung";
-  if (fullYears(calendarDay(p.licenseIssuedOn!), first) < limits.years) {
-    return "licenseTooRecent";
-  }
+  if (!agency && isUnderAge(p, rental.start, vehicle)) return "tooYoung";
+  if (!agency && isLicenseTooRecent(p, rental.start, vehicle)) return "licenseTooRecent";
   if (p.licenseExpiresOn && calendarDay(p.licenseExpiresOn) < agencyDay(rental.end)) {
     return "licenseExpired";
   }
