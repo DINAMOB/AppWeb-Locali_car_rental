@@ -13,6 +13,12 @@ export const OPEN_DURING_MAINTENANCE: ReadonlySet<string> = new Set([
   "two-factor",
   "forgot-password",
   "reset-password",
+  // Always reachable: the unsubscribe link of an offer email (L34-5 CPCE) and the legal pages a
+  // customer must be able to read at any time (notice, rental terms, privacy policy).
+  "unsubscribe",
+  "legal",
+  "terms",
+  "privacy",
 ]);
 
 /**

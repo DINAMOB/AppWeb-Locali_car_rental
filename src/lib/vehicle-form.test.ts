@@ -139,6 +139,16 @@ describe("parseVehicleForm", () => {
     expect(err({ dailyRate: "0" })).toBe("invalidRate");
     expect(err({ dailyRate: "-5" })).toBe("invalidRate");
     expect(err({ deposit: "abc" })).toBe("invalidDeposit");
+    // Past the bounds (and a 32-bit Int column): refused, never a database error.
+    expect(err({ dailyRate: "30000000" })).toBe("invalidRate");
+    expect(err({ dailyRate: "10001" })).toBe("invalidRate");
+    expect(err({ deposit: "30000000" })).toBe("invalidDeposit");
+    const extra = (name: string) => {
+      const r = parseVehicleForm(form({ ...ok, [name]: "30000000" }), 2026);
+      return r.ok ? null : r.error;
+    };
+    expect(extra("youngDriverDeposit")).toBe("invalidYoungDeposit");
+    expect(extra("insuranceExcess")).toBe("invalidExcess");
     expect(err({ imageUrl: "https://example.com/a.jpg" })).toBe("invalidImage");
     expect(err({ imageUrl: "/vehicles/../secret.jpg" })).toBe("invalidImage");
     expect(err({ imageUrl: "/api/vehicle-photos/../../photos/secret.jpg" })).toBe("invalidImage");

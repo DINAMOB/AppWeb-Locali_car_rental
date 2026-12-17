@@ -198,6 +198,7 @@ model User {
   auditLogs          AuditLog[]
   calendarRequest    CalendarAccessRequest?
   termsPublished     TermsVersion[]
+  documentTemplates  DocumentTemplate[]
   contractAmendments ContractAmendment[]
   accounts           Account[]
   bookings           Booking[]
@@ -223,6 +224,8 @@ model User {
   /// Licence scans of this customer, kept until the licence is verified or rejected.
   licenseScans        ScannedDocument[]    @relation("ScanCustomer")
   scansMade           ScannedDocument[]    @relation("ScanCreator")
+  /// Emails sent to this account (D60).
+  emailLogs           EmailLog[]
 }
 
 model Session {
@@ -443,6 +446,8 @@ model Booking {
   cancellationRequests CancellationRequest[]
   scans                ScannedDocument[]
   options              BookingOption[]
+  charges              BookingCharge[]
+  emailLogs            EmailLog[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -507,6 +512,35 @@ model BookingOption {
   option  RentalOption? @relation(fields: [optionId], references: [id], onDelete: SetNull)
 
   @@index([bookingId])
+}
+
+/// Fee charged at the return (D59): late return or missing fuel. Proposed from the owner's
+/// settings (SiteSettings.lateReturn*, fuel*), decided by staff (accepted, amount changed or not
+/// charged). Never edited: a mistake is withdrawn (row deleted, audited) and charged again. Not in
+/// Booking.totalCents: added to the balance and to the invoice as its own line, never discounted.
+/// amountCents > 0 and one per kind enforced by the migration (BookingCharge_amount_positive).
+enum BookingChargeKind {
+  LATE_RETURN
+  FUEL
+}
+
+model BookingCharge {
+  id                 String            @id @default(uuid()) @db.Uuid
+  bookingId          String            @db.Uuid
+  kind               BookingChargeKind
+  amountCents        Int
+  /// What it was computed on: hours late (started hours) or eighths of the tank missing.
+  quantity           Int
+  /// The amount the settings proposed; differs from amountCents when staff changed it.
+  proposedCents      Int?
+  /// Why staff changed the proposed amount (required then).
+  note               String?
+  createdByStaffName String
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([bookingId, kind])
 }
 
 /// Star rating of a finished rental: one per booking, only by its customer (verified rating).
@@ -816,6 +850,13 @@ model SiteSettings {
   /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
   deliveryRatePerKmCents Int       @default(60)
   deliveryFlatFeeCents   Int       @default(1500)
+  /// Return fees (D59), set by the owner; null = no fee proposed. Late return: free for this many
+  /// minutes after the planned end, then per started hour, capped at the daily rate per day.
+  lateReturnGraceMinutes Int       @default(0)
+  lateReturnHourCents    Int?
+  /// Fuel (or battery) missing at the return, per eighth of the gauge, plus a flat service fee.
+  fuelEighthCents        Int?
+  fuelServiceFeeCents    Int?
   /// Locali's signature for the agency (owner request): drawn once by the owner (SVG path, 1000x400),
   /// put on every contract signed for the agency. Contracts already signed keep their own copy.
   agencySignature        String?
@@ -866,6 +907,26 @@ model TermsVersion {
   draft           Boolean
   /// { fr: TermsSection[], en: TermsSection[] } (src/lib/terms.ts).
   content         Json
+  publishedAt     DateTime @default(now()) @db.Timestamptz(3)
+  publishedById   String?  @db.Uuid
+  publishedByName String
+
+  publishedBy User? @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@index([publishedAt])
+}
+
+/// A published look and wording of the PDF documents (D61): header, footer, free texts, extra
+/// contract clauses. Never edited: a change is a new version. A document renders with the version
+/// in force at its own date (contract createdAt, invoice issuedAt), so an issued PDF never changes.
+model DocumentTemplate {
+  id              String   @id @default(uuid()) @db.Uuid
+  /// 1, 2, 3… (max + 1 at publish; unique, retry on conflict).
+  version         Int      @unique
+  /// DocumentTemplateContent (src/lib/document-template.ts), validated with Zod.
+  content         Json
+  /// What changed, as typed by staff (optional, max 300).
+  note            String?
   publishedAt     DateTime @default(now()) @db.Timestamptz(3)
   publishedById   String?  @db.Uuid
   publishedByName String
@@ -1236,4 +1297,38 @@ model BookingDraft {
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([updatedAt])
+}
+
+enum EmailStatus {
+  SENT
+  /// The SMTP server refused it, or could not be reached.
+  FAILED
+  /// Nothing sent on purpose: placeholder or archived address (.invalid), or no SMTP in development.
+  SKIPPED
+}
+
+/// One email the site tried to send (D60), written by sendEmail only. The model, the recipient and
+/// what happened, never the subject, body, link, code or attachment: a sign-in link or a 2FA code
+/// must not outlive the email. Purged after RETENTION.emailLogYears; the address of a deleted
+/// account is erased (deleteUserAccount).
+model EmailLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  /// Model key of src/server/email-templates.ts ("bookingReceived", "twoFactorCode"…).
+  template  String
+  recipient String
+  status    EmailStatus
+  /// Short reason of a failure or skip (SMTP code, "invalidAddress"…), never a secret.
+  error     String?
+  /// Message-ID given by the SMTP server, to find the email in the provider's logs.
+  messageId String?
+  bookingId String?     @db.Uuid
+  booking   Booking?    @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  userId    String?     @db.Uuid
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([bookingId])
+  @@index([userId])
+  @@index([recipient])
 }

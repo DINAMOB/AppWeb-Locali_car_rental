@@ -18,6 +18,7 @@ import { findAgencyOffer } from "@/server/discount-requests";
 import { listBookingExtensions } from "@/server/extensions";
 import { getBookingInspections } from "@/server/fleet-care";
 import { listReplacementVehicles } from "@/server/vehicles";
+import { BookingEmails } from "./_file/emails";
 import { BookingFacts } from "./_file/facts";
 import { BookingInspections } from "./_file/inspections";
 import { BookingMoney } from "./_file/money";
@@ -37,17 +38,23 @@ export async function generateMetadata() {
   return { title: t("bookingPageTitle") };
 }
 
-export default function AdminBookingPage({ params }: PageProps<"/[locale]/admin/bookings/[id]">) {
+export default function AdminBookingPage({
+  params,
+  searchParams,
+}: PageProps<"/[locale]/admin/bookings/[id]">) {
   return (
     <Suspense fallback={<Loading />}>
-      <BookingFile params={params} />
+      <BookingFile params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params">) {
+async function BookingFile({
+  params,
+  searchParams,
+}: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params" | "searchParams">) {
   await requireAdmin("BOOKINGS");
-  const { id, locale } = await params;
+  const [{ id, locale }, { correct }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const [{ can: allowed }, ta, tr, tphase, tdocs, when, booking, places] = await Promise.all([
     getAdminAccess(),
@@ -102,9 +109,15 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           booking={booking}
           state={state}
           cancellationRequest={cancellationRequest}
+          fleet={allowed("FLEET")}
         />
-        <BookingFacts booking={booking} places={places} />
-        <BookingSteps booking={booking} state={state} contract={contract} />
+        <BookingFacts booking={booking} places={places} fleet={allowed("FLEET")} />
+        <BookingSteps
+          booking={booking}
+          state={state}
+          contract={contract}
+          fleet={allowed("FLEET")}
+        />
 
         {/* Another driver during the rental (owner request): one click from the booking, an
             amendment underneath, then both sides sign again. */}
@@ -125,6 +138,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
           replacements={replacements}
           locale={locale}
           allowed={allowed}
+          // From the documents space (D61): the invoice correction opens unfolded.
+          correctInvoiceOpen={correct === "invoice"}
         />
       </header>
 
@@ -149,7 +164,8 @@ async function BookingFile({ params }: Pick<PageProps<"/[locale]/admin/bookings/
       {/* Who has signed the current version, and the agency's own signature one click away. */}
       <ContractCard href={`/admin/bookings/${booking.id}/contract`} file={contract} side="agency" />
 
-      <BookingInspections booking={booking} state={state} now={now} />
+      <BookingInspections booking={booking} state={state} now={now} fleet={allowed("FLEET")} />
+      <BookingEmails bookingId={booking.id} />
       {state.cancellable && (
         <section
           aria-labelledby="cancel"

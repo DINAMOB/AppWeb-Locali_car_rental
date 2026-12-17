@@ -3,6 +3,7 @@
 
 import { z } from "zod";
 import { parseCalendarDay } from "./driver";
+import { MAX_DAILY_RATE_CENTS } from "./agency-rate";
 import { parseEurosToCents } from "./fleet-care";
 import { DEFAULT_SERVICE_INTERVAL_KM } from "./maintenance";
 import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "./rental-search";
@@ -54,6 +55,8 @@ const MIN_YEAR = 1990;
 const MIN_SERVICE_INTERVAL_KM = 1_000;
 const MAX_SERVICE_INTERVAL_KM = 100_000;
 const MAX_ODOMETER_KM = 2_000_000;
+/** 1 000 000 € for a deposit or an excess: past that, a typo (and beyond a 32-bit Int column). */
+const MAX_DEPOSIT_CENTS = 100_000_000;
 
 /** Where uploaded fleet photos are served from (src/server/vehicle-photos.ts). */
 export const VEHICLE_PHOTO_PATH = "/api/vehicle-photos";
@@ -110,14 +113,23 @@ export function parseVehicleForm(
     return { ok: false, error: "invalidSeats" };
 
   const dailyRateCents = parseEurosToCents(field(formData, "dailyRate"));
-  if (dailyRateCents === null || dailyRateCents === 0) return { ok: false, error: "invalidRate" };
+  if (dailyRateCents === null || dailyRateCents === 0 || dailyRateCents > MAX_DAILY_RATE_CENTS) {
+    return { ok: false, error: "invalidRate" };
+  }
   const depositCents = parseEurosToCents(field(formData, "deposit"));
-  if (depositCents === null) return { ok: false, error: "invalidDeposit" };
+  if (depositCents === null || depositCents > MAX_DEPOSIT_CENTS) {
+    return { ok: false, error: "invalidDeposit" };
+  }
 
   // Empty: young drivers are refused on this car. Otherwise a raised deposit, by definition.
   const youngText = field(formData, "youngDriverDeposit").trim();
   const youngDriverDepositCents = youngText ? parseEurosToCents(youngText) : null;
-  if (youngText && (youngDriverDepositCents === null || youngDriverDepositCents < depositCents)) {
+  if (
+    youngText &&
+    (youngDriverDepositCents === null ||
+      youngDriverDepositCents < depositCents ||
+      youngDriverDepositCents > MAX_DEPOSIT_CENTS)
+  ) {
     return { ok: false, error: "invalidYoungDeposit" };
   }
 
@@ -155,7 +167,9 @@ export function parseVehicleForm(
   }
   const excessText = field(formData, "insuranceExcess").trim();
   const insuranceExcessCents = excessText ? parseEurosToCents(excessText) : null;
-  if (excessText && insuranceExcessCents === null) return { ok: false, error: "invalidExcess" };
+  if (excessText && (insuranceExcessCents === null || insuranceExcessCents > MAX_DEPOSIT_CENTS)) {
+    return { ok: false, error: "invalidExcess" };
+  }
 
   return {
     ok: true,

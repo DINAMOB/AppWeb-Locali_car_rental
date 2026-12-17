@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import {
   allowedEmailValues,
@@ -8,6 +9,8 @@ import {
   emailPageKeys,
   emailPlaceholders,
   mergeEmailTexts,
+  REQUIRED_EMAIL_VALUES,
+  requiredEmailValues,
 } from "./email-texts";
 
 describe("emailPlaceholders", () => {
@@ -33,6 +36,44 @@ describe("checkEmailText", () => {
   it("refuses an empty or huge text", () => {
     expect(checkEmailText("   ", def)).toMatchObject({ error: "empty" });
     expect(checkEmailText("a".repeat(2001), def)).toMatchObject({ error: "tooLong" });
+  });
+});
+
+describe("required email values", () => {
+  it("refuses a text that drops the unsubscribe link or the sign-in code", () => {
+    expect(
+      checkEmailText(
+        "Merci de votre confiance.",
+        ["url"],
+        requiredEmailValues("discountOffer.unsubscribe"),
+      ),
+    ).toEqual({ ok: false, error: "missingValue", values: ["url"] });
+    expect(
+      checkEmailText(
+        "Bonjour {name}.",
+        ["name", "code"],
+        requiredEmailValues("twoFactorCode.body"),
+      ),
+    ).toEqual({ ok: false, error: "missingValue", values: ["code"] });
+    expect(
+      checkEmailText(
+        "Désabonnement : {url}",
+        ["url"],
+        requiredEmailValues("discountOffer.unsubscribe"),
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it("are all in the default texts of both languages", () => {
+    for (const messages of [fr, en]) {
+      const email = messages.Email as unknown as Record<string, Record<string, string>>;
+      for (const [key, values] of Object.entries(REQUIRED_EMAIL_VALUES)) {
+        const [page, field] = key.split(".");
+        const text = email[page]?.[field];
+        expect(text, key).toBeTypeOf("string");
+        for (const v of values) expect(emailPlaceholders(text), key).toContain(v);
+      }
+    }
   });
 });
 

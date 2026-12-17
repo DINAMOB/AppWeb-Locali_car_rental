@@ -1,4 +1,5 @@
 import "server-only";
+import { ERASED_RECIPIENT } from "@/lib/email-log";
 import { endsAfter } from "@/lib/open-end";
 import type { DriverInput } from "@/lib/driver-form";
 import type { UserFilter } from "@/lib/admin-filters";
@@ -128,16 +129,25 @@ const sameDay = (a: Date | null, b: Date | null) =>
 /**
  * Driver details entered by the customer. `userId` comes from requireUser().
  * A different licence (number or dates) is a licence nobody has checked: the previous check
- * is erased and the licence goes back to /admin/verifications (docs/legal.md section 5).
+ * is erased and the licence goes back to /admin/verifications (docs/legal.md section 5). So is a
+ * different birth date: the young driver rule reads it, and the agency checked it on the licence.
+ * `verificationCleared`: a check was there and is now erased (the caller logs it).
  */
 export async function saveDriverDetails(userId: string, input: DriverInput) {
   return prisma.$transaction(async (tx) => {
     const stored = await tx.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { licenseNumber: true, licenseIssuedOn: true, licenseExpiresOn: true },
+      select: {
+        birthDate: true,
+        licenseNumber: true,
+        licenseIssuedOn: true,
+        licenseExpiresOn: true,
+        licenseVerifiedAt: true,
+      },
     });
     const licenseChanged =
       stored.licenseNumber !== input.licenseNumber ||
+      !sameDay(stored.birthDate, input.birthDate) ||
       !sameDay(stored.licenseIssuedOn, input.licenseIssuedOn) ||
       !sameDay(stored.licenseExpiresOn, input.licenseExpiresOn);
     await tx.user.update({
@@ -151,7 +161,10 @@ export async function saveDriverDetails(userId: string, input: DriverInput) {
         }),
       },
     });
-    return { licenseChanged };
+    return {
+      licenseChanged,
+      verificationCleared: licenseChanged && stored.licenseVerifiedAt !== null,
+    };
   });
 }
 
@@ -337,7 +350,8 @@ export async function setAdminPermissions(
   };
 }
 
-export type DeleteAccountResult = { ok: true } | { ok: false; error: "activeBooking" | "admin" };
+export type DeleteAccountResult =
+  { ok: true } | { ok: false; error: "activeBooking" | "admin" | "unknownUser" };
 
 /**
  * Account deletion requested by the customer (GDPR right to erasure).
@@ -353,10 +367,17 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
   // commit (best effort; the purge has no row left to find them by, so they are listed here).
   const scanKeys: string[] = [];
   const result = await prisma.$transaction(async (tx): Promise<DeleteAccountResult> => {
-    const user = await tx.user.findUniqueOrThrow({
+    const user = await tx.user.findUnique({
       where: { id: userId },
-      select: { role: true, _count: { select: { bookings: true } } },
+      select: {
+        role: true,
+        deletedAt: true,
+        email: true,
+        _count: { select: { bookings: true } },
+      },
     });
+    // Gone or already archived (two runs at once, a second click): nothing to do again.
+    if (!user || user.deletedAt) return { ok: false, error: "unknownUser" };
     if (user.role !== "CLIENT") return { ok: false, error: "admin" };
 
     // Every booking not closed yet, whatever its dates: a car not returned on time (endAt past,
@@ -373,6 +394,13 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
     });
     scanKeys.push(...scans.map((s) => s.storageKey));
     await tx.scannedDocument.deleteMany({ where: { userId, kind: "LICENSE" } });
+    // Email log (D60): the lines stay (what was sent, when), the address goes.
+    await tx.emailLog.updateMany({
+      where: {
+        OR: [{ userId }, { booking: { userId } }, { recipient: user.email.trim().toLowerCase() }],
+      },
+      data: { recipient: ERASED_RECIPIENT },
+    });
 
     if (user._count.bookings === 0) {
       await tx.user.delete({ where: { id: userId } });

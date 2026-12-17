@@ -20,6 +20,11 @@ describe("readOnlineDraft", () => {
 
   it("forgets a draft already started or too old", () => {
     expect(readOnlineDraft(draft({ start: "2026-12-11T09:00:00.000Z" }), NOW)).toBeNull();
+    // Within the preparation time of an online order (1 h 30): no longer orderable.
+    expect(readOnlineDraft(draft({ start: "2026-12-11T11:00:00.000Z" }), NOW)).toBeNull();
+    expect(readOnlineDraft(draft({ start: "2026-12-11T12:00:00.000Z" }), NOW)?.vehicle).toBe(
+      "Peugeot 208",
+    );
     expect(readOnlineDraft(draft({ savedAt: "2026-11-20T10:00:00.000Z" }), NOW)).toBeNull();
   });
 

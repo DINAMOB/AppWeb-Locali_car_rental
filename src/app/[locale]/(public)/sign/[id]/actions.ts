@@ -9,6 +9,7 @@ import type { SignContractState } from "@/components/sign-contract-form";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
+import { sendSignedContract } from "@/server/booking-documents";
 import { signContract, signatureContext } from "@/server/contracts";
 import { parseDrawing } from "@/lib/signature-drawing";
 import { parseSignerName } from "@/lib/signer-name";
@@ -60,6 +61,8 @@ export async function signContractByLinkAction(
     refresh();
     return { error: "changed" };
   }
+  // Both sides have signed: the signed contract, as a PDF, by email (D61).
+  if (result === "completed") await sendSignedContract(bookingId);
   return redirect({
     href: `/sign/${bookingId}?t=${encodeURIComponent(token)}&signed=1`,
     locale: toLocale(pageLocale),

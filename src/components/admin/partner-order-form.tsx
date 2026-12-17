@@ -8,9 +8,12 @@ import { OrderScanFields } from "./order-scan-fields";
 /** Validates a courtesy booking's order form (D40): number and plate, typed or read from a photo. */
 export function PartnerOrderForm({
   action,
+  defaults,
   labels,
 }: {
   action: (prev: PartnerOrderState, formData: FormData) => Promise<PartnerOrderState>;
+  /** What was typed when the booking was made: not typed again. */
+  defaults?: Parameters<typeof OrderScanFields>[0]["defaults"];
   labels: {
     fields: Parameters<typeof OrderScanFields>[0]["labels"];
     submit: string;
@@ -21,7 +24,7 @@ export function PartnerOrderForm({
   const [state, run, pending] = useActionState(action, {});
   return (
     <form action={run} className="space-y-3">
-      <OrderScanFields required labels={labels.fields} />
+      <OrderScanFields required defaults={defaults} labels={labels.fields} />
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
           {labels.submit}

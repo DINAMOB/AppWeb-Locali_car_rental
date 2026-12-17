@@ -16,9 +16,10 @@ import { getSession, requireUser } from "@/server/auth";
 import type { AgencyRateError } from "@/lib/agency-rate";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
+import { termsAttachment } from "@/server/document-emails";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { parseBookingExtras } from "@/lib/booking-extras";
-import { createGuestBooking, type GuestBookingError } from "@/server/guest-booking";
+import { createGuestBooking, receivedToken, type GuestBookingError } from "@/server/guest-booking";
 import { alertStaff } from "@/server/staff-alerts";
 import { isLikelyBot } from "@/lib/bot-check";
 import { allowAttempt, clientIp } from "@/server/rate-limit";
@@ -26,6 +27,12 @@ import { allowAttempt, clientIp } from "@/server/rate-limit";
 /** Guest bookings allowed per connection (IP) and per email address in an hour. */
 const GUEST_PER_IP = 6;
 const GUEST_PER_EMAIL = 3;
+/**
+ * Orders a signed-in customer may send in an hour (audit 2026-12-16, "fleet blocking"): far
+ * above a real customer's, low enough that a script cannot sweep the fleet. Counted once the
+ * form is valid; RENTAL_POLICY.maxUpcomingOnlineBookings caps what stays booked.
+ */
+const ORDERS_PER_USER = 10;
 const HOUR_MS = 60 * 60_000;
 
 /** Translation keys under Booking.errors (and Driver.errors for the driver fields). */
@@ -39,6 +46,7 @@ export type BookingFormError =
   | AgencyRateError
   | "orderNumberRequired"
   | "tooManyAttempts"
+  | "tooManyOrders"
   | "invalidExtras"
   | "invalidDeliveryFee";
 export type BookingFormState = { error?: BookingFormError };
@@ -113,6 +121,9 @@ export async function createBookingAction(
   const now = new Date();
   const order = readOrder(formData, now, (await getCurrentTerms()).version);
   if ("error" in order) return order;
+  if (!allowAttempt(`booking:user:${user.id}`, ORDERS_PER_USER, HOUR_MS)) {
+    return { error: "tooManyOrders" };
+  }
 
   // The contract is frozen in the request language: the one the customer read the summary
   // and the terms in when ticking the box (not the stored User.locale, which may differ).
@@ -131,15 +142,18 @@ export async function createBookingAction(
   // Confirmation on a durable medium (art. L221-13), in the customer's language.
   const { user: customer, ...booking } = result.booking;
   const seller = await getLegalInfo();
-  sendEmailAfterResponse(
-    bookingReceivedEmail(
+  sendEmailAfterResponse({
+    ...bookingReceivedEmail(
       customer.email,
       emailLocale(customer.locale),
       customer.name,
       booking,
       seller,
     ),
-  );
+    bookingId: booking.id,
+    // The terms accepted, as a PDF (D61): the durable medium of L221-13, the link stays.
+    attachments: termsAttachment(booking.id),
+  });
   // The agency signs first (D34): staff who take bookings are told at once (D39).
   alertStaff("newBooking", booking.id);
   return redirect({
@@ -202,20 +216,19 @@ export async function createGuestBookingAction(
 
   const { user: customer, ...booking } = result.booking;
   const seller = await getLegalInfo();
-  sendEmailAfterResponse(
-    bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
-  );
+  sendEmailAfterResponse({
+    ...bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+    bookingId: booking.id,
+    attachments: termsAttachment(booking.id),
+  });
   // Staff are told when the link is clicked (confirmBookingByLink, onPasswordReset), not before.
   return redirect({
     href: {
       pathname: "/book/received",
-      // What was ordered, restated on the page (echoed back, no database read there).
+      // What was ordered, read again there with this signed token (never echoed from the URL).
       query: {
-        reference: booking.reference,
-        vehicle: vehicleId,
-        start: booking.startAt.toISOString(),
-        end: order.period.end.toISOString(),
-        total: String(booking.totalCents),
+        booking: booking.id,
+        t: receivedToken(booking.id),
         ...(createAccount && { account: "1" }),
       },
     },

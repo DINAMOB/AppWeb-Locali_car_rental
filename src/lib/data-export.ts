@@ -41,6 +41,8 @@ export type DataExportSource = {
   passkeys?: { name: string | null; createdAt: Date | null }[];
   /** Licence scanned at the counter, waiting for its check: when and how many pages. */
   licenseScans?: { createdAt: Date; pageCount: number }[];
+  /** Emails sent to the customer (D60): model, when, outcome. Never the content. */
+  emails?: { createdAt: Date; template: string; status: string }[];
   sessions: {
     createdAt: Date;
     expiresAt: Date;
@@ -163,6 +165,11 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       expiresAt: instant(s.expiresAt),
       ipAddress: s.ipAddress,
       userAgent: s.userAgent,
+    })),
+    emails: (source.emails ?? []).map((e) => ({
+      at: instant(e.createdAt),
+      email: e.template,
+      status: e.status,
     })),
     // The scanned files themselves are given at the agency on request (docs/legal.md section 3).
     scannedLicence: (source.licenseScans ?? []).map((s) => ({

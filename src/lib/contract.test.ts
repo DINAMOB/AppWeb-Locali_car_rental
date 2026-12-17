@@ -50,13 +50,14 @@ const input = (overrides: Partial<ContractInput> = {}): ContractInput => ({
   },
   customer: { name: "Marie Payet", email: "marie@example.com", phone: "0692 00 00 00" },
   agencyAddress: "5 allée des Serpentines, Saint-Denis",
+  custom: { templateVersion: null, intro: "", closing: "", clauses: [] },
   ...overrides,
 });
 
 describe("buildContractContent", () => {
   it("freezes the booking with amounts in cents and instants as ISO strings", () => {
     const c = buildContractContent(input());
-    expect(c.schema).toBe(8);
+    expect(c.schema).toBe(9);
     // First page of the agency's CGL.
     expect(c.customer.phone).toBe("0692 00 00 00");
     expect(c.driver.idNumber).toBe("X4RTBPFW4");
@@ -178,6 +179,30 @@ describe("parseContractContent", () => {
   });
   it("still reads contracts frozen before discounts existed", () => {
     expect(parseContractContent({ schema: 1, reference: "LOC-OLD" })?.reference).toBe("LOC-OLD");
+  });
+  it("reads every schema from 1 to 9", () => {
+    for (const schema of [1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      expect(parseContractContent({ schema, reference: "LOC-OLD" })?.schema).toBe(schema);
+    }
+  });
+  it("round-trips a schema 9 contract with its custom texts", () => {
+    const c = buildContractContent(
+      input({
+        custom: {
+          templateVersion: 3,
+          intro: "  Bienvenue  ",
+          closing: "",
+          clauses: [{ title: "Animaux", text: "Interdits à bord." }],
+        },
+      }),
+    );
+    const back = parseContractContent(JSON.parse(JSON.stringify(c)));
+    expect(back?.custom).toEqual({
+      templateVersion: 3,
+      intro: "Bienvenue",
+      closing: null,
+      clauses: [{ title: "Animaux", text: "Interdits à bord." }],
+    });
   });
   it("refuses an unknown schema", () => {
     expect(parseContractContent({ schema: 99 })).toBeNull();

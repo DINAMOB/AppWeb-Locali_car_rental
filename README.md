@@ -42,10 +42,9 @@ Node 22, Postgres, extensions et données de test sont prêts à l'ouverture.
 | `npm run db:studio`  | Interface web pour explorer la base                          |
 | `npm run db:down`    | Arrête Postgres                                              |
 
-Profils Docker optionnels :
+Profil Docker optionnel :
 
 ```bash
-docker compose --profile cache up -d        # + Redis
 docker compose --profile app up -d --build  # + l'app en conteneur (image de prod)
 ```
 

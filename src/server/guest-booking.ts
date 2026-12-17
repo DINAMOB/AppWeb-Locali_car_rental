@@ -3,6 +3,8 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
 import { auth } from "@/lib/auth";
+import { documentToken, isValidDocumentToken } from "@/lib/document-token";
+import { env } from "@/lib/env";
 import type { DriverInput } from "@/lib/driver-form";
 import { isPlainPersonName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
@@ -11,7 +13,8 @@ import { sendEmailAfterResponse } from "./email";
 import { bookingLinkConfirmEmail } from "./email-templates";
 import { saveDriverDetails } from "./users";
 
-export type GuestBookingError = "invalidContact" | "emailTaken" | "signInToBook";
+export type GuestBookingError =
+  "invalidContact" | "emailTaken" | "signInToBook" | "accountBeingDeleted";
 
 /** The name goes into emails sent to the address typed (isPlainPersonName). */
 const personName = z.string().trim().refine(isPlainPersonName);
@@ -33,6 +36,10 @@ const contact = z.object({ name: personName, email: z.email() });
  * - Address of an account never confirmed but with a password (signInToBook): whoever chose that
  *   password may not own the address, the booking and its driver data must not land there.
  * - Address of a staff account: refused (emailTaken), staff sign in.
+ * - Address of an account whose deletion is scheduled: refused (accountBeingDeleted), the customer
+ *   cancels the deletion first or calls the agency.
+ * - Prices like the summary: never the account's own discounts (createBooking, terms.expiresAt).
+ * - One guest booking of an address waiting for its link at a time (createBooking, tooManyPending).
  * - A booking that fails (car taken, driver too young…) leaves no new row behind.
  */
 export async function createGuestBooking(
@@ -83,9 +90,8 @@ export async function createGuestBooking(
         },
       },
     });
-    if (!existing || existing.role !== "CLIENT" || existing.deletionScheduledAt) {
-      return { ok: false, error: "emailTaken" };
-    }
+    if (!existing || existing.role !== "CLIENT") return { ok: false, error: "emailTaken" };
+    if (existing.deletionScheduledAt) return { ok: false, error: "accountBeingDeleted" };
     if (!existing.emailVerified && existing.accounts.length > 0) {
       return { ok: false, error: "signInToBook" };
     }
@@ -125,12 +131,40 @@ export async function createGuestBooking(
       .catch((e) => console.error("[guest booking: link email failed]", e));
   } else {
     const { booking } = result;
-    sendEmailAfterResponse(
-      bookingLinkConfirmEmail(email, locale, created ? name : booking.user.name, {
+    sendEmailAfterResponse({
+      ...bookingLinkConfirmEmail(email, locale, created ? name : booking.user.name, {
         id: booking.id,
         reference: booking.reference,
       }),
-    );
+      bookingId: booking.id,
+      userId,
+    });
   }
   return result;
+}
+
+/** The token of the "booking received" page (/book/received), sent with the redirect. */
+export function receivedToken(bookingId: string): string {
+  return documentToken("booking-received", bookingId, env.BETTER_AUTH_SECRET);
+}
+
+/**
+ * What the "booking received" page restates: read from the database, never from the URL, and
+ * only with the token of the redirect (an id alone shows nothing). Nothing about the customer.
+ */
+export async function getReceivedBooking(bookingId: string, token: string | undefined) {
+  if (!z.uuid().safeParse(bookingId).success) return null;
+  if (!isValidDocumentToken("booking-received", bookingId, token, env.BETTER_AUTH_SECRET)) {
+    return null;
+  }
+  return prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      startAt: true,
+      endAt: true,
+      totalCents: true,
+      vehicle: { select: { brand: true, model: true } },
+    },
+  });
 }

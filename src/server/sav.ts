@@ -79,14 +79,25 @@ export async function confirmPartnerOrder(
   });
 }
 
-/** The order form scanned with the booking (D40), when staff took a photo. */
+/** Whether this courtesy booking still waits for its order form (confirmPartnerOrder). */
+export async function isPartnerOrderPending(bookingId: string): Promise<boolean> {
+  const found = await prisma.booking.count({
+    where: { id: bookingId, billedToPartner: true, status: "PENDING" },
+  });
+  return found === 1;
+}
+
+/**
+ * The order form scanned with the booking (D40), when staff took a photo: false if refused,
+ * else the id of the scan kept (null: no photo), so a confirmation refused afterwards removes it.
+ */
 export async function keepOrderScan(
   actor: AuditActor,
   bookingId: string,
   formData: FormData,
-): Promise<boolean> {
+): Promise<{ ok: false } | { ok: true; scanId: string | null }> {
   const file = formData.get(ORDER_SCAN_FIELD);
-  if (!(file instanceof File) || file.size === 0) return true;
+  if (!(file instanceof File) || file.size === 0) return { ok: true, scanId: null };
   const saved = await saveScan(
     actor,
     {
@@ -97,5 +108,5 @@ export async function keepOrderScan(
     },
     new Date(),
   );
-  return saved.ok;
+  return saved.ok ? { ok: true, scanId: saved.id } : { ok: false };
 }

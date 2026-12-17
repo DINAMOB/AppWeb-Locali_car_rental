@@ -60,7 +60,7 @@ L'agence compare l'original avec le numéro saisi et le valide d'un bouton sur l
 
 **Adresse** : pendant la saisie de la fiche conducteur, l'adresse tapée (seule, sans nom) est envoyée au service de géocodage de l'IGN (Base Adresse Nationale) pour proposer l'adresse exacte (D35).
 
-**Données de permis** : jamais dans un e-mail, un log, une URL publique ou un export ; supprimées à la fin de la durée de conservation (section 4).
+**Données de permis** : jamais dans un e-mail, un log, une URL publique ou un export ; supprimées à la fin de la durée de conservation (section 4). Le contrat joint en PDF aux e-mails (D61) n'a ni numéro de permis, ni numéro de pièce d'identité, ni date de naissance ; le PDF complet n'est ouvert qu'au personnel ayant le droit Réservations (`/api/admin/documents`, journal d'audit) ; le droit Juridique seul n'ouvre que la version envoyée par e-mail, et les factures.
 
 **Obligations de gestion**
 
@@ -84,6 +84,7 @@ Chaque donnée a une date de fin ; l'app doit la supprimer ou l'anonymiser autom
 | Données de carte bancaire                           | Jamais stockées par Locali (Stripe) ; preuve 13 mois après débit, 15 mois en débit différé     | [CNIL, paiement à distance](https://www.cnil.fr/fr/le-paiement-distance-par-carte-bancaire) |
 | Prospects (newsletter, devis non signés)            | 3 ans après le dernier contact                                                                 | Référentiel CNIL gestion commerciale                                                        |
 | Journaux de connexion et de consultation des permis | 6 mois à 1 an                                                                                  | Recommandation CNIL sur la journalisation                                                   |
+| Journal des e-mails envoyés (D60)                   | 1 an ; adresse effacée à la suppression du compte (sauf ancienne adresse, effacée à 1 an, D60) | Prouver l'envoi d'une confirmation ou d'un lien (proposition)                               |
 
 Côté carte bancaire, Locali ne conserve que les identifiants Stripe (paiement, client). Le cryptogramme n'est jamais conservé, et garder une carte pour les prochaines locations exige une case à cocher explicite.
 
@@ -125,6 +126,18 @@ Ces obligations ne concernent pas le site lui-même, mais elles déterminent les
 - Au-delà : amende jusqu'à 7 500 €, astreinte possible. Viser dès maintenant le niveau WCAG 2.1 AA coûte peu (contrastes, labels de formulaire, navigation clavier) et évite une refonte plus tard.
 
 ## 7. Todo liste
+
+### Mise en cohérence du 16/12/2026 (CGL 0.4, D32 « tout au comptoir »)
+
+- CGL art. 2 et 11 : réservation confirmée dès la commande, caution (empreinte) au comptoir à la remise du
+  véhicule, plus de réservation « caduque » ni d'annulation automatique avec e-mail : après le délai de
+  non-présentation, l'agence peut annuler. Limites en ligne : 3 réservations à venir, 60 jours, 12 mois
+  (`RENTAL_POLICY`). Offre parue après la commande : geste commercial libre, plus de demande promise.
+- Récapitulatif, devis et fiche réservation : la caution est décrite au comptoir seulement.
+- E-mail « réservation reçue » : « l'agence peut annuler » après le délai de non-présentation.
+- Politique de confidentialité : les notes `<todo>` ne s'affichent plus en production (toujours en développement).
+- Version des CGL passée à **0.4**. Si une version a déjà été publiée depuis `/admin/legal/terms`, c'est elle
+  qui s'applique : republier le nouveau texte depuis cette page.
 
 ### Mise en cohérence du 20/11/2026 (CGL 0.3, confidentialité, e-mail, récapitulatif)
 
@@ -240,7 +253,8 @@ Reste ouvert :
 - [x] Aucun permis ni donnée sensible dans les logs et les e-mails (vérifié le 12/11/2026). Reste :
       les recherches du back-office passent l'e-mail ou le nom du client dans l'URL (`?q=`, `?email=`) ;
       au déploiement, ne pas conserver les paramètres d'URL dans les journaux d'accès de l'hébergeur.
-      Le motif libre d'un refus de permis part dans l'e-mail au client : ne jamais y recopier le numéro
+      L'e-mail de refus de permis est coupé (D32) : le motif libre reste dans le back-office, ne jamais y
+      recopier le numéro
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
       consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom et prénom, signature dessinée, date, IP, empreinte
       du document ; signée sur place : nom du membre de l'équipe témoin). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les

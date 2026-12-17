@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import fr from "../../messages/fr.json";
 import en from "../../messages/en.json";
@@ -53,5 +56,38 @@ describe("tour texts", () => {
         }
       }
     }
+  });
+});
+
+describe("tour targets", () => {
+  // Every screen mark a step points at must exist (moving or removing one = update TOURS).
+  const src = (function read(dir: string): string {
+    return readdirSync(dir, { withFileTypes: true })
+      .map((e) =>
+        e.isDirectory()
+          ? e.name === "generated"
+            ? ""
+            : read(join(dir, e.name))
+          : e.name.endsWith(".tsx")
+            ? readFileSync(join(dir, e.name), "utf8")
+            : "",
+      )
+      .join("\n");
+  })(fileURLToPath(new URL("..", import.meta.url)));
+  /** Marks built from a template in the screens: the template written there. */
+  const TEMPLATES: Record<string, string> = {
+    "license-seen": "`${s.key}-seen`",
+    "inspection-PICKUP": "`inspection-${kind}`",
+    "inspection-RETURN": "`inspection-${kind}`",
+  };
+  const names = TOURS.flatMap((t) => t.steps)
+    .flatMap((s) => (Array.isArray(s.target) ? s.target : s.target ? [s.target] : []))
+    .flatMap((sel) => {
+      const m = /^\[(?:data-tour|aria-labelledby)=([\w-]+)\]$|^#([\w-]+)$/.exec(sel);
+      return m ? [m[1] ?? m[2]] : [];
+    });
+  it.each([...new Set(names)])("finds %s in the screens", (name) => {
+    const written = TEMPLATES[name] ?? `"${name}"`;
+    expect(src.includes(written) || src.includes(`\`${name}\``)).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
+import { AuditTabs } from "@/components/admin/audit-tabs";
 import { ConsolePageHead, PANEL } from "@/components/admin/console-panel";
 import { FilterForm } from "@/components/admin/filter-form";
 import { Field } from "@/components/field";
@@ -29,6 +30,7 @@ export default async function AdminAuditPage({ searchParams }: PageProps<"/[loca
   return (
     <section className="space-y-5">
       <ConsolePageHead title={t("title")} />
+      <AuditTabs current="actions" />
       <Suspense fallback={<Loading />}>
         <AuditList searchParams={searchParams} />
       </Suspense>

@@ -1,5 +1,4 @@
 # Dev:            docker compose up -d                       -> Postgres + Mailpit + S3Mock, app runs with `npm run dev`
-# With cache:     docker compose --profile cache up -d       -> + Redis
 # Full stack:     docker compose --profile app up -d --build -> + the app built from the Dockerfile
 services:
   db:
@@ -44,13 +43,6 @@ services:
     volumes:
       - storage-data:/s3mockroot
 
-  cache:
-    image: redis:8-alpine
-    profiles: ["cache"]
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:6379:6379"
-
   app:
     build: .
     profiles: ["app"]
@@ -79,6 +71,8 @@ services:
       GOOGLE_CALENDAR_ID: ""
       GOOGLE_CALENDAR_CLIENT_EMAIL: ""
       GOOGLE_CALENDAR_PRIVATE_KEY: ""
+      # Reached directly on port 3000, no proxy: X-Forwarded-For comes from the browser.
+      TRUSTED_PROXY_HOPS: "0"
     ports:
       - "3000:3000"
 

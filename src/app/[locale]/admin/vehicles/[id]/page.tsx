@@ -84,19 +84,22 @@ async function VehicleFile({
   const now = new Date();
   const month = parseMonth(query.month) ?? agencyMonth(now);
   const grid = monthGrid(month);
-  const [t, ta, tp, tap, tag, tt, format, vehicle, calendar, [maintenance]] = await Promise.all([
-    getTranslations("FleetCare"),
-    getTranslations("Admin"),
-    getTranslations("Planning"),
-    getTranslations("Appointments"),
-    getTranslations("Agenda"),
-    getTranslations("FleetCare.tiles"),
-    getFormatter(),
-    getVehicleFile(id),
-    getVehicleCalendar(id, grid.from, grid.to, now),
-    listMaintenance(now, id),
-  ]);
+  const [{ can }, t, ta, tp, tap, tag, tt, format, vehicle, calendar, [maintenance]] =
+    await Promise.all([
+      getAdminAccess(),
+      getTranslations("FleetCare"),
+      getTranslations("Admin"),
+      getTranslations("Planning"),
+      getTranslations("Appointments"),
+      getTranslations("Agenda"),
+      getTranslations("FleetCare.tiles"),
+      getFormatter(),
+      getVehicleFile(id),
+      getVehicleCalendar(id, grid.from, grid.to, now),
+      listMaintenance(now, id),
+    ]);
   if (!vehicle) notFound();
+  const bookingsRight = can("BOOKINGS");
   const [removal, tr, th, locale, garages] = await Promise.all([
     vehicleRemovalKind(id),
     getTranslations("Admin.vehicleRemoval"),
@@ -186,9 +189,12 @@ async function VehicleFile({
               <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
                 {ta("vehicleForm.edit")}
               </Link>
-              <Link href="/admin/planning" className={BUTTON_SECONDARY}>
-                {tp("openPlanning")}
-              </Link>
+              {/* The planning and the bookings need the bookings right: no 404 for the others. */}
+              {bookingsRight && (
+                <Link href="/admin/planning" className={BUTTON_SECONDARY}>
+                  {tp("openPlanning")}
+                </Link>
+              )}
               {!vehicle.retiredAt && (
                 <VehicleHoldForm
                   current={hold ?? "IN_SERVICE"}
@@ -502,9 +508,16 @@ async function VehicleFile({
             <ul className="divide-y border-t">
               {vehicle.bookings.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm">
-                  <Link href={`/admin/bookings/${b.id}`} className="text-link font-mono underline">
-                    {b.reference}
-                  </Link>
+                  {bookingsRight ? (
+                    <Link
+                      href={`/admin/bookings/${b.id}`}
+                      className="text-link font-mono underline"
+                    >
+                      {b.reference}
+                    </Link>
+                  ) : (
+                    <span className="font-mono">{b.reference}</span>
+                  )}
                   {b.inspections.map((i) => (
                     <span key={i.kind} className="inline-flex flex-wrap items-center gap-2">
                       <span className={`${LABEL} text-muted`}>{t(`kind.${i.kind}`)}</span>

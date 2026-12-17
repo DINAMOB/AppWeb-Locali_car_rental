@@ -143,14 +143,21 @@ export async function revokeSessionsAction(userId: string): Promise<AdminFormSta
  * Form of one admin's rights: a staff role, or "custom" and the ticked boxes, which replace the
  * previous rights. The owner only.
  */
-export async function setPermissionsAction(userId: string, formData: FormData): Promise<void> {
+export async function setPermissionsAction(
+  userId: string,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
   const { user } = await requireOwner();
-  if (!z.uuid().safeParse(userId).success) return;
+  if (!z.uuid().safeParse(userId).success) return { error: "invalidForm" };
   const roleId = String(formData.get("staffRoleId") ?? "");
   const staffRoleId = z.uuid().safeParse(roleId).success ? roleId : null;
   const permissions = parsePermissions(formData.getAll("permission"));
   const result = await setAdminPermissions(user.id, userId, permissions, staffRoleId);
-  if (!result.ok) return;
+  // Said, never silent: back to customer in another tab meanwhile, role deleted, owner…
+  if (!result.ok) {
+    return { error: result.error === "notStaff" ? "statusChanged" : result.error };
+  }
   await logAudit(user, {
     action: "user.permissions",
     targetType: "user",
@@ -158,6 +165,7 @@ export async function setPermissionsAction(userId: string, formData: FormData): 
     details: { from: result.from, to: result.to, role: result.roleName },
   });
   refresh();
+  return { done: true };
 }
 
 /** Reads the role form: a name and the ticked rights. */

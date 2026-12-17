@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_DOCUMENT_TEMPLATE } from "@/lib/document-template";
+import { maskContractForEmail } from "@/lib/pdf-mask";
+import { buildInvoicePdf, renderSamplePdf } from "./build";
+import { pageMargins } from "./layout";
+import { sampleContract, sampleInvoice } from "./samples";
+
+const isPdf = (content: Buffer) => {
+  expect(content.subarray(0, 5).toString("latin1")).toBe("%PDF-");
+  expect(content.length).toBeGreaterThan(1024);
+};
+
+const TEMPLATE = {
+  ...DEFAULT_DOCUMENT_TEMPLATE,
+  logo: "dark" as const,
+  contact: "Locali · 0692 20 01 44\ncontact@locali.re",
+  footer: { fr: "SAS LOCALI au capital de 1 000 €", en: "LOCALI SAS" },
+  contractIntro: { fr: "Bienvenue chez Locali.", en: "Welcome to Locali." },
+  clauses: {
+    fr: [{ title: "Animaux", text: "Interdits à bord, sauf accord écrit de l'agence." }],
+    en: [{ title: "Pets", text: "Not allowed, unless the agency agrees in writing." }],
+  },
+};
+
+describe("PDF rendering", () => {
+  it("renders the sample contract, invoice and terms in both languages", async () => {
+    for (const locale of ["fr", "en"] as const) {
+      for (const kind of ["contract", "invoice", "terms"] as const) {
+        const file = await renderSamplePdf(kind, TEMPLATE, locale);
+        isPdf(file.content);
+        expect(file.filename).toMatch(/\.pdf$/);
+      }
+    }
+  }, 60_000);
+
+  it("draws French amounts and dates (U+202F) and a credit note", async () => {
+    const invoice = { ...sampleInvoice(), kind: "CREDIT_NOTE" as const, totalCents: -1_234_550 };
+    const file = await buildInvoicePdf(invoice, DEFAULT_DOCUMENT_TEMPLATE, "fr");
+    isPdf(file.content);
+    expect(file.filename).toBe("avoir-F-2026-000000.pdf");
+  }, 30_000);
+
+  it("names the contract file after its number", async () => {
+    const file = await renderSamplePdf("contract", DEFAULT_DOCUMENT_TEMPLATE, "en");
+    expect(file.filename).toBe("contract-CTR-2026-000000.pdf");
+  }, 30_000);
+});
+
+describe("pageMargins", () => {
+  it("keeps the default margins for a short header and footer", () => {
+    expect(pageMargins("", "")).toEqual({ paddingTop: 96, paddingBottom: 72 });
+    expect(pageMargins("Locali\n0692 20 01 44", "SAS LOCALI")).toEqual({
+      paddingTop: 96,
+      paddingBottom: 72,
+    });
+  });
+
+  it("makes room for a long contact block and legal footer", () => {
+    const contact = Array.from({ length: 8 }, (_, i) => `Line ${i}`).join("\n");
+    const footer = "Mentions légales ".repeat(33);
+    const { paddingTop, paddingBottom } = pageMargins(contact, footer);
+    // 8 contact lines at ~10 pt under 24 pt of margin; 7 footer lines at ~11.5 pt.
+    expect(paddingTop).toBeGreaterThan(24 + 8 * 10 + 12);
+    expect(paddingBottom).toBeGreaterThan(24 + 7 * 11.25 + 12);
+  });
+});
+
+describe("maskContractForEmail", () => {
+  it("withholds licence, identity and birth date without touching the original", () => {
+    const { content } = sampleContract(DEFAULT_DOCUMENT_TEMPLATE, "fr").contract;
+    const before = JSON.stringify(content);
+    const amendments = [
+      {
+        number: 1,
+        content: {
+          additionalDriver: { name: "Jean Hoarau", licenseNumber: "987654321", idNumber: "ID9" },
+          pickupPlace: null,
+          returnPlace: null,
+          clause: null,
+        },
+      },
+      { number: 2, content: null },
+    ];
+    const masked = maskContractForEmail(content, amendments, "[withheld]");
+    expect(masked.content.driver).toEqual({
+      name: content.driver.name,
+      address: content.driver.address,
+      birthDate: "[withheld]",
+      licenseNumber: "[withheld]",
+      idNumber: "[withheld]",
+    });
+    expect(masked.amendments[0].content?.additionalDriver).toEqual({
+      name: "Jean Hoarau",
+      licenseNumber: "[withheld]",
+      idNumber: "[withheld]",
+    });
+    expect(masked.amendments[1]).toBe(amendments[1]);
+    expect(JSON.stringify(masked)).not.toContain("123456789012");
+    expect(JSON.stringify(masked)).not.toContain("987654321");
+    // The frozen content is what the signature covers: never changed.
+    expect(JSON.stringify(content)).toBe(before);
+    expect(amendments[0].content?.additionalDriver.licenseNumber).toBe("987654321");
+  });
+  it("keeps a missing value missing and an absent field absent", () => {
+    const { content } = sampleContract(DEFAULT_DOCUMENT_TEMPLATE, "fr").contract;
+    const old = {
+      ...content,
+      driver: { name: null, birthDate: null, address: null, licenseNumber: null },
+    };
+    const masked = maskContractForEmail(old, [], "[withheld]").content.driver;
+    expect(masked).toEqual({ name: null, birthDate: null, address: null, licenseNumber: null });
+  });
+});

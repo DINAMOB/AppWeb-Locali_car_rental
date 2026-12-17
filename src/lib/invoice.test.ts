@@ -232,6 +232,23 @@ describe("buildInvoiceContent / buildCreditNoteContent", () => {
   });
 });
 
+describe("buildInvoiceContent: payment (D36 balance)", () => {
+  it("is paid at issue by default, or on the date given", () => {
+    expect(buildInvoiceContent({ ...source, paymentMethod: "CARD" }).payment).toEqual({
+      method: "COUNTER",
+      instrument: "CARD",
+      paidAt: "2026-10-30T06:00:00.000Z",
+    });
+    const paidAt = new Date("2026-10-29T06:00:00Z");
+    expect(buildInvoiceContent({ ...source, paidAt }).payment?.paidAt).toBe(paidAt.toISOString());
+  });
+  it("says nothing is paid when the balance is still due", () => {
+    expect(
+      buildInvoiceContent({ ...source, paymentMethod: "CARD", paidAt: null }).payment,
+    ).toBeNull();
+  });
+});
+
 describe("CSV export", () => {
   it("formats euros with a decimal comma", () => {
     expect(formatCsvAmount(123_450)).toBe("1234,50");

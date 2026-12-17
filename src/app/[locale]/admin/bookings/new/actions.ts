@@ -11,7 +11,7 @@ import { toLocale } from "@/i18n/routing";
 import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
-import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { DELIVERY_FEE_FIELD, DELIVERY_QUOTED_FIELD } from "@/lib/delivery-fee";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { resolveDelivery } from "@/server/delivery";
 import {
@@ -39,6 +39,7 @@ import { sendSignLink, signForAgency } from "@/server/booking-documents";
 import { keepOrderScan } from "@/server/sav";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
+import { termsAttachment } from "@/server/document-emails";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { saveDriverDetails } from "@/server/users";
 import type { AdminFormState } from "@/lib/admin-action";
@@ -182,8 +183,13 @@ export async function createAgencyBookingAction(
   const plate = sav ? readPlate(field(PLATE_FIELD)) : null;
   // Delivery or collection elsewhere than the agency, frozen on the contract.
   const places = readPlaces(field(PLACE_FIELDS.pickup), field(PLACE_FIELDS.dropoff));
-  // Their price (D38): road distance and flat fee, or the amount staff typed.
-  const delivery = await resolveDelivery(places, field(DELIVERY_FEE_FIELD));
+  // Their price (D38): road distance and flat fee, or the amount staff typed. The amount the
+  // summary quoted stands if the distance cannot be measured again now (IGN down).
+  const delivery = await resolveDelivery(
+    places,
+    field(DELIVERY_FEE_FIELD),
+    field(DELIVERY_QUOTED_FIELD),
+  );
   if (!delivery.ok) return { error: "invalidDeliveryFee" };
 
   const locale = emailLocale(client.locale);
@@ -243,9 +249,11 @@ export async function createAgencyBookingAction(
   // A paper rental: the customer already has the signed contract; no order confirmation.
   else if (!readings) {
     const seller = await getLegalInfo();
-    sendEmailAfterResponse(
-      bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
-    );
+    sendEmailAfterResponse({
+      ...bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
+      bookingId: booking.id,
+      attachments: termsAttachment(booking.id),
+    });
     // No summary step (meeting of 2026-12-04): the contract signed for the agency goes to the
     // customer at once; signing on site stays offered on the booking file. No email: nothing.
     await sendSignLink(booking.id);

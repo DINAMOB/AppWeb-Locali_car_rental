@@ -99,8 +99,8 @@ export async function announceDiscount(discountId: string, now: Date) {
   if (count !== 1) return null;
 
   sendEmailsAfterResponse(
-    recipients.map((r) =>
-      discountOfferEmail(
+    recipients.map((r) => ({
+      ...discountOfferEmail(
         r.email,
         emailLocale(r.locale),
         r.name,
@@ -108,7 +108,8 @@ export async function announceDiscount(discountId: string, now: Date) {
         r.id,
         unsubscribeToken(r.id, env.BETTER_AUTH_SECRET),
       ),
-    ),
+      userId: r.id,
+    })),
   );
   return { recipients: recipients.length };
 }

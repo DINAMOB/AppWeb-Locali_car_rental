@@ -2,9 +2,10 @@
 // translation, the same rules as the server checks (checkInspectable, checkAdminTransition).
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { isDepositSecured } from "@/lib/deposit";
-import { isExtendable } from "@/lib/extension";
+import { isExtendable, rentalWithoutSeparateExtensions } from "@/lib/extension";
 import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
 import { inspectionCovers } from "@/lib/maintenance";
+import { chargesTotalCents } from "@/lib/return-charges";
 import type { listBookingExtensions } from "@/server/extensions";
 import type { getBookingInspections } from "@/server/fleet-care";
 
@@ -36,6 +37,8 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
         paid: paid || booking.billedToPartner,
         extensionsPaid,
         vehicleInService: booking.vehicle.inService,
+        majorDamage: booking.vehicle._count.damages > 0,
+        vehicleOut: booking.vehicle.bookings.length > 0,
         inspectionValid,
       },
       kind,
@@ -56,10 +59,14 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
       booking.endAt !== null &&
       isExtendable({ status: booking.status, returned }) &&
       !extensions.some((e) => e.status === "REQUESTED"),
-    // Rental payments only (an extension billed apart has its own), against the current total.
+    // Rental payments only (an extension billed apart has its own payment and invoice), against
+    // the rental's own total: the booking's, less those extensions, plus the return fees (D59).
     paidCents: booking.payments
       .filter((p) => p.extensionId === null)
       .reduce((sum, p) => sum + p.amountCents, 0),
+    rentalTotalCents:
+      rentalWithoutSeparateExtensions(booking, extensions).totalCents +
+      chargesTotalCents(booking.charges),
     // New dates on a booking never extended (D36); once the car is out, only its return moves.
     reschedulable:
       (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
@@ -74,7 +81,12 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
     cancellable: checkAdminTransition({ status: booking.status, pickedUp }, "CANCELLED") === null,
     phase: phaseOf(booking, now),
     inspectionValid,
-    vehicleReady: booking.vehicle.inService && inspectionValid,
+    // Open major damage or the previous rental still out: not ready either (checkInspectable).
+    vehicleReady:
+      booking.vehicle.inService &&
+      inspectionValid &&
+      booking.vehicle._count.damages === 0 &&
+      booking.vehicle.bookings.length === 0,
     handoverBlocker,
     nextKind,
     // What stops the next key handover, from the day before the pick-up on (owner request: seen

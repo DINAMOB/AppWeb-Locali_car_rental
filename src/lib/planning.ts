@@ -172,17 +172,21 @@ export function parsePlanningParams(
   };
 }
 
-/** Whether a vehicle row belongs to a quick view, from its bookings and appointments shown. */
+/**
+ * Whether a vehicle row belongs to a quick view, from its bookings and appointments shown.
+ * "Free" lists the cars to offer: one that must not go out (`blocked`: out of service, open
+ * major damage, inspection overdue) is not, even with nothing planned.
+ */
 export function inPlanningView(
   view: PlanningView,
-  row: { bookings: { status: string }[]; appointments: unknown[] },
+  row: { bookings: { status: string }[]; appointments: unknown[]; blocked?: boolean },
 ): boolean {
   const busy = row.bookings.length + row.appointments.length > 0;
   switch (view) {
     case "busy":
       return busy;
     case "free":
-      return !busy;
+      return !busy && !row.blocked;
     case "pending":
       return row.bookings.some((b) => b.status === "PENDING");
     case "garage":

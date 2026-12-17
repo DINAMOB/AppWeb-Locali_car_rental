@@ -252,7 +252,9 @@ async function deleteBookings(
   await tx.invoice.deleteMany({ where: { ...inBookings, creditedInvoiceId: { not: null } } });
   await tx.invoice.deleteMany({ where: inBookings });
   await tx.payment.deleteMany({ where: inBookings });
+  await tx.bookingCharge.deleteMany({ where: inBookings });
   await tx.bookingExtension.deleteMany({ where: inBookings });
+  await tx.emailLog.deleteMany({ where: inBookings });
   // Contract: its amendments and signatures cascade.
   await tx.rentalContract.deleteMany({ where: inBookings });
   await tx.scannedDocument.deleteMany({ where: inBookings });
@@ -296,6 +298,10 @@ export async function purgeTestUser(actor: AuditActor, userId: string): Promise<
     });
     keys.push(...scans.map((s) => s.storageKey));
     await tx.scannedDocument.deleteMany({ where: { userId } });
+    // Email log (D60): what was sent to this test customer goes with them.
+    await tx.emailLog.deleteMany({
+      where: { OR: [{ userId }, { recipient: user.email.trim().toLowerCase() }] },
+    });
     // Email links (verification, password reset) have no foreign key: keyed by address or user id.
     await tx.verification.deleteMany({
       where: { OR: [{ identifier: user.email }, { value: userId }] },

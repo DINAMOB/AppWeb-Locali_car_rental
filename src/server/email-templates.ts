@@ -50,6 +50,7 @@ type Kind =
   | "extensionApproved"
   | "extensionRejected"
   | "contractToSign"
+  | "contractSigned"
   | "partnerInvoice"
   | "customerInvoice";
 
@@ -88,7 +89,8 @@ function build(
 
   const paragraphs = [tr("body"), ...extra, ...(has("note") ? [tr("note")] : [])];
   const button = values.url ? { label: tr("button"), url: values.url } : undefined;
-  const footer = t("footer");
+  // A reply address configured (MAIL_REPLY_TO): replies are read, the footer invites them.
+  const footer = t(env.MAIL_REPLY_TO ? "footerReply" : "footer");
 
   const buttonLine = button ? [`${button.label} : ${button.url}`] : [];
   const text = [
@@ -101,6 +103,7 @@ function build(
 
   return {
     to,
+    template: kind,
     subject: tr("subject"),
     text,
     html: layout(locale, tr("title"), paragraphs, footer, button, buttonFirst ? 1 : undefined),
@@ -566,6 +569,28 @@ export function contractToSignEmail(
   const token = documentToken("contract-sign", booking.id, env.BETTER_AUTH_SECRET);
   return build(
     "contractToSign",
+    to,
+    locale,
+    { name, reference: booking.reference, url: `${site}/sign/${booking.id}?t=${token}` },
+    [],
+    true,
+  );
+}
+
+/**
+ * Both sides have signed (D61): the signed contract goes with this email as a PDF (attached by
+ * the caller), and the same personal link opens it at any time.
+ */
+export function contractSignedEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string },
+) {
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("contract-sign", booking.id, env.BETTER_AUTH_SECRET);
+  return build(
+    "contractSigned",
     to,
     locale,
     { name, reference: booking.reference, url: `${site}/sign/${booking.id}?t=${token}` },

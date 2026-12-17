@@ -33,6 +33,8 @@ export type FleetCareError =
   | "extensionUnpaid"
   | "partnerMissing"
   | "vehicleNotReady"
+  | "vehicleDamaged"
+  | "vehicleStillOut"
   | "inspectionExpired"
   | "tooManyPhotos"
   | "invalidPhoto"
@@ -238,6 +240,10 @@ export function checkInspectable(
     vehicleInService: boolean;
     /** The technical inspection is valid until the planned return (inspectionCovers). */
     inspectionValid: boolean;
+    /** Open major damage on the car (D53: it always keeps the car in). */
+    majorDamage?: boolean;
+    /** Another rental of the car was picked up and never brought back. */
+    vehicleOut?: boolean;
     inspections: { kind: InspectionKind }[];
   },
   kind: InspectionKind,
@@ -251,6 +257,8 @@ export function checkInspectable(
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";
   if (kind === "PICKUP" && !booking.vehicleInService) return "vehicleNotReady";
+  if (kind === "PICKUP" && booking.majorDamage) return "vehicleDamaged";
+  if (kind === "PICKUP" && booking.vehicleOut) return "vehicleStillOut";
   if (kind === "PICKUP" && !booking.inspectionValid) return "inspectionExpired";
   return null;
 }

@@ -20,6 +20,7 @@ RUN npx prisma generate && \
     DATABASE_URL=postgresql://build:build@localhost:5432/build \
     BETTER_AUTH_SECRET=build-time-placeholder-not-used-at-run-time \
     BETTER_AUTH_URL=http://localhost:3000 \
+    TRUSTED_PROXY_HOPS=0 \
     npm run build
 
 # One-off jobs with the full toolchain (Prisma CLI, tsx), never the web server:

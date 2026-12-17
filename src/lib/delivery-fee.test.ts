@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { quoteDelivery } from "./delivery-fee";
+import { keptQuotedFee, MAX_DELIVERY_FEE_CENTS, quoteDelivery } from "./delivery-fee";
 
 const settings = { ratePerKmCents: 60, flatFeeCents: 1500 };
 
@@ -33,5 +33,26 @@ describe("readDeliveryFee", () => {
     expect(readDeliveryFee("0")).toBe(0);
     expect(readDeliveryFee("-5")).toBe("invalid");
     expect(readDeliveryFee("5000")).toBe("invalid");
+  });
+});
+
+describe("keptQuotedFee", () => {
+  const unverified = { feeCents: 1500, km: null, unverified: true };
+  const measured = { feeCents: 3900, km: 40, unverified: false };
+
+  it("keeps the summary's fee when the distance cannot be measured again", () => {
+    expect(keptQuotedFee("3900", unverified)).toBe(3900);
+  });
+
+  it("keeps the new quote when it was measured, or nothing was quoted", () => {
+    expect(keptQuotedFee("3900", measured)).toBeNull();
+    expect(keptQuotedFee(undefined, unverified)).toBeNull();
+  });
+
+  it("never goes below the flat fees nor above what staff could type", () => {
+    expect(keptQuotedFee("1000", unverified)).toBeNull();
+    expect(keptQuotedFee(String(MAX_DELIVERY_FEE_CENTS + 1), unverified)).toBeNull();
+    expect(keptQuotedFee("-5", unverified)).toBeNull();
+    expect(keptQuotedFee("39.5", unverified)).toBeNull();
   });
 });

@@ -16,14 +16,14 @@ import { deleteUserAccount } from "./users";
 // - verified: deletion scheduled ACCOUNT_DELETION_DELAY_MS later, the person is warned by email
 //   and may ask the agency to cancel; /api/cron/bookings (every 15 min) then deletes it;
 // - verified, deleted now: the developer's choice, confirmed on screen; the person is told by
-//   email once it is done (the same email as after the 48 h).
+//   email once it is done (the same email as after the 48 h, worded for both cases).
 // The deletion itself is the customer's own one (deleteUserAccount): refused while a rental is
 // open, past rentals kept as an archive for the legal retention period.
 
 export const ACCOUNT_DELETION_DELAY_MS = 48 * 3600_000;
 
 export type AccountDeletionError =
-  "unknownUser" | "admin" | "activeBooking" | "verified" | "notVerified";
+  "unknownUser" | "admin" | "activeBooking" | "verified" | "notVerified" | "deletionEmailFailed";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: AccountDeletionError };
 
@@ -82,7 +82,21 @@ export async function scheduleAccountDeletion(
   }
   const locale = emailLocale(user.locale);
   const when = formatDateTime(createFormatter({ locale, timeZone: AGENCY_TIME_ZONE }), at);
-  await sendEmail(accountDeletionScheduledEmail(user.email, locale, user.name, when));
+  try {
+    await sendEmail({
+      ...accountDeletionScheduledEmail(user.email, locale, user.name, when),
+      userId,
+    });
+  } catch (e) {
+    // Never delete someone who was not warned: the schedule is called off, the developer retries
+    // (and the retry sends the email, as nothing is scheduled any more).
+    console.error("[account deletion] warning email failed:", e instanceof Error ? e.message : e);
+    await prisma.user.updateMany({
+      where: { id: userId, deletionScheduledAt: at },
+      data: { deletionScheduledAt: null },
+    });
+    return { ok: false, error: "deletionEmailFailed" };
+  }
   return { ok: true, at };
 }
 
@@ -117,8 +131,8 @@ export async function cancelAccountDeletion(userId: string): Promise<Result> {
 }
 
 /**
- * Deletes the accounts whose 48 h are over. One refused (a rental opened meanwhile) stays
- * scheduled and is retried at the next run; the developer sees it in the customer list.
+ * Deletes the accounts whose 48 h are over. One refused (a rental opened meanwhile) or failing
+ * (storage, database) stays scheduled and is retried at the next run; the developer sees it in the customer list.
  */
 export async function runScheduledDeletions(now: Date): Promise<{
   deleted: number;
@@ -126,23 +140,37 @@ export async function runScheduledDeletions(now: Date): Promise<{
 }> {
   const due = await prisma.user.findMany({
     where: { deletionScheduledAt: { lte: now }, deletedAt: null, role: "CLIENT" },
-    select: { id: true, email: true, name: true, locale: true },
+    select: { id: true, email: true, name: true, locale: true, deletionScheduledAt: true },
     take: 100,
   });
   let deleted = 0;
   let blocked = 0;
   for (const user of due) {
-    const result = await deleteUserAccount(user.id, now);
-    if (!result.ok) {
+    // Claimed first (the schedule cleared in one conditional write): a second run at the same time
+    // finds nothing left to claim, so nobody is deleted, audited or emailed twice.
+    const { count } = await prisma.user.updateMany({
+      where: { id: user.id, deletionScheduledAt: { lte: now }, deletedAt: null },
+      data: { deletionScheduledAt: null },
+    });
+    if (count !== 1) continue;
+    let result: Awaited<ReturnType<typeof deleteUserAccount>> | null;
+    try {
+      result = await deleteUserAccount(user.id, now);
+    } catch (e) {
+      // Storage or database down: the claim must not lose the schedule, nor stop the others.
+      console.error("[account deletion] failed:", e instanceof Error ? e.message : e);
+      result = null;
+    }
+    if (!result?.ok) {
+      // A rental opened meanwhile, or an error: scheduled again, retried at the next run.
+      await prisma.user.updateMany({
+        where: { id: user.id, deletionScheduledAt: null, deletedAt: null },
+        data: { deletionScheduledAt: user.deletionScheduledAt },
+      });
       blocked++;
       continue;
     }
     deleted++;
-    // Archived (past rentals): the row stays, the schedule is done.
-    await prisma.user.updateMany({
-      where: { id: user.id },
-      data: { deletionScheduledAt: null },
-    });
     await prisma.auditLog.create({
       data: {
         actorId: null,

@@ -102,12 +102,15 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
           "openEnd",
         ),
     );
-    return staffAlertEmail(s.email, locale, kind, {
-      reference: booking.reference,
-      dates,
-      car,
-      url: `${site}/${locale}/admin/bookings/${booking.id}`,
-    });
+    return {
+      ...staffAlertEmail(s.email, locale, kind, {
+        reference: booking.reference,
+        dates,
+        car,
+        url: `${site}/${locale}/admin/bookings/${booking.id}`,
+      }),
+      bookingId: booking.id,
+    };
   });
   sendEmailsAfterResponse(emails);
 
@@ -166,9 +169,14 @@ export async function sendSignReminders(now: Date): Promise<number> {
   });
   let sent = 0;
   for (const { id } of due) {
+    // Claimed first, marked either way (a contract signed meanwhile needs no reminder later): a
+    // second run at the same time finds it taken and sends nothing.
+    const { count } = await prisma.booking.updateMany({
+      where: { id, signReminderSentAt: null },
+      data: { signReminderSentAt: now },
+    });
+    if (count !== 1) continue;
     const file = await getContract(id);
-    // Marked either way: a contract signed meanwhile needs no reminder later.
-    await prisma.booking.update({ where: { id }, data: { signReminderSentAt: now } });
     if (!file?.canSign || (file.signatures.agency && file.signatures.customer)) continue;
     try {
       await sendAlert("signReminder", id);

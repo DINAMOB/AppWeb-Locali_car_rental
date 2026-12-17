@@ -133,7 +133,8 @@ export async function sendTestEmailAction(
   if (!check.ok) return { error: check.error, key: check.key, values: check.values };
   const email = await draftEmail(page, locale, draft, sample);
   try {
-    await sendEmail({ ...email, to: user.email });
+    // Logged as a test, not as the customer email it shows (D60).
+    await sendEmail({ ...email, to: user.email, template: "test", userId: user.id });
   } catch (e) {
     console.error("[email-texts] test not sent:", e instanceof Error ? e.message : e);
     return { error: "sendFailed" };

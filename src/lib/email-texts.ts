@@ -22,6 +22,7 @@ export const EMAIL_GROUPS = {
     "bookingReceived",
     "bookingConfirmed",
     "contractToSign",
+    "contractSigned",
     "customerInvoice",
     "depositReminder",
     "depositReminderLast",
@@ -95,22 +96,46 @@ export function allowedEmailValues(page: EmailPage, key: string, defaults: Map<s
   return [...shared].sort();
 }
 
-export type EmailTextError = "empty" | "tooLong" | "unknownValue";
+export type EmailTextError = "empty" | "tooLong" | "unknownValue" | "missingValue";
+
+/**
+ * Values a changed text must keep: without them the email loses what the law or the feature
+ * needs (the unsubscribe link of a commercial email, L34-5 CPCE; the sign-in code; the seller,
+ * mediator and cancellation terms of the order confirmation, L221-13 and L612-1).
+ */
+export const REQUIRED_EMAIL_VALUES: Readonly<Record<string, readonly string[]>> = {
+  "discountOffer.unsubscribe": ["url"],
+  "discountOffer.code": ["code"],
+  "twoFactorCode.body": ["code"],
+  "bookingReceived.seller": ["seller"],
+  "bookingReceived.mediator": ["mediator"],
+  "bookingReceived.cancellation": ["hours", "percent"],
+  "bookingReceived.terms": ["version"],
+};
+
+/** The values a key of an email must keep (none for most texts). */
+export const requiredEmailValues = (key: string): readonly string[] =>
+  REQUIRED_EMAIL_VALUES[key] ?? [];
 
 /**
  * A changed text may drop values (the sentence no longer says the date) but never add one the
- * email does not provide: it would print as an empty gap or break the message.
+ * email does not provide: it would print as an empty gap or break the message. The values of
+ * `requiredValues` stay (REQUIRED_EMAIL_VALUES).
  */
 export function checkEmailText(
   text: string,
   allowedValues: string[],
+  requiredValues: readonly string[] = [],
 ): { ok: true } | { ok: false; error: EmailTextError; values?: string[] } {
   const value = text.trim();
   if (!value) return { ok: false, error: "empty" };
   if (value.length > MAX_EMAIL_TEXT) return { ok: false, error: "tooLong" };
   const allowed = new Set(allowedValues);
-  const unknown = emailPlaceholders(value).filter((p) => !allowed.has(p));
-  return unknown.length > 0 ? { ok: false, error: "unknownValue", values: unknown } : { ok: true };
+  const used = emailPlaceholders(value);
+  const unknown = used.filter((p) => !allowed.has(p));
+  if (unknown.length > 0) return { ok: false, error: "unknownValue", values: unknown };
+  const missing = requiredValues.filter((p) => !used.includes(p));
+  return missing.length > 0 ? { ok: false, error: "missingValue", values: missing } : { ok: true };
 }
 
 /** Defaults with the changed keys put in their place ("verifyEmail.subject" → Email.verifyEmail.subject). */

@@ -18,10 +18,13 @@ export async function BookingInspections({
   booking,
   state,
   now,
+  fleet,
 }: {
   booking: BookingFileData;
   state: BookingState;
   now: Date;
+  /** The car's state after the return (D53) is the fleet's choice: FLEET right only. */
+  fleet: boolean;
 }) {
   const [t, ta, format, when] = await Promise.all([
     getTranslations("FleetCare"),
@@ -83,13 +86,19 @@ export async function BookingInspections({
                 ? when(booking.endAt)
                 : undefined
             }
-            afterReturnChoices={[
-              { value: "", label: ta("vehicleState.available") },
-              ...VEHICLE_HOLDS.map((h) => ({
-                value: h,
-                label: ta(`vehicleState.${holdState(h)}`),
-              })),
-            ]}
+            // A hold set during the rental (breakdown: HS, garage…) is not lost by the return.
+            afterReturnDefault={booking.vehicle.holdReason ?? ""}
+            afterReturnChoices={
+              fleet
+                ? [
+                    { value: "", label: ta("vehicleState.available") },
+                    ...VEHICLE_HOLDS.map((h) => ({
+                      value: h,
+                      label: ta(`vehicleState.${holdState(h)}`),
+                    })),
+                  ]
+                : []
+            }
           />
         )}
       </section>

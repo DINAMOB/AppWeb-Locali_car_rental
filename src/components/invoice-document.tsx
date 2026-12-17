@@ -5,6 +5,7 @@ import { ScrollX } from "@/components/scroll-x";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
+import { hasRealEmail } from "@/lib/client-email";
 import type { InvoiceContent } from "@/lib/invoice";
 import { formatCents } from "@/lib/money";
 
@@ -106,7 +107,8 @@ export async function InvoiceDocument({
           <p className="font-semibold">{buyer.name}</p>
           {buyer.address && <p className="whitespace-pre-line">{buyer.address}</p>}
           {buyer.vatNumber && <p>{t("buyerVat", { number: buyer.vatNumber })}</p>}
-          <p>{buyer.email}</p>
+          {/* A customer without email (D28): never the placeholder address. */}
+          {hasRealEmail(buyer.email) && <p>{buyer.email}</p>}
           {content.order && (
             <>
               <p className="font-medium">{t("orderNumber", { number: content.order.number })}</p>
@@ -157,12 +159,16 @@ export async function InvoiceDocument({
                         : t("deliveryLineKm", { km: line.km })
                       : line.kind === "OPTION"
                         ? t("optionLine", { name: line.name ?? "" })
-                        : t("line", {
-                            vehicle: `${vehicle.brand} ${vehicle.model}`,
-                            plate: vehicle.plate,
-                            start: formatDateTime(format, new Date(booking.startAt)),
-                            end: formatDateTime(format, new Date(booking.endAt)),
-                          })}
+                        : line.kind === "LATE_RETURN"
+                          ? t("lateReturnLine", { units: line.units ?? 0 })
+                          : line.kind === "FUEL"
+                            ? t("fuelLine", { units: line.units ?? 0 })
+                            : t("line", {
+                                vehicle: `${vehicle.brand} ${vehicle.model}`,
+                                plate: vehicle.plate,
+                                start: formatDateTime(format, new Date(booking.startAt)),
+                                end: formatDateTime(format, new Date(booking.endAt)),
+                              })}
                 </td>
                 <td className="px-2 py-2 text-right whitespace-nowrap">
                   {line.flat
@@ -211,6 +217,10 @@ export async function InvoiceDocument({
           </p>
         )}
         {content.order && !credit && <p className="text-foreground">{t("payOnInvoice")}</p>}
+        {/* Corrected after a change of dates or price, the balance not taken yet (D36). */}
+        {!content.payment && !content.order && !credit && (
+          <p className="text-foreground">{t("balanceDue")}</p>
+        )}
         <p>{t("mentions.service")}</p>
         <p>{t("mentions.vat", { rate })}</p>
       </footer>

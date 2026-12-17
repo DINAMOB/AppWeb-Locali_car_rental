@@ -12,6 +12,7 @@ import { VehicleImage } from "@/components/vehicle-image";
 import { VehicleQuote } from "@/components/vehicle-quote";
 import { periodQuery } from "@/lib/booking-link";
 import { formatCents } from "@/lib/money";
+import { onlinePeriodError } from "@/lib/online-booking-limits";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
 import { listVehicleDiscounts } from "@/server/discounts";
@@ -131,6 +132,7 @@ async function CarDetail({ params, searchParams }: Pick<Props, "params" | "searc
               period={periodQuery(query)}
               search={search}
               free={free}
+              limit={search.kind === "valid" ? onlinePeriodError(search, new Date()) : null}
             >
               <RentalSearchForm
                 variant="vehicle"

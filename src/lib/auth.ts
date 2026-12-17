@@ -2,15 +2,17 @@ import "server-only";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { env } from "@/lib/env";
+import { googleProviderOptions } from "@/lib/google-provider";
 import { isPlainPersonName } from "@/lib/person-name";
 import { prisma } from "@/lib/prisma";
 import { socialTwoFactor } from "@/lib/social-two-factor";
 import { vpnSignIn } from "@/lib/vpn-sign-in";
 import { sendEmailAfterResponse } from "@/server/email";
+import { applyPasswordReset, hasPassword } from "@/server/password-reset";
 import {
   changeEmailConfirmationEmail,
   emailLocale,
@@ -35,6 +37,13 @@ export const isGoogleEnabled = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT
 /** Codes by email need a mail server: without one, nobody is offered this method. */
 export const isEmailCodeEnabled = Boolean(env.SMTP_HOST);
 
+/**
+ * Whether an account had a password when its reset link was used: read by the before hook of
+ * /reset-password (below), before Better Auth writes the new one, then by onPasswordReset in the
+ * same request. Missing = treated as "had one" (nothing confirmed).
+ */
+const hadPasswordAtReset = new Map<string, boolean>();
+
 /** Sign-in path of a passkey: the session it opens is marked (Session.passkeySignIn). */
 const PASSKEY_SIGN_IN_PATH = "/passkey/verify-authentication";
 
@@ -55,39 +64,37 @@ export const auth = betterAuth({
         }),
         prisma.booking.findFirst({
           where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
-          select: { reference: true },
+          select: { id: true, reference: true },
         }),
       ]);
       const locale = localeOf(user);
-      sendEmailAfterResponse(
-        credential
+      sendEmailAfterResponse({
+        ...(credential
           ? resetPasswordEmail(user.email, locale, user.name, url)
-          : accountSetupEmail(user.email, locale, user.name, url, unconfirmed?.reference),
-      );
+          : accountSetupEmail(user.email, locale, user.name, url, unconfirmed?.reference)),
+        userId: user.id,
+        ...(!credential && unconfirmed && { bookingId: unconfirmed.id }),
+      });
     },
     // A reset password logs out every other device (stolen session, shared computer).
     revokeSessionsOnPasswordReset: true,
-    // The link reached the address: it is verified, and a booking made without an account
-    // waiting for this click is confirmed (no more expiry).
+    // The link reached the address: it is verified; passkeys and 2FA set up before that are
+    // dropped; a booking waiting for a "choose your password" link is confirmed. Rules:
+    // applyPasswordReset (src/server/password-reset.ts).
     onPasswordReset: async ({ user }) => {
-      // Bookings this click confirms: staff are told now that the address is proven (D39).
-      const confirmed = await prisma.booking.findMany({
-        where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
-        select: { id: true },
-      });
+      const hadPassword = hadPasswordAtReset.get(user.id) ?? true;
+      hadPasswordAtReset.delete(user.id);
+      const confirmed = await applyPasswordReset(user, hadPassword, new Date());
       if (confirmed.length > 0) {
-        // Loaded here: the alerts module reads contracts and emails, not needed by every auth call.
+        // Staff are told now that the address is proven (D39). Loaded here: the alerts module
+        // reads contracts and emails, not needed by every auth call.
         const { alertStaff } = await import("@/server/staff-alerts");
-        for (const { id } of confirmed) alertStaff("newBooking", id);
+        for (const id of confirmed) alertStaff("newBooking", id);
       }
-      await prisma.$transaction([
-        prisma.user.update({ where: { id: user.id }, data: { emailVerified: true } }),
-        prisma.booking.updateMany({
-          where: { userId: user.id, status: "PENDING", expiresAt: { gt: new Date() } },
-          data: { expiresAt: null, status: "CONFIRMED" },
-        }),
-      ]);
-      sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
+      sendEmailAfterResponse({
+        ...passwordChangedEmail(user.email, localeOf(user), user.name),
+        userId: user.id,
+      });
     },
   },
   // Active in production only (Better Auth default), per IP. Sign-in: 50 tries, then wait out the
@@ -122,7 +129,10 @@ export const auth = betterAuth({
         select: { email: true },
       });
       const template = stored && stored.email !== user.email ? verifyNewEmail : verifyEmail;
-      sendEmailAfterResponse(template(user.email, localeOf(user), user.name, url));
+      sendEmailAfterResponse({
+        ...template(user.email, localeOf(user), user.name, url),
+        userId: user.id,
+      });
     },
   },
   // Setup: docs/google-sign-in.md. Account linking keeps Better Auth defaults on purpose:
@@ -130,11 +140,8 @@ export const auth = betterAuth({
   // (requireLocalEmailVerified), which blocks pre-registration account takeover.
   socialProviders: isGoogleEnabled
     ? {
-        google: {
-          clientId: env.GOOGLE_CLIENT_ID!,
-          clientSecret: env.GOOGLE_CLIENT_SECRET!,
-          prompt: "select_account", // shared family computers: always ask which account
-        },
+        // Redirect flow only: the id_token sign-in would skip the second step.
+        google: googleProviderOptions(env.GOOGLE_CLIENT_ID!, env.GOOGLE_CLIENT_SECRET!),
       }
     : {},
   user: {
@@ -144,9 +151,10 @@ export const auth = betterAuth({
     changeEmail: {
       enabled: true,
       sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
-        sendEmailAfterResponse(
-          changeEmailConfirmationEmail(user.email, localeOf(user), user.name, newEmail, url),
-        );
+        sendEmailAfterResponse({
+          ...changeEmailConfirmationEmail(user.email, localeOf(user), user.name, newEmail, url),
+          userId: user.id,
+        });
       },
     },
     additionalFields: {
@@ -194,7 +202,10 @@ export const auth = betterAuth({
             select: { email: true, name: true, locale: true },
           });
           if (user) {
-            sendEmailAfterResponse(passwordChangedEmail(user.email, localeOf(user), user.name));
+            sendEmailAfterResponse({
+              ...passwordChangedEmail(user.email, localeOf(user), user.name),
+              userId: account.userId,
+            });
           }
         },
       },
@@ -221,6 +232,18 @@ export const auth = betterAuth({
       vpnSignIn: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },
+  hooks: {
+    // Before a reset link writes the new password: did the account have one? (onPasswordReset)
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/reset-password") return;
+      const token = (ctx.body as { token?: unknown } | undefined)?.token ?? ctx.query?.token;
+      if (typeof token !== "string" || !token) return;
+      const link = await ctx.context.internalAdapter.findVerificationValue(
+        `reset-password:${token}`,
+      );
+      if (link) hadPasswordAtReset.set(link.value, await hasPassword(link.value));
+    }),
+  },
   advanced: {
     // Ids must be UUIDs: every table uses @db.Uuid.
     database: { generateId: "uuid" },
@@ -241,7 +264,10 @@ export const auth = betterAuth({
         period: 5,
         storeOTP: "hashed",
         sendOTP: async ({ user, otp }) => {
-          sendEmailAfterResponse(twoFactorCodeEmail(user.email, localeOf(user), user.name, otp));
+          sendEmailAfterResponse({
+            ...twoFactorCodeEmail(user.email, localeOf(user), user.name, otp),
+            userId: user.id,
+          });
         },
       },
     }),
@@ -253,8 +279,9 @@ export const auth = betterAuth({
     }),
     // The developer account, signed in by the VPN (no password, no second factor).
     vpnSignIn(),
-    // Google sign-in with 2FA on: the code step, as after an email sign-in.
-    socialTwoFactor((path) => path.startsWith("/callback/")),
+    // Google sign-in with 2FA on: the code step, as after an email sign-in. /sign-in/social too,
+    // in case a session ever opened there (the id_token sign-in is off: googleProviderOptions).
+    socialTwoFactor((path) => path.startsWith("/callback/") || path === "/sign-in/social"),
     nextCookies(), // must stay last
   ],
 });

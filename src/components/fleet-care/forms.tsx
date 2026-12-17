@@ -109,6 +109,7 @@ export function InspectionForm({
   kind,
   plannedEnd,
   afterReturnChoices = [],
+  afterReturnDefault = "",
 }: {
   bookingId: string;
   kind: InspectionKind;
@@ -116,6 +117,8 @@ export function InspectionForm({
   plannedEnd?: string;
   /** Return only: the states the car may be left in, "" (available) first (D53). */
   afterReturnChoices?: { value: string; label: string }[];
+  /** Return only: the hold staff set during the rental (HS, garage…), kept unless changed. */
+  afterReturnDefault?: string;
 }) {
   const t = useTranslations("FleetCare");
   const [state, action, pending] = useActionState<FleetCareState, FormData>(
@@ -173,11 +176,12 @@ export function InspectionForm({
           </label>
         </div>
       )}
-      {/* State after the return (D53): available by default, staff holds the car back when needed. */}
-      {kind === "RETURN" && (
+      {/* State after the return (D53): available by default, or the hold set during the rental;
+          staff holds the car back when needed. */}
+      {kind === "RETURN" && afterReturnChoices.length > 0 && (
         <div id="after-return">
           <Field label={t("afterReturn")}>
-            <select name="afterReturn" defaultValue="" className={INPUT}>
+            <select name="afterReturn" defaultValue={afterReturnDefault} className={INPUT}>
               {afterReturnChoices.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}

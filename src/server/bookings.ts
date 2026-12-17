@@ -33,7 +33,8 @@ import {
   type PaperStage,
 } from "@/lib/paper-booking";
 import { pickOptions } from "@/lib/rental-options";
-import { agencyEarliestStart, onlineEarliestStart } from "@/lib/rental-search";
+import { onlinePeriodError } from "@/lib/online-booking-limits";
+import { agencyEarliestStart } from "@/lib/rental-search";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
 import { listVehicleDiscounts } from "./discounts";
@@ -57,9 +58,10 @@ export function guestBookingExpiry(now: Date, start: Date): Date {
  * Called before every availability search, booking insert, planning and dashboard.
  * - Confirmation window over (expiresAt, bookings made without an account; online payment will
  *   reuse it): CANCELLED with reason "notConfirmed". The address was never confirmed: no email.
- * - Lapsed (src/lib/booking-lapse.ts): still PENDING, without deposit, a day after the planned
- *   pick-up. Cancelled like staff would (credit note, open requests closed), reason "lapsed",
- *   and the customer is told.
+ * - Lapsed (src/lib/booking-lapse.ts): still PENDING an hour after the planned pick-up (CGL
+ *   art. 11). Cancelled like staff would (credit note, open requests closed), reason "lapsed",
+ *   without any email (D32). Never a courtesy car waiting for the partner's order form (D40):
+ *   the agency answers for it and cancels it by hand (same rule in periodRules, vehicles.ts).
  * Returns how many bookings were released.
  */
 export async function expireStaleBookings(now: Date): Promise<number> {
@@ -72,7 +74,7 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     },
   });
   const lapsed = await prisma.booking.findMany({
-    where: { status: "PENDING", startAt: { lt: lapseCutoff(now) } },
+    where: { status: "PENDING", billedToPartner: false, startAt: { lt: lapseCutoff(now) } },
     select: { id: true },
     orderBy: { startAt: "asc" },
     take: 50, // the rest goes on the next call
@@ -118,6 +120,10 @@ export type BookingError =
   | "unavailable"
   | "priceChanged"
   | "tooManyPending"
+  | "tooManyUpcoming"
+  | "tooLong"
+  | "tooFarAhead"
+  | "paperOverlap"
   | PaperError
   | DriverError
   | "partnerMissing";
@@ -143,6 +149,46 @@ export type CreateBookingResult =
   | { ok: false; error: BookingError };
 
 const MAX_REFERENCE_ATTEMPTS = 3;
+
+/**
+ * Online orders one customer may have at once (audit 2026-12-16, "fleet blocking"). Since D32 an
+ * online booking is CONFIRMED at once and never lapses: the quota counts the online bookings to
+ * come, not only the PENDING ones. Bookings taken by the agency never count.
+ * - Guest bookings still waiting for their link (expiresAt) are left out of a signed-in order's
+ *   count: anyone may type a customer's address, that must not lock the customer out (they are
+ *   released within GUEST_CONFIRMATION_MINUTES anyway).
+ * - A guest order (`guest`) waits while another guest booking of that address waits for its
+ *   link: one at a time, so a stranger cannot pile bookings on someone else's account.
+ * Read once before the work (quick refusal), then again inside the insert's transaction under a
+ * lock on the customer (lockCustomerOrders): two orders sent at once cannot both pass.
+ */
+async function onlineQuotaError(
+  db: Prisma.TransactionClient,
+  userId: string,
+  guest: boolean,
+  now: Date,
+): Promise<"tooManyPending" | "tooManyUpcoming" | null> {
+  if (guest) {
+    const waiting = await db.booking.count({
+      where: { userId, status: "PENDING", expiresAt: { gte: now } },
+    });
+    if (waiting > 0) return "tooManyPending";
+  }
+  const upcoming = await db.booking.count({
+    where: {
+      userId,
+      createdByStaffName: null,
+      startAt: { gt: now },
+      OR: [{ status: "CONFIRMED" }, { status: "PENDING", expiresAt: null }],
+    },
+  });
+  return upcoming >= RENTAL_POLICY.maxUpcomingOnlineBookings ? "tooManyUpcoming" : null;
+}
+
+/** One online order of this customer at a time, until the transaction ends (quota above). */
+async function lockCustomerOrders(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`locali-orders:${userId}`}))::text`;
+}
 
 /**
  * A customer books a vehicle: PENDING until paid. Payment is taken at the counter for now and
@@ -218,9 +264,12 @@ export async function createBooking(
   // The agency may type the time the car actually left, up to 10 minutes ago (owner request).
   const earliest = terms.createdByStaffName ? agencyEarliestStart(now) : now;
   if (!paperPeriod && start < earliest) return { ok: false, error: "startInPast" };
-  // Online, time to prepare the car: no pick-up within ONLINE_MIN_LEAD_MINUTES.
-  if (!terms.createdByStaffName && start < onlineEarliestStart(now)) {
-    return { ok: false, error: "startTooSoon" };
+  // Online: time to prepare the car (ONLINE_MIN_LEAD_MINUTES), and no rental so long or so far
+  // ahead that one account could hold the fleet (RENTAL_POLICY). The agency is never limited.
+  if (!terms.createdByStaffName) {
+    if (end === null) return { ok: false, error: "invalidDates" };
+    const limit = onlinePeriodError({ start, end }, now);
+    if (limit) return { ok: false, error: limit };
   }
   const paperStage = paperPeriod?.ok ? paperPeriod.stage : null;
   if (!z.uuid().safeParse(vehicleId).success) return { ok: false, error: "vehicleNotFound" };
@@ -228,10 +277,8 @@ export async function createBooking(
   await expireStaleBookings(now);
   // Online orders only: the agency may take several bookings for one customer at the counter.
   if (!terms.createdByStaffName) {
-    const waiting = await prisma.booking.count({
-      where: { userId, status: "PENDING", ...endsAfter(now) },
-    });
-    if (waiting >= RENTAL_POLICY.maxPendingBookings) return { ok: false, error: "tooManyPending" };
+    const limit = await onlineQuotaError(prisma, userId, !!terms.expiresAt, now);
+    if (limit) return { ok: false, error: limit };
   }
   const [vehicle, driver] = await Promise.all([
     prisma.vehicle.findFirst({
@@ -301,7 +348,14 @@ export async function createBooking(
         : quoteRental(
             vehicle,
             { start, end },
-            await listVehicleDiscounts(vehicle, userId, now, promoCode),
+            // A visitor booking without an account (expiresAt) has not proved the address: never
+            // the account's own discounts, priced like the summary they saw (userId null).
+            await listVehicleDiscounts(
+              vehicle,
+              bookingTerms.expiresAt ? null : userId,
+              now,
+              promoCode,
+            ),
             options,
           );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
@@ -364,6 +418,11 @@ export async function createBooking(
       // One transaction: a booking never exists without its frozen contract. An error inside
       // (23P01, duplicate reference) rolls back and is rethrown as is, caught below.
       const booking = await prisma.$transaction(async (tx) => {
+        if (!terms.createdByStaffName) {
+          await lockCustomerOrders(tx, userId);
+          const limit = await onlineQuotaError(tx, userId, !!terms.expiresAt, now);
+          if (limit) return limit;
+        }
         // Appointments (technical inspection, garage…) block the car too, from another table:
         // lock the vehicle row so a concurrent createAppointment cannot slip in between.
         await lockVehicle(tx, vehicle.id);
@@ -377,6 +436,11 @@ export async function createBooking(
         if (paperStage !== "finished" && !(await isVehicleOperational(tx, vehicle.id))) {
           return null;
         }
+        // Booking_no_overlap only covers PENDING and CONFIRMED: a paper rental typed afterwards
+        // must not cross a rental already over either (one car, one driver at a time).
+        if (paper && end && (await hasCompletedOverlap(tx, vehicle.id, start, end))) {
+          return "paperOverlap" as const;
+        }
         const created = await tx.booking.create({
           data: { ...data, holdUntil, reference: newReference() },
           select: bookingReceipt,
@@ -388,6 +452,7 @@ export async function createBooking(
         return created;
       });
       if (!booking) return { ok: false, error: "unavailable" };
+      if (typeof booking === "string") return { ok: false, error: booking };
       return { ok: true, booking };
     } catch (e) {
       if (isBookingOverlap(e)) return { ok: false, error: "unavailable" };
@@ -396,6 +461,19 @@ export async function createBooking(
       throw e;
     }
   }
+}
+
+/** Whether a rental already over (COMPLETED) of this car crosses [start, end). */
+async function hasCompletedOverlap(
+  tx: Prisma.TransactionClient,
+  vehicleId: string,
+  start: Date,
+  end: Date,
+) {
+  const found = await tx.booking.count({
+    where: { vehicleId, status: "COMPLETED", startAt: { lt: end }, ...endsAfter(start) },
+  });
+  return found > 0;
 }
 
 /** Bookings of one user. Callers pass the id from requireUser(), never from user input. */
@@ -422,12 +500,8 @@ export const BOOKING_LIST_LIMIT = 100;
 export function listAllBookings(filter: BookingFilter = {}) {
   const { q, status, from, to } = filter;
   const plate = q ? platePattern(q) : null;
-  return prisma.booking.findMany({
-    where: {
-      status,
-      ...(from && endsAfter(from)),
-      ...(to && { startAt: { lt: to } }),
-      ...(q && {
+  const text: Prisma.BookingWhereInput | null = q
+    ? {
         OR: [
           { reference: { contains: q, mode: "insensitive" } },
           { user: { name: { contains: q, mode: "insensitive" } } },
@@ -436,7 +510,14 @@ export function listAllBookings(filter: BookingFilter = {}) {
           { vehicle: { model: { contains: q, mode: "insensitive" } } },
           ...(plate ? [{ vehicle: { plate: { contains: plate } } }] : []),
         ],
-      }),
+      }
+    : null;
+  return prisma.booking.findMany({
+    where: {
+      status,
+      ...(to && { startAt: { lt: to } }),
+      // Under AND: endsAfter and the text search are both an OR, one would replace the other.
+      AND: [...(from ? [endsAfter(from)] : []), ...(text ? [text] : [])],
     },
     include: {
       vehicle: { select: { brand: true, model: true, plate: true } },

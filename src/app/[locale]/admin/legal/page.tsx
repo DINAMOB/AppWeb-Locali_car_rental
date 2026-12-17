@@ -65,6 +65,9 @@ async function Content({
           href: k === "terms" ? "/admin/legal" : `/admin/legal?tab=${k}`,
         }))}
       />
+      <Suspense>
+        <MediatorWarning />
+      </Suspense>
       {saved === tab && (
         <p role="status" className={`${PANEL} border-l-success border-l-4 px-4 py-3 font-medium`}>
           {t(`saved.${tab}`)}
@@ -78,6 +81,18 @@ async function Content({
         <LegalInfoForm />
       )}
     </div>
+  );
+}
+
+/** The consumer mediator is a legal must (L612-1): said on every tab until it is entered. */
+async function MediatorWarning() {
+  await requireAdmin("LEGAL");
+  const [t, info] = await Promise.all([getTranslations("LegalAdmin"), getLegalInfo()]);
+  if (info.mediatorName) return null;
+  return (
+    <p role="note" className={`${PANEL} border-l-warning border-l-4 px-4 py-3`}>
+      {t("legal.mediatorMissing")}
+    </p>
   );
 }
 

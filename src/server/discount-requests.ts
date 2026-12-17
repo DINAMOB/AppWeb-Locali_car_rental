@@ -19,6 +19,8 @@ export async function getBookingOfferState(userId: string, bookingId: string, no
       depositCents: true,
       totalCents: true,
       deliveryFeeCents: true,
+      billedToPartner: true,
+      dailyRateNote: true,
       options: { select: { name: true, description: true, dailyRateCents: true, unit: true } },
       vehicle: { select: { id: true, category: true } },
       discountRequests: {
@@ -45,7 +47,9 @@ export async function getBookingOfferState(userId: string, bookingId: string, no
     totalCents: booking.totalCents,
     latest: requests[0] ?? null,
     // One request at a time: staff answers it first.
-    offer: pending ? null : offerForBooking(booking, rules, now),
+    offer: pending
+      ? null
+      : offerForBooking({ ...booking, agreedRate: booking.dailyRateNote !== null }, rules, now),
   };
 }
 
@@ -130,6 +134,9 @@ export async function decideDiscountRequest(
           status: { in: ["PENDING", "CONFIRMED"] },
           invoices: { none: {} },
           totalCents: request.previousTotalCents,
+          // Never a courtesy car (partner rate, D34) nor a rate agreed at the counter (D31).
+          billedToPartner: false,
+          dailyRateNote: null,
         },
         data: {
           totalCents: request.totalCents,

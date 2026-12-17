@@ -19,6 +19,7 @@ export type AdminActionError =
   | "admin"
   | "verified"
   | "notVerified"
+  | "deletionEmailFailed"
   | "unknownVehicle"
   | "hasBookings"
   | "hasHistory"
@@ -27,10 +28,13 @@ export type AdminActionError =
   | "upcomingAppointments"
   | "noteRequired"
   | "paymentNotDue"
+  | "balanceChanged"
   | "depositNotHeld"
   | "depositUnavailable"
   | "depositVehicleOut"
   | "invalidAmount"
+  | "chargeNotAllowed"
+  | "chargeExists"
   | "nameTaken"
   | "roleInUse"
   | "unknownRole"
@@ -38,6 +42,8 @@ export type AdminActionError =
   | "calendarOff"
   | "calendarForbidden"
   | "calendarFailed"
+  | "noEmail"
+  | "nothingToSend"
   | ExtensionError;
 
 /** Outcome of a form that stays on the page: an error, or done (shown as a confirmation). */

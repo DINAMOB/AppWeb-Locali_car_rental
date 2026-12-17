@@ -636,3 +636,129 @@ personnelle n'est gardée (véhicule, dates, options, code). Un bandeau « Rése
 `/book`, `/admin`, `/developer`) propose « Reprendre » ou l'oublier. Il ne bloque jamais le véhicule ; la reprise
 refait toutes les vérifications. Oublié une fois commandé, au départ passé ou après 14 jours. Pas de reprise sur un
 autre appareil (ce serait un brouillon en base, comme D55, réservé aux comptes).
+
+### D57. Prolongation en ligne : acceptée seule dans les limites d'une commande en ligne — À valider (audit 16/12/2026)
+
+Une prolongation demandée par le client n'est acceptée seule (`autoApproveExtensions`) que si la location entière reste
+dans `RENTAL_POLICY.maxOnlineRentalDays` et si le retour ne dépasse pas l'horizon en ligne plus cette durée
+(`extensionWithinOnlineLimits`, `src/lib/extension.ts`). Au-delà, pas de refus : la demande passe « en cours » et
+l'agence l'accepte ou la refuse (mécanisme existant, `decideExtension`) ; le véhicule n'est pas bloqué en attendant.
+Une réservation prise par l'agence au-delà de la durée en ligne suit la même règle. L'agence prolonge sans limite.
+`requestExtensionAction` est limitée à 10 demandes par compte et par heure (`allowAttempt`). Audit securite-2.
+
+### D58. Sauvegardes chiffrées hors serveur et supervision externe — À valider (audit 16/12/2026)
+
+Complète D5. Chaque nuit, `deploy/backup.sh` garde le dump (14 jours) et l'archive des photos (7 jours) sur le
+serveur, en clair (à côté de la base, rien de plus à voler), et en envoie une copie **chiffrée avec age** dans un
+bucket S3 donné par `.env.ops` (fichier des scripts du serveur, jamais lu par l'application) : `daily/` gardé
+30 jours, `monthly/` (le 1er) 12 mois, par règles de cycle de vie du bucket. Seules les **clés publiques** sont sur
+le serveur ; les deux clés privées (développeur, propriétaire) restent dehors : un vol du serveur ou de la clé S3 ne
+permet pas de lire les copies. Clé S3 réservée au bucket et en écriture seule (ni lecture ni suppression), versionnage
+si le fournisseur le propose. Copie hors serveur absente ou en échec = sauvegarde en échec. Dump relu
+(`pg_restore --list`) avant d'être gardé ; copie avant les migrations (`backup.sh pre-migration`, §8 du guide).
+`deploy/restore-test.sh` restaure une copie dans une base jetable et vérifie des comptages, avant le lancement puis
+chaque trimestre. Supervision par un service extérieur : `/api/health` toutes les 5 min (base interrogée, 3 s au
+plus, `503` sans détail), battements au format Healthchecks (`<url>`, `<url>/fail`) de la sauvegarde
+(`BACKUP_PING_URL`), de `/api/cron/bookings` (`CRON_BOOKINGS_PING_URL`, jamais bloquant) et du contrôle horaire
+disque/certificat (`deploy/check-server.sh`). Écartés : chiffrement gpg symétrique (le mot de passe serait sur le
+serveur), copie rclone en clair (D5), sauvegarde gérée par le fournisseur seule (même compte que le serveur).
+
+### D59. Frais de retour : retard et carburant, au barème du propriétaire, décidés par l'agence — À valider (audit 16/12/2026)
+
+Le porteur n'a pas donné de montants : le **propriétaire** fixe le barème dans `/admin/return-fees` (`SiteSettings`,
+migration `return_charges`, journalisé `site.returnFees`) ; un montant vide = frais coupés, rien n'est proposé (état
+initial). **Retard** : rien pendant la tolérance (minutes) après la fin prévue (`endAt`, déplacée par une
+prolongation ; un retour anticipé n'est jamais en retard) ; au-delà, chaque heure entamée depuis la fin prévue au prix
+horaire, **plafonné au prix d'un jour de la location (`dailyRateCents`) par tranche de 24 h entamée** : jamais plus
+que louer un jour de plus, la règle la plus simple à défendre. **Carburant** : chaque huitième de jauge manquant par
+rapport à l'état des lieux de départ (`Inspection.fuelEighths`, batterie pour une électrique) au prix du huitième, plus
+un forfait de service facultatif. Calcul pur `src/lib/return-charges.ts`, heures en instants absolus (UTC).
+Ce n'est qu'une proposition (comme `suggestDailyRate`) : sur la réservation rendue et payée, l'agence (droit
+Réservations) facture tel quel, change le montant avec un motif obligatoire, ou ne fait rien. Frais retenus =
+`BookingCharge` (un par sorte, montant > 0, `BookingCharge_amount_positive`), **jamais modifiés** : une erreur se
+**retire** (ligne supprimée, journalisée `booking.chargeRemove`) puis se refacture. Hors `Booking.totalCents` : ajoutés
+au solde (`settleBalance`, bandeau « Reste à encaisser ») et à la facture, corrigée comme D36 (avoir + nouvelle
+facture, même numérotation), en lignes `LATE_RETURN` / `FUEL` (schéma 7), jamais remisées ; payée quand le solde est
+encaissé ; un frais retiré après paiement donne un remboursement par le même bloc. Pas de frais sur un véhicule de
+courtoisie (D34 : tarif convenu avec le partenaire). Lecture seule dans l'espace client, export RGPD, purge D48.
+CGL art. 4 et 5 : renvoient au barème en vigueur affiché à l'agence (plus de montants écrits dans le texte).
+
+### D60. Journal des e-mails envoyés — À valider (audit 16/12/2026)
+
+Chaque e-mail passe par `sendEmail` (`src/server/email.ts`), seule porte, qui écrit une ligne `EmailLog` (migration
+`email_log`) par tentative : **modèle** (clé de `email-templates`, posée par `build()`), destinataire, date, état
+`SENT` (avec le Message-ID du serveur SMTP), `FAILED` (code court `EAUTH 535`, jamais le message du serveur, qui peut
+citer la configuration) ou `SKIPPED` (adresse `.invalid`, SMTP absent en développement), et la réservation ou le compte
+concernés quand l'appelant les donne (`bookingId`, `userId`, champs facultatifs de `Email`, jamais envoyés). **Jamais**
+le sujet, le corps, un lien, un jeton, un code de double authentification ni une pièce jointe : la ligne est construite
+par `emailLogEntry` (`src/lib/email-log.ts`, testée), qui ne recopie que ces champs. Une écriture en échec ne fait
+jamais échouer l'envoi (trace serveur seulement). Lecture : onglet « E-mails envoyés » de `/admin/audit/emails`
+(droit Audit, filtres état / modèle / adresse, 50 par page) et liste « E-mails envoyés » sur la fiche réservation
+(droit Réservations). Conservation **1 an** (`RETENTION.emailLogYears`, `purgeEmailLogs`) ; à la suppression d'un
+compte (`deleteUserAccount`), les lignes restent mais l'adresse devient `erased@deleted.invalid` (lignes du compte, de
+ses réservations ou à son adresse actuelle) ; limite acceptée : une ligne envoyée à une ancienne adresse du client
+(e-mail changé depuis), sans compte ni réservation (lien de vérification du nouvel e-mail, réinitialisation), garde
+cette adresse jusqu'à la purge à 1 an, et l'export RGPD ne la montre pas ; les e-mails envoyés après la suppression (« compte supprimé ») sont journalisés
+sans adresse ; purge D48 (réservations et client de test). **Dans l'export RGPD** (modèle, date, état) : ce sont des
+données sur la personne (art. 15), sans contenu ni secret. Écartés : garder le sujet (il peut porter un code), garder
+le corps pour le renvoyer (liens à jeton), journal dans un service extérieur (une donnée client de plus chez un tiers).
+
+### D61. Documents PDF : pièces jointes et modèle versionné — À valider (17/12/2026)
+
+Demande du propriétaire : joindre les PDF aux e-mails et un espace pour modifier les PDF. Jusqu'ici le contrat et la
+facture n'étaient que des pages web imprimées par le navigateur, et les e-mails ne portaient qu'un lien.
+
+**Génération** : côté serveur avec `@react-pdf/renderer` (`src/server/pdf/`, `server-only`), dans la langue du
+document : contrat et CGL dans la langue du contrat (notes et CGL y sont figées), facture du client dans sa langue,
+facture du partenaire dans celle de l'appelant ; fuseau `Indian/Reunion`. Polices Poppins et Barlow Condensed (licence
+SIL OFL 1.1, fichiers et licences dans `public/fonts/pdf/`, copiés par le Dockerfile avec `public/`) : Helvetica
+intégrée ne sait pas écrire l'espace fine insécable de `Intl` (remplacée par une insécable, `pdfText`).
+
+**E-mails avec pièce jointe** (le lien reste) : réservation reçue (CGL du contrat), contrat à signer et nouveau
+« contrat signé » (envoyé quand la seconde signature complète le document, avenants compris), facture du client (avec
+l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (la facture seule : le
+contrat signé porte des données du conducteur et reste derrière le lien). Les pièces jointes sont fabriquées au
+moment de l'envoi, dans `after()` (`Email.attachments`, fonction paresseuse) : la page n'attend jamais un PDF. Si la
+fabrication échoue ou dépasse 8 Mo, l'e-mail part **sans** pièce jointe (le lien suffit) et le serveur trace
+`[email attachment failed]` sans adresse ni contenu. `EmailLog` (D60) ne change pas : ni nom, ni nombre, ni contenu
+de pièce jointe.
+
+**Contrat envoyé par e-mail** (variante `"email"`, `maskContractForEmail`) : ni numéro de permis, ni numéro de pièce
+d'identité, ni date de naissance (conducteur et conducteur additionnel), remplacés par « Indiqué sur l'original, jamais
+repris dans un e-mail » (`docs/legal.md`). L'adresse et les signatures dessinées restent. Le PDF complet n'est servi
+qu'au personnel.
+
+**Modèle des documents** (`DocumentTemplate`, migration `document_templates`) : logo, couleur d'accent de la charte,
+coordonnées de l'agence en en-tête, mentions en pied de page, textes en haut et en fin de facture et de contrat,
+clauses particulières du contrat (en plus des CGL). Jamais modifié : chaque publication est une nouvelle version
+numérotée, avec une ligne d'audit. Un document s'affiche avec la version **en vigueur à sa date** (création du
+contrat, émission de la facture), la présentation par défaut avant toute version : un PDF émis se régénère toujours
+à l'identique. Les textes et clauses du contrat sont en plus **recopiés dans le contrat** à sa création (schéma 9,
+clé `custom`) : l'empreinte de la signature les couvre.
+
+**Espace `/admin/documents`** (droit Juridique, menu Gestion) : en-tête et pied, textes et clauses du contrat (avec
+aperçu sur un document fictif, dans un nouvel onglet), documents d'une réservation retrouvée par sa référence (voir,
+télécharger, PDF tel qu'envoyé, renvoyer au client ou au partenaire), historique des versions. **Corriger un document
+émis** n'y modifie rien : une facture se corrige par un avoir et une nouvelle facture (D36, droit Paiements), un
+contrat par un avenant (droit Réservations) ; l'espace mène à ces écrans, le PDF corrigé est produit ensuite.
+
+**Accès aux PDF** : `/api/admin/documents/{contract|terms|invoice}/{id}` réservé au personnel (droit Juridique, ou
+Réservations pour le contrat et les CGL, Paiements pour une facture), jamais en cache, une ligne d'audit
+(`documents.pdf`) par ouverture. Le contrat **complet** (permis, pièce d'identité, date de naissance) reste au droit
+Réservations : avec le seul droit Juridique, le contrat s'ouvre tel qu'envoyé par e-mail. Le droit Juridique ouvre en
+revanche les factures et avoirs d'une réservation (montants, nom et adresse du client), pour les renvoyer : c'est
+l'objet de l'espace. Une facture au partenaire SAV part dans la langue de l'appelant : l'espace propose les deux
+langues. Les aperçus (`/api/admin/documents/preview`, même origine seulement, et
+`/api/admin/documents/template/{version}`) ne montrent que des données fictives. Le client reçoit ses PDF par e-mail :
+aucune nouvelle adresse publique.
+
+**Mise en page** : l'en-tête et le pied de page se répètent sur chaque page ; les marges du texte grandissent avec les
+coordonnées et les mentions saisies (`pageMargins`), pour que rien ne passe dessous. Un avenant long se poursuit sur
+la page suivante, jamais coupé. Le contrat s'affiche avec la version du modèle dont il a recopié les clauses
+(`custom.templateVersion`). **Couleurs du PDF** : valeurs fixes d'impression (`PDF_ACCENTS`, `PDF_COLORS`), seule
+exception aux jetons de la charte (une page blanche, sans mode sombre) ; la pastille de l'éditeur montre cette valeur.
+Si l'orange de la charte change, les changer avec (`docs/charte-graphique.md`).
+
+Écartés : PDF fabriqué par un navigateur sans tête (Chromium dans l'image, lourd), PDF stocké à l'émission (un
+fichier de plus à sauvegarder et purger, alors que le contenu figé suffit à le refaire), modification d'un document
+émis depuis l'espace (interdit : avoir ou avenant).

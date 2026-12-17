@@ -13,10 +13,13 @@ export async function BookingSteps({
   booking,
   state,
   contract,
+  fleet,
 }: {
   booking: BookingFileData;
   state: BookingState;
   contract: Awaited<ReturnType<typeof getContract>>;
+  /** May open the vehicle page (FLEET): else that step has no link (no 404). */
+  fleet: boolean;
 }) {
   const [ta, when] = await Promise.all([getTranslations("Admin"), getWhen()]);
   const { licenseVerified, pickedUp, returned, paid, extensionsPaid, vehicleReady } = state;
@@ -52,7 +55,9 @@ export async function BookingSteps({
                       />
                     ),
                   }
-                : { href: `../users/${booking.user.id}` }),
+                : // No number yet (or refused): typed in the driver form of the agency booking
+                  // steps (BOOKINGS right), the customer page only shows it.
+                  { href: `new?client=${booking.user.id}` }),
             },
             // SAV courtesy car: no deposit, the partner pays at the reception (D34, D40), as
             // checkInspectable counts it: neither step is asked.
@@ -88,7 +93,7 @@ export async function BookingSteps({
               key: "vehicle",
               label: ta("bookingFile.stepVehicle"),
               done: vehicleReady,
-              href: `../vehicles/${booking.vehicle.id}`,
+              ...(fleet && { href: `../vehicles/${booking.vehicle.id}` }),
             },
             // Signing comes last, once everything else is ready (owner request).
             {

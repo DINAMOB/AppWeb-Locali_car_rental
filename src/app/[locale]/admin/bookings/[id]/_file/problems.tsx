@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import type { getPendingCancellation } from "@/server/cancellation-requests";
+import { listScans } from "@/server/scans";
 import type { BookingFileData, BookingState } from "./state";
 
 /**
@@ -12,16 +13,23 @@ export async function BookingProblems({
   booking,
   state,
   cancellationRequest,
+  fleet,
 }: {
   booking: BookingFileData;
   state: BookingState;
   cancellationRequest: Awaited<ReturnType<typeof getPendingCancellation>>;
+  /** May open the vehicle page (FLEET); else the line points to the steps (no 404). */
+  fleet: boolean;
 }) {
-  const [t, ta, tphase, format] = await Promise.all([
+  const [t, ta, tphase, format, orderScans] = await Promise.all([
     getTranslations("FleetCare"),
     getTranslations("Admin"),
     getTranslations("BookingPhase"),
     getFormatter(),
+    // The partner's order form goes with its invoice (D40): a photo refused or never taken.
+    booking.billedToPartner && booking.serviceOrderNumber && booking.status !== "CANCELLED"
+      ? listScans({ bookingId: booking.id }, ["SERVICE_ORDER"])
+      : null,
   ]);
   const { phase, active, pickedUp, inspectionValid, nextKind, nextBlocker: blocker } = state;
   const problems: { key: string; label: string; href: string }[] = [];
@@ -30,6 +38,16 @@ export async function BookingProblems({
   }
   if (phase === "noShow")
     problems.push({ key: "noShow", label: tphase("noShow"), href: "#cancel" });
+  const vehiclePage = fleet ? `/admin/vehicles/${booking.vehicle.id}` : "#steps";
+  // The previous rental of this car is still out: its return is recorded first.
+  const stillOut = booking.vehicle.bookings[0];
+  if (active && !pickedUp && stillOut) {
+    problems.push({
+      key: "stillOut",
+      label: `${t("errors.vehicleStillOut")} (${stillOut.reference})`,
+      href: `/admin/bookings/${stillOut.id}`,
+    });
+  }
   if (active && !pickedUp && !inspectionValid && booking.vehicle.technicalInspectionDueOn) {
     problems.push({
       key: "inspection",
@@ -39,19 +57,29 @@ export async function BookingProblems({
           timeZone: "UTC",
         }),
       }),
-      href: `/admin/vehicles/${booking.vehicle.id}`,
+      href: vehiclePage,
     });
   } else if (active && !pickedUp && !booking.vehicle.inService) {
     problems.push({
       key: "vehicle",
       label: ta("bookingFile.stepVehicle"),
-      href: `/admin/vehicles/${booking.vehicle.id}`,
+      href: vehiclePage,
     });
+  }
+  // Open major damage keeps the car in (D53): the keys wait for its repair.
+  if (active && !pickedUp && booking.vehicle._count.damages > 0) {
+    problems.push({ key: "damage", label: t("errors.vehicleDamaged"), href: vehiclePage });
   }
   if (booking.billedToPartner && !booking.serviceOrderNumber) {
     problems.push({
       key: "order",
       label: ta("bookingFile.partnerWaiting"),
+      href: "#partner-order",
+    });
+  } else if (orderScans?.length === 0) {
+    problems.push({
+      key: "orderScan",
+      label: ta("bookingFile.partnerOrderScanMissing"),
       href: "#partner-order",
     });
   }

@@ -229,5 +229,8 @@ describe("planning views", () => {
     expect(inPlanningView("garage", pending)).toBe(false);
     expect(inPlanningView("free", empty)).toBe(true);
     expect(inPlanningView("free", pending)).toBe(false);
+    // Nothing planned but out of service (HS, garage, open major damage…): not offered.
+    expect(inPlanningView("free", { ...empty, blocked: true })).toBe(false);
+    expect(inPlanningView("all", { ...empty, blocked: true })).toBe(true);
   });
 });

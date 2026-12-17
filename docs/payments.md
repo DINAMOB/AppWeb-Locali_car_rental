@@ -7,7 +7,10 @@ Le parcours d'une réservation :
 2. **Caution** : prise au comptoir à la remise des clés. Le dépôt en ligne (Stripe) reste dans le code, inactif.
 3. **Récupération du véhicule** : l'admin encaisse le total (carte, espèces, chèque, virement). La
    facture est émise à ce moment-là.
-4. **État des lieux de départ** : refusé tant que la caution n'est pas déposée et le total encaissé.
+4. **État des lieux de départ** : refusé tant que le total n'est pas encaissé (et le permis vérifié). La caution
+   au comptoir (`ON_SITE`, D32) est tenue pour acquise : l'application n'enregistre pas sa remise, c'est à
+   l'agence de la prendre avant de donner les clés. Seule une caution en ligne pas encore bloquée arrêterait
+   l'état des lieux (`depositMissing`), et ce parcours est inactif.
 5. **Retour** : l'admin libère la caution ou en retient une partie.
 
 ## Non-présentation
@@ -44,7 +47,8 @@ la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancel
 ## Prolongation
 
 - **Le client** la demande depuis sa réservation, avant le retour prévu. Si le véhicule est libre, elle est
-  acceptée tout de suite (`RENTAL_POLICY.autoApproveExtensions`) ; sinon l'agence décide. Le client est
+  acceptée tout de suite (`RENTAL_POLICY.autoApproveExtensions`), tant que la location entière reste dans la
+  durée maximale en ligne (`maxOnlineRentalDays`) et l'horizon ; sinon l'agence décide. Le client est
   prévenu par e-mail. L'agence peut aussi prolonger directement (téléphone, comptoir, retard).
 - Les jours ajoutés sont facturés au tarif et à la remise de la réservation. Toute tranche de 24 h entamée
   sur l'ensemble de la location compte : quelques heures de plus peuvent ne rien coûter.
@@ -54,13 +58,29 @@ la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancel
   le payer en ligne depuis sa réservation (Stripe), ou l'agence l'encaisse sur place. L'état des
   lieux de retour est refusé tant qu'il n'est pas encaissé.
 - Le contrat affiche un avenant, et une nouvelle signature est demandée.
+- Une prolongation demandée par le client d'une **voiture de courtoisie SAV** (payée par le partenaire) est
+  refusée : seule l'agence la prolonge. L'agence peut aussi régulariser un retour en retard avec une nouvelle
+  fin déjà passée.
+
+## Changement de prix après paiement
+
+Nouvelle date de retour (D50), retour anticipé ou facture corrigée : l'ancienne facture est annulée par un avoir
+et une nouvelle est émise (`reissueInvoice`). Elle n'est dite « payée » que si les paiements enregistrés couvrent
+son total ; sinon elle indique un reste à régler. La fiche de la réservation affiche alors le solde et le bouton
+**« Encaisser le solde »** (ou **« Rembourser »** si le client a trop payé) : le montant est lu en base
+(`settleBalance`), un remboursement est enregistré comme un paiement négatif. Une fois le solde encaissé, la
+facture est réémise, payée. Les prolongations facturées à part ne sont jamais refacturées par une correction.
+
+Frais de retour (D59, retard et carburant) : même chemin. L'agence les facture sur la réservation rendue (bloc
+« Frais de retour », proposition du barème de `/admin/return-fees`) ; la facture est corrigée avec une ligne par
+frais, puis le solde s'encaisse comme ci-dessus. Un frais retiré après paiement donne un remboursement.
 
 ## Remise en service
 
-L'état des lieux de retour met le véhicule **en attente**. Il n'est plus proposé aux clients, et ses clés ne
-peuvent pas être remises, jusqu'à ce que l'agence le remette « Disponible » depuis sa fiche (après nettoyage et
-vérifications). Le tableau de bord liste les véhicules à remettre en service. L'agence peut aussi choisir à tout
-moment un autre état qui le retire de la location : Garage, CT, Indisponible, HS (D49).
+Après l'état des lieux de retour, le véhicule redevient **disponible** (D53), sauf si l'agence choisit un autre
+état sur ce même état des lieux (En attente, Garage, CT, Indisponible, HS). Il reste alors hors location jusqu'à
+ce que l'agence change son état depuis sa fiche. L'agence peut aussi choisir à tout moment un état qui le retire
+de la location (D49).
 
 ## Véhicule pas encore revenu
 

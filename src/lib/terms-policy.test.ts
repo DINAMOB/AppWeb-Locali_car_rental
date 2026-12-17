@@ -32,11 +32,31 @@ describe("rental terms and RENTAL_POLICY", () => {
     expect(text(en).deposit.p7).toContain(`${P.noShowGraceHours} hour`);
   });
 
-  it("states the pending-booking limit and the offer request delay", () => {
-    expect(text(fr).booking.p3).toContain(`${P.maxPendingBookings} réservations`);
-    expect(text(en).booking.p3).toContain(`${P.maxPendingBookings} pending bookings`);
-    expect(text(fr).booking.p6).toContain(`${P.offerRequestDaysBeforeStart} jours`);
-    expect(text(en).booking.p6).toContain(`${P.offerRequestDaysBeforeStart} days`);
+  it("states the online booking limits of the policy", () => {
+    expect(text(fr).booking.p3).toContain(`${P.maxUpcomingOnlineBookings} réservations à venir`);
+    expect(text(fr).booking.p3).toContain(`${P.maxOnlineRentalDays} jours`);
+    expect(text(fr).booking.p3).toContain(`${P.onlineHorizonMonths} mois`);
+    expect(text(en).booking.p3).toContain(`${P.maxUpcomingOnlineBookings} upcoming bookings`);
+    expect(text(en).booking.p3).toContain(`${P.maxOnlineRentalDays} days`);
+    expect(text(en).booking.p3).toContain(`${P.onlineHorizonMonths} months`);
+  });
+
+  it("describes everything at the counter (D32): no wait for the deposit, no automatic cancellation", () => {
+    const fr32 = [...Object.values(text(fr).booking), ...Object.values(text(fr).deposit)].join(" ");
+    const en32 = [...Object.values(text(en).booking), ...Object.values(text(en).deposit)].join(" ");
+    for (const banned of [
+      "caduque",
+      "en attente du dépôt",
+      "en attente tant que",
+      "espace client quelques jours",
+    ]) {
+      expect(fr32).not.toContain(banned);
+    }
+    for (const banned of ["lapses", "waiting for its security deposit", "remains pending until"]) {
+      expect(en32).not.toContain(banned);
+    }
+    expect(text(fr).deposit.p7).toContain("jamais annulée automatiquement");
+    expect(text(en).deposit.p7).toContain("never cancelled automatically");
   });
 
   it("makes a timely cancellation a right, not something staff may refuse", () => {

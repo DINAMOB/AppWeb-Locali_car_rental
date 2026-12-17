@@ -52,6 +52,13 @@ describe("offerForBooking", () => {
       expect(offerForBooking({ ...BOOKING, status }, [RULE], SOON)).toBeNull();
     }
   });
+  it("offers nothing on a courtesy car nor on a rate agreed at the counter (D34, D31)", () => {
+    expect(offerForBooking({ ...BOOKING, billedToPartner: true }, [RULE], SOON)).toBeNull();
+    expect(offerForBooking({ ...BOOKING, agreedRate: true }, [RULE], SOON)).toBeNull();
+    expect(
+      offerForBooking({ ...BOOKING, billedToPartner: false, agreedRate: false }, [RULE], SOON),
+    ).not.toBeNull();
+  });
   it("offers nothing that is not better than what the booking already has", () => {
     const already = { ...BOOKING, totalCents: 7560 };
     expect(offerForBooking(already, [RULE], SOON)).toBeNull();

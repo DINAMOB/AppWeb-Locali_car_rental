@@ -16,11 +16,14 @@ export function PaymentForm({
   action,
   total,
   label,
+  kind = "rental",
 }: {
   action: (prev: AdminActionState, formData: FormData) => Promise<AdminActionState>;
   total: string;
   /** Button text, when it is not the payment at vehicle collection. */
   label?: string;
+  /** The payment at collection, the balance after a price change, or a refund (D36). */
+  kind?: "rental" | "balance" | "refund";
 }) {
   const t = useTranslations("Admin");
   const [state, run, pending] = useActionState(action, {});
@@ -31,7 +34,13 @@ export function PaymentForm({
       onSubmit={(e) => {
         const select = e.currentTarget.elements.namedItem("method") as HTMLSelectElement | null;
         const method = select?.selectedOptions[0]?.text ?? "";
-        if (!window.confirm(t("payment.confirm", { total, method }))) e.preventDefault();
+        const key =
+          kind === "balance"
+            ? "payment.balanceConfirm"
+            : kind === "refund"
+              ? "payment.refundConfirm"
+              : "payment.confirm";
+        if (!window.confirm(t(key, { total, method }))) e.preventDefault();
       }}
       className="flex flex-wrap items-end gap-3"
     >

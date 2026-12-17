@@ -78,14 +78,14 @@ function periodRules(period: { start: Date; end: Date | null }, now: Date) {
   const appointmentOverlap = { startAt: { lt: until }, endAt: { gt: period.start } };
   const bookingOverlap = { startAt: { lt: until }, AND: [holdsAfter(period.start)] };
   // A PENDING booking past its confirmation window or lapsed (expireStaleBookings) holds nothing,
-  // even before it is cancelled.
+  // even before it is cancelled. A courtesy car waiting for its order form never lapses (D40).
   const holding = {
     OR: [
       { status: "CONFIRMED" as const },
       {
         status: "PENDING" as const,
-        startAt: { gte: lapseCutoff(now) },
-        OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
+        OR: [{ billedToPartner: true }, { startAt: { gte: lapseCutoff(now) } }],
+        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }],
       },
     ],
   };
@@ -382,9 +382,14 @@ export async function getVehicle(id: string) {
  * Staff sets what keeps the car in (D49): waiting after a return, garage, technical inspection,
  * unavailable, out of order; null puts it back in service. False when it already was in that
  * state (double click, another tab). Switching reasons keeps the date it went out of service.
+ * Pass `tx` to write it with the change that causes it (return report).
  */
-export async function setVehicleHold(vehicleId: string, hold: VehicleHold | null) {
-  const { count } = await prisma.vehicle.updateMany({
+export async function setVehicleHold(
+  vehicleId: string,
+  hold: VehicleHold | null,
+  tx: Prisma.TransactionClient = prisma,
+) {
+  const { count } = await tx.vehicle.updateMany({
     where: hold
       ? { id: vehicleId, OR: [{ holdReason: null }, { holdReason: { not: hold } }] }
       : { id: vehicleId, inService: false },
@@ -393,7 +398,7 @@ export async function setVehicleHold(vehicleId: string, hold: VehicleHold | null
       : { inService: true, holdReason: null, outOfServiceSince: null },
   });
   if (count === 1 && hold) {
-    await prisma.vehicle.updateMany({
+    await tx.vehicle.updateMany({
       where: { id: vehicleId, outOfServiceSince: null },
       data: { outOfServiceSince: new Date() },
     });
