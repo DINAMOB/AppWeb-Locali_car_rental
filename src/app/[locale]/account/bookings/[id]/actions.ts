@@ -15,6 +15,11 @@ import { startDepositHold } from "@/server/deposits";
 import { requestDiscount } from "@/server/discount-requests";
 import { parseCancellationMessage } from "@/lib/cancellation-request";
 import { requestCancellation } from "@/server/cancellation-requests";
+import { allowAttempt } from "@/server/rate-limit";
+
+/** Extension requests per account and hour: each one locks the vehicle row (securite-2). */
+const EXTENSIONS_PER_USER = 10;
+const HOUR_MS = 60 * 60_000;
 
 /**
  * Bound to a booking in the page. The user comes from the session, the price is recomputed: the
@@ -62,7 +67,10 @@ export async function holdDepositAction(bookingId: string, pageLocale: string) {
   });
 }
 
-/** Bound in the page. The customer asks; staff decides and the customer is told by email. */
+/**
+ * Bound in the page. Accepted at once within the online limits (src/lib/extension.ts), otherwise
+ * staff decides and the customer is told by email.
+ */
 export async function requestExtensionAction(
   bookingId: string,
   _prev: ExtensionFormState,
@@ -71,19 +79,24 @@ export async function requestExtensionAction(
   const { user } = await requireUser();
   const newEnd = parseNewEnd(formData);
   if (!z.uuid().safeParse(bookingId).success || !newEnd) return { error: "extensionInvalidDate" };
+  if (!allowAttempt(`extension:user:${user.id}`, EXTENSIONS_PER_USER, HOUR_MS)) {
+    return { error: "extensionTooManyAttempts" };
+  }
   const result = await requestExtension(user.id, bookingId, newEnd, new Date());
   if (!result.ok) return { error: result.error };
   // Accepted at once: the confirmation on a durable medium, like a decision by staff.
   if (result.approved) {
     const { newEndAt, extraCents, booking } = await extensionCustomer(bookingId);
-    sendEmailAfterResponse(
-      extensionDecidedEmail(user.email, emailLocale(user.locale), user.name, true, {
+    sendEmailAfterResponse({
+      ...extensionDecidedEmail(user.email, emailLocale(user.locale), user.name, true, {
         reference: booking.reference,
         bookingId,
         newEndAt,
         extraCents,
       }),
-    );
+      bookingId,
+      userId: user.id,
+    });
   }
   refresh();
   return { sent: true };

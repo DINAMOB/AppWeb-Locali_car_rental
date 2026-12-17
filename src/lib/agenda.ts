@@ -13,8 +13,12 @@ export type AgendaBooking = {
   endAt: Date | null;
   pickedUp: boolean;
   returned: boolean;
-  /** Still PENDING: no deposit yet, the booking lapses if none comes (src/lib/booking-lapse.ts). */
-  depositMissing: boolean;
+  /**
+   * Still PENDING (D32: every other booking is created CONFIRMED, deposit taken at the counter):
+   * a booking without an account waiting for its link, or a courtesy car (SAV) waiting for its
+   * purchase order.
+   */
+  unconfirmed: boolean;
   vehicle: AgendaVehicle;
   customer: { name: string; phone: string | null };
 };

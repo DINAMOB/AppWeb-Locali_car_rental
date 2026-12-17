@@ -2,6 +2,7 @@ import { AgencyLocation } from "@/components/agency-location";
 import { VehicleImage } from "@/components/vehicle-image";
 import { SaveOnlineDraft } from "@/components/online-draft";
 import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -41,13 +42,15 @@ import {
   missingProfileParts,
 } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
+import { onlinePeriodError } from "@/lib/online-booking-limits";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch } from "@/lib/rental-search";
 import { getSession } from "@/server/auth";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
-import { getDriverProfile } from "@/server/bookings";
+import { getDriverProfile, GUEST_CONFIRMATION_MINUTES } from "@/server/bookings";
+import { allowAttempt, clientIp, isRateLimited } from "@/server/rate-limit";
 import { listVehicleDiscounts } from "@/server/discounts";
 import { listVehicleOptions } from "@/server/rental-options";
 import { OptionsPicker } from "@/components/options-picker";
@@ -80,6 +83,10 @@ const BOOKING_FORM_ERRORS = [
   "unavailable",
   "priceChanged",
   "tooManyPending",
+  "tooManyUpcoming",
+  "tooLong",
+  "tooFarAhead",
+  "tooManyOrders",
   "emailNotVerified",
   "profileIncomplete",
   "tooYoung",
@@ -93,6 +100,7 @@ const GUEST_FORM_ERRORS = [
   "invalidContact",
   "emailTaken",
   "signInToBook",
+  "accountBeingDeleted",
   "invalidPhone",
   "invalidBirthDate",
   "invalidAddress",
@@ -111,8 +119,24 @@ const GUEST_ERROR_FIELDS: Partial<Record<BookingFormError, string>> = {
   invalidContact: "email",
   emailTaken: "email",
   signInToBook: "email",
+  accountBeingDeleted: "email",
   invalidExtras: "flightNumber",
   termsRequired: TERMS_FIELD,
+};
+
+/**
+ * Promo codes that did not apply, per connection and hour, before codes are no longer checked:
+ * the page tells whether a code exists, a robot must not try them all (audit 2026-12-16). Far
+ * above what a customer types; a code that applies is never counted.
+ */
+const PROMO_MISSES_PER_IP = 20;
+const HOUR_MS = 60 * 60_000;
+
+/** Figures the online-limit messages quote (Booking.errors.tooLong, tooFarAhead, tooManyUpcoming). */
+const onlineLimitParams = {
+  max: RENTAL_POLICY.maxUpcomingOnlineBookings,
+  days: RENTAL_POLICY.maxOnlineRentalDays,
+  months: RENTAL_POLICY.onlineHorizonMonths,
 };
 
 /**
@@ -125,8 +149,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const [{ vehicleId }, query, locale] = await Promise.all([params, searchParams, getLocale()]);
   // A promo code typed below (GET form): it rides along with the dates, up to the order.
   const typedCode = typeof query.code === "string" ? query.code.trim().slice(0, 30) : "";
-  // No limit on tries (owner request, 2026-12-04).
-  const code = normalizeDiscountCode(typedCode);
+  // A customer may try codes freely (owner request, 2026-12-04); only a connection that keeps
+  // missing is stopped (PROMO_MISSES_PER_IP): its codes are no longer checked for an hour.
+  // Without an address to trust ("unknown": no proxy configured) every visitor would share one
+  // counter, and 20 misses would block the codes of the whole site: no limit then.
+  const ip = clientIp(await headers());
+  const missKey = ip === "unknown" ? null : `promo-miss:ip:${ip}`;
+  const codeBlocked =
+    !!typedCode && !!missKey && isRateLimited(missKey, PROMO_MISSES_PER_IP, HOUR_MS);
+  const code = codeBlocked ? null : normalizeDiscountCode(typedCode);
   const period = periodQuery(query);
   const order = code ? { ...period, code } : period;
   // Options ticked in the summary (D47): repeated "option" in the address, like the code.
@@ -163,15 +194,21 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     </header>
   );
 
-  if (search.kind !== "valid") {
+  // Online limits (preparation time, length, how far ahead): said now, not after the whole form.
+  const limit = search.kind === "valid" ? onlinePeriodError(search, new Date()) : null;
+  if (search.kind !== "valid" || limit) {
     return (
       <article className="max-w-2xl space-y-6">
         {header}
         <p
           role="alert"
-          className={`bg-surface rounded-card border-l-4 px-4 py-3 ${search.kind === "invalid" ? "border-danger text-danger" : "border-accent"}`}
+          className={`bg-surface rounded-card border-l-4 px-4 py-3 ${search.kind === "invalid" || limit ? "border-danger text-danger" : "border-accent"}`}
         >
-          {search.kind === "invalid" ? ts(`errors.${search.error}`) : t("chooseDates")}
+          {search.kind === "invalid"
+            ? ts(`errors.${search.error}`)
+            : limit
+              ? t(`errors.${limit}`, onlineLimitParams)
+              : t("chooseDates")}
         </p>
         <p>
           {/* The vehicle page has the date picker. */}
@@ -211,6 +248,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
   const offered = await listVehicleOptions(vehicle.id);
   const chosen = offered.filter((o) => optionIds.includes(o.id));
   const quote = quoteRental(vehicle, search, discounts, chosen);
+  const codeApplied =
+    codeKnown &&
+    !!quote.discount &&
+    discounts.find((d) => d.id === quote.discount?.id)?.code === code;
+  // A code typed that does not apply (unknown, out of its conditions or beaten) is a miss,
+  // counted once per code: showing the page again (reload, prefetch) does not count it again.
+  if (code && !codeApplied && missKey && allowAttempt(`${missKey}:${code}`, 1, HOUR_MS)) {
+    allowAttempt(missKey, PROMO_MISSES_PER_IP, HOUR_MS);
+  }
   const driver = user && (await getDriverProfile(user.id));
   const driverError = driver && checkDriverEligibility(driver, search, vehicle);
   // A visitor sees the usual deposit; a young driver's is decided when the booking is made.
@@ -218,7 +264,11 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
     ? driverDepositCents(vehicle, driver, search.start)
     : vehicle.depositCents;
   const date = (d: Date) => formatDateTime(format, d);
-  const errorParams = { ...driverLimits(vehicle), max: RENTAL_POLICY.maxPendingBookings };
+  const errorParams = {
+    ...driverLimits(vehicle),
+    ...onlineLimitParams,
+    minutes: GUEST_CONFIRMATION_MINUTES,
+  };
   const tdrv = await getTranslations("Driver");
   const errorText = (key: BookingFormError) => t(`errors.${key}`, errorParams);
 
@@ -371,12 +421,14 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
                 role={codeKnown ? "status" : "alert"}
                 className={codeKnown ? "text-sm" : "text-danger text-sm"}
               >
-                {!codeKnown
-                  ? t("promo.invalid")
-                  : quote.discount?.id &&
-                      discounts.find((d) => d.id === quote.discount?.id)?.code === code
-                    ? t("promo.applied")
-                    : t("promo.notBest")}
+                {codeBlocked
+                  ? t("promo.tooManyTries")
+                  : !codeKnown
+                    ? t("promo.invalid")
+                    : codeApplied
+                      ? t("promo.applied")
+                      : // Another offer wins, or the code's own conditions (length, days) are not met.
+                        t(quote.discount ? "promo.notBest" : "promo.notEligible")}
               </p>
             )}
           </form>

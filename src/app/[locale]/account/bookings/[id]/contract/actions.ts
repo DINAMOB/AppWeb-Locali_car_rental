@@ -7,6 +7,7 @@ import { toLocale } from "@/i18n/routing";
 import { redirect } from "@/i18n/navigation";
 import type { SignContractState } from "@/components/sign-contract-form";
 import { requireUser } from "@/server/auth";
+import { sendSignedContract } from "@/server/booking-documents";
 import { signContract, signatureContext } from "@/server/contracts";
 import { parseDrawing } from "@/lib/signature-drawing";
 import { parseSignerName } from "@/lib/signer-name";
@@ -45,6 +46,8 @@ export async function signContractAction(
     refresh(); // shows the amended contract, to be read before signing
     return { error: "changed" };
   }
+  // Both sides have signed: the signed contract, as a PDF, by email (D61).
+  if (result === "completed") await sendSignedContract(bookingId);
   // Back to the top of the contract, with "signed" said there (the form is gone).
   return redirect({
     href: `/account/bookings/${bookingId}/contract?signed=1`,

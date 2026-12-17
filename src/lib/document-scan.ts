@@ -3,6 +3,7 @@
 // the maths that straightens a photo taken at an angle, and the PDF that gathers the pages.
 // Pure: runs in the browser (scanner), on the server and in tests. No dependency.
 
+import { sniffUploadType } from "@/lib/uploads";
 import type { AdminPermission } from "@/server/roles";
 
 /**
@@ -48,6 +49,62 @@ export const MAX_SCAN_LABEL = 120;
 
 export const isScanKind = (v: unknown): v is ScanKind =>
   typeof v === "string" && (SCAN_KINDS as readonly string[]).includes(v);
+
+// --- Checking a scan sent to the server ----------------------------------------------------------
+
+/**
+ * What a PDF must not contain to be stored and shown inline to staff: scripts, actions run on
+ * opening, launched programs, attached files, and compressed object streams (which could hide
+ * them). The scanner never writes any of these.
+ */
+const ACTIVE_CONTENT = /\/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|RichMedia|XFA|ObjStm)\b/;
+
+/**
+ * The PDF's structure: its text with the stream data cut out. Image data (JPEG) is random bytes
+ * where "/AA" or "/Type /Page" turn up by chance; only the structure says what the file does.
+ * Each stream must state its exact /Length, as buildImagePdf writes it; null otherwise.
+ */
+export function pdfStructure(text: string): string | null {
+  const parts: string[] = [];
+  const keyword = />>\s*stream(?:\r\n|\n)/g;
+  let at = 0;
+  for (let m = keyword.exec(text); m; m = keyword.exec(text)) {
+    const dataStart = m.index + m[0].length;
+    const dict = text.slice(Math.max(at, text.lastIndexOf(" obj", m.index)), m.index);
+    const length = dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/);
+    if (!length) return null;
+    const dataEnd = dataStart + Number(length[1]);
+    if (!/^(?:\r\n|\n|\r)?endstream/.test(text.slice(dataEnd, dataEnd + 12))) return null;
+    parts.push(text.slice(at, dataStart));
+    at = dataEnd;
+    keyword.lastIndex = dataEnd;
+  }
+  parts.push(text.slice(at));
+  return parts.join("");
+}
+
+/** Pages of a PDF's structure: each page object says "/Type /Page" (the tree says "/Pages"). */
+export function countPdfPages(structure: string): number {
+  return structure.match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? 0;
+}
+
+/** Checks the file is a plain PDF of image pages; returns its page count. */
+export function checkScanPdf(
+  bytes: Uint8Array,
+): { ok: true; pages: number } | { ok: false; error: "invalidFile" | "tooLarge" | "tooManyPages" } {
+  if (bytes.length === 0 || sniffUploadType(bytes.subarray(0, 8)) !== "application/pdf") {
+    return { ok: false, error: "invalidFile" };
+  }
+  if (bytes.length > MAX_SCAN_BYTES) return { ok: false, error: "tooLarge" };
+  const structure = pdfStructure(new TextDecoder("latin1").decode(bytes));
+  if (structure === null || ACTIVE_CONTENT.test(structure)) {
+    return { ok: false, error: "invalidFile" };
+  }
+  const pages = countPdfPages(structure);
+  if (pages === 0) return { ok: false, error: "invalidFile" };
+  if (pages > MAX_SCAN_PAGES) return { ok: false, error: "tooManyPages" };
+  return { ok: true, pages };
+}
 
 // --- Straightening ---------------------------------------------------------------------------
 

@@ -2,7 +2,12 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { CANCEL_REASONS, parseReason, type AdminActionState } from "@/lib/admin-action";
+import {
+  CANCEL_REASONS,
+  parseReason,
+  type AdminActionState,
+  type AdminFormState,
+} from "@/lib/admin-action";
 import { parseEurosToCents } from "@/lib/fleet-care";
 import { formatCsvAmount } from "@/lib/invoice";
 import { isCounterPaymentMethod } from "@/lib/payment";
@@ -21,15 +26,25 @@ import {
 import { cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import { customerInvoiceEmail, emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
 import { toLocale } from "@/i18n/routing";
-import { sendPartnerInvoice } from "@/server/booking-documents";
+import { sendInvoiceToCustomer, sendPartnerInvoice } from "@/server/booking-documents";
 import { readNewDailyRate } from "@/lib/booking-change";
-import { hasRealEmail } from "@/lib/client-email";
 import type { RescheduleFormState } from "@/components/admin/reschedule-form";
 import { agencyDateTime } from "@/lib/rental-search";
-import { changeBookingVehicle, correctInvoice, rescheduleBooking } from "@/server/booking-changes";
+import {
+  changeBookingVehicle,
+  correctInvoice,
+  rescheduleBooking,
+  settleBalance,
+} from "@/server/booking-changes";
 import type { VehicleChangeFormState } from "@/components/admin/vehicle-change-form";
+import { RETURN_CHARGE_KINDS, parseChargeForm, type ReturnChargeKind } from "@/lib/return-charges";
+import {
+  addBookingCharge,
+  proposedChargeCents,
+  removeBookingCharge,
+} from "@/server/return-charges";
 
 // Admin only: each action checks the role itself, the buttons being shown only to admins is
 // not a protection.
@@ -62,30 +77,69 @@ export async function recordPaymentAction(
   return {};
 }
 
-/** The invoice just issued, with the contract, to the customer's address (if they have one). */
-async function sendInvoiceToCustomer(bookingId: string) {
-  const booking = await prisma.booking.findUnique({
-    where: { id: bookingId },
-    select: {
-      reference: true,
-      billedToPartner: true,
-      user: { select: { email: true, name: true, locale: true, deletedAt: true } },
-      invoices: {
-        where: { kind: "INVOICE", extensionId: null, voidedAt: null },
-        select: { id: true, number: true, totalCents: true },
-      },
-    },
-  });
-  const invoice = booking?.invoices[0];
-  if (!booking || !invoice || booking.billedToPartner || booking.user.deletedAt) return;
-  if (!hasRealEmail(booking.user.email)) return;
-  sendEmailAfterResponse(
-    customerInvoiceEmail(booking.user.email, emailLocale(booking.user.locale), booking.user.name, {
-      invoice,
-      bookingId,
-      reference: booking.reference,
-    }),
+/**
+ * Bound in the page: the balance left once the price changed after payment (D36, D50), taken at
+ * the counter, or refunded. The amount is read on the server.
+ */
+export async function settleBalanceAction(
+  bookingId: string,
+  expectedCents: number,
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  const method = formData.get("method");
+  if (!isId(bookingId) || !Number.isSafeInteger(expectedCents) || !isCounterPaymentMethod(method)) {
+    return { error: "invalidForm" };
+  }
+  const result = await settleBalance(
+    bookingId,
+    { method, recordedById: admin.id, recordedByName: admin.name },
+    new Date(),
+    expectedCents,
   );
+  if (!result.ok) return { error: result.error };
+  if (result.invoiceReissued) await sendInvoiceToCustomer(bookingId);
+  refresh();
+  return {};
+}
+
+const isChargeKind = (v: unknown): v is ReturnChargeKind =>
+  RETURN_CHARGE_KINDS.includes(v as ReturnChargeKind);
+
+/**
+ * Bound to a booking and a fee kind in the page (D59): the fee staff decided at the return. The
+ * proposal is computed again on the server; the amount typed is bounded, and needs a reason
+ * when it differs. The invoice is corrected, the balance is taken with settleBalanceAction.
+ */
+export async function addReturnChargeAction(
+  bookingId: string,
+  kind: ReturnChargeKind,
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId) || !isChargeKind(kind)) return { error: "invalidForm" };
+  const proposal = await proposedChargeCents(bookingId, kind);
+  const decision = parseChargeForm(formData, proposal?.amountCents ?? null);
+  if (!decision.ok) return { error: decision.error };
+  const result = await addBookingCharge(admin, bookingId, kind, decision, new Date());
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return {};
+}
+
+/** A fee charged by mistake (D59): withdrawn, the invoice corrected again (audited). */
+export async function removeReturnChargeAction(
+  bookingId: string,
+  kind: ReturnChargeKind,
+): Promise<AdminFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId) || !isChargeKind(kind)) return { error: "invalidForm" };
+  const result = await removeBookingCharge(admin, bookingId, kind, new Date());
+  if (!result.ok) return { error: result.error };
+  refresh();
+  return { done: true };
 }
 
 /** Bound in the page: the customer may leave the deposit at the counter. Confirms the booking. */
@@ -197,8 +251,8 @@ async function cancelAndNotify(
 async function notifyExtension(bookingId: string, approved: boolean) {
   const { newEndAt, extraCents, booking } = await extensionCustomer(bookingId);
   if (booking.user.deletedAt) return;
-  sendEmailAfterResponse(
-    extensionDecidedEmail(
+  sendEmailAfterResponse({
+    ...extensionDecidedEmail(
       booking.user.email,
       emailLocale(booking.user.locale),
       booking.user.name,
@@ -210,7 +264,8 @@ async function notifyExtension(bookingId: string, approved: boolean) {
         extraCents,
       },
     ),
-  );
+    bookingId: booking.id,
+  });
 }
 
 /** Bound in the page: staff extends at once (phone, counter, late return). */
@@ -398,7 +453,10 @@ export async function correctInvoiceAction(
     where: { id: bookingId },
     select: { billedToPartner: true },
   });
+  // The corrected invoice goes to whoever pays it: the partner, or now the customer too, with
+  // the new invoice and the credit note attached (D61).
   if (partnerBooking?.billedToPartner) await sendPartnerInvoice(bookingId, toLocale(pageLocale));
+  else await sendInvoiceToCustomer(bookingId, { creditNoteId: result.creditNote.id });
   await logAudit(admin, {
     action: "invoice.correct",
     targetType: "booking",

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm, type DriverFormError } from "@/lib/driver-form";
 import { safeRedirectPath } from "@/lib/safe-redirect";
+import { logAudit } from "@/server/audit";
 import { requireUser } from "@/server/auth";
 import { saveDriverDetails } from "@/server/users";
 
@@ -23,7 +24,17 @@ export async function saveDriverDetailsAction(
   const input = parseDriverForm(formData, agencyDay(new Date()));
   if (!input.ok) return { error: input.error };
 
-  await saveDriverDetails(user.id, input.value);
+  const { verificationCleared } = await saveDriverDetails(user.id, input.value);
+  // A checked licence or birth date changed by the customer: the agency checks it again, and the
+  // log says who erased the check. Never the values.
+  if (verificationCleared) {
+    await logAudit(user, {
+      action: "driver.update",
+      targetType: "user",
+      targetId: user.id,
+      details: { licenseChanged: true },
+    });
+  }
   // Re-checked here: the bound value comes back from the browser. Same-site paths only,
   // already carrying their locale prefix (like the sign-in ?next=), hence next/navigation.
   const destination = next && safeRedirectPath(next, "");

@@ -6,7 +6,7 @@ import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
 import { getPathname, Link } from "@/i18n/navigation";
 import { RATE_PARAM, readAgencyRate } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
-import { DELIVERY_FEE_FIELD } from "@/lib/delivery-fee";
+import { DELIVERY_FEE_FIELD, DELIVERY_QUOTED_FIELD } from "@/lib/delivery-fee";
 import { isProfileComplete } from "@/lib/driver";
 import { checkPaperPeriod, PAPER_PARAM } from "@/lib/paper-booking";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
@@ -243,6 +243,10 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
                 ...(places?.pickup && { [PLACE_FIELDS.pickup]: places.pickup }),
                 ...(places?.dropoff && { [PLACE_FIELDS.dropoff]: places.dropoff }),
                 ...(places && feeRaw && { [DELIVERY_FEE_FIELD]: feeRaw }),
+                // The fee quoted here, kept by the order if the IGN does not answer then.
+                ...(places &&
+                  !feeRaw &&
+                  delivery?.ok && { [DELIVERY_QUOTED_FIELD]: String(delivery.quotedCents) }),
                 ...(paper && { [PAPER_PARAM]: "1" }),
                 ...(partner && { [PARTNER_PARAM]: "1" }),
                 ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),

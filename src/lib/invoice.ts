@@ -63,9 +63,10 @@ type Nullable = string | null;
 export type InvoiceContent = {
   /**
    * 2 added the DISCOUNT line. 4 added `order` (after-sales partner invoices, D34). 5 added the
-   * DELIVERY line (D38). 6 added the OPTION lines (D47).
+   * DELIVERY line (D38). 6 added the OPTION lines (D47). 7 added the return fee lines,
+   * LATE_RETURN and FUEL (D59).
    */
-  schema: 1 | 2 | 3 | 4 | 5 | 6;
+  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   kind: "INVOICE" | "CREDIT_NOTE";
   number: string;
   issuedAt: string;
@@ -98,13 +99,15 @@ export type InvoiceContent = {
    * add up to the totals. Amounts change sign on a credit note.
    */
   lines: {
-    kind: "RENTAL" | "DISCOUNT" | "DELIVERY" | "OPTION";
+    kind: "RENTAL" | "DISCOUNT" | "DELIVERY" | "OPTION" | "LATE_RETURN" | "FUEL";
     /** DISCOUNT line only. */
     percent?: number;
     /** OPTION line only: its name as agreed on the booking (quantity: days). */
     name?: string;
     /** OPTION only: a package (D54), one at its whole price rather than per day. */
     flat?: boolean;
+    /** LATE_RETURN: started hours late; FUEL: eighths of the gauge missing (D59). */
+    units?: number;
     /** DELIVERY line only: kilometres billed, null when an address could not be checked. */
     km?: number | null;
     quantity: number;
@@ -139,9 +142,13 @@ export type InvoiceSource = {
   delivery?: { feeCents: number; km: number | null } | null;
   /** Options taken (D47), already in totalCents: `days` × their rate each, never discounted. */
   options?: { name: string; dailyRateCents: number; unit?: OptionUnit }[];
+  /** Return fees decided by staff (D59), already in totalCents, never discounted. */
+  charges?: { kind: "LATE_RETURN" | "FUEL"; quantity: number; amountCents: number }[];
   totalCents: number;
   vatRateBp?: number;
   paymentMethod?: PaymentMethod;
+  /** When it was paid: the issue date by default; null = not settled yet (a balance is due). */
+  paidAt?: Date | null;
   /** Billed to the after-sales partner: paid later on this invoice, not at the counter. */
   order?: { number: string; driver: string; plate?: string } | null;
 };
@@ -155,7 +162,10 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
   const deliveryCents = delivery?.feeCents ?? 0;
   const options = (s.options ?? []).map((o) => ({ ...o, totalCents: optionTotalCents(o, s.days) }));
   const optionsCents = options.reduce((sum, o) => sum + o.totalCents, 0);
-  const rentalTotal = s.totalCents - deliveryCents - optionsCents + (discount?.amountCents ?? 0);
+  const charges = (s.charges ?? []).filter((c) => c.amountCents !== 0);
+  const chargesCents = charges.reduce((sum, c) => sum + c.amountCents, 0);
+  const rentalTotal =
+    s.totalCents - deliveryCents - optionsCents - chargesCents + (discount?.amountCents ?? 0);
   type Line = InvoiceContent["lines"][number];
   const line = (fields: Omit<Line, "unitNetCents" | "netCents" | "vatCents">): Line => {
     const split = splitVat(fields.totalCents, vatRateBp);
@@ -206,6 +216,15 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
           }),
         ]
       : []),
+    ...charges.map((c) =>
+      line({
+        kind: c.kind,
+        units: c.quantity,
+        quantity: 1,
+        unitPriceCents: c.amountCents,
+        totalCents: c.amountCents,
+      }),
+    ),
   ];
   // Rounding never breaks lines = totals: one line takes what is left, the discount when there
   // is one (its unit amount is the line itself), else the last line. Single-unit lines show the
@@ -219,7 +238,7 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     if (l.quantity === 1) l.unitNetCents = l.netCents;
   }
   return {
-    schema: options.length > 0 ? 6 : delivery ? 5 : 4,
+    schema: charges.length > 0 ? 7 : options.length > 0 ? 6 : delivery ? 5 : 4,
     kind: "INVOICE",
     number: s.number,
     issuedAt: s.issuedAt.toISOString(),
@@ -239,13 +258,14 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     netCents,
     vatCents,
     // A partner invoice is paid later, on the invoice itself: no payment line yet.
-    payment: s.order
-      ? null
-      : {
-          method: s.paymentMethod === "ONLINE" ? "ONLINE" : "COUNTER",
-          instrument: s.paymentMethod,
-          paidAt: s.issuedAt.toISOString(),
-        },
+    payment:
+      s.order || s.paidAt === null
+        ? null
+        : {
+            method: s.paymentMethod === "ONLINE" ? "ONLINE" : "COUNTER",
+            instrument: s.paymentMethod,
+            paidAt: (s.paidAt ?? s.issuedAt).toISOString(),
+          },
   };
 }
 
@@ -281,7 +301,15 @@ export function buildCreditNoteContent(
 /** Reads Invoice.content back (Prisma types it as Json). Throws on an unknown schema. */
 export function parseInvoiceContent(json: unknown): InvoiceContent {
   const schema = typeof json === "object" && json ? (json as { schema?: unknown }).schema : null;
-  if (schema !== 1 && schema !== 2 && schema !== 3 && schema !== 4 && schema !== 5 && schema !== 6)
+  if (
+    schema !== 1 &&
+    schema !== 2 &&
+    schema !== 3 &&
+    schema !== 4 &&
+    schema !== 5 &&
+    schema !== 6 &&
+    schema !== 7
+  )
     throw new Error("Unknown invoice content schema");
   return json as InvoiceContent;
 }

@@ -13,7 +13,7 @@ import { amendContract, getContract, signContract, signatureContext } from "@/se
 import { prisma } from "@/lib/prisma";
 import { parseDrawing } from "@/lib/signature-drawing";
 import { getAgencySignature } from "@/server/site-settings";
-import { sendSignLink } from "@/server/booking-documents";
+import { sendSignedContract, sendSignLink } from "@/server/booking-documents";
 import { parseSignerName } from "@/lib/signer-name";
 import type { SignContractState } from "@/components/sign-contract-form";
 
@@ -47,8 +47,10 @@ export async function signContractForAgencyAction(
     refresh();
     return { error: "changed" };
   }
-  if (result !== "signed") return { error: "invalid" };
+  if (result !== "signed" && result !== "completed") return { error: "invalid" };
   await logAudit(user, { action: "contract.sign", targetType: "booking", targetId: bookingId });
+  // The customer had signed first: the signed contract, as a PDF, by email (D61).
+  if (result === "completed") await sendSignedContract(bookingId);
   const locale = toLocale(pageLocale);
   if (formData.get("next") === "onsite") {
     return redirect({ href: `/admin/bookings/${bookingId}/contract/on-site`, locale });
@@ -120,6 +122,7 @@ export async function signContractOnSiteAction(
     targetType: "booking",
     targetId: bookingId,
   });
+  if (result === "completed") await sendSignedContract(bookingId);
   return redirect({
     href: `/admin/bookings/${bookingId}/contract?signed=1`,
     locale: toLocale(pageLocale),

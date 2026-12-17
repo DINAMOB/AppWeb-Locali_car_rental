@@ -16,9 +16,12 @@ import { getWhen } from "./when";
 export async function BookingFacts({
   booking,
   places,
+  fleet,
 }: {
   booking: BookingFileData;
   places: Awaited<ReturnType<typeof getRentalPlaces>>;
+  /** May open the vehicle page (FLEET): else the car's name without a link (no 404). */
+  fleet: boolean;
 }) {
   const [ta, tr, format, when] = await Promise.all([
     getTranslations("Admin"),
@@ -82,12 +85,18 @@ export async function BookingFacts({
             />
           </dd>
           <dd className="font-medium">
-            <Link
-              href={`/admin/vehicles/${booking.vehicle.id}`}
-              className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
-            >
-              {booking.vehicle.brand} {booking.vehicle.model}
-            </Link>
+            {fleet ? (
+              <Link
+                href={`/admin/vehicles/${booking.vehicle.id}`}
+                className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
+              >
+                {booking.vehicle.brand} {booking.vehicle.model}
+              </Link>
+            ) : (
+              <span className="inline-block py-0.5">
+                {booking.vehicle.brand} {booking.vehicle.model}
+              </span>
+            )}
           </dd>
           <dd>
             <span className="border-foreground mt-1 inline-block rounded-[4px] border-2 px-1.5 font-mono text-xs font-semibold">

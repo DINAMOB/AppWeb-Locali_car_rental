@@ -2,6 +2,7 @@ import "server-only";
 import { ADDRESS_SEARCH_URL } from "@/lib/address-search";
 import { AGENCY } from "@/lib/agency";
 import {
+  keptQuotedFee,
   quoteDelivery,
   readDeliveryFee,
   type DeliveryQuote,
@@ -126,10 +127,12 @@ export async function quotePlaces(
 /**
  * The delivery of an agency booking (D38): the quote for the places typed, or the amount staff
  * typed instead (`typedFee`, euros). Null without any place: at the agency, nothing to pay.
+ * `quotedFee`: what the summary quoted (cents), kept if the distance cannot be measured now.
  */
 export async function resolveDelivery(
   places: { pickup: string | null; dropoff: string | null } | null,
   typedFee: string | undefined,
+  quotedFee?: string,
 ): Promise<
   | {
       ok: true;
@@ -145,7 +148,11 @@ export async function resolveDelivery(
   const { quote, checks } = await quotePlaces(places);
   return {
     ok: true,
-    delivery: { feeCents: typed ?? quote.feeCents, km: quote.km, unverified: quote.unverified },
+    delivery: {
+      feeCents: typed ?? keptQuotedFee(quotedFee, quote) ?? quote.feeCents,
+      km: quote.km,
+      unverified: quote.unverified,
+    },
     checks,
     quotedCents: quote.feeCents,
   };

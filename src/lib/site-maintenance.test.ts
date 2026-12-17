@@ -3,7 +3,7 @@ import { closedForMaintenance } from "./site-maintenance";
 
 describe("closedForMaintenance", () => {
   it("closes the public site and the customer area", () => {
-    for (const s of [undefined, "", "cars", "book", "account", "sign-up", "terms"]) {
+    for (const s of [undefined, "", "cars", "book", "account", "sign-up"]) {
       expect(closedForMaintenance(s)).toBe(true);
     }
   });
@@ -23,6 +23,12 @@ describe("closedForMaintenance", () => {
       "reset-password",
       "maintenance",
     ]) {
+      expect(closedForMaintenance(s)).toBe(false);
+    }
+  });
+
+  it("keeps the unsubscribe link and the legal pages open", () => {
+    for (const s of ["unsubscribe", "legal", "terms", "privacy"]) {
       expect(closedForMaintenance(s)).toBe(false);
     }
   });

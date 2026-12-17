@@ -265,7 +265,8 @@
       "cancel": "Cancel",
       "errors": {
         "activeBooking": "You have a booking that is ongoing, upcoming or not yet closed by the agency. Wait until it is closed (or cancel it) before deleting your account.",
-        "admin": "An administrator account cannot be deleted from this page."
+        "admin": "An administrator account cannot be deleted from this page.",
+        "unknownUser": "This account is already deleted."
       },
       "doneTitle": "Account deleted",
       "doneText": "Your account has been deleted. Thank you for using Locali.",
@@ -385,6 +386,7 @@
       "unknownUser": "Account not found or deleted.",
       "noteRequired": "Explain the reason in the “Note” field.",
       "discountRequestPending": "The customer asked for a discount: answer their request before confirming (Discounts tab).",
+      "balanceChanged": "The balance changed since the page was shown. Reload the page and check the amount.",
       "paymentNotDue": "This payment is not or no longer expected. Reload the page.",
       "depositNotHeld": "No deposit is held on this booking. Reload the page.",
       "depositUnavailable": "Stripe could not process the request. Try again in a moment.",
@@ -406,6 +408,7 @@
       "admin": "This is a team account: remove it from the team first.",
       "verified": "This address is verified: schedule the deletion (48 h) instead.",
       "notVerified": "This address was never verified: delete the account directly.",
+      "deletionEmailFailed": "The warning email was not sent: the deletion is not scheduled. Check the server's email sending, then try again.",
       "unknownVehicle": "This vehicle no longer exists or is already retired. Reload the page.",
       "hasBookings": "This vehicle has been rented before: retire it from the fleet instead of deleting it.",
       "hasHistory": "This vehicle has damage or repairs on file: retire it from the fleet instead of deleting it.",
@@ -426,7 +429,11 @@
       "calendarOff": "Google Calendar is not set up on this server.",
       "calendarForbidden": "Google refuses: in the calendar settings, give the service account the “Make changes and manage sharing” right.",
       "calendarFailed": "Google is not answering. Try again in a few minutes.",
-      "rescheduleStartFixed": "The departure already happened: only the return can change."
+      "rescheduleStartFixed": "The departure already happened: only the return can change.",
+      "chargeNotAllowed": "These fees can no longer be charged or withdrawn: the rental must be returned and paid, and not a courtesy car.",
+      "chargeExists": "These fees are already charged. Withdraw them first to change the amount.",
+      "noEmail": "This customer has no email address.",
+      "nothingToSend": "Nothing to send yet."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -583,6 +590,11 @@
         "ONLINE": "Online card"
       },
       "recordedOnline": "Paid online by card on {date}: {amount}.",
+      "refunded": "Refunded on site on {date}: {amount}, {method}. Recorded by {name}.",
+      "balanceSubmit": "Collect the balance: {total}",
+      "refundSubmit": "Refund {total} to the customer",
+      "balanceConfirm": "Collect the balance of {total} ({method})?",
+      "refundConfirm": "Record a refund of {total} ({method}) to the customer?",
       "confirm": "Record {total} ({method})? The invoice will be issued and can no longer be changed."
     },
     "deposit": {
@@ -645,6 +657,7 @@
       "all": "Every right",
       "none": "No right",
       "save": "Save rights",
+      "saved": "Rights saved.",
       "remove": "Remove from team",
       "removeConfirm": "Remove {name} from the team? Their account becomes a customer account again and loses every right.",
       "customize": "Customise rights",
@@ -870,6 +883,7 @@
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
+      "partnerOrderScanMissing": "Order form without a photo: add it, it goes with the partner’s invoice.",
       "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
       "problems": "To sort out on this booking",
       "option": "Option {name}: {amount} / day",
@@ -890,8 +904,8 @@
       "resetPassword": "Send a link to change the password",
       "resetPasswordDone": "Link sent (valid 1 h).",
       "resetTwoFactor": "Turn off two-factor authentication",
-      "resetTwoFactorConfirm": "Turn off two-factor authentication for {name}? They are signed out everywhere and must set it up again at the next sign-in.",
-      "resetTwoFactorDone": "Turned off, account signed out.",
+      "resetTwoFactorConfirm": "Turn off two-factor authentication for {name}? Their passkeys are removed, they are signed out everywhere and must set it up again at the next sign-in.",
+      "resetTwoFactorDone": "Turned off, passkeys removed, account signed out.",
       "revokeSessions": "Sign out all their devices",
       "revokeSessionsConfirm": "Sign {name} out on every device?",
       "revokeSessionsDone": "Signed out everywhere.",
@@ -978,6 +992,28 @@
       "save": "Save",
       "current": "current",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
+    },
+    "returnCharges": {
+      "amount": "Amount (€)",
+      "note": "Reason if the amount changes",
+      "charge": "Charge",
+      "confirm": "Charge {amount}? The invoice will be corrected (credit note and new invoice).",
+      "settings": {
+        "lateTitle": "Late return",
+        "fuelTitle": "Missing fuel or battery",
+        "graceMinutes": "Grace period (minutes)",
+        "graceMinutesHint": "No fee within this time after the planned return.",
+        "lateHour": "Price per started hour (€)",
+        "lateHourHint": "Empty: no late fee proposed.",
+        "fuelEighth": "Price per eighth of the gauge (€)",
+        "fuelEighthHint": "Empty: no fuel fee proposed.",
+        "fuelService": "Service fee (€)",
+        "fuelServiceHint": "Added once to a fuel fee. Empty: none.",
+        "rule": "Late return: every started hour after the grace period, at most one day of the rental's price per 24 hours. Fuel: every eighth missing compared with the handover, plus the service fee. These are only proposals: the agency decides on each booking.",
+        "save": "Save",
+        "invalid": "An amount is not valid (grace period: 0 to 1,440 minutes).",
+        "saved": "Scale saved."
+      }
     }
   },
   "NotFound": {
@@ -1106,10 +1142,10 @@
         "title": "Booking and prices",
         "p1": "Bookings are made on this website or with the agency, for a given vehicle and dates. A booking reference (LOC-XXXXXX) and a contract number are then given. Before booking, the Renter accepts these terms; the accepted version is kept with the booking.",
         "p2": "Booking without an account: a Renter who books without signing in gives their contact and driver details; a customer account is then created automatically in their name. An email is sent to them: the booking is kept only if they click the link in that email within 20 minutes, a link that also lets them choose their password. Otherwise, the booking is cancelled and the vehicle released.",
-        "p3": "A booking remains pending until the security deposit is made (article 11), and holds the vehicle meanwhile. A customer may not have more than 3 pending bookings at a time; bookings taken by the agency are not counted.",
+        "p3": "The booking is confirmed when it is ordered, without waiting for the security deposit (a booking made without an account is confirmed by its link, above); it holds the vehicle on its dates. The security deposit and the price are settled at the counter, when the vehicle is handed over (article 11). A customer may not have more than 3 upcoming bookings made online; bookings taken by the agency are not counted. A rental ordered online lasts at most 60 days and starts within 12 months; beyond that, it is agreed with the agency.",
         "p4": "Prices are in euros including VAT, per rental day. Any started 24-hour period is charged as a full day; times are agency times (Réunion time). Mileage is unlimited, with no booking fee. The rental price is paid at the agency counter when the vehicle is handed over: no online payment is asked when ordering. An invoice is issued on payment (article 14).",
         "p5": "Discounts: a discount may apply automatically (depending on the vehicle, its category, the length or the dates of the rental), be reserved for one customer, or depend on a promo code typed on the booking page. Discounts are never combined: the most favourable one for the Renter applies. They are assessed on the pick-up date of the rental, not on the order date. The discount applied is shown on the summary, the contract and the invoice; a later change to the offers does not alter a booking already made.",
-        "p6": "Offer published after the order: as long as the booking is waiting for its security deposit, and at the latest 14 days before pick-up, the Renter may ask from their account to benefit from an offer published after their order. The Lessor is free to grant it or not: it is a commercial gesture, which gives no right of withdrawal (article 11). Whatever the answer, the booking stands.",
+        "p6": "Offer published after the order: a booking already made keeps its price. The Lessor may, if it wishes, grant an offer published after the order: it is a commercial gesture, which gives no right of withdrawal (article 11). Whatever the answer, the booking stands.",
         "p7": "The vehicle is handed over and returned at 5 allée des Serpentines, Saint-Denis, unless another place is agreed by the parties and stated in the contract or in an amendment (article 13). Extending the rental is governed by article 12."
       },
       "drivers": {
@@ -1135,14 +1171,14 @@
       "return": {
         "title": "Article 4 – Return of the vehicle (delays and personal belongings)",
         "p1": "The Renter undertakes to return the vehicle on the agreed date, time and place, handing the keys to the Lessor in person.",
-        "p2": "Delay and extension: 30 minutes of tolerance are allowed. Beyond that, an extra day is charged at the public rate. Without an extension agreed beforehand (article 12), the Renter may face legal action, loses insurance cover and must pay a penalty of €30 including VAT per day of delay, in addition to the extra day due.",
+        "p2": "Late return and extension: beyond the return time set in the contract and the grace period of the return fee scale in force (displayed at the agency and given on request), every started hour of delay is charged at the hourly rate of that scale, without exceeding, per 24-hour period, the price of one rental day agreed in the contract. These fees appear on the invoice. Without an extension agreed beforehand (article 12), the Renter also faces legal action and loses the insurance cover.",
         "p3": "Unauthorised place (abandonment): if the vehicle is returned elsewhere than agreed without consent, a fixed penalty of €100 including VAT applies, in addition to the actual recovery costs (tow truck).",
         "p4": "Personal belongings: the Renter must check that nothing is left on board. The Lessor accepts no liability for loss or theft of items left in the vehicle. If forgotten items have to be sent on, a handling fee of €30 including VAT applies, plus postage, charged to the guarantee card."
       },
       "cleaning": {
         "title": "Article 5 – Cleanliness and fuel",
         "p1": "Under article 1730 of the Civil Code, the Renter must return the vehicle as clean and with the same level of consumables as recorded in the check-out report.",
-        "p2": "Fuel: fuel is paid for by the Renter only. If the vehicle is returned with less fuel than at handover, a refuelling fee of €10 including VAT is charged, plus the actual cost of the missing fuel. The fuel level at departure is recorded in the check-out report.",
+        "p2": "Fuel: fuel is paid for by the Renter only. The fuel level (or battery charge) is recorded in eighths of the gauge in the check-out and return reports. If the vehicle is returned with a lower level than at handover, every missing eighth is charged at the rate of the return fee scale in force (displayed at the agency and given on request), plus, where applicable, the service fee set by that scale. These fees appear on the invoice.",
         "p3": "Cleaning: if the vehicle needs ordinary cleaning on return, a fixed penalty of €30 including VAT applies. If it is excessively dirty (animal hair, sand, mud, etc.) and needs thorough cleaning, the Renter also pays: if done by an outside provider, the actual costs on presentation of its invoice; if done by the Lessor, the actual cost of the products used (with purchase receipts) and a fixed labour charge of €10 including VAT per cleaning."
       },
       "maintenance": {
@@ -1190,12 +1226,12 @@
       "deposit": {
         "title": "Article 11 – Security deposit, cancellation and no-show",
         "p1": "Amount: the security deposit is specific to each vehicle. Its amount is shown on the vehicle page, on the summary before ordering and in the contract. For a young driver (article 1), a vehicle that accepts them has a higher security deposit, also shown before ordering.",
-        "p2": "How it is made: the security deposit is not cashed. It is a hold on the Renter's bank card: online, from their account, a few days before pick-up when the Lessor offers this service; otherwise at the counter, when the vehicle is handed over. The booking is confirmed when the deposit is made online, or when the Lessor agrees that it is made at the counter. The hold is released after the vehicle is returned, less any deductions.",
+        "p2": "How it is made: the security deposit is not cashed. It is made at the counter, when the vehicle is handed over, by a hold on the Renter's bank card. The booking does not wait for the deposit: it is confirmed when it is ordered. The hold is released after the vehicle is returned, less any deductions.",
         "p3": "Use: the deposit covers damage, cleaning, missing fuel, fines or unpaid sums related to the rental. Any deduction is justified by supporting documents (invoices, quotes, photos or a joint report) sent to the Renter in writing (email).",
         "p4": "Continuing liability: release of the deposit is not a discharge. The Renter remains liable, on supporting documents, for any sum arising during the rental, even if discovered after the vehicle is returned (hidden damage, fine…). If the sums due exceed the deposit, the Lessor sends a formal notice; without payment within 8 days, recovery proceedings are started. The deposit amount is never a cap on liability.",
         "p5": "Cancellation: the Renter may cancel their booking at the latest 24 hours before the planned pick-up time, from their account or with the agency. Made within this time, the cancellation is a right: the Lessor records it and cannot refuse it. It incurs a fee of 30% of the total booking amount. Any security deposit already made is released; if sums have already been paid, the balance is refunded within 15 days. Less than 24 hours before pick-up, cancelling online is no longer possible: the Renter contacts the agency, and the no-show rules below apply.",
         "p6": "No right of withdrawal: under article L221-28, 12° of the French Consumer Code, renting a vehicle for a set date carries no right of withdrawal. Only the cancellation terms above apply.",
-        "p7": "No-show: the booking is held until 1 hour after the planned pick-up time. After that, without news from the Renter, it is considered cancelled and a fee of 30% of the total booking amount is due. A booking whose security deposit has not been made by then lapses automatically: it is cancelled, the vehicle is released and the Renter is told by email.",
+        "p7": "No-show: the booking is held until 1 hour after the planned pick-up time. After that, without news from the Renter, the Lessor may cancel it and release the vehicle; a fee of 30% of the total booking amount is then due. A confirmed booking is never cancelled automatically.",
         "p8": "Early return: no refund or credit is given for unused days."
       },
       "extension": {
@@ -1374,6 +1410,12 @@
         "purpose": "Prove that the rental contract was signed",
         "basis": "Contract; legitimate interest",
         "duration": "Same as the contract"
+      },
+      "emailLog": {
+        "data": "Log of the emails sent: which email (confirmation, link, reminder…), to which address, when, and whether it left. Never its content, link or code",
+        "purpose": "Check that an email was sent to you and fix a failed one",
+        "basis": "Legitimate interest; performance of the contract",
+        "duration": "1 year; the address is erased when the account is deleted"
       }
     },
     "sections": {
@@ -1420,7 +1462,7 @@
       },
       "backups": {
         "title": "Backups",
-        "p1": "The database is backed up every night. Backups are kept 14 days on the server, and a copy is kept off the server, in OVHcloud storage in France, <todo>for a period to be completed</todo>. Data deleted from the website therefore disappears from the backups at the end of these periods."
+        "p1": "The database is backed up every night. Backups are kept 14 days on the server, and a copy is kept off the server, in OVHcloud storage in France<todo>, for a period to be completed</todo>. Data deleted from the website therefore disappears from the backups at the end of these periods."
       },
       "cookies": {
         "title": "Cookies",
@@ -1443,6 +1485,7 @@
   },
   "Email": {
     "footer": "Locali · Vehicle rental in Réunion. This email was sent automatically, please do not reply.",
+    "footerReply": "Locali · Vehicle rental in Réunion. Any question? Just reply to this email.",
     "test": {
       "subject": "Email sending test",
       "title": "Email sending works",
@@ -1489,7 +1532,7 @@
       "button": "View my booking",
       "note": "For any question, quote the reference {reference}.",
       "discount": "{percent}% discount included: {amount} off the price.",
-      "cancellation": "Cancellation: your right up to {hours} hours before pick-up, with a fee of {percent}% of the total. Without news {grace, plural, one {# hour} other {# hours}} after the planned pick-up time, the booking is cancelled with the same fee.",
+      "cancellation": "Cancellation: a right until {hours} h before pick-up, with a fee of {percent}% of the total. Without news {grace} h after the planned pick-up time, the agency may cancel the booking, with the same fee.",
       "seller": "Lessor: {seller}.",
       "contact": "Agency contact: {contact}.",
       "mediator": "Consumer mediator, for a dispute not settled with the agency: {mediator}.",
@@ -1510,7 +1553,7 @@
       "scopeCategory": "It covers this category: {category}.",
       "scopeVehicle": "It covers this vehicle: {vehicle}.",
       "personal": "This offer is reserved for your account.",
-      "alreadyBooked": "It applies automatically to your new orders. If you already have a pending booking, you can ask for it from there.",
+      "alreadyBooked": "It applies automatically to your new orders; a booking already made keeps its price.",
       "unsubscribe": "You are receiving this email because you subscribed to our offers. To unsubscribe: {url}",
       "button": "See the cars",
       "code": "Your promo code: {code} (to type on the booking page)."
@@ -1610,7 +1653,7 @@
     "accountDeletedByAgency": {
       "subject": "Your Locali account has been deleted",
       "title": "Account deleted",
-      "body": "Hello {name}, as announced 48 hours ago, your Locali account has been deleted.",
+      "body": "Hello {name}, your Locali account has been deleted.",
       "note": "Your past rentals are kept for the period required by law, then deleted. This is the last email you will receive from us. You can create a new account at any time on locali.re."
     },
     "contractToSign": {
@@ -1619,6 +1662,13 @@
       "body": "Hello {name}, the agency has prepared and signed your rental contract {reference}. Only your signature is missing:",
       "button": "Read and sign my contract",
       "note": "This link is personal: it opens this contract only, with no account or password."
+    },
+    "contractSigned": {
+      "subject": "Your rental contract {reference}, signed",
+      "title": "Your contract is signed",
+      "body": "Hello {name}, your rental contract {reference} is signed by you and by the agency. You will find it as a PDF with this email, and at any time from this link:",
+      "button": "View my signed contract",
+      "note": "This link is personal: it opens this contract only, with no account or password. The PDF does not include your licence or identity document."
     },
     "partnerInvoice": {
       "subject": "Courtesy car invoice — booking {reference}",
@@ -1739,6 +1789,8 @@
       "extensionUnpaid": "The extension's extra amount has not been taken: take it before closing the rental.",
       "partnerMissing": "The after-sales partner is not set up: complete its details (Management › After-sales partner) so its invoice can be issued, then record the return again.",
       "vehicleNotReady": "The vehicle is not back in service: do it from its page before handing over the keys.",
+      "vehicleDamaged": "A major damage on the vehicle is not repaired: its repair must be recorded on the vehicle page (Fleet right) before handing over the keys.",
+      "vehicleStillOut": "The previous rental of this vehicle has not been brought back: record its return first.",
       "inspectionExpired": "The vehicle's technical inspection runs out before the planned return: have it done and update its date on the vehicle page before handing over the keys.",
       "damagePlaceMissing": "Say where the damage is: on the plan, in the list or in a few words."
     },
@@ -1893,7 +1945,7 @@
     "total": "Total incl. taxes",
     "totalNote": "All taxes included. Unlimited mileage, no booking fee and no hidden fees.",
     "deposit": "Deposit",
-    "depositNote": "Not charged: a hold on your bank card, online from your account a few days before pick-up when the agency offers it, otherwise at the counter when the car is handed over. Released after the return (article 11 of the rental terms).",
+    "depositNote": "Not charged: a hold on your bank card at the counter, when the car is handed over. Released after the return (article 11 of the rental terms).",
     "payment": "Payment",
     "paymentNote": "The total is paid at the agency counter, when you collect the vehicle.",
     "cancellation": "Cancellation",
@@ -1936,7 +1988,13 @@
       "invalidContact": "Enter your name and a valid email address.",
       "emailTaken": "This email address belongs to a staff account: sign in to book.",
       "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
-      "tooManyPending": "You already have {max} bookings waiting for their deposit. Pay a deposit or cancel one of them before booking again.",
+      "tooManyPending": "A booking made with this address is already waiting for its email confirmation. Click the link you received, or wait {minutes} minutes for it to expire, before booking again.",
+      "tooManyUpcoming": "You already have {max} upcoming online bookings. To add one, wait until one of them starts or call the agency.",
+      "tooLong": "Online, a rental lasts {days} days at most. For a longer rental, call the agency.",
+      "tooFarAhead": "Online, the pick-up can be set up to {months} months ahead. For a later date, call the agency.",
+      "tooManyOrders": "Too many orders sent in a short time. Try again in an hour or call the agency.",
+      "accountBeingDeleted": "The account of this address is being deleted. Cancel the deletion from the link you received by email, or call the agency, to book with this address.",
+      "paperOverlap": "This car already has a finished rental on these dates. Check the dates or the car chosen.",
       "emailNotVerified": "Confirm your email address first: click the link we sent when you signed up, then come back to this page.",
       "paperNotStarted": "This rental has not started yet: choose “Simple” at the top of the page for an upcoming booking.",
       "paperTooOld": "A paper rental more than a year old cannot be typed in.",
@@ -1980,14 +2038,14 @@
       "processing": "Thank you, your deposit is being recorded. Reload the page in a moment.",
       "failed": "The secure payment page could not open. Try again in a moment or contact the agency.",
       "held": "Your deposit is held on your card, not charged. Your booking is confirmed.",
-      "onSite": "The agency agreed that you leave your deposit at the counter, when you collect the vehicle.",
+      "onSite": "Your deposit is made at the counter when you collect the car: a hold on your card, not charged, released after the return.",
       "captured": "The agency kept {amount} of your deposit. The rest has been released.",
       "released": "Your deposit has been released.",
       "stripeLabel": "Deposit, booking {reference}"
     },
     "extension": {
       "title": "Extend my rental",
-      "explain": "Choose the new return date. Added days are billed {rate} per day, at your booking's rate and discount. If the vehicle is free, the extension is confirmed at once.",
+      "explain": "Choose the new return date. Added days are billed {rate} per day, at your booking's rate and discount. If the vehicle is free, the extension is confirmed at once, as long as the rental stays within {maxDays} days in total; beyond that, the agency reviews your request and answers by email.",
       "date": "New return",
       "time": "Time",
       "submit": "Ask for an extension",
@@ -2004,6 +2062,7 @@
         "extensionClosed": "This rental can no longer be extended online. Contact the agency.",
         "extensionPending": "An extension request is already in progress.",
         "extensionUnavailable": "The vehicle is not free on the requested days.",
+        "extensionTooManyAttempts": "Too many extension requests in a short time. Try again in an hour or contact the agency.",
         "statusChanged": "The booking changed in the meantime. Reload the page."
       },
       "done": "Extension confirmed. You receive the confirmation by email.",
@@ -2056,6 +2115,8 @@
       "label": "Promo code",
       "apply": "Apply",
       "applied": "Code applied: the discount is in the total.",
+      "notEligible": "Valid code, but its conditions are not met for this rental (length, pick-up day or period).",
+      "tooManyTries": "Too many codes tried from this connection. Try again in an hour.",
       "notBest": "Valid code, but a better offer already applies (discounts are not cumulated).",
       "invalid": "This code does not exist, has expired or does not apply to this rental (vehicle, length or dates)."
     },
@@ -2146,6 +2207,7 @@
       "totalCredit": "Total incl. VAT to deduct"
     },
     "paidAtCounter": "Paid at the counter on {date}.",
+    "balanceDue": "Balance to settle at the agency: this invoice is not fully paid yet.",
     "mentions": {
       "service": "Supply of services: vehicle rental without driver.",
       "vat": "Prices include all taxes, VAT at {rate} (La Réunion)."
@@ -2203,7 +2265,9 @@
     "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order.",
     "deliveryLine": "Delivery and collection",
     "deliveryLineKm": "Delivery and collection ({km} km)",
-    "optionLine": "Option: {name}"
+    "optionLine": "Option: {name}",
+    "lateReturnLine": "Late return ({units, plural, one {# started hour} other {# started hours}})",
+    "fuelLine": "Missing fuel ({units}/8 of the gauge)"
   },
   "Contract": {
     "title": "Rental contract",
@@ -2232,6 +2296,7 @@
       "title": "Customer",
       "name": "Name",
       "email": "Email",
+      "noEmail": "No email",
       "phone": "Phone"
     },
     "vehicle": {
@@ -2372,7 +2437,10 @@
       "vehiclePriceLine": "total incl. VAT {total} (instead of {previous}), {rate} per day, deposit {deposit}"
     },
     "termsOpen": "Read the accepted terms and conditions",
-    "termsClose": "Close"
+    "termsClose": "Close",
+    "clauses": {
+      "title": "Special clauses"
+    }
   },
   "Audit": {
     "title": "Audit log",
@@ -2410,12 +2478,15 @@
         "cancel": "Booking cancelled",
         "create": "Booking created by the agency",
         "payment": "Payment taken",
+        "balance": "Balance collected or refunded",
         "depositOnSite": "Deposit on site allowed",
         "depositRelease": "Deposit released",
         "depositCapture": "Deposit kept",
         "reschedule": "Dates changed",
         "changeVehicle": "Vehicle changed",
-        "partnerOrder": "After-sales order form validated"
+        "partnerOrder": "After-sales order form validated",
+        "chargeAdd": "Return fees charged",
+        "chargeRemove": "Return fees withdrawn"
       },
       "license": {
         "verify": "Licence verified",
@@ -2456,6 +2527,16 @@
         "create": "Vehicle appointment added",
         "delete": "Vehicle appointment deleted"
       },
+      "inspection": {
+        "pickup": "Pick-up report (keys handed over)",
+        "return": "Return report"
+      },
+      "damage": {
+        "report": "Damage reported"
+      },
+      "repair": {
+        "log": "Repair recorded"
+      },
       "discount": {
         "create": "Discount created",
         "update": "Discount activated or deactivated",
@@ -2478,7 +2559,8 @@
       "site": {
         "maintenance": "Maintenance mode",
         "delivery": "Delivery prices",
-        "agencySignature": "Locali signature"
+        "agencySignature": "Locali signature",
+        "returnFees": "Return fee scale"
       },
       "staffRole": {
         "create": "Role created",
@@ -2501,7 +2583,8 @@
       "calendar": {
         "request": "Asked for the schedule in their calendar",
         "share": "Calendar shared",
-        "unshare": "Calendar access withdrawn"
+        "unshare": "Calendar access withdrawn",
+        "refuse": "Calendar request refused"
       },
       "option": {
         "create": "Rental option created",
@@ -2513,6 +2596,11 @@
         "mark": "Marked as test data",
         "unmark": "Test data mark removed",
         "purge": "Test data deleted"
+      },
+      "documents": {
+        "publish": "Document template published",
+        "resend": "Document sent again with its PDF",
+        "pdf": "Document PDF viewed"
       }
     },
     "targets": {
@@ -2524,7 +2612,8 @@
       "site": "Site",
       "staffRole": "Role",
       "partner": "After-sales partner",
-      "option": "Rental option"
+      "option": "Rental option",
+      "documentTemplate": "Document template"
     },
     "detail": {
       "plate": "Plate",
@@ -2551,7 +2640,11 @@
       "number": "Number",
       "on": "Maintenance on",
       "name": "Name",
-      "role": "Role"
+      "role": "Role",
+      "variant": "Variant",
+      "what": "Document",
+      "version": "Version",
+      "kind": "Kind"
     },
     "fields": {
       "brand": "brand",
@@ -2772,7 +2865,7 @@
     "vat": "including {rate} VAT: {amount}",
     "deposit": "Deposit {amount}, not charged",
     "details": "Price details",
-    "depositNote": "Not charged: a hold on your card, online a few days before pick-up, or at the counter when the car is handed over.",
+    "depositNote": "Not charged: a hold on your card at the counter, when the car is handed over; released after the return.",
     "notes": "Every started 24 hours counts as one day. The total is paid at the agency counter, when you collect the vehicle.",
     "checking": "Checking availability…",
     "available": "Available on these dates.",
@@ -2781,6 +2874,9 @@
     "seeOthers": "See the cars free on these dates",
     "book": "Book",
     "errors": {
+      "startTooSoon": "Online, the pick-up must be at least 1 h 30 from now. Choose a later time.",
+      "tooLong": "Online, a rental lasts {days} days at most. For longer, call the agency.",
+      "tooFarAhead": "Online, the pick-up can be set up to {months} months ahead.",
       "endBeforeStart": "The return must be after the pick-up.",
       "startInPast": "The pick-up cannot be in the past."
     },
@@ -3169,7 +3265,7 @@
       "cancelRequest": "Answer"
     },
     "legendAppointment": "Vehicle appointment",
-    "depositMissing": "No deposit yet",
+    "unconfirmed": "Not confirmed",
     "cancelRequestTitle": "Cancellation request",
     "cancelRequest": "{name} · {reference} · pick-up on {start}",
     "maintenanceNone": "No vehicle to service, inspect or insure within 30 days.",
@@ -3509,6 +3605,7 @@
       "final": "final"
     },
     "legal": {
+      "mediatorMissing": "No consumer mediator entered: it is required (French consumer code, art. L612-1) and must appear on the summary, the order email and the contract. Enter it in the Legal notice tab as soon as you join one.",
       "title": "Legal notice",
       "intro": "These details are shown on the Legal notice page and copied onto every new contract and invoice. Leave empty what is not known yet: the site shows “To be completed”.",
       "save": "Save the legal notice"
@@ -3557,6 +3654,129 @@
       "save": "Save the signature",
       "replace": "Replace the signature",
       "ownerOnly": "Only the owner can change it."
+    }
+  },
+  "DocumentsAdmin": {
+    "nav": "PDF documents",
+    "title": "PDF documents",
+    "intro": "Header, footer, texts and clauses of the PDF contracts and invoices attached to emails. Each publication is a new version: documents already issued keep theirs.",
+    "tabs": {
+      "look": "Header and footer",
+      "contract": "Contract",
+      "booking": "A booking's documents",
+      "history": "History"
+    },
+    "saved": "New version published. It applies to documents issued from now on.",
+    "current": "Version in force: no. {version}, published on {date} by {name}.",
+    "builtIn": "No version published: documents use the default layout.",
+    "frozen": "Documents already issued keep their version.",
+    "sections": {
+      "header": "Header",
+      "footer": "Footer",
+      "footerHint": "Legal mentions printed at the bottom of every page (legal form, capital, company number…).",
+      "invoice": "Invoices",
+      "invoiceHint": "One text at the top of the invoice and another at the end, after the mandatory mentions.",
+      "contractTexts": "Contract texts",
+      "clauses": "Special clauses"
+    },
+    "fields": {
+      "logo": "Logo",
+      "accent": "Accent colour",
+      "contact": "Agency contact details",
+      "contactHint": "Printed at the top right, one item per line, the same in both languages. Empty: nothing is printed.",
+      "footer": "Footer in {lang}",
+      "invoiceIntro": "Top of the invoice in {lang}",
+      "invoiceClosing": "End of the invoice in {lang}",
+      "contractIntro": "Top of the contract in {lang}",
+      "contractClosing": "End of the contract in {lang}",
+      "clauses": "Clauses in {lang}",
+      "clausesHint": "“##” followed by the title starts a clause, its text goes below; a blank line separates paragraphs. The same clauses in both languages, in the same order.",
+      "note": "What changes",
+      "noteHint": "Shown in the version history."
+    },
+    "langs": {
+      "fr": "French",
+      "en": "English"
+    },
+    "logos": {
+      "light": "Logo on white",
+      "dark": "Logo on an ink band",
+      "none": "No logo"
+    },
+    "accents": {
+      "orange": "Orange",
+      "orangeDense": "Dark orange",
+      "ink": "Ink"
+    },
+    "contractWarning": "These texts and clauses come on top of the rental terms. They are copied into every contract created after publishing, and the signature covers them. Contracts already created do not change: add an amendment to one of them instead.",
+    "preview": {
+      "locale": "Preview language",
+      "hint": "The preview opens in a new tab, on a fictitious document. Nothing is published.",
+      "contract": "Preview the contract",
+      "invoice": "Preview the invoice"
+    },
+    "publish": "Publish",
+    "publishing": "Publishing…",
+    "errors": {
+      "invalid": "Clauses unreadable: each clause starts with “## Title” and has a text.",
+      "clausesMismatch": "French and English need the same number of clauses.",
+      "tooLong": "A text is longer than allowed."
+    },
+    "history": {
+      "empty": "No version published: documents use the default layout.",
+      "columns": {
+        "version": "Version",
+        "date": "Published on",
+        "by": "By",
+        "note": "What changes",
+        "preview": "Preview"
+      },
+      "preview": {
+        "contract": "Contract",
+        "invoice": "Invoice"
+      }
+    },
+    "booking": {
+      "lookup": "Booking reference",
+      "lookupPlaceholder": "LOC-XXXXXX",
+      "search": "Search",
+      "notFound": "No booking with the reference “{reference}”.",
+      "frozenNotice": "An issued document is never changed: an invoice is corrected by a credit note and a new invoice, a contract by an amendment. The corrected PDF is produced afterwards and can be sent again from here.",
+      "noEmail": "This customer has no email address: the documents cannot be sent to them.",
+      "contract": "Contract",
+      "contractLine": "{number}, created on {date}",
+      "amendments": "{count, plural, =0 {no amendment} one {# amendment} other {# amendments}}",
+      "signedBoth": "signed by the customer and the agency",
+      "signedCustomer": "signed by the customer only",
+      "signedAgency": "signed by the agency only",
+      "unsigned": "not signed yet",
+      "noContract": "No contract archived for this booking.",
+      "terms": "Rental terms of the contract:",
+      "invoices": "Invoices and credit notes",
+      "noInvoice": "No invoice issued.",
+      "columns": {
+        "number": "Number",
+        "kind": "Kind",
+        "date": "Issued on",
+        "pdf": "PDF"
+      },
+      "kindInvoice": "Invoice",
+      "kindCredit": "Credit note",
+      "voided": "Cancelled by a credit note",
+      "view": "View the PDF",
+      "download": "Download",
+      "emailVariant": "PDF as emailed",
+      "viewIn": {
+        "fr": "View in French",
+        "en": "View in English"
+      },
+      "resendContract": "Send the contract to the customer again",
+      "resendInvoice": "Send the invoice to the customer again",
+      "resendPartner": "Send the invoice to the partner again",
+      "resent": "Email sent with the PDF.",
+      "amendContract": "Add an amendment to the contract",
+      "correctInvoice": "Correct the invoice (credit note + new invoice)",
+      "needRight": "To correct it: “{right}” right."
     }
   },
   "Manifest": {
@@ -3679,8 +3899,8 @@
     "occupancyWeekHint": "Occupancy already booked",
     "revenueMonth": "Invoiced this month",
     "revenueMonthHint": "{count, plural, =0 {No invoice} one {# invoice} other {# invoices}}, credit notes deducted",
-    "pendingDeposit": "No deposit",
-    "pendingDepositHint": "Pick-ups within 7 days, deposit not taken",
+    "pendingConfirmation": "Not confirmed",
+    "pendingConfirmationHint": "Pick-ups within 7 days still waiting: customer link or SAV purchase order",
     "toDecide": "To decide",
     "toDecideHint": "{licences} licences · {requests} customer requests",
     "tabs": {
@@ -3803,7 +4023,7 @@
     "planningView": {
       "all": "Every vehicle.",
       "busy": "At least one booking or appointment in the period shown.",
-      "free": "No booking or appointment in the period: to offer.",
+      "free": "No booking or appointment in the period and fit to go out: to offer.",
       "pending": "An online booking awaits the customer's confirmation over the period (link sent by email).",
       "garage": "An appointment (garage, inspection) in the period."
     },
@@ -3854,6 +4074,7 @@
       "bookingCancelled": "Booking cancelled",
       "discountOffer": "New offer (newsletter)",
       "contractToSign": "Contract to sign (link, no account)",
+      "contractSigned": "Contract signed (PDF attached)",
       "partnerInvoice": "Invoice to the after-sales partner",
       "customerInvoice": "Invoice to the customer"
     },
@@ -3884,6 +4105,7 @@
       "unsubscribe": "Unsubscribe",
       "code": "Promo code",
       "footer": "Footer (every email)",
+      "footerReply": "Footer when replies are received (MAIL_REPLY_TO)",
       "reasonLine": "“Reason” line (cancellation, licence rejected)",
       "noteLine": "“Note from the agency” line",
       "depositReminderDetails": "Deposit reminder: amount and departure",
@@ -3915,6 +4137,7 @@
       "empty": "The “{field}” field is empty.",
       "tooLong": "The “{field}” field is too long (2,000 characters at most).",
       "unknownValue": "The “{field}” field uses a value this email does not provide: {values}.",
+      "missingValue": "The “{field}” field must keep these values, required in this email: {values}.",
       "invalidSyntax": "The “{field}” field has a brace that is not closed. Write values in braces, without spaces.",
       "invalidForm": "The form is incomplete. Reload the page.",
       "sendFailed": "The test email was not sent. Check the server's email settings."
@@ -4072,6 +4295,10 @@
             "title": "Legal documents",
             "body": "Legal notice and rental terms. A new version of the terms applies to the next bookings; contracts already signed keep theirs."
           },
+          "documents": {
+            "title": "PDF documents",
+            "body": "Header, footer and clauses of the PDF contracts and invoices attached to emails. Each publication is a new version; an issued document never changes. A booking's documents are viewed and sent again here."
+          },
           "team": {
             "title": "The team",
             "body": "Members and their role, or rights ticked one by one. Only the owner adds someone (Customers page, “Add to team”) and chooses their rights."
@@ -4183,6 +4410,23 @@
     "title": "What's new on the site",
     "published": "Released on {date}",
     "entries": [
+      {
+        "date": "2026-12-11",
+        "title": "Vehicle states, booking drafts, packages, tab bar on phones",
+        "items": [
+          "Vehicle page: the “Take out of service” button becomes a choice of state: Available, Waiting, Garage, Inspection, Unavailable or Out of order. Any state other than Available takes the car off the site and blocks the key handover. “Rented out” comes by itself from the handover.",
+          "Return condition report: “Vehicle state after this return” is set to Available by default, so the car is offered again at once. Pick another state (cleaning, garage, breakdown) to keep it aside. An open major damage still blocks it.",
+          "Once the car is out, the return date and the daily rate can still be changed from “Change the dates or the daily rate” (amendment and corrected invoice), without an extension. The pick-up no longer moves. The price difference is collected or refunded at the counter.",
+          "Vehicle page: a single “Delete the vehicle” button. A car never rented is erased; otherwise it leaves the fleet and its contracts and invoices are kept.",
+          "Packages: in “Rental options”, Packages section, one price for the whole rental (child seat €15…), offered with every vehicle, never discounted and never charged again by an extension. The customer sees the daily price and the total with their options; the agency, the contract and the invoice keep the detail.",
+          "New booking: “Save as draft” keeps the steps to finish later, one draft per customer, resumed from any device. A draft never holds the car; it goes once the booking is ordered, or after 30 days.",
+          "Site: a visitor who leaves the booking summary finds it again in their browser (“Booking to finish” banner). Nothing reaches the agency until they order.",
+          "Phone: the bottom tab bar is always visible, on the site and in the back office (Home, Bookings, Menu, Profile). The “+” new booking button is only in the back office.",
+          "Customers and staff can be found by phone number, however it was typed.",
+          "Dashboard: the “At the garage” and “Out of service” tiles open the cars they count.",
+          "“Forgot password” works again for addresses that contain the letter “s”."
+        ]
+      },
       {
         "date": "2026-12-08",
         "title": "Rental options, photo on hover, no more provisional notice on the contract",
@@ -4361,6 +4605,7 @@
     "car": "Car lent",
     "dates": "Dates",
     "order": "Order {number} · {plate}",
+    "orderNoPlate": "Order {number}",
     "openFile": "Open the booking",
     "handOver": "Hand over the car",
     "receive": "Record the reception",
@@ -4380,7 +4625,7 @@
       "orderNumberRequired": "Give the order form number.",
       "plateRequired": "Give the plate of the customer's car (for example AB-123-CD).",
       "notPending": "This booking no longer waits for an order form.",
-      "scanRefused": "Order form validated, but the photo could not be kept."
+      "scanRefused": "The order form photo could not be kept: nothing is validated. Take the photo again, or validate without it and add it from the booking."
     }
   },
   "CalendarAccess": {
@@ -4450,5 +4695,86 @@
     "title": "Booking to finish",
     "resume": "Resume",
     "dismiss": "Forget this booking"
+  },
+  "ReturnCharges": {
+    "title": "Return fees",
+    "line": {
+      "LATE_RETURN": "Late return ({units, plural, one {# started hour} other {# started hours}}): {amount}",
+      "FUEL": "Missing fuel ({units}/8 of the gauge): {amount}"
+    },
+    "proposal": {
+      "LATE_RETURN": "Late return of {units, plural, one {# started hour} other {# started hours}}: {amount} proposed by the scale.",
+      "FUEL": "{units, plural, one {# eighth} other {# eighths}} of the gauge missing: {amount} proposed by the scale."
+    },
+    "manual": {
+      "LATE_RETURN": "Charge a late return anyway",
+      "FUEL": "Charge fuel anyway"
+    },
+    "notCharged": "Without “Charge”, nothing is charged.",
+    "chargedBy": "Charged by {name} on {date}.",
+    "proposedWas": "Scale: {amount}.",
+    "reason": "Reason: {note}",
+    "remove": "Withdraw",
+    "removeConfirm": "Withdraw these fees? The invoice will be corrected; if they were paid, the refund will be offered.",
+    "settings": {
+      "nav": "Return fees",
+      "title": "Return fees (late return, fuel)",
+      "intro": "Scale proposed to the agency when a car comes back late or with less fuel than at the handover. Bookings already charged keep their amounts. Remember to publish a version of the rental terms that refers to this scale."
+    }
+  },
+  "EmailLog": {
+    "title": "Emails sent",
+    "intro": "Every email the site sent or tried to send: the template, the recipient, the date and the outcome. Never the content. Kept for one year.",
+    "tabs": {
+      "actions": "Staff actions",
+      "emails": "Emails sent"
+    },
+    "searchPlaceholder": "Email address",
+    "columns": {
+      "time": "Date",
+      "template": "Email",
+      "recipient": "Recipient",
+      "booking": "Booking",
+      "status": "Outcome"
+    },
+    "status": {
+      "SENT": "Sent",
+      "FAILED": "Failed",
+      "SKIPPED": "Not sent"
+    },
+    "errors": {
+      "noAddress": "No address",
+      "noSmtp": "Email sending not configured"
+    },
+    "erased": "Address erased",
+    "empty": "No email for these filters.",
+    "next": "Older emails",
+    "newest": "Back to the latest",
+    "bookingTitle": "Emails sent",
+    "bookingEmpty": "No email sent for this booking.",
+    "templates": {
+      "test": "Test email",
+      "staffNewBooking": "Staff alert: new booking",
+      "staffSignReminder": "Staff alert: contract to sign",
+      "problemReported": "Problem reported",
+      "problemFixed": "Problem fixed",
+      "other": "Other"
+    }
+  },
+  "Pdf": {
+    "page": "Page {page} / {total}",
+    "withheld": "Shown on the original, never repeated in an email",
+    "filename": {
+      "contract": "contract-{number}.pdf",
+      "invoice": "invoice-{number}.pdf",
+      "creditNote": "credit-note-{number}.pdf",
+      "terms": "terms-{version}.pdf"
+    },
+    "termsTitle": "Rental terms and conditions",
+    "sample": {
+      "notice": "Sample — fictitious document"
+    },
+    "signatureAt": "Signed electronically by {name} on {date}",
+    "noSignature": "Not signed yet"
   }
 }

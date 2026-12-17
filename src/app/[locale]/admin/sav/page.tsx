@@ -126,12 +126,18 @@ async function SavCard({
       </dl>
       {b.serviceOrderNumber && (
         <p className="text-sm font-medium">
-          {t("order", { number: b.serviceOrderNumber, plate: b.partnerVehiclePlate ?? "" })}
+          {b.partnerVehiclePlate
+            ? t("order", { number: b.serviceOrderNumber, plate: b.partnerVehiclePlate })
+            : t("orderNoPlate", { number: b.serviceOrderNumber })}
         </p>
       )}
       {stage === "order" && (
         <PartnerOrderForm
           action={confirmPartnerOrderAction.bind(null, b.id)}
+          defaults={{
+            orderNumber: b.serviceOrderNumber ?? "",
+            plate: b.partnerVehiclePlate ?? "",
+          }}
           labels={{
             fields: {
               orderNumber: t("fields.orderNumber"),

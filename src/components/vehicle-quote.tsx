@@ -7,6 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
 import { discountDaysText, durationKind, type DiscountRule } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
+import { onlinePeriodError, type OnlinePeriodError } from "@/lib/online-booking-limits";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
 import { parseRentalSearch, type RentalSearch } from "@/lib/rental-search";
@@ -29,6 +30,7 @@ export function VehicleQuote({
   period,
   search: initialSearch,
   free,
+  limit: initialLimit,
   children,
 }: {
   vehicle: {
@@ -43,12 +45,15 @@ export function VehicleQuote({
   search: RentalSearch;
   /** Server answer for `search`; null when it has no valid dates. */
   free: boolean | null;
+  /** Online limit the server found for `search` (onlinePeriodError): no booking button then. */
+  limit: OnlinePeriodError | null;
   children: ReactNode;
 }) {
   const t = useTranslations("Quote");
   const format = useFormatter();
   const [query, setQuery] = useState(period);
   const [search, setSearch] = useState(initialSearch);
+  const [limit, setLimit] = useState(initialLimit);
   const [availability, setAvailability] = useState<Availability>(free ? "free" : "taken");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inFlight = useRef<AbortController>(undefined);
@@ -75,6 +80,7 @@ export function VehicleQuote({
     const qs = new URLSearchParams(next).toString();
     setQuery(next);
     setSearch(nextSearch);
+    setLimit(nextSearch.kind === "valid" ? onlinePeriodError(nextSearch, new Date()) : null);
     window.history.replaceState(null, "", `?${qs}`);
 
     // Only the answer to the latest dates may be shown.
@@ -104,6 +110,8 @@ export function VehicleQuote({
   });
 
   const quote = search.kind === "valid" ? quoteRental(vehicle, search, discounts) : null;
+  // Bookable online: valid dates within the online limits (createBooking checks them again).
+  const bookable = !!quote && !limit && (availability === "free" || availability === "unknown");
   const daily = formatCents(format, vehicle.dailyRateCents);
 
   /** "-10 % from 7 days, for a pick-up from … to …": the rule stated before any date is chosen. */
@@ -169,6 +177,15 @@ export function VehicleQuote({
         {search.kind === "invalid" && search.error !== "invalidDates" && (
           <p role="alert" className="text-danger text-sm">
             {t(`errors.${search.error}`)}
+          </p>
+        )}
+
+        {limit && (
+          <p role="alert" className="text-danger text-sm">
+            {t(`errors.${limit}`, {
+              days: RENTAL_POLICY.maxOnlineRentalDays,
+              months: RENTAL_POLICY.onlineHorizonMonths,
+            })}
           </p>
         )}
 
@@ -262,7 +279,7 @@ export function VehicleQuote({
             </div>
             {/* Unknown: the customer may go on, the booking itself is checked by the database.
                 Phones: only the fixed bar below books (owner request), not a second button here. */}
-            {(availability === "free" || availability === "unknown") && (
+            {bookable && (
               <Link
                 href={{ pathname: `/book/${vehicle.id}`, query }}
                 className={`${BUTTON_PRIMARY} min-h-14 w-full text-base max-md:hidden`}
@@ -287,7 +304,7 @@ export function VehicleQuote({
             {availability === "taken" && ` · ${t("unavailableShort")}`}
           </p>
         </div>
-        {quote && (availability === "free" || availability === "unknown") ? (
+        {bookable ? (
           <Link href={{ pathname: `/book/${vehicle.id}`, query }} className={BUTTON_PRIMARY}>
             {t("book")}
           </Link>

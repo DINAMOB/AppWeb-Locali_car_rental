@@ -247,6 +247,8 @@ Conséquences :
 - E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,
   jamais par un admin). Tout envoi passe par `announceDiscount` (`src/server/newsletter.ts`) : adresses
   confirmées seulement, lien de désabonnement obligatoire, déclenché par un admin, une fois par remise.
+- Journal des e-mails (D60) : tout envoi passe par `sendEmail`, qui écrit `EmailLog` (modèle, destinataire, état ;
+  jamais sujet, contenu, lien ni code). Nouvel e-mail = modèle de `build()`, avec `bookingId` / `userId` quand on les a.
 
 ## Entretien, à-faire et agenda
 
@@ -271,10 +273,15 @@ Conséquences :
 - Véhicule indisponible au récapitulatif de l'agence : la raison est donnée (`vehicleBlockers`, mêmes règles que `freeDuring`).
 - Prolongation : `src/lib/extension.ts` (prix) et `src/server/extensions.ts`. Déplacer `endAt` passe par la
   contrainte `Booking_no_overlap` et le verrou du véhicule, comme une réservation.
+  Demandée en ligne, acceptée seule seulement dans `maxOnlineRentalDays` et l'horizon (`extensionWithinOnlineLimits`),
+  sinon demande que l'agence tranche.
 - Après le retour (D53) : le véhicule redevient disponible, sauf si l'agence choisit un état sur l'état des lieux de retour
   (`afterReturn` : En attente, Garage, HS…) ; il reste alors hors service jusqu'à ce que l'agence change son état. Hors service = jamais proposé, pas de remise des clés.
   États du véhicule (D49, `Vehicle.holdReason`, `src/lib/vehicle-state.ts`) : changer `inService` toujours avec `holdReason`
   (contrainte `Vehicle_hold_matches_service`, à recopier si les migrations sont régénérées), via `setVehicleHold`.
+- Frais de retour (D59, `src/lib/return-charges.ts`, `src/server/return-charges.ts`) : barème du propriétaire (`/admin/return-fees`,
+  vide = coupé), proposition seulement, l'agence décide. `BookingCharge` hors `totalCents`, jamais modifié (retiré puis refacturé) ;
+  tout calcul du solde ou de la facture rajoute `chargesTotalCents`. Jamais sur un véhicule de courtoisie.
 - Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
   copié sur le contrat (schéma 5) ; ni alerte ni blocage.
 - E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
@@ -312,12 +319,21 @@ Conséquences :
   `service_order_scan_check`) :
   la recopier si les migrations sont régénérées. Du permis, on ne garde que le numéro.
 
+## Documents PDF
+
+- PDF (D61, `src/server/pdf/`) : contrat, facture, CGL générés côté serveur, joints aux e-mails par `attachments` (paresseux,
+  échec = envoi sans pièce jointe). Le contrat envoyé par e-mail n'a ni permis ni pièce d'identité (`variant: "email"`).
+- Modèle des documents (`DocumentTemplate`, `/admin/documents`, droit Juridique) : versionné, version en vigueur à la date du
+  document ; clauses et textes du contrat recopiés dans le contrat (schéma 9). Jamais de modification d'un document émis : avoir ou avenant.
+
 ## Maintenance et application mobile
 
 - Plus de bandeau « Mettre à jour » (D44) : une page se met à jour quand on la recharge ou
   qu'on suit un lien. Nouvelle version déployée : `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (fixe, au build) garde les
   formulaires déjà ouverts valides. La séquence `live_version` reste : elle relance l'écriture de Google Agenda.
   Nouvelle table affichée dans l'agenda = son déclencheur dans une nouvelle migration (`20261119200000_live_version`).
+- Sauvegardes (D58, `deploy/backup.sh`) : rien ne quitte le serveur sans être chiffré par age (clés publiques seules sur
+  le serveur) ; `/api/health` ne renvoie jamais de détail. Nouveau volume de données en production = l'ajouter à `backup.sh`.
 - Mode maintenance : `SiteSettings.maintenance`, basculé par un compte développeur seulement (`/developer`).
   `src/proxy.ts` remplace alors les pages par `/maintenance` (503), sauf `admin` et la connexion
   (`src/lib/site-maintenance.ts`). Une nouvelle page de connexion s'ajoute à `OPEN_DURING_MAINTENANCE`.

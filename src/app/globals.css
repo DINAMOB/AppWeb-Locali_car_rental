@@ -15,6 +15,7 @@
   --color-brand-ink: #1e2a36;
   --color-brand-mist: #f4f5f7;
   --color-brand-silver: #e8eaed;
+  /* Also printed on the PDF documents: PDF_ACCENTS (src/lib/document-template.ts), keep in step. */
   --color-brand-orange: #f2641e;
   --color-brand-orange-ink: #b84c17;
 

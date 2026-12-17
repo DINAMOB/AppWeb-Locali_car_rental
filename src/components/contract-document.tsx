@@ -16,6 +16,7 @@ import {
   SUBSECTION_TITLE,
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { hasRealEmail } from "@/lib/client-email";
 import type { ContractContent } from "@/lib/contract";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
@@ -318,6 +319,10 @@ async function ContractBody({
       <div className="space-y-4">
         <p className="text-sm">{t("issuedOn", { date: formatDateTime(format, issuedAt) })}</p>
         <p className="text-muted max-w-prose text-sm">{t("intro")}</p>
+        {/* Free text of the document template, frozen in the contract (schema 9, D61). */}
+        {c.custom?.intro && (
+          <p className="max-w-prose text-sm whitespace-pre-line">{c.custom.intro}</p>
+        )}
         <PrintButton label={t("print")} />
       </div>
 
@@ -355,7 +360,11 @@ async function ContractBody({
               title={t("customer.title")}
               rows={[
                 [t("customer.name"), c.customer.name],
-                [t("customer.email"), c.customer.email],
+                // A customer without email (D28): never the placeholder address.
+                [
+                  t("customer.email"),
+                  hasRealEmail(c.customer.email) ? c.customer.email : t("customer.noEmail"),
+                ],
                 // Schema 6 onwards (first page of the agency's CGL).
                 ...(c.customer.phone !== undefined
                   ? ([[t("customer.phone"), orMissing(c.customer.phone)]] as [string, ReactNode][])
@@ -548,6 +557,23 @@ async function ContractBody({
             : t("acceptance.missing")}
         </p>
       </Block>
+
+      {/* Extra clauses of the document template, on top of the terms (schema 9, D61). */}
+      {c.custom && c.custom.clauses.length > 0 && (
+        <Block title={t("clauses.title")}>
+          <div className="space-y-4">
+            {c.custom.clauses.map((clause, i) => (
+              <div key={i} className="space-y-1">
+                <h3 className={SUBSECTION_TITLE}>{clause.title}</h3>
+                <p className="max-w-prose text-sm whitespace-pre-line">{clause.text}</p>
+              </div>
+            ))}
+          </div>
+        </Block>
+      )}
+      {c.custom?.closing && (
+        <p className="max-w-prose text-sm whitespace-pre-line">{c.custom.closing}</p>
+      )}
 
       {/* The terms exactly as frozen, in the language the customer read them in. On screen
           behind one link, in a dialog (owner request); printed in full after the contract. */}

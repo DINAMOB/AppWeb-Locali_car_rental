@@ -8,7 +8,7 @@ E-mails : **Google Workspace** (MX `smtp.google.com`), pas de boîte mail OVH.
 - [ ] **VPS-2** OVHcloud (4 vCore, 8 Go RAM, 75 Go) — localisation France, **Ubuntu LTS** sans application
 - [ ] Clé SSH : `ssh-keygen -t ed25519` sur le PC, coller `~/.ssh/id_ed25519.pub` à la commande
 - [ ] **Object Storage** (Public Cloud) : buckets privés `locali-photos` et `locali-backups`, région France
-- [ ] Utilisateur S3 limité à ces deux buckets
+- [ ] Utilisateur S3 limité au bucket des photos ; un second, en écriture seule, pour `locali-backups` (§8)
 
 ## 2. À noter (ne jamais mettre dans le dépôt)
 
@@ -70,14 +70,41 @@ Le site ne se connecte pas à Qonto : la banque reçoit l'argent de Stripe et pa
   - 4 secrets `openssl rand -hex 32` : `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `CRON_SECRET`, `CALENDAR_FEED_SECRET`
   - E-mail : `SMTP_HOST="smtp.gmail.com"`, `SMTP_PORT="465"`, `SMTP_USER=<adresse du compte qui porte l'alias>`, `SMTP_PASSWORD=<mot de passe d'application>`, `MAIL_FROM="Locali <no-reply@locali.re>"`
   - Les 5 valeurs S3
+  - `TRUSTED_PROXY_HOPS="1"` (Caddy devant l'app) : **obligatoire**, l'app refuse de démarrer sans. À ajouter aussi à
+    un `.env.production` existant avant de mettre à jour vers cette version
+  - Alertes sur téléphone : `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`), sinon alertes par e-mail seulement
 - [ ] `dc build`, `dc up -d db`, `dc run --rm tools`, `dc up -d`
 - [ ] https://locali.re s'ouvre avec le cadenas
 
 ## 7. Après
 
 - [ ] Propriétaire : inscription, puis `dc run --rm tools npm run make-owner -- <e-mail>`
-- [ ] Cron : sauvegarde, purge RGPD, copie rclone ; tester une restauration
+- [ ] Sauvegardes chiffrées, supervision et test de restauration : §8 ci-dessous
 - [ ] Google sign-in : ajouter `https://locali.re/api/auth/callback/google`
 - [ ] Stripe : clés de test, webhook `https://locali.re/api/stripe/webhook`, puis clés réelles
 - [ ] Infos société dans `/admin/legal` (**bloquant avant la première vraie commande**)
 - [ ] Vérifications finales : [deploy-ovh.md §10](deploy-ovh.md#10-vérifications-après-la-mise-en-ligne)
+
+## 8. À faire sur le serveur (sauvegardes chiffrées et supervision)
+
+Détails : [deploy-ovh.md §7 et §7 bis](deploy-ovh.md#7-tâches-planifiées-cron), décision D58.
+
+1. [ ] Sur le PC : `age-keygen` deux fois (clé du développeur, clé du propriétaire). Garder les clés
+       **privées** hors du serveur (gestionnaire de mots de passe ; copie imprimée ou clé USB au coffre pour le propriétaire)
+2. [ ] Bucket des sauvegardes privé, utilisateur S3 **à lui seul, en écriture seule** (politique JSON du guide),
+       versionnage activé si proposé
+3. [ ] Règles de cycle de vie : `daily/` 30 jours, `monthly/` 366 jours (sinon `BACKUP_REMOTE_PRUNE="true"`)
+4. [ ] `sudo apt install age rclone`, dossier `/srv/locali-backups` (commande du guide §7)
+5. [ ] `cp deploy/env.ops.example .env.ops && chmod 600 .env.ops` : `BACKUP_AGE_RECIPIENTS` (les deux clés
+       publiques), `BACKUP_S3_*`
+6. [ ] Supervision (Healthchecks.io ou équivalent) : checks « sauvegarde » (1 jour, grâce 2 h), « réservations »
+       (15 min), « serveur » (1 h) ; URL dans `BACKUP_PING_URL`, `SERVER_PING_URL` (`.env.ops`) et
+       `CRON_BOOKINGS_PING_URL` (`.env.production`, puis `dc up -d`)
+7. [ ] Moniteur de disponibilité : `https://locali.re/api/health` toutes les 5 min, mot-clé `ok`, alerte
+       e-mail + SMS/application au développeur, e-mail au propriétaire
+8. [ ] `crontab -e` : les quatre lignes du guide (sauvegarde, purge, réservations, contrôle du serveur)
+9. [ ] `bash deploy/backup.sh` à la main : `backup done` dans le journal, deux `.age` dans `daily/`,
+       check « sauvegarde » vert
+10. [ ] Test de restauration : `deploy/restore-test.sh -i <clé privée> <copie .age>` → `RESTORE TEST OK`
+        (puis chaque trimestre)
+11. [ ] Alerte de test reçue : arrêter l'app (`dc stop app`) quelques minutes, puis `dc up -d`

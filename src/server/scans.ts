@@ -1,15 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import {
-  MAX_SCAN_BYTES,
+  checkScanPdf,
   MAX_SCAN_LABEL,
-  MAX_SCAN_PAGES,
   SCAN_KINDS,
   SCAN_TARGET,
   type ScanKind,
 } from "@/lib/document-scan";
 import { prisma } from "@/lib/prisma";
-import { sniffUploadType } from "@/lib/uploads";
 import type { AuditActor } from "./audit";
 import { deleteObjects, deleteObjectsOrThrow, putObject, StorageUnavailableError } from "./storage";
 
@@ -21,31 +19,6 @@ export type ScanError =
   "invalidFile" | "tooLarge" | "tooManyPages" | "unknownTarget" | "storageUnavailable" | "notFound";
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: ScanError };
-
-/** Pages of a PDF: each page object says "/Type /Page" (the tree says "/Pages"). */
-export function countPdfPages(text: string): number {
-  return text.match(/\/Type\s*\/Page(?![a-zA-Z])/g)?.length ?? 0;
-}
-
-/**
- * What a PDF must not contain to be stored and shown inline to staff: scripts, actions run on
- * opening, launched programs, attached files. The scanner never writes any of these.
- */
-const ACTIVE_CONTENT = /\/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|RichMedia|XFA)\b/;
-
-/** Checks the file is a plain PDF of image pages; returns its page count. */
-export function checkScanPdf(bytes: Uint8Array): Result<{ pages: number }> {
-  if (bytes.length === 0 || sniffUploadType(bytes.subarray(0, 8)) !== "application/pdf") {
-    return { ok: false, error: "invalidFile" };
-  }
-  if (bytes.length > MAX_SCAN_BYTES) return { ok: false, error: "tooLarge" };
-  const text = new TextDecoder("latin1").decode(bytes);
-  if (ACTIVE_CONTENT.test(text)) return { ok: false, error: "invalidFile" };
-  const pages = countPdfPages(text);
-  if (pages === 0) return { ok: false, error: "invalidFile" };
-  if (pages > MAX_SCAN_PAGES) return { ok: false, error: "tooManyPages" };
-  return { ok: true, pages };
-}
 
 /**
  * Vehicle papers belong to a vehicle (D35); a partner's order form to its courtesy booking (D40);

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { agencyParts, checkNewEnd, extensionPrice, isExtendable, parseNewEnd } from "./extension";
+import {
+  agencyParts,
+  checkNewEnd,
+  extensionPrice,
+  extensionWithinOnlineLimits,
+  isExtendable,
+  parseNewEnd,
+  rentalWithoutSeparateExtensions,
+} from "./extension";
 
 const booking = {
   status: "CONFIRMED",
@@ -103,5 +111,66 @@ describe("parseNewEnd", () => {
 
   it("returns null for an empty date", () => {
     expect(parseNewEnd(form({ end: "", endTime: "10:00" }))).toBeNull();
+  });
+});
+
+describe("checkNewEnd for staff (late return)", () => {
+  it("accepts a new end already past, later than the planned one", () => {
+    const late = new Date("2026-12-14T05:00:00Z");
+    const backAt = new Date("2026-12-14T04:00:00Z");
+    expect(checkNewEnd(booking, backAt, late)).toBe("extensionNotLater");
+    expect(checkNewEnd(booking, backAt, late, { allowPast: true })).toBeNull();
+    expect(checkNewEnd(booking, booking.endAt, late, { allowPast: true })).toBe(
+      "extensionNotLater",
+    );
+  });
+});
+
+describe("rentalWithoutSeparateExtensions", () => {
+  const ext = (over: Partial<Parameters<typeof rentalWithoutSeparateExtensions>[1][number]>) => ({
+    status: "APPROVED",
+    billedSeparately: true,
+    extraCents: 5600,
+    discountCents: 0,
+    previousEndAt: new Date("2026-12-13T05:00:00Z"),
+    ...over,
+  });
+  it("takes off the extensions invoiced apart, back to the first previous end", () => {
+    const result = rentalWithoutSeparateExtensions({ totalCents: 20_000, discountCents: 900 }, [
+      ext({ discountCents: 400 }),
+      ext({ extraCents: 2800, previousEndAt: new Date("2026-12-15T05:00:00Z") }),
+      ext({ billedSeparately: false, extraCents: 1000 }),
+      ext({ status: "REJECTED", extraCents: 1000 }),
+    ]);
+    expect(result).toEqual({
+      totalCents: 20_000 - 5600 - 2800,
+      discountCents: 500,
+      endAt: new Date("2026-12-13T05:00:00Z"),
+    });
+  });
+  it("leaves the booking as it is without one", () => {
+    expect(rentalWithoutSeparateExtensions({ totalCents: 8400 }, [])).toEqual({
+      totalCents: 8400,
+      discountCents: 0,
+      endAt: null,
+    });
+  });
+});
+
+describe("extensionWithinOnlineLimits", () => {
+  const DAY = 86_400_000;
+  const days = (n: number) => new Date(booking.startAt.getTime() + n * DAY);
+  it("accepts a rental that stays within the longest online rental", () => {
+    expect(extensionWithinOnlineLimits(booking, days(60), NOW)).toBe(true);
+  });
+  it("refuses a rental made longer than the longest online rental", () => {
+    expect(extensionWithinOnlineLimits(booking, new Date(days(60).getTime() + 60_000), NOW)).toBe(
+      false,
+    );
+  });
+  it("refuses a return beyond the online horizon", () => {
+    // A booking taken far ahead by the agency: short, but past what an online order could reach.
+    const far = { startAt: new Date("2028-03-01T05:00:00Z") };
+    expect(extensionWithinOnlineLimits(far, new Date("2028-03-05T05:00:00Z"), NOW)).toBe(false);
   });
 });

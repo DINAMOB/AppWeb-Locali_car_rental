@@ -5,14 +5,21 @@ import { hasRealEmail } from "@/lib/client-email";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "./audit";
 import { getContract, signatureContext, signContract } from "./contracts";
+import { contractAttachment, invoiceAttachments } from "./document-emails";
 import { sendEmailAfterResponse } from "./email";
-import { contractToSignEmail, emailLocale, partnerInvoiceEmail } from "./email-templates";
+import {
+  contractSignedEmail,
+  contractToSignEmail,
+  customerInvoiceEmail,
+  emailLocale,
+  partnerInvoiceEmail,
+} from "./email-templates";
 import { getServicePartner } from "./service-partner";
 import { getAgencySignature } from "./site-settings";
 
 // What goes out for a booking once staff has done their part: Locali's signature on the
-// contract, the customer's link to sign it, the partner's invoice (D34, D40). Callers have run
-// requireAdmin.
+// contract, the customer's link to sign it, the signed contract, the invoices (D34, D40), each
+// with its PDF attached (D61). Callers have run requireAdmin, or checked the signer's link.
 
 /** Locali's signature on the contract; nothing when the owner has not drawn it yet. */
 export async function signForAgency(bookingId: string, admin: { id: string; name: string }) {
@@ -25,9 +32,10 @@ export async function signForAgency(bookingId: string, admin: { id: string; name
     signatureContext(await headers()),
     new Date(),
   );
-  if (result === "signed") {
+  if (result === "signed" || result === "completed") {
     await logAudit(admin, { action: "contract.sign", targetType: "booking", targetId: bookingId });
   }
+  if (result === "completed") await sendSignedContract(bookingId);
 }
 
 /** The customer's turn by email (email n°1, D34): a link that opens the contract to sign, no account. */
@@ -37,19 +45,123 @@ export async function sendSignLink(bookingId: string) {
     select: { reference: true, user: { select: { email: true, name: true, locale: true } } },
   });
   if (!booking || !hasRealEmail(booking.user.email)) return;
-  sendEmailAfterResponse(
-    contractToSignEmail(booking.user.email, emailLocale(booking.user.locale), booking.user.name, {
-      id: bookingId,
+  sendEmailAfterResponse({
+    ...contractToSignEmail(
+      booking.user.email,
+      emailLocale(booking.user.locale),
+      booking.user.name,
+      {
+        id: bookingId,
+        reference: booking.reference,
+      },
+    ),
+    bookingId,
+    // The contract as it stands, signed by the agency (D61): what the link opens.
+    attachments: contractAttachment(bookingId),
+  });
+}
+
+/**
+ * Both sides have signed (signContract returned "completed"): the signed contract, amendments
+ * included, to the customer as a PDF (D61). Nothing for an archived account or no address.
+ */
+export async function sendSignedContract(bookingId: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+    },
+  });
+  if (!booking || booking.user.deletedAt || !hasRealEmail(booking.user.email)) return;
+  sendEmailAfterResponse({
+    ...contractSignedEmail(
+      booking.user.email,
+      emailLocale(booking.user.locale),
+      booking.user.name,
+      { id: bookingId, reference: booking.reference },
+    ),
+    bookingId,
+    attachments: contractAttachment(bookingId),
+  });
+}
+
+/**
+ * The booking's invoice, with the contract link, to the customer's address (if they have one),
+ * the PDF attached (D61). After a correction (D36) the credit note goes with it. A courtesy car
+ * is billed to the partner (sendPartnerInvoice). Returns whether an email was queued.
+ */
+export async function sendInvoiceToCustomer(
+  bookingId: string,
+  opts: { creditNoteId?: string } = {},
+): Promise<boolean> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      billedToPartner: true,
+      user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+      invoices: {
+        where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+        select: { id: true, number: true, totalCents: true },
+      },
+    },
+  });
+  const invoice = booking?.invoices[0];
+  if (!booking || !invoice || booking.billedToPartner || booking.user.deletedAt) return false;
+  if (!hasRealEmail(booking.user.email)) return false;
+  const locale = emailLocale(booking.user.locale);
+  sendEmailAfterResponse({
+    ...customerInvoiceEmail(booking.user.email, locale, booking.user.name, {
+      invoice,
+      bookingId,
       reference: booking.reference,
     }),
-  );
+    bookingId,
+    attachments: invoiceAttachments(
+      opts.creditNoteId ? [invoice.id, opts.creditNoteId] : [invoice.id],
+      locale,
+    ),
+  });
+  return true;
+}
+
+export type ResendDocumentResult = { done: true } | { error: "noEmail" | "nothingToSend" };
+
+/**
+ * A booking's document sent again to its customer (admin documents space, D61): the contract
+ * (the link to sign while the customer has not signed, else the signed contract) or the invoice.
+ * Caller has run requireAdmin and writes the audit line.
+ */
+export async function resendBookingDocuments(
+  bookingId: string,
+  what: "contract" | "invoice",
+): Promise<ResendDocumentResult> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { billedToPartner: true, user: { select: { email: true, deletedAt: true } } },
+  });
+  if (!booking) return { error: "nothingToSend" };
+  if (booking.user.deletedAt || !hasRealEmail(booking.user.email)) return { error: "noEmail" };
+  if (what === "invoice") {
+    return (await sendInvoiceToCustomer(bookingId)) ? { done: true } : { error: "nothingToSend" };
+  }
+  const file = await getContract(bookingId);
+  if (!file?.contract?.content) return { error: "nothingToSend" };
+  const { customer, agency } = file.signatures;
+  // Signed by both: the signed contract. Signed by the agency only: the link to sign (its email
+  // says the agency has signed). Otherwise there is nothing the customer can do with it yet.
+  if (customer && agency) await sendSignedContract(bookingId);
+  else if (agency && !customer && file.canSign) await sendSignLink(bookingId);
+  else return { error: "nothingToSend" };
+  return { done: true };
 }
 
 /**
  * Everything for the partner at once (email n°2), only when the rental ends (the reception): one
  * link opening the invoice, the signed contract and the scanned order form. Again when corrected.
  */
-export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
+export async function sendPartnerInvoice(bookingId: string, locale: Locale): Promise<boolean> {
   const [partner, booking] = await Promise.all([
     getServicePartner(),
     prisma.booking.findUnique({
@@ -68,9 +180,9 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
     }),
   ]);
   const invoice = booking?.invoices[0];
-  if (!partner || !booking || !invoice) return;
-  sendEmailAfterResponse(
-    partnerInvoiceEmail(partner.billingEmail, locale, {
+  if (!partner || !booking || !invoice) return false;
+  sendEmailAfterResponse({
+    ...partnerInvoiceEmail(partner.billingEmail, locale, {
       partner: partner.companyName,
       invoice,
       orderNumber: booking.serviceOrderNumber ?? "",
@@ -78,5 +190,57 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale) {
       reference: booking.reference,
       driver: booking.driverName ?? booking.user.name,
     }),
-  );
+    bookingId,
+    // The invoice only: the signed contract holds driver data, it stays behind the link (D61).
+    attachments: invoiceAttachments([invoice.id], locale),
+  });
+  return true;
+}
+
+/**
+ * Documents of one booking found by its reference (admin documents space, D61): the contract
+ * (number, date, current signatures, amendment count) and every invoice and credit note, voided
+ * ones included. Caller has run requireAdmin("LEGAL"). Nothing personal beyond the name.
+ */
+export async function getBookingDocuments(reference: string) {
+  const booking = await prisma.booking.findUnique({
+    where: { reference },
+    select: {
+      id: true,
+      reference: true,
+      billedToPartner: true,
+      user: { select: { name: true, email: true, deletedAt: true } },
+      invoices: {
+        select: {
+          id: true,
+          number: true,
+          kind: true,
+          issuedAt: true,
+          voidedAt: true,
+          extensionId: true,
+        },
+        orderBy: { issuedAt: "asc" },
+      },
+    },
+  });
+  if (!booking) return null;
+  const file = await getContract(booking.id);
+  const contract = file?.contract?.content
+    ? {
+        number: file.contract.number,
+        createdAt: file.contract.createdAt,
+        amendments: file.contract.amendments.length,
+        signedByCustomer: !!file.signatures.customer,
+        signedByAgency: !!file.signatures.agency,
+      }
+    : null;
+  return {
+    id: booking.id,
+    reference: booking.reference,
+    billedToPartner: booking.billedToPartner,
+    customerName: booking.user.name,
+    canEmail: !booking.user.deletedAt && hasRealEmail(booking.user.email),
+    contract,
+    invoices: booking.invoices,
+  };
 }

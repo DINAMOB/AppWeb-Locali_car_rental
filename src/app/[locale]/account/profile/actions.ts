@@ -18,7 +18,7 @@ export async function setNewsletterAction(subscribed: boolean) {
   refresh();
 }
 
-export type DeleteAccountState = { error?: "activeBooking" | "admin" };
+export type DeleteAccountState = { error?: "activeBooking" | "admin" | "unknownUser" };
 
 /** Bound to the page locale by the form (Server Actions cannot read it themselves). */
 export async function deleteAccountAction(pageLocale: string): Promise<DeleteAccountState> {

@@ -8,6 +8,7 @@ import {
   LegalSection,
   legalTags,
 } from "@/components/legal-page";
+import { env } from "@/lib/env";
 
 export async function generateMetadata() {
   const t = await getTranslations("Privacy");
@@ -44,6 +45,7 @@ const ROWS = [
   "newsletter",
   "signatures",
   "staffLog",
+  "emailLog",
 ] as const;
 const COLUMNS = ["data", "purpose", "basis", "duration"] as const;
 /** The sections below, in order: their titles make the table of contents. */
@@ -66,7 +68,9 @@ export default function PrivacyPage() {
   const t = useTranslations("Privacy");
   const format = useFormatter();
   type Key = Parameters<typeof t.rich>[0];
-  const p = (key: string) => <p>{t.rich(`sections.${key}` as Key, legalTags)}</p>;
+  // Notes still to decide (<todo>) are for the team: shown while developing, never to visitors.
+  const tags = env.NODE_ENV === "production" ? { ...legalTags, todo: () => null } : legalTags;
+  const p = (key: string) => <p>{t.rich(`sections.${key}` as Key, tags)}</p>;
 
   const toc = SECTIONS.map((k) => ({ id: `privacy-${k}`, title: t(`sections.${k}.title`) }));
 

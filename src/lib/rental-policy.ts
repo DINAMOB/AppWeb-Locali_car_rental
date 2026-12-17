@@ -19,10 +19,15 @@ export const RENTAL_POLICY = {
    */
   autoApproveExtensions: true,
   /**
-   * Bookings a customer may hold at once while they wait for their deposit (PENDING): fake
-   * orders cannot block the fleet. Bookings taken by the agency are not counted against it.
+   * Online bookings one customer may have to come at once (confirmed, or waiting for nothing but
+   * the pick-up): since D32 they are confirmed at once and never lapse, so one account cannot
+   * hold the fleet. Bookings taken by the agency are not counted (src/lib/online-booking-limits.ts).
    */
-  maxPendingBookings: 3,
+  maxUpcomingOnlineBookings: 3,
+  /** Longest rental ordered online; longer ones are agreed with the agency. */
+  maxOnlineRentalDays: 60,
+  /** How far ahead a pick-up may be ordered online. */
+  onlineHorizonMonths: 12,
   /** CGL art. 11: a booking is held this long after the planned pick-up, then it is a no-show. */
   noShowGraceHours: 1,
   /** CGL art. 11: the customer cancels at the latest this long before the pick-up… */

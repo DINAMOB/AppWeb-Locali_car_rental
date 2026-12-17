@@ -26,9 +26,9 @@ export type ContractContent = {
   /**
    * 2 added price.discount, 3 acceptance.recordedByStaff, 5 insurance, 6 customer.phone,
    * driver.idNumber and places (first page of the agency's CGL), 7 price.delivery (D38), 8
-   * price.options (D47).
+   * price.options (D47), 9 custom (D61: free texts and extra clauses of the document template).
    */
-  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  schema: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   reference: string;
   /** null = not filled in yet in LEGAL_INFO (shown as "to be completed"). */
   seller: { [K in SellerField]: string | null };
@@ -119,8 +119,22 @@ export type ContractContent = {
     title: string;
     sections: { key: string; title: string; paragraphs: string[] }[];
   };
+  /**
+   * Free texts and extra clauses of the document template in force when the contract was made
+   * (D61, /admin/documents), in the contract's language: frozen here so the signature covers
+   * them. Absent before schema 9; texts null when empty.
+   */
+  custom?: ContractCustom;
   /** Conditions shown on the booking summary when the customer ordered (Booking namespace). */
   notes: { [K in (typeof NOTE_KEYS)[number]]: string };
+};
+
+export type ContractCustom = {
+  /** DocumentTemplate.version copied; null = the built-in default (nothing published yet). */
+  templateVersion: number | null;
+  intro: string | null;
+  closing: string | null;
+  clauses: { title: string; text: string }[];
 };
 
 type SellerField =
@@ -155,7 +169,7 @@ const NOTE_KEYS = [
 ] as const;
 
 /** Rich-text tags of the legal texts (legalTags in legal-page.tsx), reduced to their text. */
-const PLAIN_TAGS = Object.fromEntries(
+export const PLAIN_TAGS = Object.fromEntries(
   ["todo", "strong", "legal", "terms", "privacy", "profile", "cnil"].map((tag) => [
     tag,
     (chunks: string) => chunks,
@@ -211,6 +225,13 @@ export type ContractInput = {
   agencyAddress: string | null;
   /** Delivery or collection elsewhere, typed by staff when booking (null: the agency). */
   places?: { pickup: string | null; dropoff: string | null };
+  /** Texts and clauses of the document template in force, already in the contract's language. */
+  custom: {
+    templateVersion: number | null;
+    intro: string;
+    closing: string;
+    clauses: { title: string; text: string }[];
+  };
 };
 
 /** Freezes a booking into a contract. Pure: the caller loads the data and the messages. */
@@ -231,7 +252,7 @@ export function buildContractContent(input: ContractInput): ContractContent {
   }));
 
   return {
-    schema: 8,
+    schema: 9,
     reference: booking.reference,
     seller: Object.fromEntries(
       SELLER_FIELDS.map((field) => [field, input.seller[field]]),
@@ -304,6 +325,12 @@ export function buildContractContent(input: ContractInput): ContractContent {
       title: tTerms("title"),
       sections,
     },
+    custom: {
+      templateVersion: input.custom.templateVersion,
+      intro: input.custom.intro.trim() || null,
+      closing: input.custom.closing.trim() || null,
+      clauses: input.custom.clauses.map((c) => ({ title: c.title, text: c.text })),
+    },
     notes: Object.fromEntries(
       NOTE_KEYS.map((key) => [key, tBooking.markup(key, { ...PLAIN_TAGS, ...POLICY_VALUES })]),
     ) as ContractContent["notes"],
@@ -328,7 +355,8 @@ export function parseContractContent(json: unknown): ContractContent | null {
     schema === 5 ||
     schema === 6 ||
     schema === 7 ||
-    schema === 8
+    schema === 8 ||
+    schema === 9
     ? (json as ContractContent)
     : null;
 }

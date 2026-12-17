@@ -3,3 +3,19 @@ node_modules
 .git
 .env*
 src/generated
+*.tsbuildinfo
+
+# Not needed to build or run the app (the build reads none of it).
+docs
+.claude
+.devcontainer
+.github
+.vscode
+
+# Files at the root that are not part of the app: company documents (personal data, see
+# .gitignore), release notes, audit reports, scratch files. The `tools` image copies the whole
+# build context, so anything left here ends up in it.
+*.pdf
+*.pages
+*.c
+audit-*.md

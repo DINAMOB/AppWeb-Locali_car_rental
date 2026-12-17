@@ -1,3 +1,4 @@
+import { PermissionsForm } from "@/components/admin/permissions-form";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { StaffRoleForm } from "@/components/admin/staff-role-form";
 import {
@@ -203,7 +204,7 @@ async function Team() {
                   {editable && (
                     <details className="open:basis-full">
                       <summary className={SUMMARY_BUTTON}>{t("team.customize")}</summary>
-                      <form
+                      <PermissionsForm
                         // New key once saved: the fields show the saved choice, not the old one.
                         key={`rights-${u.staffRole?.id ?? "custom"}-${rights.join(",")}`}
                         action={setPermissionsAction.bind(null, u.id)}
@@ -248,7 +249,7 @@ async function Team() {
                         <button type="submit" className={BUTTON_SECONDARY}>
                           {t("team.save")}
                         </button>
-                      </form>
+                      </PermissionsForm>
                     </details>
                   )}
                   {manageable && (

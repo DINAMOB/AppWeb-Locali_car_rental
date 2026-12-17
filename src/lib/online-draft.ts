@@ -3,6 +3,8 @@
  * kept in their own browser only (localStorage), with or without an account. Nothing reaches
  * the server and it holds no car: taking it up runs the summary's checks again.
  */
+import { onlineEarliestStart } from "./rental-search";
+
 export const ONLINE_DRAFT_KEY = "locali.bookingDraft";
 
 /** A draft older than this is forgotten. */
@@ -47,7 +49,8 @@ export function readOnlineDraft(raw: string | null, now: Date): OnlineDraft | nu
   const start = Date.parse(d.start);
   const savedAt = Date.parse(d.savedAt);
   if (Number.isNaN(start) || Number.isNaN(savedAt) || Number.isNaN(Date.parse(d.end))) return null;
-  if (start <= now.getTime()) return null;
+  // Too close to order online any more (startTooSoon): the summary would only refuse it.
+  if (start < onlineEarliestStart(now).getTime()) return null;
   if (now.getTime() - savedAt > ONLINE_DRAFT_MAX_DAYS * DAY_MS) return null;
   return {
     path: d.path,

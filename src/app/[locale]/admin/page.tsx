@@ -321,11 +321,11 @@ async function Figures() {
           <Tile
             detail={t("detail")}
             icon={ICONS.deposit}
-            label={t("pendingDeposit")}
-            value={d.pendingDeposit}
-            hint={t("pendingDepositHint")}
+            label={t("pendingConfirmation")}
+            value={d.pendingConfirmation}
+            hint={t("pendingConfirmationHint")}
             href={bookingsHref && "/admin/bookings?status=PENDING"}
-            tone={d.pendingDeposit > 0 ? "wait" : "quiet"}
+            tone={d.pendingConfirmation > 0 ? "wait" : "quiet"}
           />
           <Tile
             detail={t("detail")}

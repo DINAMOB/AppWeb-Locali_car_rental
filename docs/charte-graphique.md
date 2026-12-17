@@ -92,6 +92,11 @@ Seuils : **4,5:1** pour le texte courant, **3:1** pour les gros titres et les co
 - ❌ Pas d'`opacity-*` pour éclaircir un texte : utiliser `text-muted`.
 - ✅ Les états (sélectionné, actif) ne reposent jamais sur la couleur seule : aplat plein,
   graisse, bordure ou icône en plus, pour les daltoniens.
+- ✅ Seule exception aux jetons : les **documents PDF** (contrat, facture, CGL, D61). Une page
+  blanche imprimée, sans mode sombre : ses couleurs sont des valeurs fixes, écrites une seule
+  fois (`PDF_ACCENTS` dans `src/lib/document-template.ts`, `PDF_COLORS` dans
+  `src/server/pdf/styles.ts`). La pastille de couleur de `/admin/documents` montre cette valeur
+  telle qu'imprimée. Si l'orange ou l'encre de la palette changent, les changer là aussi.
 
 ### Mode sombre
 

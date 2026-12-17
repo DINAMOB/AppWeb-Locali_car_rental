@@ -1,4 +1,6 @@
 import "server-only";
+import { forwardedClientIp } from "@/lib/client-ip";
+import { env } from "@/lib/env";
 
 /**
  * Counts attempts per key (an IP address) in a sliding window, in memory: one server instance,
@@ -20,7 +22,15 @@ export function allowAttempt(key: string, max: number, windowMs: number, now = D
   return true;
 }
 
-/** Client address as Caddy forwards it (it overwrites what the browser sends). */
+/** Whether `key` used up its attempts (same window as allowAttempt), without counting one. */
+export function isRateLimited(key: string, max: number, windowMs: number, now = Date.now()) {
+  return (hits.get(key) ?? []).filter((t) => now - t < windowMs).length >= max;
+}
+
+/**
+ * Client address written by our own proxies (TRUSTED_PROXY_HOPS), never the part of
+ * X-Forwarded-For the browser can choose. "unknown" when there is none to trust.
+ */
 export function clientIp(headers: Headers): string {
-  return headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  return forwardedClientIp(headers.get("x-forwarded-for"), env.TRUSTED_PROXY_HOPS) ?? "unknown";
 }

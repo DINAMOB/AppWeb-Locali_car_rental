@@ -17,7 +17,8 @@ import { parseAppointmentForm, type AppointmentError } from "@/lib/appointments"
 import { createAppointment, deleteAppointment } from "@/server/appointments";
 import { logAudit } from "@/server/audit";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
-import { requireAdmin } from "@/server/auth";
+import { requireAdmin, staffRouteAllowed } from "@/server/auth";
+import { notFound } from "next/navigation";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
 import { setDailyRate, setVehicleHold } from "@/server/vehicles";
 import { VEHICLE_HOLDS } from "@/lib/vehicle-state";
@@ -26,11 +27,22 @@ import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 
 // Vehicle file actions (condition reports, damage, repairs). Admin only: each one checks the
-// role itself, the forms being shown only to admins is not a protection.
+// role itself, the forms being shown only to admins is not a protection. Condition reports (and
+// the damage found in them) take BOOKINGS or FLEET; everything else FLEET.
 
 export type FleetCareState = { error?: FleetCareError; saved?: boolean };
 
 const isId = (v: unknown): v is string => z.uuid().safeParse(v).success;
+
+/**
+ * Pick-up and return reports are the counter's work, done from the booking page (BOOKINGS) as
+ * well as by the fleet staff (FLEET): either right is enough. Same 404 as requireAdmin otherwise.
+ */
+async function requireCounterOrFleet() {
+  const session = await requireAdmin();
+  if (!(await staffRouteAllowed(session, ["BOOKINGS", "FLEET"]))) notFound();
+  return session;
+}
 const photosOf = (formData: FormData) =>
   formData.getAll("photos").filter((f): f is File => f instanceof File);
 
@@ -41,12 +53,22 @@ export async function recordInspectionAction(
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
-  const { user } = await requireAdmin("FLEET");
+  const session = await requireCounterOrFleet();
   if (!isId(bookingId) || (kind !== "PICKUP" && kind !== "RETURN")) return { error: "invalidForm" };
   const input = parseInspectionForm(formData, kind);
   if (!input.ok) return { error: input.error };
+  // The car's state after the return (D53) is the fleet's (setVehicleHold): without FLEET the
+  // state it had stays, whatever the form sent.
+  const fleet = await staffRouteAllowed(session, ["FLEET"]);
 
-  const result = await recordInspection(user.id, bookingId, kind, input.value, photosOf(formData));
+  const result = await recordInspection(
+    session.user,
+    bookingId,
+    kind,
+    input.value,
+    photosOf(formData),
+    { setHold: fleet },
+  );
   if (!result.ok) return { error: result.error };
   // Courtesy car back (D40): its invoice goes to the partner now, in the agency's language.
   if (result.partnerInvoiced) await sendPartnerInvoice(bookingId, routing.defaultLocale);
@@ -61,7 +83,9 @@ export async function reportDamageAction(
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
-  const { user } = await requireAdmin("FLEET");
+  // Damage found at a return report is part of it (booking page): the counter may add it too.
+  const { user } =
+    inspectionId === null ? await requireAdmin("FLEET") : await requireCounterOrFleet();
   if (!isId(vehicleId) || (inspectionId !== null && !isId(inspectionId))) {
     return { error: "invalidForm" };
   }
@@ -69,7 +93,7 @@ export async function reportDamageAction(
   if (!input.ok) return { error: input.error };
 
   const result = await reportDamage(
-    user.id,
+    user,
     vehicleId,
     input.value,
     photosOf(formData),
@@ -91,7 +115,7 @@ export async function logRepairAction(
   const input = parseRepairForm(formData);
   if (!input.ok) return { error: input.error };
 
-  const result = await logRepair(user.id, vehicleId, input.value, photosOf(formData));
+  const result = await logRepair(user, vehicleId, input.value, photosOf(formData));
   if (!result.ok) return { error: result.error };
   refresh();
   return { saved: true };

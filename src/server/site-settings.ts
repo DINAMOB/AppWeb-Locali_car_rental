@@ -15,7 +15,7 @@ export async function getMaintenance(): Promise<MaintenanceState> {
   };
 }
 
-/** Owner only (the caller ran requireOwner()). Audited. */
+/** Developer only (the caller ran requireDeveloper(), /developer). Audited. */
 export async function setMaintenance(actor: AuditActor, on: boolean, now: Date): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const data = { maintenance: on, maintenanceSince: on ? now : null, updatedByName: actor.name };

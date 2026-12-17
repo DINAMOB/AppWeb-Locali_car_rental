@@ -59,8 +59,15 @@ export async function grantCalendarAccess(
   return null;
 }
 
-export async function refuseCalendarRequest(requestId: string): Promise<void> {
-  await prisma.calendarAccessRequest.deleteMany({ where: { id: requestId } });
+export async function refuseCalendarRequest(
+  actor: AuditActor,
+  requestId: string,
+): Promise<"statusChanged" | null> {
+  const { count } = await prisma.calendarAccessRequest.deleteMany({ where: { id: requestId } });
+  // Already refused, cancelled or shared meanwhile (another tab): said, nothing logged.
+  if (count === 0) return "statusChanged";
+  await logAudit(actor, { action: "calendar.refuse", targetType: "site" });
+  return null;
 }
 
 /** Withdraws an access read from Google; the calendar's owner cannot be removed from here. */
@@ -84,11 +91,11 @@ export async function grantCalendarRequest(
   actor: AuditActor,
   requestId: string,
   role: CalendarRole,
-): Promise<CalendarShareError | null> {
+): Promise<CalendarShareError | "statusChanged" | null> {
   const request = await prisma.calendarAccessRequest.findUnique({
     where: { id: requestId },
     select: { email: true },
   });
-  if (!request) return null;
+  if (!request) return "statusChanged"; // refused or cancelled meanwhile
   return grantCalendarAccess(actor, request.email, role);
 }

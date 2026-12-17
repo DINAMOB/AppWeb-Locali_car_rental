@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 import type { AdminFormState } from "@/lib/admin-action";
 import { readCalendarEmail, readCalendarRole } from "@/lib/calendar-access";
 import { requireAdmin, requireOwner } from "@/server/auth";
@@ -50,11 +51,15 @@ export async function shareCalendarAction(
   return { done: true };
 }
 
+/** Arguments bound in the page are not encrypted: an id that is not a uuid never reaches Postgres. */
+const isId = (v: unknown): v is string => z.uuid().safeParse(v).success;
+
 export async function refuseCalendarRequestAction(requestId: string): Promise<AdminFormState> {
-  await requireOwner();
-  await refuseCalendarRequest(requestId);
+  const { user } = await requireOwner();
+  if (!isId(requestId)) return { error: "invalidForm" };
+  const error = await refuseCalendarRequest(user, requestId);
   refresh();
-  return { done: true };
+  return error ? { error } : { done: true };
 }
 
 export async function unshareCalendarAction(ruleId: string): Promise<AdminFormState> {
@@ -70,6 +75,7 @@ export async function acceptCalendarRequestAction(
   role: CalendarRole,
 ): Promise<AdminFormState> {
   const { user } = await requireOwner();
+  if (!isId(requestId)) return { error: "invalidForm" };
   const error = await grantCalendarRequest(user, requestId, readCalendarRole(role));
   if (error) return { error };
   refresh();

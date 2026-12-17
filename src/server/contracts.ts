@@ -5,12 +5,15 @@ import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Locale } from "@/i18n/routing";
+import { forwardedClientIp } from "@/lib/client-ip";
 import { buildContractContent, formatContractNumber, parseContractContent } from "@/lib/contract";
 import { parseAmendmentContent, type AmendmentContent } from "@/lib/contract-amendment";
+import { env } from "@/lib/env";
 import { agencyYear } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
 import { rentalPlaces } from "@/lib/rental-places";
 import { logAudit } from "./audit";
+import { getDocumentTemplateAt } from "./document-templates";
 import { getCurrentTerms, getLegalInfo } from "./legal-documents";
 
 // Rental contracts frozen at booking time (docs/legal.md section 4, src/lib/contract.ts).
@@ -78,7 +81,13 @@ export async function createContract(
     ...rest
   } = booking;
   // Read outside the booking's rows: published texts, the same for every booking.
-  const [terms, seller] = await Promise.all([getCurrentTerms(), getLegalInfo()]);
+  // The document template in force (D61): its contract texts and clauses are copied into the
+  // contract, so the signature covers them. Read through `tx`, with the booking.
+  const [terms, seller, template] = await Promise.all([
+    getCurrentTerms(),
+    getLegalInfo(),
+    getDocumentTemplateAt(new Date(), tx),
+  ]);
   const content = buildContractContent({
     locale,
     messages: MESSAGES[locale],
@@ -90,6 +99,12 @@ export async function createContract(
     customer: user,
     agencyAddress: AGENCY.address,
     places,
+    custom: {
+      templateVersion: template.version,
+      intro: template.content.contractIntro[locale],
+      closing: template.content.contractClosing[locale],
+      clauses: template.content.clauses[locale],
+    },
   });
   const number = await nextContractNumber(tx, createdAt);
   return tx.rentalContract.create({
@@ -243,7 +258,7 @@ export async function getContract(bookingId: string) {
 /** Where a signature came from: part of the proof. Kept as long as the contract. */
 export function signatureContext(headers: Headers) {
   return {
-    ipAddress: headers.get("x-forwarded-for")?.split(",")[0].trim() ?? null,
+    ipAddress: forwardedClientIp(headers.get("x-forwarded-for"), env.TRUSTED_PROXY_HOPS),
     userAgent: headers.get("user-agent")?.slice(0, 300) ?? null,
   };
 }
@@ -252,7 +267,7 @@ export function signatureContext(headers: Headers) {
  * Records a signature of the document as it stands now. `ownerId` limits it to the customer's own
  * booking. Signing twice the same document changes nothing. `shownDigest` is the fingerprint of
  * the page the signer read: an amendment approved meanwhile makes it stale ("changed"), so nobody
- * signs terms they have not seen.
+ * signs terms they have not seen. "completed": this signature is the second one on this version.
  */
 export async function signContract(
   bookingId: string,
@@ -269,7 +284,7 @@ export async function signContract(
   shownDigest: string,
   context: { ipAddress: string | null; userAgent: string | null },
   now: Date,
-): Promise<"signed" | "changed" | "unavailable"> {
+): Promise<"signed" | "completed" | "changed" | "unavailable"> {
   const { role, signerId, signerName, ownerId, drawing, witnessName } = signer;
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, ...(ownerId !== undefined && { userId: ownerId }) },
@@ -280,7 +295,7 @@ export async function signContract(
   if (view.digest !== shownDigest) return "changed";
   if (view.signatures[role === "CUSTOMER" ? "customer" : "agency"]) return "signed";
   // A second click racing the first hits the unique (contractId, role, digest): nothing added.
-  await prisma.contractSignature.createMany({
+  const { count } = await prisma.contractSignature.createMany({
     skipDuplicates: true,
     data: {
       contractId: booking.contract.id,
@@ -294,7 +309,10 @@ export async function signContract(
       digest: view.digest,
     },
   });
-  return "signed";
+  // This signature completed the document (the other side signed the same version): "completed",
+  // once only (the racing click added nothing), so the signed contract is emailed once (D61).
+  const other = view.signatures[role === "CUSTOMER" ? "agency" : "customer"];
+  return count === 1 && other ? "completed" : "signed";
 }
 
 export type AmendContractResult = "amended" | "unavailable";

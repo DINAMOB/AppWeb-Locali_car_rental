@@ -72,6 +72,11 @@ export async function exportUserData(userId: string, now: Date) {
             select: { method: true, amountCents: true, paidAt: true },
             orderBy: { paidAt: "asc" },
           },
+          // Return fees (D59): what was charged and why; never the staff member's name.
+          charges: {
+            select: { kind: true, amountCents: true, quantity: true, note: true, createdAt: true },
+            orderBy: { createdAt: "asc" },
+          },
           invoices: {
             select: { number: true, kind: true, issuedAt: true, totalCents: true },
             orderBy: { issuedAt: "asc" },
@@ -135,9 +140,15 @@ export async function exportUserData(userId: string, now: Date) {
     },
   });
   if (!user) return null;
+  // Emails sent to this person (D60): which model, when, what happened. Never the content.
+  const emails = await prisma.emailLog.findMany({
+    where: { OR: [{ userId }, { recipient: user.email.trim().toLowerCase() }] },
+    select: { createdAt: true, template: true, status: true },
+    orderBy: { createdAt: "desc" },
+  });
   const { accounts, passkeys, licenseScans, sessions, bookings, ...profile } = user;
   return buildDataExport(
-    { user: profile, accounts, passkeys, licenseScans, sessions, bookings },
+    { user: profile, accounts, passkeys, licenseScans, sessions, bookings, emails },
     now,
   );
 }

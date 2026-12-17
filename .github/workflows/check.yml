@@ -39,6 +39,8 @@ jobs:
       DIRECT_URL: postgresql://locali:locali@localhost:5432/locali
       BETTER_AUTH_SECRET: ci-only-secret-at-least-32-characters-long
       BETTER_AUTH_URL: http://localhost:3000
+      # Required by src/lib/env.ts when NODE_ENV=production (npm run build).
+      TRUSTED_PROXY_HOPS: "0"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

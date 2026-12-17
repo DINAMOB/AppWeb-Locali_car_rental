@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { env } from "@/lib/env";
 import { checkCronAuthorization } from "@/lib/retention";
+import { withCronLock } from "@/server/cron-lock";
 import { runRetention } from "@/server/retention";
 
 /**
@@ -15,6 +16,9 @@ export async function POST(request: NextRequest) {
   if (auth === "unauthorized") return new Response(null, { status: 401 });
 
   const dryRun = request.nextUrl.searchParams.get("dryRun") === "1";
-  const report = await runRetention(new Date(), { dryRun });
-  return Response.json(report, { headers: { "Cache-Control": "no-store" } });
+  // One run at a time: a second call while one runs returns at once.
+  const report = await withCronLock("purge", () => runRetention(new Date(), { dryRun }));
+  return Response.json(report ?? { skipped: "alreadyRunning" }, {
+    headers: { "Cache-Control": "no-store" },
+  });
 }

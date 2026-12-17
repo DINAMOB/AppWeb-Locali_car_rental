@@ -51,12 +51,12 @@ export const TOURS: Tour[] = [
       { id: "payment", path: BOOKING, target: ["#payment", "#deposit"], permission: "BOOKINGS" },
       { id: "pickup", path: BOOKING, target: "#inspection-PICKUP", permission: "BOOKINGS" },
       { id: "return", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
-      // The state after the return (D53) sits on the return check.
+      // The state after the return (D53) sits on the return check, for the fleet staff only.
       {
         id: "afterReturn",
         path: BOOKING,
         target: ["#after-return", "#inspection-RETURN"],
-        permission: "BOOKINGS",
+        permission: "FLEET",
       },
     ],
   },
@@ -138,6 +138,8 @@ export const TOURS: Tour[] = [
         path: "/admin",
         tab: "fleet",
         target: ["[aria-labelledby=fleet]", "[data-tour=dashboard-tabs]"],
+        // The fleet tab of the dashboard is only shown with the fleet right.
+        permission: "FLEET",
       },
     ],
   },
@@ -159,6 +161,7 @@ export const TOURS: Tour[] = [
       },
       { id: "emails", path: "/admin/emails", target: "main h1", permission: "LEGAL" },
       { id: "legal", path: "/admin/legal", target: "main h1", permission: "LEGAL" },
+      { id: "documents", path: "/admin/documents", target: "main h1", permission: "LEGAL" },
       { id: "team", path: "/admin/users", target: "[aria-labelledby=team]" },
       { id: "audit", path: "/admin/audit", target: "main h1", permission: "AUDIT" },
     ],

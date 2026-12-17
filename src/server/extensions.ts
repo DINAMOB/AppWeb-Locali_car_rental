@@ -1,7 +1,13 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { isBookingOverlap } from "@/lib/booking-errors";
-import { checkNewEnd, extensionPrice, isExtendable, type ExtensionError } from "@/lib/extension";
+import {
+  checkNewEnd,
+  extensionPrice,
+  extensionWithinOnlineLimits,
+  isExtendable,
+  type ExtensionError,
+} from "@/lib/extension";
 import { createTranslator } from "next-intl";
 import type Stripe from "stripe";
 import type { Locale } from "@/i18n/routing";
@@ -35,6 +41,7 @@ const bookingFields = {
   dailyRateCents: true,
   discountPercent: true,
   totalCents: true,
+  billedToPartner: true,
   options: { select: { dailyRateCents: true, unit: true } },
   inspections: { select: { kind: true } },
   extensions: { where: { status: "REQUESTED" }, select: { id: true } },
@@ -51,11 +58,16 @@ const extendable = (b: Dated) => ({
 });
 
 /** Where the extension stands before anyone decides: a refusal here is shown right away. */
-async function precheck(b: Dated, newEnd: Date, now: Date): Promise<Result> {
+async function precheck(
+  b: Dated,
+  newEnd: Date,
+  now: Date,
+  options?: { allowPast?: boolean },
+): Promise<Result> {
   const booking = extendable(b);
   if (!isExtendable(booking)) return { ok: false, error: "extensionClosed" };
   if (b.extensions.length > 0) return { ok: false, error: "extensionPending" };
-  const error = checkNewEnd(booking, newEnd, now);
+  const error = checkNewEnd(booking, newEnd, now, options);
   if (error) return { ok: false, error };
   if (!(await isVehicleFree(b.vehicleId, { start: b.endAt, end: newEnd }, b.id))) {
     return { ok: false, error: "extensionUnavailable" };
@@ -113,7 +125,11 @@ async function inTransaction(run: (tx: Tx) => Promise<Result>): Promise<Result> 
   }
 }
 
-/** The customer asks; staff decides. userId from requireUser(): someone else's booking is refused. */
+/**
+ * The customer asks; accepted at once (`approved`) when the policy allows it and the rental stays
+ * within the online limits, otherwise staff decides. userId from requireUser(): someone else's
+ * booking is refused.
+ */
 export async function requestExtension(
   userId: string,
   bookingId: string,
@@ -125,11 +141,15 @@ export async function requestExtension(
     select: bookingFields,
   });
   if (!dated(b)) return { ok: false, error: "extensionClosed" };
+  // A courtesy car (SAV): the partner pays the added days, only the agency extends it (D34).
+  if (b.billedToPartner) return { ok: false, error: "extensionClosed" };
   // The customer asks before the planned return; after it, the car is late: staff handles it.
   if (now >= b.endAt) return { ok: false, error: "extensionClosed" };
   const check = await precheck(b, newEnd, now);
   if (!check.ok) return check;
-  if (RENTAL_POLICY.autoApproveExtensions) {
+  // Beyond the online limits (length, horizon), a request staff answers: an account must not be
+  // able to hold a car for months on its own (audit 2026-12-16, securite-2).
+  if (RENTAL_POLICY.autoApproveExtensions && extensionWithinOnlineLimits(b, newEnd, now)) {
     const result = await inTransaction((tx) =>
       apply(tx, b, newEnd, async ({ price, billedSeparately }) => {
         await tx.bookingExtension.create({
@@ -179,8 +199,8 @@ export async function extendByStaff(
 ): Promise<Result> {
   const b = await prisma.booking.findUnique({ where: { id: bookingId }, select: bookingFields });
   if (!dated(b)) return { ok: false, error: "extensionClosed" };
-  // Staff may regularise a late return: the planned end may already be past.
-  const check = await precheck(b, newEnd, newEnd < now ? newEnd : now);
+  // Staff may regularise a late return: the new end, like the planned one, may already be past.
+  const check = await precheck(b, newEnd, now, { allowPast: true });
   if (!check.ok) return check;
   return inTransaction((tx) =>
     apply(tx, b, newEnd, async ({ price, billedSeparately }) => {

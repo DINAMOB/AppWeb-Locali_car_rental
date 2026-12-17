@@ -33,9 +33,15 @@ export function offerRequestDeadline(booking: { startAt: Date }): Date {
  * so a rate change since the order does not count. `rules` are those of this vehicle and
  * customer (listVehicleDiscounts), an offer they already asked for left out.
  */
-export function offerForBooking(booking: RequestableBooking, rules: DiscountRule[], now: Date) {
+export function offerForBooking(
+  booking: RequestableBooking & { billedToPartner?: boolean; agreedRate?: boolean },
+  rules: DiscountRule[],
+  now: Date,
+) {
   // A courtesy car lent without an end (SAV) has no price to improve.
   if (booking.status !== "PENDING" || booking.endAt === null) return null;
+  // Never on a courtesy car (partner rate, D34) nor on a rate agreed at the counter (D31).
+  if (booking.billedToPartner || booking.agreedRate) return null;
   const deadline = offerRequestDeadline(booking);
   if (now >= deadline) return null;
   const quote = quoteRental(

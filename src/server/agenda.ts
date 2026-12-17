@@ -62,7 +62,7 @@ export async function getAgenda(now: Date) {
     customer: b.user,
     pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
     returned: b.inspections.some((i) => i.kind === "RETURN"),
-    depositMissing: b.status === "PENDING",
+    unconfirmed: b.status === "PENDING",
   }));
   return buildAgenda(rows, appointments, today, UPCOMING_DAYS);
 }

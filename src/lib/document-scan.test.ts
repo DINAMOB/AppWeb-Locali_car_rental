@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   applyTransform,
   buildImagePdf,
+  checkScanPdf,
   contrastLevels,
   defaultQuad,
+  MAX_SCAN_PAGES,
   perspectiveTransform,
+  pdfStructure,
   SCAN_KINDS,
   SCAN_PERMISSION,
   SCAN_TARGET,
@@ -104,6 +107,66 @@ describe("buildImagePdf", () => {
 
   it("refuses an empty document", () => {
     expect(() => buildImagePdf([])).toThrow();
+  });
+});
+
+describe("checkScanPdf", () => {
+  // A real 8 × 8 JPEG (made by sharp), with a comment segment (FF FE) holding bytes that turn up by
+  // chance in compressed image data: "/AA )", "/JS", even "/Type /Page" and "endstream".
+  const base = Uint8Array.from(
+    atob(
+      "/9j/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAIAAgDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAABf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKAATb//2Q==",
+    ),
+    (c) => c.charCodeAt(0),
+  );
+  const noise = new TextEncoder().encode(
+    "/AA ) /JS\n/JavaScript /OpenAction /Type /Page /Type /Page\nendstream\nendobj",
+  );
+  const jpeg = new Uint8Array([
+    ...base.subarray(0, 2),
+    0xff,
+    0xfe,
+    0,
+    noise.length + 2,
+    ...noise,
+    ...base.subarray(2),
+  ]);
+  const page = { jpeg, width: 8, height: 8 };
+  const latin1 = (b: Uint8Array) => new TextDecoder("latin1").decode(b);
+  const bytes = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+
+  it("accepts a scan whose image data contains action names by chance", () => {
+    expect(checkScanPdf(buildImagePdf([page]))).toEqual({ ok: true, pages: 1 });
+    expect(checkScanPdf(buildImagePdf([page, page, page]))).toEqual({ ok: true, pages: 3 });
+  });
+
+  it("reads the structure only, not the stream data", () => {
+    const structure = pdfStructure(latin1(buildImagePdf([page])))!;
+    expect(structure).not.toContain("/AA");
+    expect(structure).toContain("/DCTDecode");
+  });
+
+  it("refuses active content in the structure", () => {
+    const text = latin1(buildImagePdf([page]));
+    const opening = text.replace("/Type /Catalog", "/Type /Catalog /OpenAction 9 0 R");
+    expect(checkScanPdf(bytes(opening))).toEqual({ ok: false, error: "invalidFile" });
+    const packed = text.replace("/Type /Catalog", "/Type /ObjStm");
+    expect(checkScanPdf(bytes(packed))).toEqual({ ok: false, error: "invalidFile" });
+  });
+
+  it("refuses a stream whose length does not end on endstream", () => {
+    const text = latin1(buildImagePdf([page]));
+    const wrong = text.replace(`/Length ${jpeg.length}`, `/Length ${jpeg.length - 20}`);
+    expect(checkScanPdf(bytes(wrong))).toEqual({ ok: false, error: "invalidFile" });
+    const indirect = text.replace(`/Length ${jpeg.length}`, "/Length 9 0 R");
+    expect(checkScanPdf(bytes(indirect))).toEqual({ ok: false, error: "invalidFile" });
+  });
+
+  it("refuses what is not a PDF, or too many pages", () => {
+    expect(checkScanPdf(jpeg)).toEqual({ ok: false, error: "invalidFile" });
+    expect(checkScanPdf(new Uint8Array())).toEqual({ ok: false, error: "invalidFile" });
+    const many = buildImagePdf(Array.from({ length: MAX_SCAN_PAGES + 1 }, () => page));
+    expect(checkScanPdf(many)).toEqual({ ok: false, error: "tooManyPages" });
   });
 });
 

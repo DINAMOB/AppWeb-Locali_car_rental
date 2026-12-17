@@ -5,6 +5,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      storage:
+        condition: service_started
     environment:
       # Overrides .env: inside the compose network the database host is `db`.
       DATABASE_URL: postgresql://locali:locali@db:5432/locali
@@ -15,6 +17,13 @@ services:
       SMTP_HOST: mail
       SMTP_PORT: 1025
       MAIL_FROM: Locali <no-reply@locali.test>
+      # S3Mock service of ../docker-compose.yml (photos, scans): reached as `storage`, not localhost.
+      S3_BUCKET: locali-photos
+      S3_REGION: eu-west-3
+      S3_ENDPOINT: http://storage:9090
+      S3_ACCESS_KEY_ID: locali
+      S3_SECRET_ACCESS_KEY: locali-local-secret
+      S3_FORCE_PATH_STYLE: "true"
     volumes:
       - ..:/workspaces/locali:cached
       # Linux node_modules kept apart from a Windows/macOS host's node_modules.

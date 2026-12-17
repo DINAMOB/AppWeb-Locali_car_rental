@@ -358,6 +358,28 @@ describe("checkInspectable service", () => {
     expect(checkInspectable(ready, "PICKUP")).toBe("vehicleNotReady");
     expect(checkInspectable({ ...ready, vehicleInService: true }, "PICKUP")).toBeNull();
   });
+  it("keeps the keys while a major damage is open or the previous rental is still out", () => {
+    const ready = {
+      status: "CONFIRMED",
+      licenseVerified: true,
+      depositSecured: true,
+      paid: true,
+      extensionsPaid: true,
+      vehicleInService: true,
+      inspectionValid: true,
+      inspections: [],
+    };
+    expect(checkInspectable({ ...ready, majorDamage: true }, "PICKUP")).toBe("vehicleDamaged");
+    expect(checkInspectable({ ...ready, vehicleOut: true }, "PICKUP")).toBe("vehicleStillOut");
+    // The return of a car already out is never stopped by them.
+    const out = {
+      ...ready,
+      majorDamage: true,
+      vehicleOut: true,
+      inspections: [{ kind: "PICKUP" as const }],
+    };
+    expect(checkInspectable(out, "RETURN")).toBeNull();
+  });
 });
 
 describe("checkInspectable technical inspection", () => {

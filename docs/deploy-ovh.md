@@ -15,7 +15,8 @@ Internet ──443──> Caddy (HTTPS, certificats automatiques)
 
 Fichiers concernés : [`docker-compose.prod.yml`](../docker-compose.prod.yml),
 [`deploy/Caddyfile`](../deploy/Caddyfile), [`deploy/env.production.example`](../deploy/env.production.example),
-[`deploy/backup.sh`](../deploy/backup.sh), l'étape `tools` du [`Dockerfile`](../Dockerfile).
+[`deploy/backup.sh`](../deploy/backup.sh), [`deploy/restore-test.sh`](../deploy/restore-test.sh),
+[`deploy/check-server.sh`](../deploy/check-server.sh), [`deploy/env.ops.example`](../deploy/env.ops.example), l'étape `tools` du [`Dockerfile`](../Dockerfile).
 
 ## 1. Commander chez OVHcloud
 
@@ -27,10 +28,12 @@ Fichiers concernés : [`docker-compose.prod.yml`](../docker-compose.prod.yml),
 | Domaine        | `locali.re`, zone DNS gérée chez OVHcloud                                                 | —                                                                                                                                                                                                                                                                                                                    |
 
 Option du VPS à activer : les **sauvegardes automatiques** (instantané du disque), en plus des
-sauvegardes de la base décrites au §7.
+sauvegardes chiffrées de la base décrites au §7. Supervision externe : §7 bis.
 
-Pour l'Object Storage, créer un utilisateur S3 qui n'a accès qu'à ces deux buckets, et noter sa
-clé d'accès, son secret, la région et l'adresse (endpoint) S3 affichées dans l'espace client.
+Pour l'Object Storage, créer un utilisateur S3 qui n'a accès qu'au bucket des photos, et noter sa
+clé d'accès, son secret, la région et l'adresse (endpoint) S3 affichées dans l'espace client. Le bucket
+des sauvegardes a **son propre utilisateur, en écriture seule** (§7), de préférence dans une autre région
+que le VPS.
 
 ## 2. DNS de locali.re
 
@@ -87,7 +90,9 @@ nano .env.production
 
 Dans `.env.production` : générer chaque secret avec `openssl rand -hex 32` (`POSTGRES_PASSWORD`,
 `BETTER_AUTH_SECRET`, `CRON_SECRET`, `CALENDAR_FEED_SECRET`), renseigner le compte Google et son
-mot de passe d'application, les accès Object Storage et, plus tard, Stripe. Ce fichier ne quitte jamais le serveur.
+mot de passe d'application, les accès Object Storage, les clés VAPID des alertes sur téléphone
+(`npx web-push generate-vapid-keys`, sans elles les alertes partent par e-mail seulement) et, plus tard,
+Stripe. Ce fichier ne quitte jamais le serveur.
 
 Raccourci utilisé dans la suite :
 
@@ -128,31 +133,134 @@ puis `dc run --rm tools npm run make-developer -- dev@locali.invalid`.
 `crontab -e` sur le serveur (heures en UTC ; 23 h UTC = 3 h à La Réunion) :
 
 ```cron
-# Sauvegarde de la base, chaque nuit
-0 23 * * * /srv/locali/deploy/backup.sh >> /srv/locali-backups/backup.log 2>&1
+# Sauvegarde chiffrée de la base et des photos, copie hors du serveur, battement de supervision
+0 23 * * * bash /srv/locali/deploy/backup.sh >> /srv/locali-backups/backup.log 2>&1
 # Purge RGPD des données expirées (docs/legal.md §4)
 30 23 * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/purge > /dev/null
 # Toutes les 15 min : réservations caduques (docs/payments.md), rappels de caution et comptes
-# dont la suppression programmée (48 h) est échue
+# dont la suppression programmée (48 h) est échue. Battement : CRON_BOOKINGS_PING_URL (§7 bis)
 */15 * * * * curl -fsS -X POST -H "Authorization: Bearer $(grep ^CRON_SECRET= /srv/locali/.env.production | cut -d'"' -f2)" https://locali.re/api/cron/bookings > /dev/null
+# Toutes les heures : disque presque plein, certificat HTTPS proche de l'échéance (§7 bis)
+5 * * * * bash /srv/locali/deploy/check-server.sh >> /srv/locali-backups/check.log 2>&1
 ```
 
 Créer le dossier de sauvegarde une fois : `sudo mkdir -p /srv/locali-backups && sudo chown "$USER" /srv/locali-backups`.
+Outils : `sudo apt install age rclone`.
 
-**Copie hors du serveur** (indispensable : une sauvegarde sur le même disque disparaît avec lui).
-Installer rclone (`sudo apt install rclone`), le configurer pour l'Object Storage
-(`rclone config`, type « s3 », fournisseur « Other », avec l'endpoint et les clés du §1), puis
-ajouter au crontab :
+### Sauvegardes (D58)
 
-```cron
-15 23 * * * rclone copy /srv/locali-backups ovh:locali-backups --max-age 48h
+`deploy/backup.sh` fait chaque nuit :
+
+1. un `pg_dump` de la base, relu pour vérifier qu'il est lisible, gardé **14 jours** dans
+   `/srv/locali-backups` (en clair : il est à côté de la base, rien de plus à voler) ;
+2. une archive des photos gardées sur le serveur (presque vide quand elles sont dans un bucket), 7 jours ;
+3. une copie de chacun **chiffrée avec age** (clé publique), envoyée dans un bucket S3 **d'un autre
+   fournisseur ou d'une autre région que le serveur** : `daily/` chaque nuit, `monthly/` le 1er du mois ;
+4. un battement vers la supervision : réussite, ou `/fail` au moindre échec (copie hors serveur non
+   configurée comprise).
+
+Un fichier non envoyé reste dans `/srv/locali-backups/outbox` et part la nuit suivante.
+
+**Clés de chiffrement** (une fois, sur le PC du développeur, pas sur le serveur) :
+
+```bash
+age-keygen -o locali-backup-dev.key        # affiche « Public key: age1... »
+age-keygen -o locali-backup-proprio.key    # seconde clé, remise au propriétaire (imprimée ou clé USB au coffre)
 ```
 
-**Restaurer** une sauvegarde (à tester une fois avant le lancement) :
+Les deux clés **publiques** vont dans `BACKUP_AGE_RECIPIENTS` ; les fichiers `.key` (clés privées) ne vont
+**jamais** sur le serveur ni dans le dépôt. Chacune ouvre seule toutes les copies : en perdre une ne fait rien
+perdre. Les perdre toutes les deux rend les copies illisibles.
+
+**Bucket des copies** (exemple : OVHcloud Object Storage, bucket privé `locali-backups` ; tout stockage
+compatible S3 convient, idéalement hors du centre de données du VPS) :
+
+- un utilisateur S3 **réservé à ce bucket**, qui ne peut qu'écrire si le fournisseur le permet. Chez OVHcloud :
+  Public Cloud → Object Storage → Utilisateurs → « Importer une politique (JSON) » :
+
+  ```json
+  {
+    "Statement": [
+      {
+        "Sid": "WriteOnlyBackups",
+        "Effect": "Allow",
+        "Action": ["s3:PutObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
+        "Resource": ["arn:aws:s3:::locali-backups/*"]
+      }
+    ]
+  }
+  ```
+
+  Un voleur du serveur ne peut alors ni lire ni effacer les copies. Activer aussi le **versionnage** du bucket
+  si le fournisseur le propose : une copie écrasée reste récupérable.
+
+- **Rétention** (30 jours quotidiens, 12 mois mensuels) par règles de cycle de vie du bucket, posées une fois
+  avec une clé d'administration, depuis le PC :
+
+  ```bash
+  aws s3api put-bucket-lifecycle-configuration --endpoint-url <endpoint> --bucket locali-backups \
+    --lifecycle-configuration '{"Rules":[
+      {"ID":"daily","Status":"Enabled","Filter":{"Prefix":"daily/"},"Expiration":{"Days":30},"NoncurrentVersionExpiration":{"NoncurrentDays":30}},
+      {"ID":"monthly","Status":"Enabled","Filter":{"Prefix":"monthly/"},"Expiration":{"Days":366},"NoncurrentVersionExpiration":{"NoncurrentDays":30}}]}'
+  ```
+
+  Fournisseur sans cycle de vie : `BACKUP_REMOTE_PRUNE="true"` et une clé autorisée à lister et supprimer
+  (`s3:ListBucket`, `s3:DeleteObject` en plus) ; le script efface alors lui-même les copies trop anciennes.
+
+**Réglages** : `cp deploy/env.ops.example .env.ops && chmod 600 .env.ops`, puis remplir `BACKUP_AGE_RECIPIENTS`,
+les `BACKUP_S3_*` (endpoint, région, bucket, clé de l'utilisateur ci-dessus) et les URL de supervision (§7 bis).
+Ce fichier n'est lu que par les scripts du serveur, jamais par l'application. Essai : `bash deploy/backup.sh`,
+puis `tail /srv/locali-backups/backup.log` et le bucket (`daily/` contient deux fichiers `.age`).
+
+**Tester une restauration** (avant le lancement, puis chaque trimestre) : `deploy/restore-test.sh` déchiffre
+une copie, la restaure dans une base PostgreSQL jetable (conteneur sans réseau, supprimé à la fin) et vérifie
+qu'elle contient comptes, véhicules et migrations. La base en ligne n'est jamais touchée.
+
+1. Télécharger une copie de `daily/` (console du fournisseur, ou rclone avec une clé **en lecture**, sur le PC).
+2. Sur le serveur, la clé privée en mémoire seulement :
+   ```bash
+   install -m 600 /dev/null /dev/shm/backup.key && nano /dev/shm/backup.key   # coller la clé privée
+   bash deploy/restore-test.sh -i /dev/shm/backup.key locali-<date>.dump.age
+   bash deploy/restore-test.sh -i /dev/shm/backup.key locali-photos-<date>.tar.gz.age
+   shred -u /dev/shm/backup.key
+   ```
+   Ou sur le PC (Git Bash, Docker Desktop, `winget install FiloSottile.age`), sans rien copier sur le serveur.
+3. Attendu : les comptages, la dernière réservation et la dernière migration, puis `RESTORE TEST OK`.
+
+**Restaurer pour de bon** (site en maintenance, §8) depuis une copie locale :
 
 ```bash
 dc exec -T db pg_restore -U locali -d locali --clean --if-exists < /srv/locali-backups/<fichier>.dump
 ```
+
+Depuis une copie hors serveur : `age -d -i /dev/shm/backup.key <fichier>.dump.age > /srv/locali-backups/<fichier>.dump`,
+puis la même commande.
+
+## 7 bis. Supervision
+
+Trois alertes, par un service extérieur au serveur (un serveur arrêté ne prévient personne). Exemples :
+[UptimeRobot](https://uptimerobot.com) ou [Better Stack](https://betterstack.com) pour la disponibilité,
+[Healthchecks.io](https://healthchecks.io) pour les battements ; offres gratuites suffisantes au départ, SMS
+souvent payant (l'application mobile du service envoie des notifications gratuites).
+
+1. **Site disponible** : moniteur HTTP(S) sur `https://locali.re/api/health`, **toutes les 5 minutes**, alerte
+   si la réponse n'est pas `200` avec le mot `ok` (mot-clé), après 2 échecs. La route interroge la base (3 s
+   au plus) et répond `503 unavailable` sinon, sans aucun détail. Contacts : e-mail du développeur et du
+   propriétaire, SMS ou application pour le développeur. Activer l'alerte d'expiration du certificat si le
+   service la propose.
+2. **Sauvegarde de la nuit** : un « check » Healthchecks, période 1 jour, délai de grâce 2 h. Son URL
+   (`https://hc-ping.com/<uuid>`) dans `BACKUP_PING_URL` de `.env.ops`. Alerte si aucun battement (cron arrêté,
+   serveur éteint) ou si la sauvegarde appelle `/fail`.
+3. **Tâche des réservations** (`/api/cron/bookings`) : un check, période 15 min, grâce 15 min. URL dans
+   `CRON_BOOKINGS_PING_URL` de `.env.production`, puis `dc up -d`. L'application appelle l'URL à la fin de
+   chaque passage, `/fail` si une étape a échoué ; un moniteur injoignable ne fait jamais échouer la tâche.
+4. **Disque et certificat** (facultatif, recommandé) : un check, période 1 h, grâce 1 h ; URL dans
+   `SERVER_PING_URL` de `.env.ops`. `deploy/check-server.sh` envoie `/fail` (avec la raison) si un disque
+   dépasse `DISK_ALERT_PERCENT` (85 %) ou si le certificat expire dans moins de `CERT_ALERT_DAYS` (14 jours :
+   Caddy renouvelle à 30 jours, le renouvellement échoue donc).
+
+Pendant une intervention avec l'application arrêtée (§8, « Application arrêtée »), mettre le moniteur de
+disponibilité en pause.
 
 ## 8. Mettre à jour le site
 
@@ -160,6 +268,7 @@ dc exec -T db pg_restore -U locali -d locali --clean --if-exists < /srv/locali-b
 cd /srv/locali && git pull
 dc build
 dc --profile tools build tools   # le conteneur des migrations (profil à part : pas reconstruit par « dc build »)
+bash deploy/backup.sh pre-migration   # copie de la base juste avant les migrations (gardée 14 jours ici)
 dc run --rm tools     # nouvelles migrations, s'il y en a
 dc restart caddy      # si deploy/Caddyfile a changé
 dc up -d              # remplace l'app (et Caddy si deploy/caddy/Dockerfile a changé) ; quelques secondes d'interruption
@@ -176,8 +285,8 @@ que `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` soit rempli dans `.env.production` (une
 `openssl rand -base64 32`, ne plus le changer).
 
 Revenir en arrière : `git checkout <commit précédent>`, puis les mêmes commandes. Une migration
-déjà appliquée ne s'annule pas toute seule : restaurer la sauvegarde de la nuit si elle a abîmé
-des données.
+déjà appliquée ne s'annule pas toute seule : restaurer la copie `locali-pre-migration-<date>.dump`
+(§7, « Restaurer pour de bon ») si elle a abîmé des données.
 
 **Maintenance.** Pendant `dc up -d`, Caddy affiche la page « Site en maintenance »
 (`deploy/maintenance/index.html`) au lieu d'une erreur. Pour une intervention plus longue :
@@ -271,7 +380,9 @@ main dans le même agenda ne sont jamais touchés. Comme le flux, aucun nom ni t
 - [ ] `/fr/legal` : l'hébergeur s'affiche ; les informations de la société sont remplies
       (`/admin/legal`, bloquant avant la première vraie commande)
 - [ ] `crontab -l` liste les quatre tâches ; le lendemain, un fichier `.dump` existe dans
-      `/srv/locali-backups` et dans le bucket `locali-backups`
+      `/srv/locali-backups` et deux fichiers `.age` dans `daily/` du bucket des sauvegardes
+- [ ] Test de restauration réussi (`deploy/restore-test.sh`, §7) ; les quatre supervisions du §7 bis
+      sont vertes, et une alerte de test arrive bien par e-mail et sur le téléphone
 - [ ] Caution Stripe de test (clés `sk_test_`), puis passage aux clés réelles
 
 ## 11. VPN du développeur

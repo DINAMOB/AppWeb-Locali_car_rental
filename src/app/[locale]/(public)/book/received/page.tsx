@@ -7,7 +7,7 @@ import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
-import { getActiveVehicle } from "@/server/vehicles";
+import { getReceivedBooking } from "@/server/guest-booking";
 
 export async function generateMetadata() {
   const t = await getTranslations("Booking.received");
@@ -16,9 +16,9 @@ export async function generateMetadata() {
 
 /**
  * After a booking without an account: what was ordered and what to do next (confirm by email).
- * The URL only echoes the order back (reference, vehicle, dates, total), each value shown only
- * when it looks right; the one database read is the vehicle's public name. Nothing about the
- * customer is read.
+ * The order is read from the database with the signed token of the redirect (receivedToken): a
+ * link made up by hand shows the steps only, never a reference, dates or total of its author's
+ * choosing. Nothing about the customer is read.
  */
 export default function BookingReceivedPage({
   searchParams,
@@ -30,13 +30,8 @@ export default function BookingReceivedPage({
   );
 }
 
-const one = (value: string | string[] | undefined) => (typeof value === "string" ? value : null);
-
-function dateParam(value: string | null): Date | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
+const one = (value: string | string[] | undefined) =>
+  typeof value === "string" ? value : undefined;
 
 async function Received({
   searchParams,
@@ -49,23 +44,19 @@ async function Received({
     getFormatter(),
     searchParams,
   ]);
-  const referenceParam = one(query.reference);
-  const reference =
-    referenceParam && /^LOC-[A-Z0-9]{6}$/.test(referenceParam) ? referenceParam : null;
-  const vehicleId = one(query.vehicle);
   await connection(); // database read at request time
-  const vehicle =
-    vehicleId && /^[0-9a-f-]{36}$/.test(vehicleId) ? await getActiveVehicle(vehicleId) : null;
-  const start = dateParam(one(query.start));
-  const end = dateParam(one(query.end));
-  const totalParam = one(query.total);
-  const totalCents = totalParam && /^\d{1,9}$/.test(totalParam) ? Number(totalParam) : null;
-  const rows = [
-    ...(vehicle ? [{ term: tb("vehicle"), value: `${vehicle.brand} ${vehicle.model}` }] : []),
-    ...(start ? [{ term: tb("pickup"), value: formatDateTime(format, start) }] : []),
-    ...(end ? [{ term: tb("return"), value: formatDateTime(format, end) }] : []),
-    ...(totalCents !== null ? [{ term: tb("total"), value: formatCents(format, totalCents) }] : []),
-  ];
+  const booking = await getReceivedBooking(one(query.booking) ?? "", one(query.t));
+  const reference = booking?.reference ?? null;
+  const rows = booking
+    ? [
+        { term: tb("vehicle"), value: `${booking.vehicle.brand} ${booking.vehicle.model}` },
+        { term: tb("pickup"), value: formatDateTime(format, booking.startAt) },
+        ...(booking.endAt
+          ? [{ term: tb("return"), value: formatDateTime(format, booking.endAt) }]
+          : []),
+        { term: tb("total"), value: formatCents(format, booking.totalCents) },
+      ]
+    : [];
   // With an account: the link also sets the password. Without: a plain confirmation link (D37).
   const account = query.account === "1";
   const steps = account

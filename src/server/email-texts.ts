@@ -5,6 +5,7 @@ import { routing, type Locale } from "@/i18n/routing";
 import {
   allowedEmailValues,
   checkEmailText,
+  requiredEmailValues,
   emailPageKeys,
   mergeEmailTexts,
   type EmailPage,
@@ -111,7 +112,7 @@ export function checkEmailPage(
     const defaultText = defaults.get(key);
     if (defaultText === undefined) return { ok: false, key, error: "invalidSyntax" };
     const allowed = allowedEmailValues(page, key, defaults);
-    const check = checkEmailText(text, allowed);
+    const check = checkEmailText(text, allowed, requiredEmailValues(key));
     if (!check.ok) return { ok: false, key, error: check.error, values: check.values };
     let failed = false;
     const t = createTranslator({

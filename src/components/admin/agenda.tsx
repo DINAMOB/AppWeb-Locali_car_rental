@@ -6,6 +6,7 @@ import type { AgendaTask } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
 import { getAgenda } from "@/server/agenda";
+import { getAdminAccess } from "@/server/auth";
 import { googleCalendarConfigured, googleCalendarStatus } from "@/server/google-calendar";
 import { listPendingCancellationRequests } from "@/server/cancellation-requests";
 import { listPendingExtensions } from "@/server/extensions";
@@ -48,8 +49,9 @@ export async function countPriorities(now: Date) {
 }
 
 export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }) {
-  const [t, tKind, format, agenda, extensionRequests, cancelRequests, discountRequests] =
+  const [{ can }, t, tKind, format, agenda, extensionRequests, cancelRequests, discountRequests] =
     await Promise.all([
+      getAdminAccess(),
       getTranslations("Agenda"),
       getTranslations("Appointments.kind"),
       getFormatter(),
@@ -65,6 +67,8 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   /** "10 nov.": a late task is days old at most, the year would only wrap the column. */
   const dayMonth = (d: Date) => format.dateTime(d, { day: "numeric", month: "short" });
 
+  const fleet = can("FLEET");
+
   const kindLabel = (item: AgendaTask) =>
     item.kind === "appointment" ? tKind(item.appointment.kind as never) : t(`task.${item.kind}`);
 
@@ -72,10 +76,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
     const moment = showDate ? dayMonth(item.at) : time(item.at);
     const late = item.kind === "lateDeparture" || item.kind === "lateReturn";
     const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
-    const href =
-      item.kind === "appointment"
-        ? `/admin/vehicles/${vehicle.id}?tab=calendar`
-        : `/admin/bookings/${item.booking.id}`;
+    const href = taskHref(item, fleet);
     const action =
       item.kind === "appointment"
         ? t("action.appointment")
@@ -112,11 +113,11 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               )}
             </span>
           )}
-          {/* No deposit yet: without one the booking lapses (src/lib/booking-lapse.ts). */}
+          {/* Still waiting for the customer's link or the SAV purchase order (D32, D40). */}
           {(item.kind === "departure" || item.kind === "lateDeparture") &&
             !item.done &&
-            item.booking.depositMissing && (
-              <span className="text-danger text-sm font-medium">{t("depositMissing")}</span>
+            item.booking.unconfirmed && (
+              <span className="text-danger text-sm font-medium">{t("unconfirmed")}</span>
             )}
         </div>
         <div className="col-start-2 @2xl:col-start-auto">
@@ -162,7 +163,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           vehicle: i.booking.vehicle,
           reference: i.booking.reference,
           customer: i.booking.customer,
-          note: i.kind === "lateDeparture" && i.booking.depositMissing ? t("depositMissing") : null,
+          note: i.kind === "lateDeparture" && i.booking.unconfirmed ? t("unconfirmed") : null,
           href: `/admin/bookings/${i.booking.id}`,
           action: t(i.kind === "lateReturn" ? "action.return" : "priority.openBooking"),
         };
@@ -379,11 +380,12 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
                             <TodayCard
                               key={item.key}
                               item={item}
+                              fleet={fleet}
                               time={time(item.at)}
                               labels={{
                                 done: t("done"),
                                 todo: t("todo"),
-                                depositMissing: t("depositMissing"),
+                                unconfirmed: t("unconfirmed"),
                                 action:
                                   item.kind === "appointment"
                                     ? t("action.appointment")
@@ -532,32 +534,42 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
     </li>
   );
 }
+/**
+ * Where a task is done: its booking, or the vehicle's calendar for an appointment. Without the
+ * fleet right the vehicle page is a 404: the planning shows the appointment instead.
+ */
+function taskHref(item: AgendaTask, fleet: boolean) {
+  if (item.kind !== "appointment") return `/admin/bookings/${item.booking.id}`;
+  return fleet
+    ? `/admin/vehicles/${item.appointment.vehicle.id}?tab=calendar`
+    : "/admin/planning?view=garage";
+}
+
 /** One task of the day in the "Today" tab: big time and state, then the car, the customer, the action. */
 function TodayCard({
   item,
+  fleet,
   time,
   labels,
 }: {
   item: AgendaTask;
+  fleet: boolean;
   time: string;
   labels: {
     done: string;
     todo: string;
-    depositMissing: string;
+    unconfirmed: string;
     action: string;
     /** Appointment kind (garage, inspection…), null for a booking. */
     kind: string | null;
   };
 }) {
   const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
-  const href =
-    item.kind === "appointment"
-      ? `/admin/vehicles/${vehicle.id}?tab=calendar`
-      : `/admin/bookings/${item.booking.id}`;
-  const noDeposit = item.kind === "departure" && !item.done && item.booking.depositMissing;
+  const href = taskHref(item, fleet);
+  const unconfirmed = item.kind === "departure" && !item.done && item.booking.unconfirmed;
   return (
     <li
-      className={`bg-background rounded-card space-y-2 border p-3 ${item.done ? "text-muted" : ""} ${noDeposit ? "border-danger" : ""}`}
+      className={`bg-background rounded-card space-y-2 border p-3 ${item.done ? "text-muted" : ""} ${unconfirmed ? "border-danger" : ""}`}
     >
       <div className="flex items-center justify-between gap-2">
         <span className={`text-2xl font-semibold tabular-nums ${item.done ? "line-through" : ""}`}>
@@ -568,9 +580,9 @@ function TodayCard({
             <CheckIcon />
             {labels.done}
           </span>
-        ) : noDeposit ? (
+        ) : unconfirmed ? (
           <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-medium">
-            {labels.depositMissing}
+            {labels.unconfirmed}
           </span>
         ) : (
           <span className="border-accent rounded-full border px-2 py-0.5 text-xs font-medium">

@@ -37,6 +37,8 @@ export function quoteDelivery(trips: DeliveryTrip[], s: DeliverySettings): Deliv
 
 /** Field of the agency form where staff types another amount (euros); empty = the quote. */
 export const DELIVERY_FEE_FIELD = "deliveryFee";
+/** Hidden field of the agency summary: the fee it quoted, in cents (keptQuotedFee). */
+export const DELIVERY_QUOTED_FIELD = "deliveryQuoted";
 /** Upper bound of a typed amount: a typo, not a delivery. */
 export const MAX_DELIVERY_FEE_CENTS = 100_000;
 /** Bounds of the settings page. */
@@ -55,4 +57,17 @@ export function readDeliveryFee(raw: string | undefined): number | null | "inval
   const [whole, fraction = ""] = s.split(".");
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
   return cents <= MAX_DELIVERY_FEE_CENTS ? cents : "invalid";
+}
+
+/**
+ * The fee the agency summary quoted (`raw`, hidden field), kept at the order when the road
+ * distance cannot be measured again (IGN late or down, another server instance without its
+ * cache): otherwise staff got "price changed" without changing anything (audit prix-08). Only
+ * when the new quote is unverified, never below it (flat fees alone) and never above what staff
+ * could type themselves (MAX_DELIVERY_FEE_CENTS). Null: the new quote stands.
+ */
+export function keptQuotedFee(raw: string | undefined, quote: DeliveryQuote): number | null {
+  if (!quote.unverified || !raw || !/^\d{1,9}$/.test(raw)) return null;
+  const cents = Number(raw);
+  return cents >= quote.feeCents && cents <= MAX_DELIVERY_FEE_CENTS ? cents : null;
 }

@@ -10,7 +10,7 @@ const booking = (over: Partial<AgendaBooking>): AgendaBooking => ({
   endAt: new Date("2026-11-08T05:00:00Z"),
   pickedUp: false,
   returned: false,
-  depositMissing: false,
+  unconfirmed: false,
   vehicle,
   customer: { name: "Camille", phone: null },
   ...over,

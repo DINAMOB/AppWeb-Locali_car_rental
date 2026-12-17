@@ -38,9 +38,10 @@ async function notifyConfirmed(bookingId: string) {
   });
   // Archived accounts have no address left (deleted-…@deleted.invalid).
   if (user.deletedAt) return;
-  sendEmailAfterResponse(
-    bookingConfirmedEmail(user.email, emailLocale(user.locale), user.name, reference, bookingId),
-  );
+  sendEmailAfterResponse({
+    ...bookingConfirmedEmail(user.email, emailLocale(user.locale), user.name, reference, bookingId),
+    bookingId,
+  });
 }
 
 /** Stripe page where the customer holds the deposit. userId from requireUser(). Null: not now. */
@@ -242,13 +243,16 @@ export async function captureDeposit(bookingId: string, cents: number): Promise<
 
 /**
  * Emails the customers whose deposit is still to hold (depositReminderDue): when online hold opens,
- * then the day before the pick-up. Run by the scheduled task (/api/cron/bookings). Without Stripe,
- * one email the day before: the deposit is taken at the counter, what to bring. The counter is raised by a
+ * then the day before the pick-up. Run by the scheduled task (/api/cron/bookings). Bookings with the
+ * deposit at the counter (D32, all of them now) get one email the day before, Stripe or not: what to bring. The counter is raised by a
  * conditional update first, so two runs at once never send the same reminder twice.
  */
 export async function sendDepositReminders(now: Date): Promise<number> {
+  // Everything at the counter (D32): the day-before reminder goes out whether Stripe is configured
+  // or not (Stripe may be there for the extension payments only).
+  const counter = await sendCounterReminders(now);
   const online = Boolean(getStripe());
-  if (!online) return sendCounterReminders(now);
+  if (!online) return counter;
   const horizon = new Date(now.getTime() + (DEPOSIT_HOLD_DAYS_BEFORE_START + 1) * 86_400_000);
   const candidates = await prisma.booking.findMany({
     where: {
@@ -279,8 +283,8 @@ export async function sendDepositReminders(now: Date): Promise<number> {
       data: { depositReminders: stage },
     });
     if (count !== 1) continue;
-    emails.push(
-      depositReminderEmail(
+    emails.push({
+      ...depositReminderEmail(
         b.user.email,
         emailLocale(b.user.locale),
         b.user.name,
@@ -290,10 +294,11 @@ export async function sendDepositReminders(now: Date): Promise<number> {
           lapsesAt: lapsesAt(b.startAt),
         },
       ),
-    );
+      bookingId: b.id,
+    });
   }
   if (emails.length > 0) sendEmailsAfterResponse(emails);
-  return emails.length;
+  return counter + emails.length;
 }
 
 /**
@@ -329,12 +334,13 @@ async function sendCounterReminders(now: Date): Promise<number> {
       data: { depositReminders: 2 },
     });
     if (count !== 1) continue;
-    emails.push(
-      depositReminderEmail(b.user.email, emailLocale(b.user.locale), b.user.name, "counter", {
+    emails.push({
+      ...depositReminderEmail(b.user.email, emailLocale(b.user.locale), b.user.name, "counter", {
         ...b,
         lapsesAt: lapsesAt(b.startAt),
       }),
-    );
+      bookingId: b.id,
+    });
   }
   if (emails.length > 0) sendEmailsAfterResponse(emails);
   return emails.length;

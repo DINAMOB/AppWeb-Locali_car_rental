@@ -78,26 +78,65 @@ adresse `MAIL_FROM` de ce domaine.
   mêmes modèles que les vrais envois, avec des données fictives.
 - Toujours une version texte en plus du HTML. Jamais de permis de conduire ni d'autre donnée
   sensible dans un e-mail (`docs/legal.md`).
+- **Journal des envois** (D60) : chaque tentative de `sendEmail` écrit une ligne `EmailLog` (modèle,
+  destinataire, état `SENT` / `FAILED` / `SKIPPED`, Message-ID), jamais le contenu. Passer `bookingId`
+  et `userId` à côté du modèle quand on les a : `sendEmailAfterResponse({ ...modele(...), bookingId })`.
+  Lecture : `/admin/audit/emails` (droit Audit) et la fiche réservation. Gardé 1 an.
+- **Pièces jointes PDF** (D61) : `attachments`, une fonction (`src/server/document-emails.ts`) appelée par
+  `sendEmail` juste avant l'envoi, donc dans `after()` : la page n'attend jamais un PDF, et rien n'est fabriqué
+  pour une adresse `.invalid` ou sans SMTP. Échec ou plus de 8 Mo (`MAX_ATTACHMENT_BYTES`) : l'e-mail part sans
+  pièce jointe (le lien reste) et le serveur trace `[email attachment failed] template=…`, sans adresse. Le journal
+  ne garde rien des pièces jointes. Le contrat joint n'a ni permis, ni pièce d'identité, ni date de naissance.
 
 ## E-mails envoyés
 
-| E-mail                       | Quand                                                       | Où dans le code                         |
-| ---------------------------- | ----------------------------------------------------------- | --------------------------------------- |
-| Confirmation de l'adresse    | Inscription, ou « Renvoyer » dans Mon profil                | `src/lib/auth.ts` (`emailVerification`) |
-| Lien « Mot de passe oublié » | Page `/forgot-password` (lien valable 1 h)                  | `src/lib/auth.ts` (`sendResetPassword`) |
-| Mot de passe modifié         | Après la réinitialisation ; déconnecte les autres appareils | `src/lib/auth.ts` (`onPasswordReset`)   |
-| Compte supprimé              | Suppression du compte par le client                         | `account/profile/actions.ts`            |
-| Rappel de caution            | Veille du départ (et J-5 avec Stripe), tâche planifiée      | `src/server/deposits.ts`                |
-| Réservation caduque          | Sans caution 24 h après le départ prévu                     | `src/server/bookings.ts`                |
+Liste des modèles : `EMAIL_GROUPS` (`src/lib/email-texts.ts`, page `/admin/emails`), plus les alertes internes.
+Depuis D32, ne partent plus : annulation, permis refusé, réponse à une demande de remise, réservation caduque.
+
+| E-mail                                                      | Quand                                                                            | Où dans le code                                                | Pièce jointe PDF (D61)                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Confirmation de l'adresse                                   | Inscription, « Renvoyer » dans Mon profil ; nouvelle adresse après un changement | `src/lib/auth.ts` (`emailVerification`)                        | —                                                                  |
+| Choisir son mot de passe                                    | Compte créé par l'agence, ou par une réservation sans compte (avec sa référence) | `src/lib/auth.ts`                                              | —                                                                  |
+| Confirmer la réservation (lien)                             | Réservation sans compte d'une adresse qui a déjà un compte (D37)                 | `src/server/guest-booking.ts`                                  | —                                                                  |
+| Lien « Mot de passe oublié »                                | Page `/forgot-password` (lien valable 1 h)                                       | `src/lib/auth.ts` (`sendResetPassword`)                        | —                                                                  |
+| Mot de passe modifié                                        | Après la réinitialisation ; déconnecte les autres appareils                      | `src/lib/auth.ts` (`onPasswordReset`)                          | —                                                                  |
+| Changement d'adresse à approuver                            | Envoyé à l'ancienne adresse                                                      | `src/lib/auth.ts`                                              | —                                                                  |
+| Code de connexion                                           | Double authentification par e-mail                                               | `src/lib/auth.ts`                                              | —                                                                  |
+| Réservation reçue (confirmation, L221-13)                   | Après une commande en ligne ou prise par l'agence                                | `book/[vehicleId]/actions.ts`, `admin/bookings/new/actions.ts` | CGL du contrat                                                     |
+| Contrat à signer                                            | L'agence signe et envoie le lien au client                                       | `src/server/booking-documents.ts`                              | Contrat (sans permis ni pièce d'identité)                          |
+| Contrat signé                                               | La seconde signature complète le contrat (client ou agence)                      | `src/server/booking-documents.ts` (`sendSignedContract`)       | Contrat signé, avec ses avenants (sans permis ni pièce d'identité) |
+| Rappel de la veille                                         | Veille du départ (permis original, carte), tâche planifiée, Stripe ou non        | `src/server/deposits.ts` (`sendDepositReminders`)              | —                                                                  |
+| Facture                                                     | Envoi de la facture depuis la réservation, facture corrigée (D36)                | `src/server/booking-documents.ts`                              | Facture, et l'avoir après une correction                           |
+| Facture au partenaire SAV                                   | Réception du véhicule de courtoisie (D34, D40)                                   | `src/server/booking-documents.ts`                              | Facture                                                            |
+| Nouvelle offre (newsletter)                                 | Un admin annonce une remise, abonnés confirmés seulement                         | `src/server/newsletter.ts` (`announceDiscount`)                | —                                                                  |
+| Suppression programmée                                      | Le développeur programme la suppression d'un compte vérifié (48 h)               | `src/server/account-deletion.ts`                               | —                                                                  |
+| Compte supprimé par l'agence                                | Après la suppression programmée ou immédiate                                     | `src/server/account-deletion.ts`                               | —                                                                  |
+| Compte supprimé                                             | Suppression du compte par le client                                              | `account/profile/actions.ts`                                   | —                                                                  |
+| Caution confirmée                                           | Empreinte en ligne réussie (Stripe, inactif depuis D32)                          | `src/server/deposits.ts`                                       | —                                                                  |
+| Alerte à l'équipe (nouvelle réservation, contrat non signé) | Réservation en ligne ; contrat non signé 2 h après (D39)                         | `src/server/staff-alerts.ts`                                   | —                                                                  |
+| Signalement d'un problème / corrigé                         | Entre l'équipe et le développeur                                                 | `admin/support/actions.ts`, `developer/actions.ts`             | —                                                                  |
+
+Les textes « prolongation acceptée / refusée » existent (`/admin/emails`) mais ne sont envoyés nulle part
+aujourd'hui.
+
+**Valeurs obligatoires** : un texte modifié dans `/admin/emails` ne peut pas retirer le lien de désabonnement
+de la newsletter, le code de connexion, le loueur, le médiateur, ni les conditions d'annulation de la
+confirmation de commande (`REQUIRED_EMAIL_VALUES`).
+
+**Pied de page** : avec `MAIL_REPLY_TO`, il invite à répondre (`Email.footerReply`) ; sans, il demande de ne pas
+répondre (`Email.footer`).
+
+**Tâche planifiée** (`/api/cron/bookings`, toutes les 15 min) : une seule exécution à la fois (verrou
+consultatif Postgres, `src/server/cron-lock.ts`) ; chaque étape est isolée, une erreur n'arrête pas les
+suivantes. Les rappels et suppressions sont réservés ligne par ligne avant l'envoi : jamais deux fois le
+même e-mail.
 
 Ils partent après la réponse (`sendEmailAfterResponse`, via `after()` de Next) : la page
 n'attend pas le serveur SMTP et le temps de réponse ne révèle pas si une adresse a un compte.
 La demande de mot de passe oublié affiche le même message que l'adresse existe ou non.
 
 La confirmation de l'adresse n'est pas exigée pour se connecter. Elle reste nécessaire pour
-qu'une connexion Google rejoigne un compte e-mail existant.
-
-À venir : confirmation de réservation (quand le paiement sera branché).
+qu'une connexion Google rejoigne un compte e-mail existant, et pour réserver en ligne avec un compte (D23).
 
 ## Adresse de test personnelle
 

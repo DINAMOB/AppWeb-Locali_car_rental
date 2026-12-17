@@ -21,7 +21,11 @@ export type ConsoleIconName =
   | "support"
   | "partner"
   | "updates"
-  | "delivery";
+  | "delivery"
+  | "sav"
+  | "options"
+  | "returnFees"
+  | "documents";
 
 export type AdminSection = { href: string; label: string; icon: ConsoleIconName };
 export type AdminSectionGroup = { label: string; items: AdminSection[] };
@@ -32,7 +36,7 @@ export type AdminSectionGroup = { label: string; items: AdminSection[] };
  */
 export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
   const [
-    { can },
+    { can, owner },
     t,
     tg,
     tantai,
@@ -47,6 +51,8 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     tchangelog,
     tdelivery,
     tsav,
+    treturn,
+    tdocs,
   ] = await Promise.all([
     getAdminAccess(),
     getTranslations("Admin"),
@@ -63,6 +69,8 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     getTranslations("Changelog"),
     getTranslations("Delivery"),
     getTranslations("Sav"),
+    getTranslations("ReturnCharges.settings"),
+    getTranslations("DocumentsAdmin"),
   ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
@@ -73,7 +81,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
         ...item(true, "/admin", t("dashboard"), "dashboard"),
         ...item(can("BOOKINGS"), "/admin/planning", tplanning("title"), "planning"),
         ...item(can("BOOKINGS"), "/admin/bookings", t("bookings"), "bookings"),
-        ...item(can("BOOKINGS"), "/admin/sav", tsav("title"), "partner"),
+        ...item(can("BOOKINGS"), "/admin/sav", tsav("title"), "sav"),
         ...item(can("FLEET"), "/admin/vehicles", t("vehicles"), "vehicles"),
       ],
     },
@@ -91,8 +99,11 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
         ...item(can("PAYMENTS"), "/admin/partner", tpartner("nav"), "partner"),
         ...item(can("PAYMENTS"), "/admin/delivery", tdelivery("nav"), "delivery"),
-        ...item(can("FLEET"), "/admin/vehicles/options", t("options.nav"), "vehicles"),
+        // The return fee scale (D59): the owner only.
+        ...item(owner, "/admin/return-fees", treturn("nav"), "returnFees"),
+        ...item(can("FLEET"), "/admin/vehicles/options", t("options.nav"), "options"),
         ...item(can("LEGAL"), "/admin/legal", tlegal("nav"), "legal"),
+        ...item(can("LEGAL"), "/admin/documents", tdocs("nav"), "documents"),
         ...item(can("LEGAL"), "/admin/emails", temails("nav"), "emails"),
         ...item(can("AUDIT"), "/admin/audit", taudit("title"), "audit"),
       ],

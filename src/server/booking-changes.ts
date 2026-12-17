@@ -6,7 +6,10 @@ import {
   repriceBooking,
   type BookingChangeError,
 } from "@/lib/booking-change";
+import { rentalWithoutSeparateExtensions } from "@/lib/extension";
+import { formatCsvAmount, parseInvoiceContent } from "@/lib/invoice";
 import { optionTotalCents } from "@/lib/rental-options";
+import { chargesTotalCents } from "@/lib/return-charges";
 import { rentalDays } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
 import {
@@ -15,6 +18,8 @@ import {
   lockVehicle,
   openEndHold,
 } from "./appointments";
+import type { CounterPayment } from "./bookings";
+import { logAudit } from "./audit";
 import { addAmendment } from "./contracts";
 import { reissueInvoice } from "./invoices";
 import { listVehicleOptions } from "./rental-options";
@@ -351,5 +356,92 @@ export async function correctInvoice(bookingId: string, now: Date) {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
     return reissueInvoice(tx, bookingId, now);
+  });
+}
+
+/**
+ * The difference left after the price changed once paid (D36, D50: new return date, early
+ * return, corrected invoice): the balance taken at the counter, or the refund given back. The
+ * amount is read here, never received from the page: the rental's own total (an extension billed
+ * apart has its own payment) less the rental payments recorded. A corrected invoice issued before
+ * the balance was taken said nothing about payment: it is issued again, paid this time. The audit
+ * line (booking.balance, by the staff member recording the payment) is written in the same
+ * transaction.
+ */
+export async function settleBalance(
+  bookingId: string,
+  payment: CounterPayment,
+  now: Date,
+  /** The balance the page showed: a different one now (price changed meanwhile) is refused. */
+  expectedCents: number,
+): Promise<
+  | { ok: true; reference: string; amountCents: number; invoiceReissued: boolean }
+  | { ok: false; error: "paymentNotDue" | "balanceChanged" }
+> {
+  return prisma.$transaction(async (tx) => {
+    // A double click waits here, then finds nothing left to settle.
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const b = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        reference: true,
+        status: true,
+        totalCents: true,
+        billedToPartner: true,
+        payments: { where: { extensionId: null }, select: { amountCents: true } },
+        charges: { select: { amountCents: true } },
+        extensions: {
+          select: { status: true, billedSeparately: true, extraCents: true, previousEndAt: true },
+        },
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { content: true },
+        },
+      },
+    });
+    // Only once paid at the counter (an invoice exists); a courtesy car is the partner's (D40).
+    if (
+      !b ||
+      b.billedToPartner ||
+      b.invoices.length === 0 ||
+      (b.status !== "CONFIRMED" && b.status !== "COMPLETED")
+    ) {
+      return { ok: false as const, error: "paymentNotDue" as const };
+    }
+    const paidCents = b.payments.reduce((sum, p) => sum + p.amountCents, 0);
+    // Return fees (D59) are due with the rental: its own total plus them.
+    const amountCents =
+      rentalWithoutSeparateExtensions(b, b.extensions).totalCents +
+      chargesTotalCents(b.charges) -
+      paidCents;
+    if (amountCents === 0) return { ok: false as const, error: "paymentNotDue" as const };
+    if (amountCents !== expectedCents) {
+      return { ok: false as const, error: "balanceChanged" as const };
+    }
+    // A refund is recorded as a negative payment: the rental payments always add up to the total.
+    await tx.payment.create({ data: { ...payment, bookingId, amountCents, paidAt: now } });
+    const unpaid = parseInvoiceContent(b.invoices[0].content).payment === null;
+    const reissued = unpaid ? await reissueInvoice(tx, bookingId, now, payment.method) : null;
+    // In the transaction: money taken or given back always leaves its trace (like return fees).
+    await logAudit(
+      { id: payment.recordedById, name: payment.recordedByName },
+      {
+        action: "booking.balance",
+        targetType: "booking",
+        targetId: bookingId,
+        details: {
+          reference: b.reference,
+          method: payment.method,
+          amount: formatCsvAmount(amountCents),
+        },
+      },
+      tx,
+    );
+    return {
+      ok: true as const,
+      reference: b.reference,
+      amountCents,
+      invoiceReissued: reissued !== null,
+    };
   });
 }

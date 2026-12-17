@@ -59,6 +59,12 @@ const schema = z
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
     ),
+    // Heartbeat of /api/cron/bookings to an external monitor (healthchecks format: <url> when
+    // the run went well, <url>/fail otherwise; src/server/monitor-ping.ts). Not set: no ping.
+    CRON_BOOKINGS_PING_URL: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.url({ protocol: /^https?$/ }).optional(),
+    ),
     // Signs the address of the fleet calendar feed (/api/calendar/...), which Google Calendar
     // fetches. Not set: the feed is off. Changing it cuts off a leaked address.
     CALENDAR_FEED_SECRET: z.preprocess(
@@ -87,6 +93,16 @@ const schema = z
     VPN_PROXY_SECRET: z.preprocess(
       (v) => (typeof v === "string" && v.trim()) || undefined,
       z.string().min(32).optional(),
+    ),
+    // Proxies in front of the app that append the client address to X-Forwarded-For: the
+    // address read is the n-th from the right (src/lib/client-ip.ts). 1 = Caddy (docker-compose.prod.yml)
+    // or Cloud Run alone; 2 = Cloud Run behind an external load balancer; 0 = app reached directly
+    // (header ignored, every client counts as "unknown"). 0 by default: a header the browser
+    // writes is never trusted unless the deployment says a proxy is there. Required in
+    // production (refine below): left out, every visitor would share one rate-limit counter.
+    TRUSTED_PROXY_HOPS: z.preprocess(
+      (v) => (typeof v === "string" && v.trim()) || undefined,
+      z.coerce.number().int().min(0).max(5).optional(),
     ),
     // Online deposits (src/server/stripe.ts). Not set: only the counter, if staff allows it.
     STRIPE_SECRET_KEY: optional,
@@ -119,6 +135,11 @@ const schema = z
   })
   .refine((e) => Boolean(e.S3_ACCESS_KEY_ID) === Boolean(e.S3_SECRET_ACCESS_KEY), {
     message: "Set both S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or neither.",
-  });
+  })
+  .refine((e) => e.NODE_ENV !== "production" || e.TRUSTED_PROXY_HOPS !== undefined, {
+    message:
+      "Set TRUSTED_PROXY_HOPS in production (1 behind Caddy or Cloud Run): without it every visitor shares one rate-limit counter and contracts record no signer address.",
+  })
+  .transform((e) => ({ ...e, TRUSTED_PROXY_HOPS: e.TRUSTED_PROXY_HOPS ?? 0 }));
 
 export const env = schema.parse(process.env);

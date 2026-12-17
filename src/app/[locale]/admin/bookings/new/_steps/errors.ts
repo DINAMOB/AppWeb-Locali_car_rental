@@ -21,6 +21,7 @@ export const BOOKING_FORM_ERRORS = [
   "paperMileage",
   "paperFuel",
   "paperReturnMileage",
+  "paperOverlap",
   "invalidRate",
   "rateNoteRequired",
   "partnerMissing",

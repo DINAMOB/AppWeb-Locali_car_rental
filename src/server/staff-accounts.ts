@@ -61,13 +61,15 @@ export async function sendPasswordResetLink(actorId: string, userId: string): Pr
 
 /**
  * Two-factor off (lost phone) and every session closed: at the next sign-in with the password,
- * an admin is asked to set it up again before reaching the back office (requireAdmin).
+ * an admin is asked to set it up again before reaching the back office (requireAdmin). Passkeys
+ * go too: one kept on the lost phone would still open the back office without a code.
  */
 export async function resetTwoFactor(actorId: string, userId: string): Promise<Result> {
   const { user, error } = await target(actorId, userId);
   if (error || !user) return { ok: false, error: error ?? "unknownUser" };
   await prisma.$transaction([
     prisma.twoFactor.deleteMany({ where: { userId } }),
+    prisma.passkey.deleteMany({ where: { userId } }),
     prisma.user.update({ where: { id: userId }, data: { twoFactorEnabled: false } }),
     prisma.session.deleteMany({ where: { userId } }),
   ]);

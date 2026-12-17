@@ -2,7 +2,9 @@
 // Error values are translation keys (messages/*.json, Booking.extension.errors and Admin.errors).
 
 import { discountAmountCents } from "./discount";
+import { onlineLatestStart } from "./online-booking-limits";
 import { optionsDailyCents, type OptionUnit } from "./rental-options";
+import { RENTAL_POLICY } from "./rental-policy";
 import { agencyDateTime, rentalDays } from "./rental-search";
 
 /** Beyond this, it is a new booking rather than an extension. */
@@ -48,10 +50,35 @@ export function parseNewEnd(formData: FormData): Date | null {
     : agencyDateTime(value("date"), value("time"));
 }
 
-export function checkNewEnd(b: ExtendableBooking, newEnd: Date, now: Date): ExtensionError | null {
-  if (newEnd <= b.endAt || newEnd <= now) return "extensionNotLater";
+/**
+ * `allowPast`: staff regularising a late return may set a new end already past (the car came
+ * back at 9:00, the planned end was yesterday): only later than the planned end is required.
+ */
+export function checkNewEnd(
+  b: ExtendableBooking,
+  newEnd: Date,
+  now: Date,
+  { allowPast = false }: { allowPast?: boolean } = {},
+): ExtensionError | null {
+  if (newEnd <= b.endAt || (!allowPast && newEnd <= now)) return "extensionNotLater";
   if (newEnd.getTime() - b.endAt.getTime() > MAX_EXTENSION_DAYS * DAY_MS) return "extensionTooLong";
   return null;
+}
+
+/**
+ * Whether a customer's extension stays within what an online order may take (audit 2026-12-16,
+ * securite-2): the whole rental at most RENTAL_POLICY.maxOnlineRentalDays, and a return no later
+ * than the latest an online order could have (horizon plus longest rental). Beyond, the extension
+ * is not accepted on its own: staff answers the request. Staff extending is never limited.
+ */
+export function extensionWithinOnlineLimits(
+  b: Pick<ExtendableBooking, "startAt">,
+  newEnd: Date,
+  now: Date,
+): boolean {
+  const maxMs = RENTAL_POLICY.maxOnlineRentalDays * DAY_MS;
+  if (newEnd.getTime() - b.startAt.getTime() > maxMs) return false;
+  return newEnd.getTime() <= onlineLatestStart(now).getTime() + maxMs;
 }
 
 /**
@@ -70,4 +97,35 @@ export function extensionPrice(b: ExtendableBooking, newEnd: Date) {
 export function agencyParts(instant: Date) {
   const iso = new Date(instant.getTime() + 4 * 3_600_000).toISOString();
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+}
+
+type SeparateExtension = {
+  status: string;
+  billedSeparately: boolean;
+  extraCents: number;
+  discountCents?: number;
+  previousEndAt: Date;
+};
+
+/**
+ * The rental as its own invoice bills it: the extensions decided after it was invoiced have
+ * their own invoice and payment (billedSeparately), so they are taken off the booking's total,
+ * discount and end. `endAt` is null when no extension was billed apart (the booking's end holds).
+ */
+export function rentalWithoutSeparateExtensions(
+  booking: { totalCents: number; discountCents?: number },
+  extensions: readonly SeparateExtension[],
+) {
+  const apart = extensions.filter((e) => e.status === "APPROVED" && e.billedSeparately);
+  const sum = (pick: (e: SeparateExtension) => number) =>
+    apart.reduce((total, e) => total + pick(e), 0);
+  const first = apart.reduce<Date | null>(
+    (min, e) => (min === null || e.previousEndAt < min ? e.previousEndAt : min),
+    null,
+  );
+  return {
+    totalCents: booking.totalCents - sum((e) => e.extraCents),
+    discountCents: (booking.discountCents ?? 0) - sum((e) => e.discountCents ?? 0),
+    endAt: first,
+  };
 }

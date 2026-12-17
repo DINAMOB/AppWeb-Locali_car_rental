@@ -87,7 +87,11 @@ async function BookingReports({
   const now = new Date();
   const [tp, tc] = await Promise.all([getTranslations("BookingPhase"), getTranslations("Common")]);
   const depositAmount = formatCents(format, booking.depositCents);
-  const [tsum, legal] = await Promise.all([getTranslations("BookingSummary"), getLegalInfo()]);
+  const [tsum, tcharge, legal] = await Promise.all([
+    getTranslations("BookingSummary"),
+    getTranslations("ReturnCharges"),
+    getLegalInfo(),
+  ]);
   const phase = phaseOf(booking, now);
   const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
@@ -100,7 +104,9 @@ async function BookingReports({
       booking.vehicle.technicalInspectionDueOn,
       agencyToday(booking.endAt ?? booking.startAt),
     );
+  // A courtesy car (SAV) is extended by the agency only: the partner pays the days (D34).
   const canAskExtension =
+    !booking.billedToPartner &&
     isExtendable({ status: booking.status, returned }) &&
     booking.endAt !== null &&
     now < booking.endAt &&
@@ -114,12 +120,14 @@ async function BookingReports({
         "extensionClosed",
         "extensionPending",
         "extensionUnavailable",
+        "extensionTooManyAttempts",
         "statusChanged",
       ] as const
     ).map((k) => [k, tb(`extension.errors.${k}`)]),
   );
-  // Set by the booking Server Action right after the order.
-  const justBooked = query.booked === "1" && booking.status === "PENDING";
+  // Set by the booking Server Action right after the order, which confirms it at once (D32).
+  const justBooked =
+    query.booked === "1" && (booking.status === "PENDING" || booking.status === "CONFIRMED");
   const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
     percent: r.percent,
     total: formatCents(format, r.totalCents),
@@ -204,6 +212,15 @@ async function BookingReports({
               })}
             </p>
           )}
+          {/* Return fees (D59): charged by the agency at the return, on the invoice too. */}
+          {booking.charges.map((c) => (
+            <p key={c.kind} className="text-sm">
+              {tcharge(`line.${c.kind}`, {
+                units: c.quantity,
+                amount: formatCents(format, c.amountCents),
+              })}
+            </p>
+          ))}
           <p className="text-muted text-sm">{tsum("paidAt")}</p>
         </div>
         <div>
@@ -322,7 +339,10 @@ async function BookingReports({
           {canAskExtension && booking.endAt && (
             <>
               <p className="text-sm">
-                {tb("extension.explain", { rate: formatCents(format, booking.dailyRateCents) })}
+                {tb("extension.explain", {
+                  rate: formatCents(format, booking.dailyRateCents),
+                  maxDays: RENTAL_POLICY.maxOnlineRentalDays,
+                })}
               </p>
               <ExtensionForm
                 action={requestExtensionAction.bind(null, booking.id)}

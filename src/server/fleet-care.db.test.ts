@@ -1,0 +1,190 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { prisma } from "@/lib/prisma";
+import type { InspectionInput } from "@/lib/fleet-care";
+import { inDays, makeCustomer, makeVehicle, resetDatabase } from "@/test/db";
+import { logRepair, recordInspection, reportDamage } from "./fleet-care";
+import { setVehicleHold } from "./vehicles";
+
+// Key handover and return against a real database: what keeps the car in (open major damage,
+// previous rental still out), the state set during a rental, the audit lines (flotte-01 to 03,
+// backoffice-4).
+
+beforeEach(resetDatabase);
+afterAll(() => prisma.$disconnect());
+
+let serial = 0;
+
+async function makeStaff() {
+  serial++;
+  return prisma.user.create({
+    data: { name: `Staff ${serial}`, email: `staff${serial}@example.test`, role: "ADMIN" },
+    select: { id: true, name: true },
+  });
+}
+
+/** A confirmed booking ready for its keys: licence verified, deposit on site, invoice issued. */
+async function makeReadyBooking(vehicleId: string, start: Date, end: Date) {
+  serial++;
+  const customer = await makeCustomer();
+  await prisma.user.update({
+    where: { id: customer.id },
+    data: { licenseVerifiedAt: new Date() },
+  });
+  const booking = await prisma.booking.create({
+    data: {
+      reference: `LOC-T${String(serial).padStart(5, "0")}`,
+      vehicleId,
+      userId: customer.id,
+      startAt: start,
+      endAt: end,
+      status: "CONFIRMED",
+      totalCents: 8000,
+      dailyRateCents: 4000,
+      depositCents: 80000,
+      depositStatus: "ON_SITE",
+    },
+    select: { id: true },
+  });
+  await prisma.invoice.create({
+    data: {
+      number: `F-TEST-${serial}`,
+      bookingId: booking.id,
+      issuedAt: new Date(),
+      totalCents: 8000,
+      netCents: 7373,
+      vatCents: 627,
+      vatRateBp: 850,
+      content: {},
+    },
+  });
+  return booking;
+}
+
+const report = (over: Partial<InspectionInput> = {}): InspectionInput => ({
+  mileageKm: 10_000,
+  fuelEighths: 8,
+  licenseChecked: true,
+  pickupMileageWrong: false,
+  repriceEarly: false,
+  afterReturn: null,
+  ...over,
+});
+
+describe("key handover", () => {
+  it("waits for the repair of an open major damage", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(0), inDays(2));
+    const damage = {
+      part: null,
+      markX: null,
+      markY: null,
+      location: "Front",
+      description: "Broken axle",
+      severity: "MAJOR" as const,
+    };
+    expect(await reportDamage(staff, car.id, damage, [])).toEqual({ ok: true });
+
+    expect(await recordInspection(staff, booking.id, "PICKUP", report(), [])).toEqual({
+      ok: false,
+      error: "vehicleDamaged",
+    });
+
+    const [open] = await prisma.damage.findMany({ where: { vehicleId: car.id } });
+    const repair = { performedAt: new Date(), description: "Axle replaced", damageIds: [open.id] };
+    expect(await logRepair(staff, car.id, repair, [])).toEqual({ ok: true });
+    expect(await recordInspection(staff, booking.id, "PICKUP", report(), [])).toMatchObject({
+      ok: true,
+    });
+
+    const actions = await prisma.auditLog.findMany({
+      where: { actorId: staff.id },
+      select: { action: true },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(actions.map((a) => a.action)).toEqual([
+      "damage.report",
+      "repair.log",
+      "inspection.pickup",
+    ]);
+  });
+
+  it("waits for the return of the previous rental of the car", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const previous = await makeReadyBooking(car.id, inDays(-3), inDays(-1));
+    const next = await makeReadyBooking(car.id, inDays(0), inDays(2));
+    expect(await recordInspection(staff, previous.id, "PICKUP", report(), [])).toMatchObject({
+      ok: true,
+    });
+
+    expect(await recordInspection(staff, next.id, "PICKUP", report(), [])).toEqual({
+      ok: false,
+      error: "vehicleStillOut",
+    });
+
+    expect(
+      await recordInspection(staff, previous.id, "RETURN", report({ mileageKm: 10_300 }), []),
+    ).toMatchObject({ ok: true });
+    expect(
+      await recordInspection(staff, next.id, "PICKUP", report({ mileageKm: 10_300 }), []),
+    ).toMatchObject({ ok: true });
+  });
+});
+
+describe("return", () => {
+  it("keeps the state set during the rental, and its date", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(-2), inDays(0, 1));
+    await recordInspection(staff, booking.id, "PICKUP", report(), []);
+    // Breakdown during the rental: out of order from the vehicle page.
+    expect(await setVehicleHold(car.id, "OUT_OF_ORDER")).toBe(true);
+    const before = await prisma.vehicle.findUniqueOrThrow({
+      where: { id: car.id },
+      select: { outOfServiceSince: true },
+    });
+
+    // The return form starts on that state: saved as it is.
+    const result = await recordInspection(
+      staff,
+      booking.id,
+      "RETURN",
+      report({ mileageKm: 10_200, afterReturn: "OUT_OF_ORDER" }),
+      [],
+    );
+    expect(result).toMatchObject({ ok: true });
+    const after = await prisma.vehicle.findUniqueOrThrow({
+      where: { id: car.id },
+      select: { inService: true, holdReason: true, outOfServiceSince: true },
+    });
+    expect(after).toEqual({
+      inService: false,
+      holdReason: "OUT_OF_ORDER",
+      outOfServiceSince: before.outOfServiceSince,
+    });
+    const actions = await prisma.auditLog.findMany({
+      where: { actorId: staff.id },
+      select: { action: true },
+    });
+    expect(actions.map((a) => a.action).sort()).toEqual(["inspection.pickup", "inspection.return"]);
+  });
+
+  it("puts the car back in service when staff picks available", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(-2), inDays(0, 1));
+    await recordInspection(staff, booking.id, "PICKUP", report(), []);
+    await setVehicleHold(car.id, "GARAGE");
+
+    await recordInspection(staff, booking.id, "RETURN", report({ mileageKm: 10_200 }), []);
+    const after = await prisma.vehicle.findUniqueOrThrow({
+      where: { id: car.id },
+      select: { inService: true, holdReason: true, outOfServiceSince: true },
+    });
+    expect(after).toEqual({ inService: true, holdReason: null, outOfServiceSince: null });
+    expect(
+      await prisma.auditLog.count({ where: { actorId: staff.id, action: "vehicle.release" } }),
+    ).toBe(1);
+  });
+});

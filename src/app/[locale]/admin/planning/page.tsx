@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { endOrOpen } from "@/lib/open-end";
-import { Fragment, Suspense, type CSSProperties } from "react";
+import { Fragment, Suspense, type CSSProperties, type ReactNode } from "react";
 import { Loading } from "@/components/loading";
 import { ScrollX } from "@/components/scroll-x";
 import { Tip } from "@/components/tip";
@@ -28,7 +28,7 @@ import {
 } from "@/lib/planning";
 import { agencyDateTime, VEHICLE_CATEGORIES } from "@/lib/rental-search";
 import { holdState, type VehicleHold } from "@/lib/vehicle-state";
-import { requireAdmin } from "@/server/auth";
+import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { getPlanning } from "@/server/planning";
 import { listAllDiscounts } from "@/server/discounts";
 
@@ -84,7 +84,8 @@ async function Planning({
   const params = parsePlanningParams(query, now);
   const days = planningDays(params.start, params.days);
   const { from, to } = planningBounds(params.start, params.days);
-  const [t, tap, tphase, format, allVehicles] = await Promise.all([
+  const [{ can }, t, tap, tphase, format, allVehicles] = await Promise.all([
+    getAdminAccess(),
     getTranslations("Planning"),
     getTranslations("Appointments"),
     getTranslations("BookingPhase"),
@@ -128,7 +129,11 @@ async function Planning({
     ...v,
     bookings: v.bookings.filter((b) => shown.has(b.status)),
     appointments: shown.has("APPOINTMENT") ? v.appointments : [],
+    // "Free" lists the cars to offer: not one that must stay in.
+    blocked: blockedReason(v) !== null,
   }));
+  // The vehicle page needs the fleet right: plain text for the others, never a 404.
+  const fleet = can("FLEET");
   const counts = Object.fromEntries(
     PLANNING_VIEWS.map((view) => [view, candidates.filter((v) => inPlanningView(view, v)).length]),
   ) as Record<PlanningView, number>;
@@ -326,21 +331,24 @@ async function Planning({
                     }`}
                     style={{ gridRow: `${r} / span ${count}`, gridColumn: 1 }}
                   >
-                    <Link
+                    <FleetLink
+                      allowed={fleet}
                       href={`/admin/vehicles/${v.id}`}
                       className={`block truncate py-0.5 underline-offset-2 hover:underline ${v.active ? "" : "text-muted"}`}
                     >
                       {v.brand} {v.model}
-                    </Link>
+                    </FleetLink>
                     <span className="text-muted block font-mono text-xs">{v.plate}</span>
                     {/* Unavailable for dates to come (meeting of 2026-12-04): the vehicle's form. */}
-                    <Link
-                      href={`/admin/vehicles/${v.id}?tab=calendar&block=1#block`}
-                      // Phones: left out, the column stays narrow (the vehicle page has the button).
-                      className="text-link block text-xs underline-offset-2 hover:underline max-md:hidden print:hidden"
-                    >
-                      {t("block")}
-                    </Link>
+                    {fleet && (
+                      <Link
+                        href={`/admin/vehicles/${v.id}?tab=calendar&block=1#block`}
+                        // Phones: left out, the column stays narrow (the vehicle page has the button).
+                        className="text-link block text-xs underline-offset-2 hover:underline max-md:hidden print:hidden"
+                      >
+                        {t("block")}
+                      </Link>
+                    )}
                     {params.discounts &&
                       (() => {
                         const own = discountsOf(v);
@@ -359,16 +367,18 @@ async function Planning({
                       <span className={`${LABEL} text-muted block`}>{t("inactive")}</span>
                     )}
                     {v._count.damages === 0 && blockedReason(v) && (
-                      <Link
+                      <FleetLink
+                        allowed={fleet}
                         href={`/admin/vehicles/${v.id}`}
                         className="text-danger block text-xs font-semibold underline"
                       >
                         <span aria-hidden="true">⚠ </span>
                         {blockedReason(v)}
-                      </Link>
+                      </FleetLink>
                     )}
                     {v._count.damages > 0 && (
-                      <Link
+                      <FleetLink
+                        allowed={fleet}
                         href={`/admin/vehicles/${v.id}`}
                         title={t("majorDamageHint")}
                         className="text-danger block text-xs font-semibold underline"
@@ -376,7 +386,7 @@ async function Planning({
                         <span aria-hidden="true">⚠ </span>
                         {t("majorDamage", { count: v._count.damages })}
                         <span className="sr-only"> · {t("majorDamageHint")}</span>
-                      </Link>
+                      </FleetLink>
                     )}
                   </div>
                   {days.map((day, i) => (
@@ -447,8 +457,9 @@ async function Planning({
                   {appointmentBars.map(({ appointment: a, span }, k) => {
                     const label = `${tap(`kind.${a.kind}`)} · ${tap("period", { start: when(a.startAt), end: when(a.endAt) })}`;
                     return (
-                      <Link
+                      <FleetLink
                         key={a.id}
+                        allowed={fleet}
                         href={`/admin/vehicles/${v.id}?tab=calendar`}
                         title={label}
                         aria-label={label}
@@ -461,7 +472,7 @@ async function Planning({
                         }}
                       >
                         <span className="truncate">{tap(`kind.${a.kind}`)}</span>
-                      </Link>
+                      </FleetLink>
                     );
                   })}
                 </Fragment>
@@ -472,6 +483,23 @@ async function Planning({
       )}
     </div>
   );
+}
+
+/** A link for whoever may open the vehicle page (FLEET), the same text without a link otherwise. */
+function FleetLink({
+  allowed,
+  href,
+  ...props
+}: {
+  allowed: boolean;
+  href: string;
+  className?: string;
+  title?: string;
+  "aria-label"?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
+  return allowed ? <Link href={href} {...props} /> : <span {...props} />;
 }
 
 async function Legend() {

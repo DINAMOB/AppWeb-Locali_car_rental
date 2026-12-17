@@ -26,6 +26,7 @@ export type RetentionReport = {
   sessions: number;
   verifications: number;
   auditLogs: number;
+  emailLogs: number;
   inactiveAccounts: number;
   licenseUsers: number;
   licenseBookings: number;
@@ -108,6 +109,17 @@ async function purgeAuditLogs(c: RetentionCutoffs, dryRun: boolean) {
   return inBatches(async () => {
     const batch = ids(await prisma.auditLog.findMany({ where, select: { id: true }, take: BATCH }));
     if (batch.length > 0) await prisma.auditLog.deleteMany({ where: { id: { in: batch } } });
+    return batch.length;
+  });
+}
+
+/** Log of the emails sent (D60), older than RETENTION.emailLogYears. */
+async function purgeEmailLogs(c: RetentionCutoffs, dryRun: boolean) {
+  const where = { createdAt: { lt: c.emailLog } };
+  if (dryRun) return prisma.emailLog.count({ where });
+  return inBatches(async () => {
+    const batch = ids(await prisma.emailLog.findMany({ where, select: { id: true }, take: BATCH }));
+    if (batch.length > 0) await prisma.emailLog.deleteMany({ where: { id: { in: batch } } });
     return batch.length;
   });
 }
@@ -360,8 +372,9 @@ async function purgeInvoices(c: RetentionCutoffs, dryRun: boolean) {
 
 /**
  * Scans: only vehicle papers (D35) and partner order forms (D40) are made now. Older kinds
- * (licence, contract, customer invoice) all go; supplier invoices and order forms with the
- * invoices (counted from the scan date); vehicle
+ * (licence, contract, customer invoice) all go; supplier invoices with the invoices (counted from
+ * the scan date); an order form as long as the partner's invoice it backs (D40), and never
+ * before its own date; vehicle
  * documents stay with their vehicle. Files first, then rows; without reachable storage
  * everything waits for a later run.
  */
@@ -371,9 +384,11 @@ async function purgeScans(c: RetentionCutoffs, dryRun: boolean) {
       {
         kind: { in: ["LICENSE" as const, "SIGNED_CONTRACT" as const, "CUSTOMER_INVOICE" as const] },
       },
+      { kind: "SUPPLIER_INVOICE" as const, createdAt: { lt: c.invoices } },
       {
-        kind: { in: ["SUPPLIER_INVOICE" as const, "SERVICE_ORDER" as const] },
+        kind: "SERVICE_ORDER" as const,
         createdAt: { lt: c.invoices },
+        booking: { invoices: { none: { issuedAt: { gte: c.invoices } } } },
       },
       // Licence and identity photos (D41): like the licence data, a year after the rental.
       {
@@ -434,12 +449,19 @@ async function eraseArchivedAccounts(c: RetentionCutoffs, dryRun: boolean) {
     await prisma.$transaction([
       prisma.booking.updateMany({
         where: { userId: { in: batch } },
+        // Every free or identifying text of the booking; the order number stays (a partner's
+        // reference, required on a confirmed courtesy booking: Booking_partner_has_order_number).
         data: {
           driverName: null,
           driverAddress: null,
           driverBirthDate: null,
           driverLicenseNumber: null,
+          driverIdNumber: null,
           cancelNote: null,
+          customerNote: null,
+          flightNumber: null,
+          partnerVehiclePlate: null,
+          dailyRateNote: null,
         },
       }),
       prisma.user.updateMany({
@@ -478,6 +500,7 @@ export async function runRetention(
   const sessions = await purgeExpiredSessions(c, dryRun);
   const verifications = await purgeExpiredVerifications(c, dryRun);
   const auditLogs = await purgeAuditLogs(c, dryRun);
+  const emailLogs = await purgeEmailLogs(c, dryRun);
   const inactiveAccounts = await purgeInactiveAccounts(c, now, dryRun);
   const license = await purgeLicenseData(c, dryRun);
   const conditionReports = await purgeConditionReports(c, dryRun);
@@ -491,6 +514,7 @@ export async function runRetention(
     sessions,
     verifications,
     auditLogs,
+    emailLogs,
     inactiveAccounts,
     licenseUsers: license.users,
     licenseBookings: license.bookings,

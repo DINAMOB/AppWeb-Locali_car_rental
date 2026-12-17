@@ -15,9 +15,11 @@ import {
   correctInvoiceAction,
   recordPaymentAction,
   releaseDepositAction,
+  settleBalanceAction,
 } from "../actions";
 import { BookingChanges, type Replacements } from "./changes";
 import { BookingExtensionsBlock } from "./extensions";
+import { BookingReturnCharges } from "./return-charges";
 import type { BookingExtensions, BookingFileData, BookingState } from "./state";
 
 /**
@@ -31,6 +33,7 @@ export async function BookingMoney({
   replacements,
   locale,
   allowed,
+  correctInvoiceOpen = false,
 }: {
   booking: BookingFileData;
   state: BookingState;
@@ -38,9 +41,11 @@ export async function BookingMoney({
   replacements: Replacements;
   locale: string;
   allowed: (permission: AdminPermission) => boolean;
+  correctInvoiceOpen?: boolean;
 }) {
   const [ta, format] = await Promise.all([getTranslations("Admin"), getFormatter()]);
-  const { pickedUp, returned, paid, payable, paidCents, reschedulable } = state;
+  const { pickedUp, returned, paid, payable, paidCents, rentalTotalCents, reschedulable } = state;
+  const balanceCents = rentalTotalCents - paidCents;
   return (
     <div className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-5`}>
       <div id="deposit" className="scroll-mt-24 space-y-3 text-sm">
@@ -103,30 +108,45 @@ export async function BookingMoney({
                 date: formatDateTime(format, p.paidAt),
                 amount: formatCents(format, p.amountCents),
               })
-            : ta("payment.recorded", {
+            : ta(p.amountCents < 0 ? "payment.refunded" : "payment.recorded", {
                 date: formatDateTime(format, p.paidAt),
-                amount: formatCents(format, p.amountCents),
+                amount: formatCents(format, Math.abs(p.amountCents)),
                 method: ta(`payment.method.${p.method}`),
                 name: p.recordedByName,
               })}
         </p>
       ))}
-      {paid && paidCents !== booking.totalCents && paidCents > 0 && (
-        // Dates or price changed after payment: what the counter still has to settle.
-        <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
-          {ta(
-            paidCents < booking.totalCents ? "bookingFile.balanceDue" : "bookingFile.balanceRefund",
-            {
+      <BookingReturnCharges booking={booking} state={state} canEdit={allowed("BOOKINGS")} />
+      {paid && balanceCents !== 0 && paidCents > 0 && (
+        // Dates or price changed after payment: what the counter still has to settle. Compared
+        // with the rental's own total: an extension billed apart is paid in its own block.
+        <div id="balance" className="scroll-mt-24 space-y-3">
+          <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
+            {ta(balanceCents > 0 ? "bookingFile.balanceDue" : "bookingFile.balanceRefund", {
               paid: formatCents(format, paidCents),
-              total: formatCents(format, booking.totalCents),
-              diff: formatCents(format, Math.abs(booking.totalCents - paidCents)),
-            },
+              total: formatCents(format, rentalTotalCents),
+              diff: formatCents(format, Math.abs(balanceCents)),
+            })}
+          </p>
+          {!booking.billedToPartner && allowed("BOOKINGS") && (
+            <PaymentForm
+              kind={balanceCents > 0 ? "balance" : "refund"}
+              total={formatCents(format, Math.abs(balanceCents))}
+              label={ta(balanceCents > 0 ? "payment.balanceSubmit" : "payment.refundSubmit", {
+                total: formatCents(format, Math.abs(balanceCents)),
+              })}
+              action={settleBalanceAction.bind(null, booking.id, balanceCents)}
+            />
           )}
-        </p>
+        </div>
       )}
       <InvoiceLinks bookingId={booking.id} />
       {paid && allowed("PAYMENTS") && (
-        <details className="space-y-3 border-t pt-4 text-sm">
+        <details
+          id="correct-invoice"
+          open={correctInvoiceOpen}
+          className="scroll-mt-24 space-y-3 border-t pt-4 text-sm"
+        >
           <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
             {ta("bookingFile.correctInvoice")}
           </summary>

@@ -13,7 +13,9 @@ export type DocumentPurpose =
   /** The partner order form scanned with a courtesy booking, shown with the partner invoice. */
   | "partner-order"
   /** A booking made without signing in, confirmed by its link (D37). */
-  | "booking-confirm";
+  | "booking-confirm"
+  /** The "booking received" page shown right after a guest order: what was ordered. */
+  | "booking-received";
 
 export function documentToken(purpose: DocumentPurpose, id: string, secret: string): string {
   return createHmac("sha256", secret).update(`${purpose}:${id}`).digest("base64url");
