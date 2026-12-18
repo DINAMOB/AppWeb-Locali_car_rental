@@ -74,16 +74,36 @@ describe("findOrderDetails", () => {
   it("reads the order number after its label and the plate", () => {
     const text =
       "CITROEN SAINT-DENIS\nBon de commande N° : 784512\nVéhicule : C3 immat. GE 101 AE\n";
-    expect(findOrderDetails(text)).toEqual({ orderNumber: "784512", plate: "GE-101-AE" });
+    expect(findOrderDetails(text)).toEqual({
+      orderNumber: "784512",
+      plate: "GE-101-AE",
+      repairOrder: null,
+    });
   });
   it("reads a repair order and an older plate", () => {
     const text = "Ordre de réparation OR-2026-0042\nImmatriculation 4521 AB 974";
     expect(findOrderDetails(text)).toEqual({
-      orderNumber: "OR-2026-0042",
+      orderNumber: null,
       plate: "4521 AB 974",
+      repairOrder: "OR-2026-0042",
     });
   });
+  it("tells the order number from the repair order", () => {
+    const text = "BC n° A1234\nOR n° : 45-7788\nVéhicule GE-101-AE\nOrdre client ORANGE";
+    expect(findOrderDetails(text)).toEqual({
+      orderNumber: "A1234",
+      plate: "GE-101-AE",
+      repairOrder: "45-7788",
+    });
+  });
+  it("reads a repair order written without accents", () => {
+    expect(findOrderDetails("ORDRE DE REPARATION N 99881").repairOrder).toBe("99881");
+  });
   it("gives nothing it cannot find", () => {
-    expect(findOrderDetails("illisible")).toEqual({ orderNumber: null, plate: null });
+    expect(findOrderDetails("illisible")).toEqual({
+      orderNumber: null,
+      plate: null,
+      repairOrder: null,
+    });
   });
 });

@@ -4623,8 +4623,8 @@
       "repairOrder": "Repair order number",
       "scan": "Scan the order form",
       "reading": "Reading the order form…",
-      "read": "Order form read: check the number and the plate.",
-      "readFailed": "Could not read it: type the number and the plate."
+      "read": "Order form read: check the number, the plate and the repair order.",
+      "readFailed": "Could not read it: type the number, the plate and the repair order."
     },
     "errors": {
       "orderNumberRequired": "Give the order form number.",

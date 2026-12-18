@@ -56,7 +56,8 @@ export function readOrderNumber(raw: string | undefined): string | null {
 }
 
 /**
- * Form field of the partner's repair-order number (OR), read like the order number (readOrderNumber):
+ * Form field of the partner's repair-order number (OR), read like the order number (readOrderNumber,
+ * findOrderDetails):
  * with the number and the plate, needed to confirm the booking (D40).
  */
 export const REPAIR_ORDER_FIELD = "partnerRepairOrder";
@@ -82,27 +83,38 @@ export function readPlate(raw: string | undefined): string | null {
   return compact.length >= 4 && compact.length <= 12 && /\d/.test(compact) ? value : null;
 }
 
+/** Labels of the order number ("Bon de commande", "BC", "Dossier") and of the repair order ("OR"). */
+const ORDER_LABEL = String.raw`(?:COMMANDE|\bB\.?C\b\.?|DOSSIER)`;
+const REPAIR_ORDER_LABEL = String.raw`(?:ORDRE(?: DE)? R[EÉ]PARATION|\bO\.?R\b\.?)`;
+
+/** The number written after one of these labels: "N° de commande : 123456", "OR n° 45-7788". */
+function numberAfter(upper: string, label: string, plate: string | null): string | null {
+  const found = new RegExp(
+    `${label}[^A-Z0-9\\n]{0,12}(?:N[°O]?\\.?\\s*)?[:#]?\\s*([A-Z0-9][A-Z0-9/-]{3,})`,
+  ).exec(upper);
+  const candidate = found?.[1]?.replace(/[-/]+$/, "");
+  return candidate && /\d/.test(candidate) && readPlate(candidate) !== plate
+    ? readOrderNumber(candidate)
+    : null;
+}
+
 /**
- * Order number and plate found in the text read from a photo of the partner's order form (OCR,
- * in the browser). A guess for staff to check, never saved without them: either may be null.
+ * Order number, plate and repair-order number found in the text read from a photo of the partner's
+ * order form (OCR, in the browser). A guess for staff to check, never saved without them: any may
+ * be null.
  */
 export function findOrderDetails(text: string): {
   orderNumber: string | null;
   plate: string | null;
+  repairOrder: string | null;
 } {
   const upper = text.toUpperCase();
   const siv = /\b([A-Z]{2})[ -]?(\d{3})[ -]?([A-Z]{2})\b/.exec(upper);
   const old = /\b(\d{1,4}) ?([A-Z]{2,3}) ?(97[1-6]|\d{2})\b/.exec(upper);
   const plate = siv ? readPlate(siv[0]) : old ? readPlate(old[0]) : null;
-  // The number written after its label: "N° de commande : 123456", "OR 45-7788", "BC n° A1234".
-  const label =
-    /(?:COMMANDE|ORDRE(?: DE)? R[EÉ]PARATION|\bO\.?R\.?|\bB\.?C\.?|DOSSIER)[^A-Z0-9\n]{0,12}(?:N[°O]?\.?\s*)?[:#]?\s*([A-Z0-9][A-Z0-9/-]{3,})/.exec(
-      upper,
-    );
-  const candidate = label?.[1]?.replace(/[-/]+$/, "");
-  const orderNumber =
-    candidate && /\d/.test(candidate) && readPlate(candidate) !== plate
-      ? readOrderNumber(candidate)
-      : null;
-  return { orderNumber, plate };
+  return {
+    orderNumber: numberAfter(upper, ORDER_LABEL, plate),
+    plate,
+    repairOrder: numberAfter(upper, REPAIR_ORDER_LABEL, plate),
+  };
 }
