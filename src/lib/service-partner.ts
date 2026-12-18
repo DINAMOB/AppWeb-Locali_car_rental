@@ -55,6 +55,12 @@ export function readOrderNumber(raw: string | undefined): string | null {
   return value.length > 0 && value.length <= MAX_ORDER_NUMBER_LENGTH ? value : null;
 }
 
+/**
+ * Form field of the partner's repair-order number (OR), when its form gives one: optional, read like
+ * the order number (readOrderNumber), it does not confirm the booking (D40).
+ */
+export const REPAIR_ORDER_FIELD = "partnerRepairOrder";
+
 /** Field of the order form photo, kept with the booking as a one-page PDF (SERVICE_ORDER, D40). */
 export const ORDER_SCAN_FIELD = "orderScan";
 

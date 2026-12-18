@@ -461,6 +461,7 @@ async function eraseArchivedAccounts(c: RetentionCutoffs, dryRun: boolean) {
           customerNote: null,
           flightNumber: null,
           partnerVehiclePlate: null,
+          partnerRepairOrder: null,
           dailyRateNote: null,
         },
       }),

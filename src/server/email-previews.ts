@@ -115,8 +115,9 @@ export function buildEmailPreview(
       return partnerInvoiceEmail(TO, locale, {
         partner: "Citroën Exemple",
         invoice: { id: BOOKING_ID, number: "F-2026-000042", totalCents: 12_000 },
-        orderNumber: "OR-12345",
+        orderNumber: "BC-12345",
         plate: "AB-123-CD",
+        repairOrder: "OR-67890",
         reference: REFERENCE,
         driver: NAME,
       });

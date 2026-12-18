@@ -231,8 +231,11 @@ export async function createBooking(
      * rate read here (never sent by the browser), no discount, no deposit, invoiced to the
      * partner at once with its order number.
      */
-    /** Courtesy car (D34). Order number and plate may come later (D40): PENDING until then. */
-    partner?: { orderNumber: string | null; plate: string | null };
+    /**
+     * Courtesy car (D34). Order number and plate may come later (D40): PENDING until then. The
+     * repair-order number is optional and confirms nothing.
+     */
+    partner?: { orderNumber: string | null; plate: string | null; repairOrder?: string | null };
     /** Delivery / collection place typed by staff (null: the agency). Frozen on the contract. */
     places?: { pickup: string | null; dropoff: string | null };
     /**
@@ -398,6 +401,7 @@ export async function createBooking(
     billedToPartner: !!partner,
     serviceOrderNumber: partner?.orderNumber ?? null,
     partnerVehiclePlate: partner?.plate ?? null,
+    partnerRepairOrder: partner?.repairOrder ?? null,
     youngDriver: isYoungDriver(driver, start),
     discountCents: quote.discount?.amountCents ?? 0,
     discountPercent: quote.discount?.percent ?? null,

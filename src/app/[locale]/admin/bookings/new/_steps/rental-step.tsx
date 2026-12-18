@@ -79,6 +79,9 @@ export async function RentalStep({
   ]);
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const euros = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
+  // Courtesy car (D34): the car starts from the partner's garage unless staff typed another
+  // place (an emptied field stays empty: the agency). The return starts as the same place.
+  const pickupPlace = first(query[PLACE_FIELDS.pickup]) ?? (sav ? (partner?.address ?? "") : "");
   const timeSelect = (name: string, side: string, near: string[] = []) => {
     const value = first(query[name]) ?? defaultTime;
     return (
@@ -174,12 +177,13 @@ export async function RentalStep({
                 required={false}
                 fillForm={false}
                 maxLength={MAX_PLACE_LENGTH}
-                // Courtesy car (D34): the car starts from the partner's garage unless staff typed
-                // another place (an emptied field stays empty: the agency).
                 defaultValue={
-                  first(query[PLACE_FIELDS[side]]) ??
-                  (sav && side === "pickup" ? (partner?.address ?? "") : "")
+                  side === "pickup"
+                    ? pickupPlace
+                    : (first(query[PLACE_FIELDS.dropoff]) ?? pickupPlace)
                 }
+                // The return place copies the pick-up place until staff types another one.
+                follow={side === "dropoff" ? PLACE_FIELDS.pickup : undefined}
                 placeholder={AGENCY.address ?? t("places.agency")}
                 className={FIELD_CONTROL}
               />

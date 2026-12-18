@@ -11,6 +11,7 @@ import {
   ORDER_NUMBER_FIELD,
   PLATE_FIELD,
   readPlate,
+  REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
 
 /** Longest side of the photo: readable for the text recognition, light to send. */
@@ -52,19 +53,20 @@ async function readText(canvas: HTMLCanvasElement): Promise<string> {
 /**
  * The partner's order number and the plate of the customer's car (D40), typed or read from a photo
  * of the order form. The reading is a guess: staff check both fields before saving. The photo goes
- * with the form, as a PDF kept with the booking.
+ * with the form, as a PDF kept with the booking. The repair-order number is typed, always optional.
  */
 export function OrderScanFields({
-  defaults = { orderNumber: "", plate: "" },
+  defaults = { orderNumber: "", plate: "", repairOrder: "" },
   required = false,
   labels,
 }: {
-  defaults?: { orderNumber: string; plate: string };
-  /** Validating the order: both fields needed. Creating a booking: both may come later. */
+  defaults?: { orderNumber: string; plate: string; repairOrder: string };
+  /** Validating the order: number and plate needed. Creating a booking: both may come later. */
   required?: boolean;
   labels: {
     orderNumber: string;
     plate: string;
+    repairOrder: string;
     scan: string;
     reading: string;
     read: string;
@@ -73,6 +75,8 @@ export function OrderScanFields({
 }) {
   const [orderNumber, setOrderNumber] = useState(defaults.orderNumber);
   const [plate, setPlate] = useState(defaults.plate);
+  // Controlled like the others: a form action resets the fields it does not hold in state.
+  const [repairOrder, setRepairOrder] = useState(defaults.repairOrder);
   const [status, setStatus] = useState<"idle" | "reading" | "read" | "failed">("idle");
   const scanInput = useRef<HTMLInputElement>(null);
 
@@ -148,6 +152,16 @@ export function OrderScanFields({
             onBlur={(e) => setPlate(readPlate(e.target.value) ?? e.target.value)}
             required={required}
             maxLength={15}
+            autoComplete="off"
+            className={FIELD_CONTROL}
+          />
+        </Field>
+        <Field label={labels.repairOrder}>
+          <input
+            name={REPAIR_ORDER_FIELD}
+            value={repairOrder}
+            onChange={(e) => setRepairOrder(e.target.value)}
+            maxLength={MAX_ORDER_NUMBER_LENGTH}
             autoComplete="off"
             className={FIELD_CONTROL}
           />

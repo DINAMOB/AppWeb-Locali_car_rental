@@ -612,6 +612,8 @@ export function partnerInvoiceEmail(
     orderNumber: string;
     /** Plate of the customer car in repair, from the order form (D40). */
     plate: string;
+    /** The partner's repair-order number, when staff typed one. */
+    repairOrder?: string | null;
     reference: string;
     driver: string;
   },
@@ -637,6 +639,7 @@ export function partnerInvoiceEmail(
         driver: d.driver,
         total: formatCents(format, d.invoice.totalCents),
       }),
+      ...(d.repairOrder ? [t("partnerInvoice.repairOrder", { number: d.repairOrder })] : []),
     ],
     true,
   );

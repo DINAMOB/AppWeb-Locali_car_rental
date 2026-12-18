@@ -21,16 +21,20 @@ let customer: { id: string };
 let car: Awaited<ReturnType<typeof makeVehicle>>;
 let staff: { id: string; name: string };
 
-const staffTerms = (orderNumber: string | null, plate: string | null) => ({
+const staffTerms = (
+  orderNumber: string | null,
+  plate: string | null,
+  repairOrder: string | null = null,
+) => ({
   termsVersion: TERMS.version,
   termsAcceptedAt: new Date(),
   createdByStaffName: "Agence",
-  partner: { orderNumber, plate },
+  partner: { orderNumber, plate, repairOrder },
 });
 
 /** A courtesy car lent from just now, without an end unless one is given. */
 async function lend(
-  order: { orderNumber: string | null; plate: string | null },
+  order: { orderNumber: string | null; plate: string | null; repairOrder?: string },
   end: Date | null = null,
 ) {
   const start = new Date(Date.now() + 5 * 60_000);
@@ -40,7 +44,7 @@ async function lend(
     car.id,
     { start, end },
     expected,
-    staffTerms(order.orderNumber, order.plate),
+    staffTerms(order.orderNumber, order.plate, order.repairOrder),
     "fr",
     new Date(),
   );
@@ -90,13 +94,15 @@ describe("order form (confirmPartnerOrder, D40)", () => {
     expect(await isPartnerOrderPending(loan.id)).toBe(true);
     expect(await stageOf(loan.id)).toBe("order");
 
-    const order = { orderNumber: "BC-42", plate: "AB-123-CD" };
+    // The repair-order number is optional: saved with the order form, it confirms nothing alone.
+    const order = { orderNumber: "BC-42", plate: "AB-123-CD", repairOrder: "OR-7" };
     expect(await confirmPartnerOrder(staff, loan.id, order)).toBe("confirmed");
     const row = await prisma.booking.findUniqueOrThrow({ where: { id: loan.id } });
     expect(row).toMatchObject({
       status: "CONFIRMED",
       serviceOrderNumber: "BC-42",
       partnerVehiclePlate: "AB-123-CD",
+      partnerRepairOrder: "OR-7",
     });
     expect(await stageOf(loan.id)).toBe("ready");
     expect(
@@ -163,7 +169,7 @@ describe("Booking_partner_has_order_number", () => {
 
 describe("reception of a loan without an end (D42)", () => {
   it("sets the end and the price on the real days, and invoices the partner once", async () => {
-    const loan = await lend({ orderNumber: "BC-1", plate: "AB-123-CD" });
+    const loan = await lend({ orderNumber: "BC-1", plate: "AB-123-CD", repairOrder: "OR-1" });
     expect(loan.endAt).toBeNull();
     // An open loan is never extended: its end is its reception.
     expect(await extendByStaff(loan.id, inDays(5), "Staff", new Date())).toEqual({
@@ -206,7 +212,11 @@ describe("reception of a loan without an end (D42)", () => {
     const content = parseInvoiceContent(invoices[0].content);
     expect(invoices[0].totalCents).toBe(3 * PARTNER_RATE);
     expect(content.buyer.name).toBe("Garage Partenaire");
-    expect(content.order).toMatchObject({ number: "BC-1", plate: "AB-123-CD" });
+    expect(content.order).toMatchObject({
+      number: "BC-1",
+      plate: "AB-123-CD",
+      repairOrder: "OR-1",
+    });
     expect(await stageOf(loan.id)).toBe("invoiced");
 
     // A double submit invoices nothing more.

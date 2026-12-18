@@ -2,7 +2,13 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { ORDER_NUMBER_FIELD, PLATE_FIELD, readOrderNumber, readPlate } from "@/lib/service-partner";
+import {
+  ORDER_NUMBER_FIELD,
+  PLATE_FIELD,
+  readOrderNumber,
+  readPlate,
+  REPAIR_ORDER_FIELD,
+} from "@/lib/service-partner";
 import { requireAdmin } from "@/server/auth";
 import { sendSignLink, signForAgency } from "@/server/booking-documents";
 import { confirmPartnerOrder, isPartnerOrderPending, keepOrderScan } from "@/server/sav";
@@ -15,7 +21,7 @@ export type PartnerOrderState = {
 
 /**
  * Bound to a courtesy booking waiting for its order form (D40): number and plate checked by
- * staff, the booking is confirmed, signed for the agency and its contract sent to the customer.
+ * staff (the repair-order number too, optional), the booking is confirmed, signed for the agency and its contract sent to the customer.
  */
 export async function confirmPartnerOrderAction(
   bookingId: string,
@@ -32,13 +38,18 @@ export async function confirmPartnerOrderAction(
   if (!orderNumber) return { error: "orderNumberRequired" };
   const plate = readPlate(value(PLATE_FIELD));
   if (!plate) return { error: "plateRequired" };
+  const repairOrder = readOrderNumber(value(REPAIR_ORDER_FIELD));
   // The photo first: once confirmed, the booking leaves this form and a refusal would go unseen.
   // Refused, nothing is confirmed; staff take it again or validate without it. Already confirmed
   // or cancelled (another tab): no photo kept, and one kept meanwhile is removed again.
   if (!(await isPartnerOrderPending(bookingId))) return { error: "notPending" };
   const scan = await keepOrderScan(user, bookingId, formData);
   if (!scan.ok) return { error: "scanRefused" };
-  const result = await confirmPartnerOrder(user, bookingId, { orderNumber, plate });
+  const result = await confirmPartnerOrder(user, bookingId, {
+    orderNumber,
+    plate,
+    repairOrder,
+  });
   if (result !== "confirmed") {
     if (scan.scanId) await deleteScan(scan.scanId);
     return { error: "notPending" };

@@ -20,6 +20,7 @@ import {
   PLATE_FIELD,
   readOrderNumber,
   readPlate,
+  REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
 import { agencyDay } from "@/lib/driver";
 import { parseDriverForm } from "@/lib/driver-form";
@@ -181,6 +182,7 @@ export async function createAgencyBookingAction(
   if (!negotiated.ok) return { error: negotiated.error };
   const orderNumber = sav ? readOrderNumber(field(ORDER_NUMBER_FIELD)) : null;
   const plate = sav ? readPlate(field(PLATE_FIELD)) : null;
+  const repairOrder = sav ? readOrderNumber(field(REPAIR_ORDER_FIELD)) : null;
   // Delivery or collection elsewhere than the agency, frozen on the contract.
   const places = readPlaces(field(PLACE_FIELDS.pickup), field(PLACE_FIELDS.dropoff));
   // Their price (D38): road distance and flat fee, or the amount staff typed. The amount the
@@ -211,7 +213,7 @@ export async function createAgencyBookingAction(
         ),
       }),
       ...(sav
-        ? { partner: { orderNumber, plate } }
+        ? { partner: { orderNumber, plate, repairOrder } }
         : negotiated.value && { negotiatedRate: negotiated.value }),
     },
     locale,

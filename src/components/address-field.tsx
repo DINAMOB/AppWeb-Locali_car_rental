@@ -19,11 +19,14 @@ export function AddressField({
   placeholder,
   maxLength = 200,
   className,
+  follow,
   "aria-describedby": describedBy,
 }: {
   name?: string;
   defaultValue: string;
   required?: boolean;
+  /** Copies this other field of the form until it is typed apart (SuggestInput). */
+  follow?: string;
   /** Picking a suggestion also fills postalCode, city and country (the driver form). */
   fillForm?: boolean;
   placeholder?: string;
@@ -39,6 +42,7 @@ export function AddressField({
       name={name}
       defaultValue={defaultValue}
       required={required}
+      follow={follow}
       placeholder={placeholder}
       maxLength={maxLength}
       autoComplete="street-address"

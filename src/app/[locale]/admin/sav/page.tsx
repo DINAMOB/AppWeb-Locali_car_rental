@@ -129,6 +129,7 @@ async function SavCard({
           {b.partnerVehiclePlate
             ? t("order", { number: b.serviceOrderNumber, plate: b.partnerVehiclePlate })
             : t("orderNoPlate", { number: b.serviceOrderNumber })}
+          {b.partnerRepairOrder && ` · ${t("repairOrder", { number: b.partnerRepairOrder })}`}
         </p>
       )}
       {stage === "order" && (
@@ -137,11 +138,13 @@ async function SavCard({
           defaults={{
             orderNumber: b.serviceOrderNumber ?? "",
             plate: b.partnerVehiclePlate ?? "",
+            repairOrder: b.partnerRepairOrder ?? "",
           }}
           labels={{
             fields: {
               orderNumber: t("fields.orderNumber"),
               plate: t("fields.plate"),
+              repairOrder: t("fields.repairOrder"),
               scan: t("fields.scan"),
               reading: t("fields.reading"),
               read: t("fields.read"),

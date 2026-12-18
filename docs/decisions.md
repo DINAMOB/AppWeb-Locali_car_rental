@@ -353,6 +353,11 @@ Véhicule de courtoisie (porteur, 11/12/2026) : à `/admin/bookings/new`, le lie
 du partenaire (`ServicePartner.address`, `/admin/partner`), l'agence peut le changer ou le vider ; les frais de livraison
 valent 0 € par défaut (D38), l'agence peut en saisir ou vider le champ pour retrouver le calcul habituel.
 
+N° d'ordre de réparation (porteur, 18/12/2026) : troisième case du bon de commande (D40), facultative
+(`Booking.partnerRepairOrder`, migration `sav_repair_order`). Elle ne confirme rien : numéro et immatriculation
+décident toujours de l'attente. Recopiée sur la facture du partenaire (`order.repairOrder`, absente des anciennes)
+et dans son e-mail ; effacée avec les textes du client à l'archivage (`retention.ts`).
+
 ### D35. Fin de la liste du porteur : scan des papiers du véhicule, permis en un clic, parcours agence — Pris (porteur, 27/11/2026)
 
 - **Scan** : gardé pour les seuls papiers du véhicule (factures fournisseurs et nouveau type `VEHICLE_DOCUMENT` :

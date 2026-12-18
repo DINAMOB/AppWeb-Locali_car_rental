@@ -30,6 +30,7 @@ export function listSavBookings(now: Date) {
       endAt: true,
       serviceOrderNumber: true,
       partnerVehiclePlate: true,
+      partnerRepairOrder: true,
       user: { select: { name: true } },
       vehicle: { select: { brand: true, model: true, plate: true } },
       inspections: { select: { kind: true } },
@@ -53,12 +54,13 @@ export function savStage(b: Pick<SavBooking, "status" | "inspections" | "invoice
 
 /**
  * The partner's order form, number and plate checked by staff: the courtesy booking is confirmed.
+ * The repair-order number, optional, is saved as typed (null: none).
  * Only while it waits (PENDING): a confirmed booking keeps the number printed on its documents.
  */
 export async function confirmPartnerOrder(
   actor: AuditActor,
   bookingId: string,
-  order: { orderNumber: string; plate: string },
+  order: { orderNumber: string; plate: string; repairOrder?: string | null },
 ): Promise<"confirmed" | "notPending"> {
   return prisma.$transaction(async (tx) => {
     const { count } = await tx.booking.updateMany({
@@ -66,6 +68,7 @@ export async function confirmPartnerOrder(
       data: {
         serviceOrderNumber: order.orderNumber,
         partnerVehiclePlate: order.plate,
+        partnerRepairOrder: order.repairOrder ?? null,
         status: "CONFIRMED",
       },
     });

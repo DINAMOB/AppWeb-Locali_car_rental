@@ -88,10 +88,11 @@ export type InvoiceContent = {
    */
   buyer: { name: string; email: string; address: Nullable; vatNumber?: Nullable };
   /**
-   * Partner invoice only: its purchase-order number, who drove the courtesy car and the plate of
-   * the customer car in repair (plate: added 2026-12-04, absent from earlier invoices).
+   * Partner invoice only: its purchase-order number, who drove the courtesy car, the plate of the
+   * customer car in repair (plate: added 2026-12-04) and the partner's repair-order number when
+   * given (repairOrder: added 2026-12-18). Both absent from earlier invoices.
    */
-  order?: { number: string; driver: string; plate?: string } | null;
+  order?: { number: string; driver: string; plate?: string; repairOrder?: string } | null;
   booking: { reference: string; startAt: string; endAt: string };
   vehicle: { brand: string; model: string; plate: string };
   /**
@@ -150,7 +151,7 @@ export type InvoiceSource = {
   /** When it was paid: the issue date by default; null = not settled yet (a balance is due). */
   paidAt?: Date | null;
   /** Billed to the after-sales partner: paid later on this invoice, not at the counter. */
-  order?: { number: string; driver: string; plate?: string } | null;
+  order?: { number: string; driver: string; plate?: string; repairOrder?: string } | null;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */

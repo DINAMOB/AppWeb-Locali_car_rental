@@ -883,6 +883,7 @@
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
       "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
+      "partnerRepairOrder": "Ordre de réparation du partenaire : {number}",
       "partnerOrderScanMissing": "Bon de commande sans photo : ajoutez-la, elle accompagne la facture du partenaire.",
       "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
       "problems": "À régler sur cette réservation",
@@ -1676,6 +1677,7 @@
       "body": "Bonjour, voici la facture du véhicule de courtoisie prêté pour la réservation {reference} :",
       "button": "Ouvrir la facture, le contrat et le bon de commande",
       "details": "Facture {number}, bon de commande {order} (véhicule du client {plate}), véhicule de courtoisie prêté à {driver}. Total TTC : {total}.",
+      "repairOrder": "Ordre de réparation : {number}.",
       "note": "La facture, le contrat signé et le bon de commande du véhicule de courtoisie s'ouvrent, s'impriment ou s'enregistrent en PDF depuis le lien. Ce lien ouvre ces documents seulement."
     },
     "customerInvoice": {
@@ -2261,6 +2263,7 @@
     "orderNumber": "Bon de commande : {number}",
     "orderDriver": "Véhicule de courtoisie prêté à : {name}",
     "orderPlate": "Véhicule du client en réparation : {plate}",
+    "orderRepair": "Ordre de réparation : {number}",
     "partnerOrderScan": "Bon de commande scanné (PDF)",
     "payOnInvoice": "À régler à réception de la facture, en rappelant son numéro et le bon de commande.",
     "deliveryLine": "Livraison et reprise",
@@ -4606,6 +4609,7 @@
     "dates": "Dates",
     "order": "Bon n° {number} · {plate}",
     "orderNoPlate": "Bon n° {number}",
+    "repairOrder": "OR n° {number}",
     "openFile": "Ouvrir la réservation",
     "handOver": "Remettre le véhicule",
     "receive": "Valider la réception",
@@ -4616,6 +4620,7 @@
     "fields": {
       "orderNumber": "N° de bon de commande",
       "plate": "Immatriculation du véhicule du client",
+      "repairOrder": "N° d'ordre de réparation",
       "scan": "Scanner le bon de commande",
       "reading": "Lecture du bon…",
       "read": "Bon lu : vérifiez le numéro et l'immatriculation.",

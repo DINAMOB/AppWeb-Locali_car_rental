@@ -170,6 +170,7 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
         reference: true,
         serviceOrderNumber: true,
         partnerVehiclePlate: true,
+        partnerRepairOrder: true,
         driverName: true,
         user: { select: { name: true } },
         invoices: {
@@ -187,6 +188,7 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
       invoice,
       orderNumber: booking.serviceOrderNumber ?? "",
       plate: booking.partnerVehiclePlate ?? "",
+      repairOrder: booking.partnerRepairOrder,
       reference: booking.reference,
       driver: booking.driverName ?? booking.user.name,
     }),

@@ -119,6 +119,9 @@ export function InvoicePdf({
                 {content.order.plate && (
                   <Text>{t("orderPlate", { plate: content.order.plate })}</Text>
                 )}
+                {content.order.repairOrder && (
+                  <Text>{t("orderRepair", { number: pdfText(content.order.repairOrder) })}</Text>
+                )}
               </>
             )}
           </View>
