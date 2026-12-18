@@ -360,6 +360,8 @@ et dans son e-mail ; effacée avec les textes du client à l'archivage (`retenti
 Obligatoire (porteur, 18/12/2026) : sans elle, comme sans numéro ni immatriculation, la réservation reste en attente
 (`createBooking`) et la validation du bon la demande (`repairOrderRequired`). Contrôle applicatif seulement : les
 prêts déjà confirmés sans ce numéro restent valides (pas de contrainte en base).
+Lue sur la photo du bon (porteur, 19/12/2026) : après « Ordre de réparation » ou « OR », comme le numéro après « Bon de
+commande », « BC » ou « Dossier » (`findOrderDetails`) ; une proposition que l'agence vérifie.
 
 ### D35. Fin de la liste du porteur : scan des papiers du véhicule, permis en un clic, parcours agence — Pris (porteur, 27/11/2026)
 

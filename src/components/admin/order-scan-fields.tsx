@@ -53,7 +53,7 @@ async function readText(canvas: HTMLCanvasElement): Promise<string> {
 /**
  * The partner's order number and the plate of the customer's car (D40), typed or read from a photo
  * of the order form. The reading is a guess: staff check both fields before saving. The photo goes
- * with the form, as a PDF kept with the booking. The repair-order number is typed (not read).
+ * with the form, as a PDF kept with the booking. The repair-order number is read the same way.
  */
 export function OrderScanFields({
   defaults = { orderNumber: "", plate: "", repairOrder: "" },
@@ -101,7 +101,8 @@ export function OrderScanFields({
       const found = findOrderDetails(await readText(canvas));
       if (found.orderNumber) setOrderNumber(found.orderNumber);
       if (found.plate) setPlate(found.plate);
-      setStatus(found.orderNumber || found.plate ? "read" : "failed");
+      if (found.repairOrder) setRepairOrder(found.repairOrder);
+      setStatus(found.orderNumber || found.plate || found.repairOrder ? "read" : "failed");
     } catch {
       setStatus("failed");
     }

@@ -4623,8 +4623,8 @@
       "repairOrder": "N° d'ordre de réparation",
       "scan": "Scanner le bon de commande",
       "reading": "Lecture du bon…",
-      "read": "Bon lu : vérifiez le numéro et l'immatriculation.",
-      "readFailed": "Lecture impossible : tapez le numéro et l'immatriculation."
+      "read": "Bon lu : vérifiez le numéro, l'immatriculation et l'ordre de réparation.",
+      "readFailed": "Lecture impossible : tapez le numéro, l'immatriculation et l'ordre de réparation."
     },
     "errors": {
       "orderNumberRequired": "Indiquez le numéro du bon de commande.",
