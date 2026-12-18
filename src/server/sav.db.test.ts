@@ -34,7 +34,7 @@ const staffTerms = (
 
 /** A courtesy car lent from just now, without an end unless one is given. */
 async function lend(
-  order: { orderNumber: string | null; plate: string | null; repairOrder?: string },
+  order: { orderNumber: string | null; plate: string | null; repairOrder?: string | null },
   end: Date | null = null,
 ) {
   const start = new Date(Date.now() + 5 * 60_000);
@@ -44,7 +44,11 @@ async function lend(
     car.id,
     { start, end },
     expected,
-    staffTerms(order.orderNumber, order.plate, order.repairOrder),
+    staffTerms(
+      order.orderNumber,
+      order.plate,
+      order.repairOrder === undefined ? order.orderNumber && "OR-1" : order.repairOrder,
+    ),
     "fr",
     new Date(),
   );
@@ -94,7 +98,6 @@ describe("order form (confirmPartnerOrder, D40)", () => {
     expect(await isPartnerOrderPending(loan.id)).toBe(true);
     expect(await stageOf(loan.id)).toBe("order");
 
-    // The repair-order number is optional: saved with the order form, it confirms nothing alone.
     const order = { orderNumber: "BC-42", plate: "AB-123-CD", repairOrder: "OR-7" };
     expect(await confirmPartnerOrder(staff, loan.id, order)).toBe("confirmed");
     const row = await prisma.booking.findUniqueOrThrow({ where: { id: loan.id } });
@@ -110,11 +113,17 @@ describe("order form (confirmPartnerOrder, D40)", () => {
     ).toBe(1);
 
     // Confirmed: the number printed on its documents never changes.
-    const again = { orderNumber: "BC-99", plate: "ZZ-999-ZZ" };
+    const again = { orderNumber: "BC-99", plate: "ZZ-999-ZZ", repairOrder: "OR-9" };
     expect(await confirmPartnerOrder(staff, loan.id, again)).toBe("notPending");
     expect(
       (await prisma.booking.findUniqueOrThrow({ where: { id: loan.id } })).serviceOrderNumber,
     ).toBe("BC-42");
+  });
+
+  it("waits for the repair-order number too", async () => {
+    const loan = await lend({ orderNumber: "BC-3", plate: "AB-123-CD", repairOrder: null });
+    expect(loan.status).toBe("PENDING");
+    expect(await isPartnerOrderPending(loan.id)).toBe(true);
   });
 
   it("never confirms an ordinary booking", async () => {
@@ -131,7 +140,7 @@ describe("order form (confirmPartnerOrder, D40)", () => {
     );
     if (!booked.ok) throw new Error(booked.error);
     expect(booked.booking.status).toBe("PENDING");
-    const order = { orderNumber: "BC-1", plate: "AB-123-CD" };
+    const order = { orderNumber: "BC-1", plate: "AB-123-CD", repairOrder: "OR-1" };
     expect(await confirmPartnerOrder(staff, booked.booking.id, order)).toBe("notPending");
   });
 
@@ -142,7 +151,7 @@ describe("order form (confirmPartnerOrder, D40)", () => {
       data: { startAt: new Date(Date.now() - 3 * HOUR) },
     });
     expect(await expireStaleBookings(new Date())).toBe(0);
-    const order = { orderNumber: "BC-7", plate: "AB-123-CD" };
+    const order = { orderNumber: "BC-7", plate: "AB-123-CD", repairOrder: "OR-7" };
     expect(await confirmPartnerOrder(staff, loan.id, order)).toBe("confirmed");
   });
 });

@@ -242,7 +242,7 @@ describe("courtesy car lent without an end (SAV)", () => {
     termsVersion: TERMS.version,
     termsAcceptedAt: new Date(),
     createdByStaffName: "Agence",
-    partner: { orderNumber: "BC-1", plate: "AB-123-CD" },
+    partner: { orderNumber: "BC-1", plate: "AB-123-CD", repairOrder: "OR-1" },
   };
   const lend = (start: Date) =>
     createBooking(customer.id, car.id, { start, end: null }, 0, staffTerms, "fr", new Date());

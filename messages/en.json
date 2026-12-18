@@ -4629,6 +4629,7 @@
     "errors": {
       "orderNumberRequired": "Give the order form number.",
       "plateRequired": "Give the plate of the customer's car (for example AB-123-CD).",
+      "repairOrderRequired": "Give the repair order number.",
       "notPending": "This booking no longer waits for an order form.",
       "scanRefused": "The order form photo could not be kept: nothing is validated. Take the photo again, or validate without it and add it from the booking."
     }

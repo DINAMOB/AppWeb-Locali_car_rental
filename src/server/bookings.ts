@@ -235,7 +235,7 @@ export async function createBooking(
      * Courtesy car (D34). Order number and plate may come later (D40): PENDING until then. The
      * repair-order number is optional and confirms nothing.
      */
-    partner?: { orderNumber: string | null; plate: string | null; repairOrder?: string | null };
+    partner?: { orderNumber: string | null; plate: string | null; repairOrder: string | null };
     /** Delivery / collection place typed by staff (null: the agency). Frozen on the contract. */
     places?: { pickup: string | null; dropoff: string | null };
     /**
@@ -375,9 +375,10 @@ export async function createBooking(
     endAt: end,
     // Everything at the counter (D32): deposit and payment are taken there, so a booking is
     // confirmed at once. Only a guest booking waits for its link (terms.expiresAt), PENDING.
-    // A courtesy car waits for the partner's order form (number and plate, D40).
+    // A courtesy car waits for the partner's order form (number, plate and repair order, D40).
     status:
-      bookingTerms.expiresAt || (partner && !(partner.orderNumber && partner.plate))
+      bookingTerms.expiresAt ||
+      (partner && !(partner.orderNumber && partner.plate && partner.repairOrder))
         ? ("PENDING" as const)
         : ("CONFIRMED" as const),
     depositStatus: "ON_SITE" as const,

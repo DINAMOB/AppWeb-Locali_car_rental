@@ -56,8 +56,8 @@ export function readOrderNumber(raw: string | undefined): string | null {
 }
 
 /**
- * Form field of the partner's repair-order number (OR), when its form gives one: optional, read like
- * the order number (readOrderNumber), it does not confirm the booking (D40).
+ * Form field of the partner's repair-order number (OR), read like the order number (readOrderNumber):
+ * with the number and the plate, needed to confirm the booking (D40).
  */
 export const REPAIR_ORDER_FIELD = "partnerRepairOrder";
 

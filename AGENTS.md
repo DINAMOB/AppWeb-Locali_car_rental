@@ -214,8 +214,8 @@ Conséquences :
 
 - Véhicule de courtoisie : `createBooking` avec `terms.partner` (agence seulement) : tarif lu dans `ServicePartner`,
   sans remise ni caution. Onglet `/admin/sav` (`src/server/sav.ts`).
-- Bon de commande (D40) : numéro **et** immatriculation du véhicule du client (`partnerVehiclePlate`). Sans eux la
-  réservation reste `PENDING` (n° d'ordre de réparation `partnerRepairOrder` : facultatif, ne confirme rien) ;
+- Bon de commande (D40) : numéro, immatriculation du véhicule du client (`partnerVehiclePlate`) **et** n° d'ordre de
+  réparation (`partnerRepairOrder`). Sans les trois la réservation reste `PENDING` ;
   `confirmPartnerOrder` la confirme, signe pour l'agence et envoie le contrat au client.
   Contrainte `Booking_partner_has_order_number` (migration `sav_order`) : la recopier si les migrations sont régénérées.
 - Scan du bon : photo lue dans le navigateur (tesseract.js, fichiers servis par `/ocr`, copiés par

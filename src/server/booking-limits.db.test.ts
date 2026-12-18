@@ -123,7 +123,11 @@ describe("courtesy car waiting for its order form (D40)", () => {
       cars[0].id,
       { start, end: inDays(5) },
       3200 * 5,
-      { ...terms(), createdByStaffName: "Agence", partner: { orderNumber: null, plate: null } },
+      {
+        ...terms(),
+        createdByStaffName: "Agence",
+        partner: { orderNumber: null, plate: null, repairOrder: null },
+      },
       "fr",
       new Date(),
     );

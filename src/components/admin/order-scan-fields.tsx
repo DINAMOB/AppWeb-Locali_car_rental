@@ -53,7 +53,7 @@ async function readText(canvas: HTMLCanvasElement): Promise<string> {
 /**
  * The partner's order number and the plate of the customer's car (D40), typed or read from a photo
  * of the order form. The reading is a guess: staff check both fields before saving. The photo goes
- * with the form, as a PDF kept with the booking. The repair-order number is typed, always optional.
+ * with the form, as a PDF kept with the booking. The repair-order number is typed (not read).
  */
 export function OrderScanFields({
   defaults = { orderNumber: "", plate: "", repairOrder: "" },
@@ -61,7 +61,7 @@ export function OrderScanFields({
   labels,
 }: {
   defaults?: { orderNumber: string; plate: string; repairOrder: string };
-  /** Validating the order: number and plate needed. Creating a booking: both may come later. */
+  /** Validating the order: number, plate and repair order needed. Creating a booking: they may come later. */
   required?: boolean;
   labels: {
     orderNumber: string;
@@ -161,6 +161,7 @@ export function OrderScanFields({
             name={REPAIR_ORDER_FIELD}
             value={repairOrder}
             onChange={(e) => setRepairOrder(e.target.value)}
+            required={required}
             maxLength={MAX_ORDER_NUMBER_LENGTH}
             autoComplete="off"
             className={FIELD_CONTROL}

@@ -357,6 +357,9 @@ N° d'ordre de réparation (porteur, 18/12/2026) : troisième case du bon de com
 (`Booking.partnerRepairOrder`, migration `sav_repair_order`). Elle ne confirme rien : numéro et immatriculation
 décident toujours de l'attente. Recopiée sur la facture du partenaire (`order.repairOrder`, absente des anciennes)
 et dans son e-mail ; effacée avec les textes du client à l'archivage (`retention.ts`).
+Obligatoire (porteur, 18/12/2026) : sans elle, comme sans numéro ni immatriculation, la réservation reste en attente
+(`createBooking`) et la validation du bon la demande (`repairOrderRequired`). Contrôle applicatif seulement : les
+prêts déjà confirmés sans ce numéro restent valides (pas de contrainte en base).
 
 ### D35. Fin de la liste du porteur : scan des papiers du véhicule, permis en un clic, parcours agence — Pris (porteur, 27/11/2026)
 
