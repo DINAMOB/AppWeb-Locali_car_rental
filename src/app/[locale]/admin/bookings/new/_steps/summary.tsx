@@ -341,8 +341,8 @@ export async function AgencySummary({
 }
 
 /**
- * The partner's order form (D40): number and plate typed or read from a photo, or later; the
- * repair-order number if there is one.
+ * The partner's order form (D40): number and plate typed or read from a photo, and the repair-order
+ * number; any of them may come later (the booking then waits).
  */
 async function SavOrderFields() {
   const t = await getTranslations("Sav.fields");

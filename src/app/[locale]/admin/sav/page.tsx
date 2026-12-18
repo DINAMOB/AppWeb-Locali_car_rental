@@ -155,6 +155,7 @@ async function SavCard({
             errors: {
               orderNumberRequired: t("errors.orderNumberRequired"),
               plateRequired: t("errors.plateRequired"),
+              repairOrderRequired: t("errors.repairOrderRequired"),
               notPending: t("errors.notPending"),
               scanRefused: t("errors.scanRefused"),
             },

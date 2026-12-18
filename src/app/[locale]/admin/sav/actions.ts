@@ -15,13 +15,14 @@ import { confirmPartnerOrder, isPartnerOrderPending, keepOrderScan } from "@/ser
 import { deleteScan } from "@/server/scans";
 
 export type PartnerOrderState = {
-  error?: "orderNumberRequired" | "plateRequired" | "notPending" | "scanRefused";
+  error?:
+    "orderNumberRequired" | "plateRequired" | "repairOrderRequired" | "notPending" | "scanRefused";
   done?: boolean;
 };
 
 /**
  * Bound to a courtesy booking waiting for its order form (D40): number and plate checked by
- * staff (the repair-order number too, optional), the booking is confirmed, signed for the agency and its contract sent to the customer.
+ * staff (the repair-order number too), the booking is confirmed, signed for the agency and its contract sent to the customer.
  */
 export async function confirmPartnerOrderAction(
   bookingId: string,
@@ -39,6 +40,7 @@ export async function confirmPartnerOrderAction(
   const plate = readPlate(value(PLATE_FIELD));
   if (!plate) return { error: "plateRequired" };
   const repairOrder = readOrderNumber(value(REPAIR_ORDER_FIELD));
+  if (!repairOrder) return { error: "repairOrderRequired" };
   // The photo first: once confirmed, the booking leaves this form and a refusal would go unseen.
   // Refused, nothing is confirmed; staff take it again or validate without it. Already confirmed
   // or cancelled (another tab): no photo kept, and one kept meanwhile is removed again.

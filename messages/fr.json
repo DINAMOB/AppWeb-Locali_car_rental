@@ -4629,6 +4629,7 @@
     "errors": {
       "orderNumberRequired": "Indiquez le numéro du bon de commande.",
       "plateRequired": "Indiquez l'immatriculation du véhicule du client (par exemple AB-123-CD).",
+      "repairOrderRequired": "Indiquez le n° d'ordre de réparation.",
       "notPending": "Cette réservation n'attend plus de bon de commande.",
       "scanRefused": "La photo du bon n'a pas pu être gardée : rien n'est validé. Reprenez la photo, ou validez sans elle et ajoutez-la depuis la réservation."
     }

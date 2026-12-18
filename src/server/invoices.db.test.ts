@@ -188,7 +188,7 @@ describe("extensions", () => {
       {
         ...terms(),
         createdByStaffName: "Agence",
-        partner: { orderNumber: "BC-1", plate: "AB-123-CD" },
+        partner: { orderNumber: "BC-1", plate: "AB-123-CD", repairOrder: "OR-1" },
       },
       "fr",
       new Date(),
