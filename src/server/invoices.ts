@@ -93,6 +93,7 @@ export async function issueInvoice(
       billedToPartner: true,
       serviceOrderNumber: true,
       partnerVehiclePlate: true,
+      partnerRepairOrder: true,
       vehicle: { select: { brand: true, model: true, plate: true } },
       user: { select: { name: true, email: true } },
       extensions: {
@@ -158,6 +159,7 @@ export async function issueInvoice(
       number: booking.serviceOrderNumber ?? "",
       driver,
       ...(booking.partnerVehiclePlate && { plate: booking.partnerVehiclePlate }),
+      ...(booking.partnerRepairOrder && { repairOrder: booking.partnerRepairOrder }),
     },
     booking: { reference: booking.reference, startAt: booking.startAt, endAt: billedEnd },
     vehicle: booking.vehicle,
@@ -343,6 +345,7 @@ export async function issueExtensionInvoice(
           driverAddress: true,
           billedToPartner: true,
           serviceOrderNumber: true,
+          partnerRepairOrder: true,
           vehicle: { select: { brand: true, model: true, plate: true } },
           user: { select: { name: true, email: true } },
         },
@@ -368,7 +371,11 @@ export async function issueExtensionInvoice(
           vatNumber: partner.vatNumber,
         }
       : { name: driver, email: booking.user.email, address: booking.driverAddress },
-    order: partner && { number: booking.serviceOrderNumber ?? "", driver },
+    order: partner && {
+      number: booking.serviceOrderNumber ?? "",
+      driver,
+      ...(booking.partnerRepairOrder && { repairOrder: booking.partnerRepairOrder }),
+    },
     booking: { reference: booking.reference, startAt: ext.previousEndAt, endAt: ext.newEndAt },
     vehicle: booking.vehicle,
     days: ext.extraDays,

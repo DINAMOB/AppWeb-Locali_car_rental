@@ -114,6 +114,9 @@ export async function InvoiceDocument({
               <p className="font-medium">{t("orderNumber", { number: content.order.number })}</p>
               <p>{t("orderDriver", { name: content.order.driver })}</p>
               {content.order.plate && <p>{t("orderPlate", { plate: content.order.plate })}</p>}
+              {content.order.repairOrder && (
+                <p>{t("orderRepair", { number: content.order.repairOrder })}</p>
+              )}
             </>
           )}
         </Party>

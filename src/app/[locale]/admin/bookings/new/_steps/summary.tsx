@@ -340,7 +340,10 @@ export async function AgencySummary({
   );
 }
 
-/** The partner's order form (D40): number and plate typed or read from a photo, or later. */
+/**
+ * The partner's order form (D40): number and plate typed or read from a photo, or later; the
+ * repair-order number if there is one.
+ */
 async function SavOrderFields() {
   const t = await getTranslations("Sav.fields");
   return (
@@ -348,6 +351,7 @@ async function SavOrderFields() {
       labels={{
         orderNumber: t("orderNumber"),
         plate: t("plate"),
+        repairOrder: t("repairOrder"),
         scan: t("scan"),
         reading: t("reading"),
         read: t("read"),

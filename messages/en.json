@@ -883,6 +883,7 @@
       "rescheduleRate": "Daily rate (€)",
       "rescheduleRateNote": "Reason for the new rate",
       "partnerWaiting": "After-sales courtesy car waiting for the order form: validate it in the after-sales tab.",
+      "partnerRepairOrder": "Partner's repair order: {number}",
       "partnerOrderScanMissing": "Order form without a photo: add it, it goes with the partner’s invoice.",
       "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
       "problems": "To sort out on this booking",
@@ -1676,6 +1677,7 @@
       "body": "Hello, here is the invoice for the courtesy car lent for booking {reference}:",
       "button": "Open the invoice, the contract and the order form",
       "details": "Invoice {number}, purchase order {order} (customer car {plate}), courtesy car lent to {driver}. Total incl. VAT: {total}.",
+      "repairOrder": "Repair order: {number}.",
       "note": "The invoice, the courtesy car's signed contract and the order form open, print or save as PDF from the link. This link opens these documents only."
     },
     "customerInvoice": {
@@ -2261,6 +2263,7 @@
     "orderNumber": "Purchase order: {number}",
     "orderDriver": "Courtesy car lent to: {name}",
     "orderPlate": "Customer car in repair: {plate}",
+    "orderRepair": "Repair order: {number}",
     "partnerOrderScan": "Scanned order form (PDF)",
     "payOnInvoice": "Payable on receipt of this invoice, quoting its number and the purchase order.",
     "deliveryLine": "Delivery and collection",
@@ -4606,6 +4609,7 @@
     "dates": "Dates",
     "order": "Order {number} · {plate}",
     "orderNoPlate": "Order {number}",
+    "repairOrder": "Repair order {number}",
     "openFile": "Open the booking",
     "handOver": "Hand over the car",
     "receive": "Record the reception",
@@ -4616,6 +4620,7 @@
     "fields": {
       "orderNumber": "Order form number",
       "plate": "Plate of the customer's car",
+      "repairOrder": "Repair order number",
       "scan": "Scan the order form",
       "reading": "Reading the order form…",
       "read": "Order form read: check the number and the plate.",

@@ -419,6 +419,9 @@ model Booking {
   serviceOrderNumber      String?
   /// Plate of the customer's own car, in repair at the partner (D40): on the order form.
   partnerVehiclePlate     String?
+  /// The partner's repair-order number (OR), when its form gives one: optional, printed on its
+  /// invoice; it does not decide PENDING / CONFIRMED (D40).
+  partnerRepairOrder      String?
   /// Optional, typed by the customer when booking: arrival flight, and a free note for the agency.
   flightNumber            String?
   /// Delivery and collection by the agency (D38), already in totalCents: distance fee (IK) plus a

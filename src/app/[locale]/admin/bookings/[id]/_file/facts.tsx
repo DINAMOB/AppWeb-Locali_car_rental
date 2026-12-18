@@ -166,6 +166,11 @@ export async function BookingFacts({
                 })
               : ta("bookingFile.partnerWaiting")}
           </p>
+          {booking.partnerRepairOrder && (
+            <p className="text-sm">
+              {ta("bookingFile.partnerRepairOrder", { number: booking.partnerRepairOrder })}
+            </p>
+          )}
           {/* The partner's order form, scanned with the booking (D40). */}
           <ScanSection kind="SERVICE_ORDER" targetId={booking.id} level={3} collapsible />
         </div>

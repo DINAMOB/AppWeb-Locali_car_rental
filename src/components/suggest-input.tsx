@@ -24,9 +24,12 @@ export function SuggestInput<T extends { label: string }>({
   onSearched,
   onTyped,
   status,
+  follow,
   "aria-describedby": describedBy,
 }: {
   name: string;
+  /** Name of another field of the form this one copies until it is typed apart. */
+  follow?: string;
   defaultValue: string;
   required?: boolean;
   placeholder?: string;
@@ -86,6 +89,30 @@ export function SuggestInput<T extends { label: string }>({
     el.addEventListener("suggest-fill", onFill);
     return () => el.removeEventListener("suggest-fill", onFill);
   }, []);
+
+  // `follow`: copies another field of the form while it still shows the same text (the return
+  // place starts as the pick-up place). Typing something else here stops it.
+  useEffect(() => {
+    const el = input.current;
+    const other = follow ? el?.form?.elements.namedItem(follow) : null;
+    if (!el || !(other instanceof HTMLInputElement)) return;
+    let last = other.value;
+    const onOther = () => {
+      if (el.value === last && el.value !== other.value) {
+        // The DOM value first: AutoSubmitForm may send the form within this same event.
+        el.value = other.value;
+        typed.current = false;
+        setValue(other.value);
+      }
+      last = other.value;
+    };
+    other.addEventListener("input", onOther);
+    other.addEventListener("change", onOther);
+    return () => {
+      other.removeEventListener("input", onOther);
+      other.removeEventListener("change", onOther);
+    };
+  }, [follow]);
 
   useEffect(() => {
     if (!typed.current) return;

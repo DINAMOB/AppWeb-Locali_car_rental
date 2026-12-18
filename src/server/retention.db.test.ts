@@ -109,6 +109,7 @@ describe("archived accounts", () => {
       customerNote: "Hôtel du Port, chambre 12",
       flightNumber: "UU975",
       partnerVehiclePlate: "AB-123-CD",
+      partnerRepairOrder: "OR-77",
       dailyRateNote: "Client fidèle M. Test",
     });
     await prisma.user.update({
@@ -131,6 +132,7 @@ describe("archived accounts", () => {
           customerNote: true,
           flightNumber: true,
           partnerVehiclePlate: true,
+          partnerRepairOrder: true,
           dailyRateNote: true,
         },
       }),
@@ -144,6 +146,7 @@ describe("archived accounts", () => {
       customerNote: null,
       flightNumber: null,
       partnerVehiclePlate: null,
+      partnerRepairOrder: null,
       dailyRateNote: null,
     });
   });

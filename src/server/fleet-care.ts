@@ -553,6 +553,7 @@ export function getBookingInspections(bookingId: string) {
       billedToPartner: true,
       serviceOrderNumber: true,
       partnerVehiclePlate: true,
+      partnerRepairOrder: true,
       depositCents: true,
       discountCents: true,
       discountPercent: true,
