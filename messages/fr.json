@@ -1533,7 +1533,7 @@
       "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour.",
       "status": "Statut : confirmée. La caution et le paiement se font au comptoir, à la remise du véhicule.",
       "statusToConfirm": "Statut : à confirmer, par le lien reçu dans l'autre e-mail. Sans ce clic, la réservation sera annulée.",
-      "terms": "Vous avez accepté les conditions générales de location, version {version}. Votre contrat de location, qui en reprend le texte complet, est dans votre espace client : {url}",
+      "terms": "Vous avez accepté les conditions générales de location, version {version}, à lire sur notre site : {url}. Votre contrat de location en reprend le texte complet.",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
       "button": "Voir ma réservation",
       "note": "Pour toute question, indiquez la référence {reference}.",

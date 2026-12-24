@@ -658,7 +658,7 @@ Une réservation prise par l'agence au-delà de la durée en ligne suit la même
 
 ### D58. Sauvegardes chiffrées hors serveur et supervision externe — À valider (audit 16/12/2026)
 
-Complète D5. Chaque nuit, `deploy/backup.sh` garde le dump (14 jours) et l'archive des photos (7 jours) sur le
+Complète D5. Chaque nuit, `deploy/backup.sh` garde le dump (14 jours) et l'archive des photos (10 jours) sur le
 serveur, en clair (à côté de la base, rien de plus à voler), et en envoie une copie **chiffrée avec age** dans un
 bucket S3 donné par `.env.ops` (fichier des scripts du serveur, jamais lu par l'application) : `daily/` gardé
 30 jours, `monthly/` (le 1er) 12 mois, par règles de cycle de vie du bucket. Seules les **clés publiques** sont sur
@@ -724,14 +724,18 @@ facture du partenaire dans celle de l'appelant ; fuseau `Indian/Reunion`. Police
 SIL OFL 1.1, fichiers et licences dans `public/fonts/pdf/`, copiés par le Dockerfile avec `public/`) : Helvetica
 intégrée ne sait pas écrire l'espace fine insécable de `Intl` (remplacée par une insécable, `pdfText`).
 
-**E-mails avec pièce jointe** (le lien reste) : réservation reçue (CGL du contrat), contrat à signer et nouveau
+**E-mails avec pièce jointe** (le lien reste) : contrat à signer et nouveau
 « contrat signé » (envoyé quand la seconde signature complète le document, avenants compris), facture du client (avec
-l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (la facture seule : le
-contrat signé porte des données du conducteur et reste derrière le lien). Les pièces jointes sont fabriquées au
+l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (facture, contrat en variante « e-mail » et photo du bon de commande, depuis le
+24/12/2026 ; le client d'un véhicule de courtoisie ne reçoit que le contrat). Les pièces jointes sont fabriquées au
 moment de l'envoi, dans `after()` (`Email.attachments`, fonction paresseuse) : la page n'attend jamais un PDF. Si la
 fabrication échoue ou dépasse 8 Mo, l'e-mail part **sans** pièce jointe (le lien suffit) et le serveur trace
 `[email attachment failed]` sans adresse ni contenu. `EmailLog` (D60) ne change pas : ni nom, ni nombre, ni contenu
 de pièce jointe.
+
+**CGL** (demande du propriétaire, 24/12/2026) : plus de PDF des CGL joint à « réservation reçue », l'e-mail renvoie
+à la page `/terms` du site. Le support durable (L221-13) reste le contrat envoyé à signer, qui reprend le texte
+intégral des CGL figées.
 
 **Contrat envoyé par e-mail** (variante `"email"`, `maskContractForEmail`) : ni numéro de permis, ni numéro de pièce
 d'identité, ni date de naissance (conducteur et conducteur additionnel), remplacés par « Indiqué sur l'original, jamais
@@ -772,3 +776,19 @@ Si l'orange de la charte change, les changer avec (`docs/charte-graphique.md`).
 Écartés : PDF fabriqué par un navigateur sans tête (Chromium dans l'image, lourd), PDF stocké à l'émission (un
 fichier de plus à sauvegarder et purger, alors que le contenu figé suffit à le refaire), modification d'un document
 émis depuis l'espace (interdit : avoir ou avenant).
+
+### D62. Départ ou retour de nuit : validation par l'agence — Pris (porteur, 24/12/2026)
+
+Une réservation **en ligne** (avec ou sans compte) dont le départ ou le retour tombe entre 19 h (inclus) et 7 h (exclu),
+heure de l'agence, n'est plus confirmée d'office (exception à D32) : elle reste `PENDING` (`Booking.needsApproval`)
+et bloque le véhicule. Sans compte, le client clique d'abord sur son lien. L'agence (droit Réservations) est alertée, puis
+valide en haut de la fiche (`approveNightBooking`, e-mail « réservation de nuit validée ») ou refuse par l'annulation
+habituelle. Sans validation **à l'heure de départ**, `expireStaleBookings` l'annule (motif `notApproved`). Refus ou
+absence de validation : le client reçoit l'e-mail « réservation indisponible » (seule exception aux e-mails
+d'annulation coupés par D32, demande du porteur du 24/12/2026), sauf s'il a lui-même demandé l'annulation. La règle est annoncée au client avant la commande, sur sa réservation et dans l'e-mail « réservation reçue ».
+
+Horaires : `RENTAL_POLICY.nightStartHour` et `nightEndHour` ; règle pure dans `src/lib/night-hours.ts`. Une
+prolongation en ligne avec un retour de nuit n'est plus acceptée seule : l'agence répond (D57). Les réservations prises
+par l'agence ne sont pas concernées. Celles faites en ligne avant cette règle gardent leur état.
+
+À faire : les CGL en vigueur disent encore que la réservation est confirmée dès la commande et que la prolongation est acceptée immédiatement ; publier une nouvelle version.

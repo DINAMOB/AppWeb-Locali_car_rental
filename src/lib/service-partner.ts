@@ -98,10 +98,24 @@ function numberAfter(upper: string, label: string, plate: string | null): string
     : null;
 }
 
+/** Characters the text recognition takes for a digit: O for 0, I or L for 1, S for 5, B for 8. */
+const DIGITISH = "[0-9OQDIL|SB]";
+const asDigits = (s: string) =>
+  s.replace(/[OQD]/g, "0").replace(/[IL|]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
+
+/**
+ * The Citroën subcontracting order form (CFAO, owner request 2026-12-24): "Numéro de sous
+ * traitance" CAP + 5 digits, "N° d'OR" OR + 6 digits followed by the plate of the customer's car
+ * ("OR352660 - HL-598-RV"). Read by their shape, wherever the labels landed in the text.
+ */
+const CAP_NUMBER = new RegExp(String.raw`\bC[A4]P ?(${DIGITISH}{5})(?![0-9A-Z])`);
+const OR_NUMBER = new RegExp(String.raw`\b[O0]R ?(${DIGITISH}{6})(?![0-9A-Z])`);
+const PLATE_AFTER_OR = /^\s*[-–—:]?\s*([A-Z]{2})[ -]?(\d{3})[ -]?([A-Z]{2})\b/;
+
 /**
  * Order number, plate and repair-order number found in the text read from a photo of the partner's
  * order form (OCR, in the browser). A guess for staff to check, never saved without them: any may
- * be null.
+ * be null. The CFAO shapes (CAP00000, OR000000 - plate) first, then the numbers after their labels.
  */
 export function findOrderDetails(text: string): {
   orderNumber: string | null;
@@ -109,12 +123,21 @@ export function findOrderDetails(text: string): {
   repairOrder: string | null;
 } {
   const upper = text.toUpperCase();
+  const cap = CAP_NUMBER.exec(upper);
+  const or = OR_NUMBER.exec(upper);
+  const besideOr = or && PLATE_AFTER_OR.exec(upper.slice(or.index + or[0].length));
   const siv = /\b([A-Z]{2})[ -]?(\d{3})[ -]?([A-Z]{2})\b/.exec(upper);
   const old = /\b(\d{1,4}) ?([A-Z]{2,3}) ?(97[1-6]|\d{2})\b/.exec(upper);
-  const plate = siv ? readPlate(siv[0]) : old ? readPlate(old[0]) : null;
+  const plate = besideOr
+    ? readPlate(besideOr.slice(1).join(""))
+    : siv
+      ? readPlate(siv[0])
+      : old
+        ? readPlate(old[0])
+        : null;
   return {
-    orderNumber: numberAfter(upper, ORDER_LABEL, plate),
+    orderNumber: cap ? `CAP${asDigits(cap[1]!)}` : numberAfter(upper, ORDER_LABEL, plate),
     plate,
-    repairOrder: numberAfter(upper, REPAIR_ORDER_LABEL, plate),
+    repairOrder: or ? `OR${asDigits(or[1]!)}` : numberAfter(upper, REPAIR_ORDER_LABEL, plate),
   };
 }
