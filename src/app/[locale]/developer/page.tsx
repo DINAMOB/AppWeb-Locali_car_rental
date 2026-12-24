@@ -31,7 +31,11 @@ export default async function DevPage({ searchParams }: PageProps<"/[locale]/dev
   const t = await getTranslations("Support");
   return (
     // data-console: no public footer or tab bar here (globals.css), this account cannot book.
-    <section data-console className="max-w-4xl space-y-5">
+    <section
+      data-console
+      data-console-dev
+      className="max-w-4xl space-y-5 md:box-content md:px-[clamp(1.5rem,3vw,2.5rem)] md:pt-7 md:pb-10"
+    >
       <LeftBehindFlag name="console" />
       <ConsolePageHead title={t("developer")} description={t("developerScope")} />
       <Suspense fallback={<Loading />}>

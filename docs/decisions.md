@@ -861,7 +861,8 @@ par e-mail (documents, signature, désabonnement) et les pages légales. Ce n'es
 
 - **Voir en tant que client** : formulaire simple vers `/api/view-as` (cookie `locali_view_as`, 2 h, httpOnly), qui lève le
   renvoi ; un bandeau en haut du site ramène au back-office. Le membre reste connecté sous son compte : une réservation en
-  ligne lui est refusée comme avant (compte de l'équipe).
+  ligne lui est refusée comme avant (compte de l'équipe). Le bouton « Voir l'accueil du site » du menu, le logo et l'onglet
+  « Accueil » du téléphone font de même (25/12/2026) ; sans le droit Marketing, ils mènent au tableau de bord.
 - **Message sur le site** : en français et en anglais (vide = le français), couleur d'état, jusqu'à un jour inclus
   (`SiteSettings.siteMessage*`, `activeSiteMessage`), en haut des pages client.
 - **Thème de saison** (`SiteSettings.siteTheme`) : voir D69. La charte (couleurs, contrastes) ne change pas.
@@ -918,7 +919,7 @@ prolongation comprise, même quand la remise est limitée à une durée que la p
 
 ### D69. Vrais thèmes de saison — Pris (porteur, 25/12/2026)
 
-Remplace la frise de pictogrammes de D66. Chaque thème habille les pages client : une guirlande sous l'en-tête, un
+Remplace la frise de pictogrammes de D66. Chaque thème habille le site : une guirlande sous l'en-tête, un
 chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un objet à toucher.
 
 | Thème     | Chapeau             | Objet      | Au clic                    | En continu                  |
@@ -930,7 +931,8 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
 | Halloween | chapeau de sorcière | citrouille | chauves-souris et feuilles | feuilles mortes             |
 
 - **Pages calmes** : là où le client saisit, signe ou paie, il ne reste que la guirlande et le chapeau (`seasonPlace`).
-  Rien dans le back-office.
+- **Back-office** (demande du porteur, 25/12/2026) : guirlande plus petite et fixe, dans la bande vide au-dessus de la page
+  (sous la barre de titre au téléphone), et chapeau sur le profil. Ni neige ni objet ; aucun titre, chiffre ou bouton couvert.
 - **Jamais gênant** : rien ne prend le clic sauf l'objet ; la neige s'arrête à 58 px (26 px au téléphone, au-dessus des
   onglets). « Arrêter l'animation » dans le pied de page (retenu par le navigateur) ; coupée d'office si l'appareil demande
   moins d'animations ; en pause quand l'onglet est caché.
