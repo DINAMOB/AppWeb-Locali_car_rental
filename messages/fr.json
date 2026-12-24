@@ -1035,6 +1035,8 @@
       "change": "{state}, changer l'état",
       "endAppointment": "Le terminer maintenant : le véhicule est revenu",
       "appointmentRunning": "En cours : {appointment}. Tant qu'il dure, la pastille l'affiche.",
+      "rented": "En location ({reference}), retour prévu le {date} : la pastille affiche « En location » jusqu'à l'état des lieux de retour. L'état choisi ici compte après le retour.",
+      "afterReturn": "après le retour",
       "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
     },
     "returnCharges": {

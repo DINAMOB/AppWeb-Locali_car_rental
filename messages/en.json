@@ -1035,6 +1035,8 @@
       "change": "{state}, change the state",
       "endAppointment": "End it now: the vehicle is back",
       "appointmentRunning": "Under way: {appointment}. While it lasts, the badge shows it.",
+      "rented": "Rented ({reference}), due back on {date}: the badge shows “Rented” until the return inspection. The state picked here counts after the return.",
+      "afterReturn": "after the return",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
     "returnCharges": {

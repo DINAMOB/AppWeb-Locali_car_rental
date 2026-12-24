@@ -131,6 +131,7 @@ async function VehicleFile({
       ? await getAppointment(appointmentId, id)
       : null;
   const tc = await getTranslations("Cars");
+  const tcommon = await getTranslations("Common");
   // What the car is doing now, same badge as the fleet list.
   const hold = maintenance?.holdReason ?? vehicle.holdReason;
   // From the list of what is not over yet, not the displayed month: on another month the
@@ -161,6 +162,12 @@ async function VehicleFile({
             date: when(running.endAt),
           }),
         },
+        rented:
+          current &&
+          ta("vehicleHold.rented", {
+            reference: current.reference,
+            date: current.endAt ? when(current.endAt) : tcommon("openEnd"),
+          }),
         action: setVehicleHoldAction.bind(null, vehicle.id),
         choices: (["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
           const s = value === "IN_SERVICE" ? "available" : holdState(value);
