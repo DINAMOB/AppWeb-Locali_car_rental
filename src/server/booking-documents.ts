@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "./audit";
 import { getContract, signatureContext, signContract } from "./contracts";
 import { contractAttachment, invoiceAttachments, orderScanAttachments } from "./document-emails";
-import { sendEmailAfterResponse } from "./email";
+import { sendEmailAfterResponse, type EmailAttachment } from "./email";
 import {
   contractSignedEmail,
   contractToSignEmail,
@@ -62,6 +62,21 @@ export async function sendSignLink(bookingId: string) {
 }
 
 /**
+ * Several builders as one; only the first (the email's own document) is needed: a failing extra
+ * one is left out, its link stays in the email.
+ */
+function together(
+  main: () => Promise<EmailAttachment[]>,
+  ...extra: (() => Promise<EmailAttachment[]>)[]
+): () => Promise<EmailAttachment[]> {
+  return async () => {
+    const [first, ...rest] = await Promise.allSettled([main(), ...extra.map((f) => f())]);
+    if (first!.status === "rejected") throw first!.reason;
+    return [first!.value, ...rest.map((r) => (r.status === "fulfilled" ? r.value : []))].flat();
+  };
+}
+
+/**
  * Both sides have signed (signContract returned "completed"): the signed contract, amendments
  * included, to the customer as a PDF (D61). Nothing for an archived account or no address.
  */
@@ -70,10 +85,19 @@ export async function sendSignedContract(bookingId: string) {
     where: { id: bookingId },
     select: {
       reference: true,
+      billedToPartner: true,
       user: { select: { email: true, name: true, locale: true, deletedAt: true } },
+      invoices: {
+        where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+        select: { id: true },
+      },
     },
   });
   if (!booking || booking.user.deletedAt || !hasRealEmail(booking.user.email)) return;
+  const locale = emailLocale(booking.user.locale);
+  // Owner request 2026-12-24: outside the SAV the customer gets contract + invoice, once the
+  // invoice exists (it is issued at the payment, at the pick-up). A courtesy car: contract only.
+  const invoice = booking.billedToPartner ? undefined : booking.invoices[0];
   sendEmailAfterResponse({
     ...contractSignedEmail(
       booking.user.email,
@@ -82,7 +106,9 @@ export async function sendSignedContract(bookingId: string) {
       { id: bookingId, reference: booking.reference },
     ),
     bookingId,
-    attachments: contractAttachment(bookingId),
+    attachments: invoice
+      ? together(contractAttachment(bookingId), invoiceAttachments([invoice.id], locale))
+      : contractAttachment(bookingId),
   });
 }
 
@@ -118,9 +144,13 @@ export async function sendInvoiceToCustomer(
       reference: booking.reference,
     }),
     bookingId,
-    attachments: invoiceAttachments(
-      opts.creditNoteId ? [invoice.id, opts.creditNoteId] : [invoice.id],
-      locale,
+    // With the contract (owner request 2026-12-24: outside the SAV, contract + invoice).
+    attachments: together(
+      invoiceAttachments(
+        opts.creditNoteId ? [invoice.id, opts.creditNoteId] : [invoice.id],
+        locale,
+      ),
+      contractAttachment(bookingId),
     ),
   });
   return true;
@@ -197,15 +227,11 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
     // 2026-12-24). The contract in its "email" variant: no licence, identity number or birth date.
     // The customer gets the contract only (sendSignLink, sendSignedContract), never this invoice.
     // The invoice is needed; the contract or the photo failing leaves it alone (their link stays).
-    attachments: async () => {
-      const [bill, ...extra] = await Promise.allSettled([
-        invoiceAttachments([invoice.id], locale)(),
-        contractAttachment(bookingId)(),
-        orderScanAttachments(bookingId)(),
-      ]);
-      if (bill.status === "rejected") throw bill.reason;
-      return [bill.value, ...extra.map((r) => (r.status === "fulfilled" ? r.value : []))].flat();
-    },
+    attachments: together(
+      invoiceAttachments([invoice.id], locale),
+      contractAttachment(bookingId),
+      orderScanAttachments(bookingId),
+    ),
   });
   return true;
 }
