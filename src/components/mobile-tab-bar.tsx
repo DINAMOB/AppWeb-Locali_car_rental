@@ -62,7 +62,10 @@ export function MobileTabBar({ staff = false }: { staff?: boolean }) {
           aria-current={isActive(tab.href) ? "page" : undefined}
           className={TAB_LINK}
         >
-          <TabIcon d={tab.icon} />
+          {/* The account tab wears the season's hat (globals.css). */}
+          <span className={tab.key === "account" ? "season-profile" : undefined}>
+            <TabIcon d={tab.icon} />
+          </span>
           {t(tab.key)}
         </Link>
       ))}

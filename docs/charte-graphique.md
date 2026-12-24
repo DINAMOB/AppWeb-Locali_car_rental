@@ -200,3 +200,8 @@ titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres :
 - L'en-tête affiche les deux logos ; `globals.css` (`.logo-on-light`, `.logo-on-dark`) montre
   celui qui convient au thème, dès le premier affichage.
 - Une version **SVG** du logo serait préférable : nette à toutes les tailles, plus légère.
+
+## Thèmes de saison
+
+Décoration des pages client seulement (D69) : dessins de `public/brand/season/`, couleurs `--season-*`. Jamais pour un texte,
+un état ou un bouton.

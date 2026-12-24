@@ -109,7 +109,7 @@ export function ProfileMenu({
       >
         <span
           aria-hidden="true"
-          className="bg-selected text-selected-foreground grid size-9 place-items-center rounded-full text-sm font-semibold"
+          className="season-profile bg-selected text-selected-foreground grid size-9 place-items-center rounded-full text-sm font-semibold"
         >
           {initials(name)}
         </span>

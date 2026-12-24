@@ -10,7 +10,7 @@ import {
   SITE_MESSAGE_MAX,
   SITE_MESSAGE_TONES,
   SITE_THEMES,
-  THEME_DECOR,
+  seasonArt,
   type SiteMessageToneName,
   type SiteThemeName,
 } from "@/lib/client-environment";
@@ -115,8 +115,11 @@ export function SiteThemeForm({ action, current }: { action: Action; current: Si
             />
             <span className="font-medium">{t(`names.${theme}`)}</span>
             {theme !== "NONE" && (
-              <span aria-hidden="true" className="ml-auto">
-                {THEME_DECOR[theme]}
+              <span aria-hidden="true" className="ml-auto flex items-end gap-2">
+                {(["toy", "hat"] as const).map((part) => (
+                  // eslint-disable-next-line @next/next/no-img-element -- a small SVG of the site
+                  <img key={part} src={seasonArt(theme, part)} alt="" className="h-9 w-auto" />
+                ))}
               </span>
             )}
           </label>

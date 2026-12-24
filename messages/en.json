@@ -5272,7 +5272,7 @@
     },
     "theme": {
       "title": "Site theme",
-      "text": "A seasonal decoration under the header of the customer pages.",
+      "text": "Dresses the customer pages: a garland, a hat on the profile, and something to touch that drops things. Order and sign-in pages stay calm.",
       "save": "Apply the theme",
       "names": {
         "NONE": "None",
@@ -5295,6 +5295,17 @@
     "site": {
       "previewing": "You are viewing the site as a customer.",
       "backToConsole": "Back to the back office"
+    },
+    "season": {
+      "toy": {
+        "CHRISTMAS": "Shake the Christmas tree",
+        "NEW_YEAR": "Pop the cork",
+        "EASTER": "Tip the basket over",
+        "SUMMER": "Shake the palm tree",
+        "HALLOWEEN": "Wake the pumpkin"
+      },
+      "stop": "Stop the animation",
+      "start": "Start the animation again"
     }
   },
   "Late": {

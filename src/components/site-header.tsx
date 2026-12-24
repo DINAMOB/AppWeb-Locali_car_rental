@@ -53,6 +53,8 @@ export function SiteHeader() {
         >
           <NavLink href="/cars" label={t("cars")} className="max-md:hidden" />
         </Suspense>
+        {/* The season's tree (season-scene.tsx), when there is one. */}
+        <div data-season-toy className="contents" />
         <div className="ml-auto flex items-center gap-2 sm:gap-5">
           {/* Session and current URL are request data: they stream in after the static shell. */}
           <Suspense fallback={null}>

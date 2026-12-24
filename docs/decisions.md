@@ -864,8 +864,7 @@ par e-mail (documents, signature, désabonnement) et les pages légales. Ce n'es
   ligne lui est refusée comme avant (compte de l'équipe).
 - **Message sur le site** : en français et en anglais (vide = le français), couleur d'état, jusqu'à un jour inclus
   (`SiteSettings.siteMessage*`, `activeSiteMessage`), en haut des pages client.
-- **Thème de saison** (`SiteSettings.siteTheme`) : une frise de pictogrammes sous l'en-tête, décorative seulement ; la
-  charte (couleurs, contrastes) ne change pas.
+- **Thème de saison** (`SiteSettings.siteTheme`) : voir D69. La charte (couleurs, contrastes) ne change pas.
 - **Voitures sur le site** : affichées ou masquées (`Vehicle.active`, droit Flotte pour changer), comme la case « Affiché
   sur le site » de la fiche véhicule.
 
@@ -916,3 +915,24 @@ prolongation comprise, même quand la remise est limitée à une durée que la p
   signature ; l'ancienne reste en base. Le départ ne se signe plus une fois la voiture rendue ; un état des lieux recopié du papier (D28)
   ne se signe pas.
 - `InspectionSignature` (nom, dessin, date, IP, navigateur, empreinte, témoin), supprimée avec l'état des lieux.
+
+### D69. Vrais thèmes de saison — Pris (porteur, 25/12/2026)
+
+Remplace la frise de pictogrammes de D66. Chaque thème habille les pages client : une guirlande sous l'en-tête, un
+chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un objet à toucher.
+
+| Thème     | Chapeau             | Objet      | Au clic                    | En continu                  |
+| --------- | ------------------- | ---------- | -------------------------- | --------------------------- |
+| Noël      | bonnet rouge        | sapin      | aiguilles et boules        | neige qui s'accumule en bas |
+| Nouvel an | chapeau de fête     | bouteille  | confettis                  | quelques confettis          |
+| Pâques    | oreilles de lapin   | panier     | œufs et pétales            | pétales                     |
+| Été       | chapeau de paille   | palmier    | feuilles et noix de coco   | pétales de flamboyant       |
+| Halloween | chapeau de sorcière | citrouille | chauves-souris et feuilles | feuilles mortes             |
+
+- **Pages calmes** : là où le client saisit, signe ou paie, il ne reste que la guirlande et le chapeau (`seasonPlace`).
+  Rien dans le back-office.
+- **Jamais gênant** : rien ne prend le clic sauf l'objet ; la neige s'arrête à 58 px (26 px au téléphone, au-dessus des
+  onglets). « Arrêter l'animation » dans le pied de page (retenu par le navigateur) ; coupée d'office si l'appareil demande
+  moins d'animations ; en pause quand l'onglet est caché.
+- Code : `season-decor.tsx`, `season-scene.tsx`, `src/lib/season-engine.ts` ; dessins dans `public/brand/season/` ; couleurs
+  `--season-*` de `globals.css`, réservées à ces dessins. Aucune dépendance ajoutée.

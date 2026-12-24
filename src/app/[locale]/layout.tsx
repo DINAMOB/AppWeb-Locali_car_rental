@@ -10,6 +10,7 @@ import { CustomerChrome } from "@/components/customer-chrome";
 import { PublicTabBar } from "@/components/public-tab-bar";
 import { TipLayer } from "@/components/tip-layer";
 import { KeyboardCloseFix } from "@/components/keyboard-close-fix";
+import { SeasonDecor } from "@/components/season-decor";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
@@ -104,7 +105,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {tNav("skipToContent")}
           </a>
           <SiteHeader />
-          {/* The team's message, the seasonal strip and the preview bar (D66): customer pages only. */}
+          {/* The team's message and the preview bar (D66): customer pages only. */}
           <Suspense fallback={null}>
             <CustomerChrome />
           </Suspense>
@@ -122,6 +123,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
                 dismiss: tDraft("dismiss"),
               }}
             />
+          </Suspense>
+          {/* The seasonal theme, hung over the top of the page. */}
+          <Suspense fallback={null}>
+            <SeasonDecor />
           </Suspense>
           <main id="main" tabIndex={-1} className="wrap flex-1 py-8 outline-none">
             {children}

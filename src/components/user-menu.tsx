@@ -22,7 +22,9 @@ export async function UserMenu() {
         href="/account"
         className="rounded-control border-field hover:border-foreground inline-flex min-h-11 items-center gap-2 border px-4 text-[0.9375rem] font-semibold transition-colors max-md:hidden"
       >
-        <LineIcon name="user" className="size-5" />
+        <span className="season-profile">
+          <LineIcon name="user" className="size-5" />
+        </span>
         {t("account")}
       </Link>
     );
