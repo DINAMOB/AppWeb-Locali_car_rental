@@ -41,13 +41,16 @@ import { getVehicleOptionsAdmin } from "@/server/rental-options";
 import { saveOptionAction, toggleVehicleOptionAction } from "../options/actions";
 import { ScanSection } from "@/components/admin/scan-section";
 import type { VehicleCategory } from "@/lib/rental-search";
-import { getVehicleCalendar } from "@/server/appointments";
+import { getAppointment, getVehicleCalendar } from "@/server/appointments";
+import { AppointmentEditDialog } from "@/components/admin/appointment-edit-dialog";
+import { agencyDayAndTime } from "@/lib/rental-search";
 import { getVehicleFile, listKnownGarages } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
 import { vehicleRemovalKind } from "@/server/vehicle-removal";
 import { vehicleGaps } from "@/lib/missing-info";
 import {
   deleteAppointmentAction,
+  deleteAppointmentFromDialogAction,
   deleteVehicleAction,
   restoreVehicleAction,
   setDailyRateAction,
@@ -119,6 +122,13 @@ async function VehicleFile({
     query.tab ?? (query.block === "1" || query.month ? "calendar" : undefined),
     TABS,
   );
+  // The calendar of the month shown, and the appointment opened from it (?appointment=…).
+  const calendarHref = `/admin/vehicles/${id}?tab=calendar&month=${month}`;
+  const appointmentId = typeof query.appointment === "string" ? query.appointment : "";
+  const editing =
+    tab === "calendar" && z.uuid().safeParse(appointmentId).success
+      ? await getAppointment(appointmentId, id)
+      : null;
   const tc = await getTranslations("Cars");
   // What the car is doing now, same badge as the fleet list.
   const hold = maintenance?.holdReason ?? vehicle.holdReason;
@@ -384,6 +394,29 @@ async function VehicleFile({
               />
             </div>
           </div>
+          {editing && (
+            <AppointmentEditDialog
+              key={editing.id}
+              vehicleId={vehicle.id}
+              today={today}
+              back={calendarHref}
+              values={{
+                id: editing.id,
+                kind: editing.kind,
+                startDate: agencyDayAndTime(editing.startAt).day,
+                startTime: agencyDayAndTime(editing.startAt).time,
+                endDate: agencyDayAndTime(editing.endAt).day,
+                endTime: agencyDayAndTime(editing.endAt).time,
+                notes: editing.notes,
+              }}
+              deleteAction={deleteAppointmentFromDialogAction.bind(
+                null,
+                editing.id,
+                calendarHref,
+                locale,
+              )}
+            />
+          )}
           <VehicleCalendar
             vehicleId={vehicle.id}
             month={month}
@@ -410,7 +443,14 @@ async function VehicleFile({
                         {tap("createdBy", { name: a.createdBy.name })}
                       </span>
                     )}
-                    <span className="ml-auto">
+                    <span className="ml-auto flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`${calendarHref}&appointment=${a.id}`}
+                        scroll={false}
+                        className={ACTION_LINK}
+                      >
+                        {tap("edit")}
+                      </Link>
                       <ActionButton
                         variant="danger"
                         label={tap("delete")}

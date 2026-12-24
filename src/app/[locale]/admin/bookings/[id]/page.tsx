@@ -212,7 +212,7 @@ async function BookingFile({
             variant="danger"
             label={ta("bookingFile.deleteButton")}
             confirm={ta("bookingFile.deleteConfirm", { reference: booking.reference })}
-            action={deleteBookingAction.bind(null, booking.id)}
+            action={deleteBookingAction.bind(null, booking.id, locale)}
           />
         </section>
       )}

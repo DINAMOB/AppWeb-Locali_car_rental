@@ -2649,7 +2649,8 @@
       "appointment": {
         "create": "Vehicle appointment added",
         "delete": "Vehicle appointment deleted",
-        "end": "Vehicle appointment ended early"
+        "end": "Vehicle appointment ended early",
+        "update": "Appointment changed"
       },
       "inspection": {
         "pickup": "Pick-up report (keys handed over)",
@@ -2978,7 +2979,8 @@
       "invalidDates": "Invalid dates: the end must be after the start.",
       "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
     },
-    "monthNav": "Change month"
+    "monthNav": "Change month",
+    "edit": "Change the appointment"
   },
   "Quote": {
     "title": "Your rental",

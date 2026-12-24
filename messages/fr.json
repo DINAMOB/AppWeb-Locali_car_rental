@@ -2649,7 +2649,8 @@
       "appointment": {
         "create": "Rendez-vous véhicule ajouté",
         "delete": "Rendez-vous véhicule supprimé",
-        "end": "Rendez-vous véhicule terminé plus tôt"
+        "end": "Rendez-vous véhicule terminé plus tôt",
+        "update": "Rendez-vous modifié"
       },
       "inspection": {
         "pickup": "État des lieux de départ (remise des clés)",
@@ -2978,7 +2979,8 @@
       "invalidDates": "Dates invalides : la fin doit être après le début.",
       "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
     },
-    "monthNav": "Changer de mois"
+    "monthNav": "Changer de mois",
+    "edit": "Modifier le rendez-vous"
   },
   "Quote": {
     "title": "Votre location",
