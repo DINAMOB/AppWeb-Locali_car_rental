@@ -65,7 +65,6 @@ async function Content({
   return (
     <div className="space-y-5">
       <TabLinks
-        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((k) => ({

@@ -75,6 +75,12 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
   // Set by the reset-password page once the new password is saved.
   const passwordReset = mode === "sign-in" && searchParams.get("reset") === "done";
 
+  // An emailed link (confirmation, address change) opened while signed out, or too old
+  // (emailLinkRefusal, src/lib/auth.ts).
+  const link = searchParams.get("link");
+  const linkNotice =
+    link === "signIn" ? "linkNeedsSignIn" : link === "outdated" ? "linkOutdated" : null;
+
   const isSignUp = mode === "sign-up";
   // Sent by the booking page: the chosen car and dates wait in `next`.
   const bookingPending = /^\/[a-z]{2}\/book\//.test(destination);
@@ -158,6 +164,11 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
           {t("resetDone")}
         </p>
       )}
+      {linkNotice && (
+        <p role="status" className="bg-surface rounded-card p-3">
+          {t(linkNotice)}
+        </p>
+      )}
       {bookingPending && (
         <p role="note" className="bg-surface border-accent rounded-card border-l-4 p-3 text-sm">
           {t(isSignUp ? "bookingKeptSignUp" : "bookingKeptSignIn")}
@@ -192,7 +203,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       )}
 
       {(googleEnabled || !isSignUp) && (
-        <p className="text-muted flex items-center gap-3 text-xs uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
+        <p className="text-muted flex items-center gap-3 text-sm uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
           {t("or")}
         </p>
       )}

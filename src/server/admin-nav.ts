@@ -26,7 +26,8 @@ export type ConsoleIconName =
   | "sav"
   | "options"
   | "returnFees"
-  | "documents";
+  | "documents"
+  | "site";
 
 export type AdminSection = { href: string; label: string; icon: ConsoleIconName };
 export type AdminSectionGroup = { label: string; items: AdminSection[] };
@@ -54,6 +55,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     tsav,
     treturn,
     tdocs,
+    tsite,
   ] = await Promise.all([
     getAdminAccess(),
     getTranslations("Admin"),
@@ -72,6 +74,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     getTranslations("Sav"),
     getTranslations("ReturnCharges.settings"),
     getTranslations("DocumentsAdmin"),
+    getTranslations("ClientEnvironment"),
   ]);
   const item = (show: boolean, href: string, label: string, icon: ConsoleIconName) =>
     show ? [{ href, label, icon }] : [];
@@ -98,6 +101,8 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
     {
       label: tg("management"),
       items: [
+        // What customers see on the site (D66): message, theme, cars shown, view as a customer.
+        ...item(can("MARKETING"), "/admin/site", tsite("nav"), "site"),
         ...item(can("PAYMENTS"), "/admin/payments", t("payments"), "payments"),
         ...item(can("PAYMENTS"), "/admin/partner", tpartner("nav"), "partner"),
         ...item(can("PAYMENTS"), "/admin/delivery", tdelivery("nav"), "delivery"),

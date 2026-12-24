@@ -64,7 +64,7 @@ export async function ScanSection({
                 >
                   {s.label ?? t(`kinds.${kind}.document`)}
                 </a>
-                <p className="text-muted text-xs">
+                <p className="text-muted text-sm">
                   {t("meta", {
                     pages: s.pageCount,
                     date: formatDateTime(format, s.createdAt),

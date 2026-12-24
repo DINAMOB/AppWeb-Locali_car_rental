@@ -6,7 +6,6 @@ export async function AuditTabs({ current }: { current: "actions" | "emails" }) 
   const [t, tlog] = await Promise.all([getTranslations("Audit"), getTranslations("EmailLog")]);
   return (
     <TabLinks
-      look="pills"
       label={t("title")}
       current={current}
       tabs={[

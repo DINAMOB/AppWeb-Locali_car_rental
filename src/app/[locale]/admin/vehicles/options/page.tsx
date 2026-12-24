@@ -66,7 +66,7 @@ async function Catalogue() {
                     {t("enabledOn", { count: o._count.enabledOn })}
                   </span>
                   {!o.active && (
-                    <span className="rounded-control border px-2 py-0.5 text-xs">
+                    <span className="rounded-control border px-2 py-0.5 text-sm">
                       {t("inactive")}
                     </span>
                   )}
@@ -110,7 +110,7 @@ async function Catalogue() {
                     {t("flat", { amount: formatCents(format, o.dailyRateCents) })}
                   </span>
                   {!o.active && (
-                    <span className="rounded-control border px-2 py-0.5 text-xs">
+                    <span className="rounded-control border px-2 py-0.5 text-sm">
                       {t("inactive")}
                     </span>
                   )}

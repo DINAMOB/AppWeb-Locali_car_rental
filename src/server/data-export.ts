@@ -124,6 +124,10 @@ export async function exportUserData(userId: string, now: Date) {
               notes: true,
               createdAt: true,
               _count: { select: { photos: true } },
+              signatures: {
+                select: { signerName: true, signedAt: true, ipAddress: true },
+                orderBy: { signedAt: "asc" },
+              },
               damages: {
                 select: { part: true, location: true, description: true, severity: true },
               },

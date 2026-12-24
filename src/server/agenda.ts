@@ -2,7 +2,8 @@ import "server-only";
 import { createTranslator } from "next-intl";
 import { buildAgenda, type AgendaBooking } from "@/lib/agenda";
 import { env } from "@/lib/env";
-import { agencyToday } from "@/lib/fleet-care";
+import { isDepositSecured } from "@/lib/deposit";
+import { agencyToday, licenseVerifiedFor } from "@/lib/fleet-care";
 import { buildICalendar, type CalendarEvent } from "@/lib/ical";
 import { currentMileage, maintenanceAlerts, nextServiceKm } from "@/lib/maintenance";
 import { prisma } from "@/lib/prisma";
@@ -46,8 +47,21 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
         startAt: true,
         endAt: true,
         vehicle: { select: vehicleFields },
-        user: { select: { name: true, phone: true } },
-        inspections: { select: { kind: true } },
+        user: {
+          select: {
+            name: true,
+            phone: true,
+            licenseVerifiedAt: true,
+            licenseNumber: true,
+            birthDate: true,
+          },
+        },
+        inspections: { select: { kind: true, createdAt: true } },
+        depositStatus: true,
+        billedToPartner: true,
+        driverLicenseNumber: true,
+        driverBirthDate: true,
+        invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true }, take: 1 },
       },
     }),
     prisma.vehicleAppointment.findMany({
@@ -61,10 +75,23 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
     startAt: b.startAt,
     endAt: b.endAt,
     vehicle: b.vehicle,
-    customer: b.user,
+    customer: { name: b.user.name, phone: b.user.phone },
     pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
     returned: b.inspections.some((i) => i.kind === "RETURN"),
     unconfirmed: b.status === "PENDING",
+    // Same rules as the booking file (bookingState): a courtesy car has neither deposit nor
+    // payment at the counter.
+    nextStep: !licenseVerifiedFor(b)
+      ? "license"
+      : b.billedToPartner
+        ? "inspection"
+        : !isDepositSecured(b.depositStatus)
+          ? "deposit"
+          : b.invoices.length === 0
+            ? "payment"
+            : "inspection",
+    pickedUpAt: b.inspections.find((i) => i.kind === "PICKUP")?.createdAt ?? null,
+    returnedAt: b.inspections.find((i) => i.kind === "RETURN")?.createdAt ?? null,
   }));
   return buildAgenda(rows, appointments, today, days);
 }

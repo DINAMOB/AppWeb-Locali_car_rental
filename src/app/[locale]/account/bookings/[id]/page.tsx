@@ -12,8 +12,10 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ContractCard } from "@/components/contract-document";
 import { ExtensionForm } from "@/components/extension-form";
+import { ReportSignForm } from "@/components/fleet-care/report-sign-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
+import { PhoneBar } from "@/components/phone-bar";
 import { Loading } from "@/components/loading";
 import { DISCLOSURE, FIELD_CONTROL, LABEL, SECTION_TITLE } from "@/components/ui";
 import { Field } from "@/components/field";
@@ -31,6 +33,7 @@ import { getBookingOfferState } from "@/server/discount-requests";
 import { getCancellationState } from "@/server/cancellation-requests";
 import { CANCELLATION_MESSAGE_MAX, cancellationDeadline } from "@/lib/cancellation-request";
 import { getCustomerBookingFile } from "@/server/fleet-care";
+import { reportSignature } from "@/server/inspection-signatures";
 import { inspectionCovers } from "@/lib/maintenance";
 import { agencyToday } from "@/lib/fleet-care";
 import {
@@ -39,6 +42,7 @@ import {
   requestCancellationAction,
   requestDiscountAction,
   requestExtensionAction,
+  signReportAction,
 } from "./actions";
 
 export async function generateMetadata() {
@@ -56,6 +60,9 @@ export default function AccountBookingPage({
     </Suspense>
   );
 }
+
+/** A report not signed is pointed out at the top of the page for a week; the form stays below. */
+const SIGN_NOTICE_MS = 7 * 86_400_000;
 
 /** The customer's copy of the condition reports of one of their bookings. */
 async function BookingReports({
@@ -95,6 +102,14 @@ async function BookingReports({
   const phase = phaseOf(booking, now);
   const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
+  const reports = booking.inspections.map((inspection) => ({
+    inspection,
+    signature: reportSignature(inspection, booking),
+  }));
+  // Not signed on the agency's device (D68): said at the top, the report itself is further down.
+  const toSign = reports.findLast(
+    (r) => r.signature.canSign && now.getTime() - r.inspection.createdAt.getTime() < SIGN_NOTICE_MS,
+  );
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   // The car's technical inspection runs out before the return: the agency has it done first.
   const inspectionDue =
@@ -139,39 +154,28 @@ async function BookingReports({
   const atAgency = places.pickup === AGENCY.address && places.dropoff === AGENCY.address;
 
   return (
-    <article className="space-y-10">
+    <article className="space-y-8 md:space-y-10">
+      <PhoneBar title={`${booking.vehicle.brand} ${booking.vehicle.model}`} back="/account" />
       {/* Just ordered online: the draft kept in this browser (D56) has done its job. */}
       {justBooked && <ClearOnlineDraft />}
-      {justBooked && (
-        <section
-          role="status"
-          className="bg-surface border-accent rounded-card space-y-2 border-l-4 p-4"
-        >
-          {/* Shown above the page title: a paragraph, not a heading, to keep h1 first. */}
-          <p className="font-semibold">{tb("booked.title")}</p>
-          <p>
-            {tb(waitsForStaff ? "booked.textNight" : "booked.text", {
-              reference: booking.reference,
-            })}
-          </p>
-          <p className="text-sm">{tb("booked.next")}</p>
-        </section>
-      )}
-      {/* Same head as the other account pages (rule, small label, condensed title); the account
-          menu leads back to the list. The plate on its own line: glued to the title, it broke. */}
-      <header className="space-y-3 border-t pt-6">
-        <p className={`${LABEL} text-muted`}>{ta("reference", { reference: booking.reference })}</p>
-        <h1 className="font-display text-[clamp(2rem,1.4rem+1.8vw,3rem)]">
+      <header className="space-y-3 xl:max-w-[calc(100%-42rem)]">
+        {/* The plate on its own line: glued to the title, it broke. */}
+        <h1 className="font-display text-[clamp(2.5rem,1.7rem+2.6vw,4.25rem)] max-md:sr-only">
           {booking.vehicle.brand} {booking.vehicle.model}
         </h1>
-        {booking.vehicle.plate && (
-          <p className="text-muted font-mono text-sm tracking-widest">{booking.vehicle.plate}</p>
-        )}
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-medium">
-          <span>
-            {formatDateTimeRange(format, booking.startAt, booking.endAt ?? tc("openEnd"))}
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <PhaseBadge phase={phase} label={tp(phase)} />
+          <span className="font-mono text-[0.9375rem] tracking-wide">
+            {ta("reference", { reference: booking.reference })}
           </span>
-          <PhaseBadge phase={phaseOf(booking, now)} label={tp(phaseOf(booking, now))} />
+          {booking.vehicle.plate && (
+            <span className="text-muted font-mono text-[0.9375rem] tracking-wide">
+              {booking.vehicle.plate}
+            </span>
+          )}
+        </p>
+        <p className="text-lg font-semibold tabular-nums">
+          {formatDateTimeRange(format, booking.startAt, booking.endAt ?? tc("openEnd"))}
         </p>
         {/* At the agency both ways, the agency card below says where (with the route links). */}
         {!atAgency && (
@@ -195,8 +199,33 @@ async function BookingReports({
             {ta("inspectionPending")}
           </p>
         )}
+        {toSign && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
+            {t(`signature.notice.${toSign.inspection.kind}`)}{" "}
+            <a
+              href={`#report-${toSign.inspection.kind}`}
+              className="text-link inline-flex min-h-11 items-center font-medium underline underline-offset-2"
+            >
+              {t("signature.noticeLink")}
+            </a>
+          </p>
+        )}
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
       </header>
+      {justBooked && (
+        <section
+          role="status"
+          className="bg-surface border-accent rounded-card space-y-2 border-l-4 p-4"
+        >
+          <p className="font-semibold">{tb("booked.title")}</p>
+          <p>
+            {tb(waitsForStaff ? "booked.textNight" : "booked.text", {
+              reference: booking.reference,
+            })}
+          </p>
+          <p className="text-sm">{tb("booked.next")}</p>
+        </section>
+      )}
 
       {/* What it costs, whom to call, what to bring: the questions of the day of departure. */}
       <section
@@ -319,7 +348,10 @@ async function BookingReports({
       </section>
 
       {(canAskExtension || extensions.length > 0) && (
-        <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
+        <section
+          id="extension"
+          className="bg-surface rounded-card scroll-mt-24 space-y-3 p-5 sm:p-6"
+        >
           <h2 className={SECTION_TITLE}>{tb("extension.title")}</h2>
           {query.payment === "done" && <p role="status">{tb("extension.paymentProcessing")}</p>}
           {query.payment === "error" && (
@@ -443,7 +475,11 @@ async function BookingReports({
         </p>
       )}
       {cancellation?.canRequest && (
-        <details className="rounded-card border px-4 py-2 sm:px-5">
+        <details
+          id="cancel"
+          open={query.cancel === "1"}
+          className="rounded-card scroll-mt-24 border px-4 py-2 sm:px-5"
+        >
           <summary className={DISCLOSURE}>{tb("cancelRequest.title")}</summary>
           <form
             action={requestCancellationAction.bind(null, booking.id)}
@@ -476,8 +512,24 @@ async function BookingReports({
         <>
           {/* What these reports are for, next to them rather than under the title. */}
           <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
-          {booking.inspections.map((i) => (
-            <InspectionView key={i.id} inspection={i} />
+          {reports.map(({ inspection, signature }) => (
+            <div key={inspection.id} id={`report-${inspection.kind}`} className="scroll-mt-24">
+              <InspectionView
+                inspection={inspection}
+                signature={signature}
+                signForm={
+                  <ReportSignForm
+                    action={signReportAction.bind(
+                      null,
+                      booking.id,
+                      inspection.id,
+                      signature.digest,
+                    )}
+                    signer={user.name}
+                  />
+                }
+              />
+            </div>
           ))}
         </>
       )}

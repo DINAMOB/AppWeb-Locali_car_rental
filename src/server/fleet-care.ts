@@ -1,6 +1,7 @@
 import { isDepositSecured } from "@/lib/deposit";
 import "server-only";
 import { inspectionCovers } from "@/lib/maintenance";
+import { holdsAfter } from "@/lib/open-end";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import {
   agencyToday,
   checkInspectable,
   checkReturnMileage,
+  licenseVerifiedFor,
   type DamageInput,
   type FleetCareError,
   type InspectionInput,
@@ -21,6 +23,12 @@ import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 import { logAudit, type AuditActor } from "./audit";
 import { setVehicleHold } from "./vehicles";
 import { lockVehicle } from "./appointments";
+import {
+  inspectionDetails,
+  photoIds,
+  signNewReport,
+  type SignatureContext,
+} from "./inspection-signatures";
 import type { VehicleHold } from "@/lib/vehicle-state";
 
 // Vehicle file: condition reports at handover and return, damage, repairs, their photos.
@@ -29,37 +37,6 @@ import type { VehicleHold } from "@/lib/vehicle-state";
 
 type Result = { ok: true } | { ok: false; error: FleetCareError };
 type StoredPhoto = { storageKey: string; contentType: string; sizeBytes: number };
-
-const photoIds = { select: { id: true }, orderBy: { createdAt: "asc" } } as const;
-
-/** A condition report as shown to staff and to the customer. */
-const inspectionDetails = {
-  orderBy: { createdAt: "asc" },
-  select: {
-    id: true,
-    kind: true,
-    mileageKm: true,
-    mileageWrong: true,
-    fuelEighths: true,
-    notes: true,
-    licenseChecked: true,
-    createdAt: true,
-    photos: photoIds,
-    damages: {
-      orderBy: { reportedAt: "asc" },
-      select: {
-        id: true,
-        part: true,
-        markX: true,
-        markY: true,
-        location: true,
-        description: true,
-        severity: true,
-        photos: photoIds,
-      },
-    },
-  },
-} as const;
 
 /**
  * Checks the files (real type read from their bytes, size, count) and uploads them.
@@ -156,7 +133,17 @@ export async function recordInspection(
   input: InspectionInput,
   files: File[],
   /** Whether the actor may set the car's state (FLEET): otherwise the state it has stays. */
-  { setHold = true }: { setHold?: boolean } = {},
+  {
+    setHold = true,
+    damages = [],
+    signature,
+  }: {
+    setHold?: boolean;
+    /** New damage noted on the plan during the report, saved with it or not at all. */
+    damages?: DamageInput[];
+    /** Drawn by the customer on the device of the actor, who is the witness (D68). */
+    signature?: { drawing: string; context: SignatureContext };
+  } = {},
 ): Promise<Result & { partnerInvoiced?: boolean }> {
   const adminId = actor.id;
   let partnerInvoiced = false;
@@ -169,12 +156,17 @@ export async function recordInspection(
         endAt: true,
         depositStatus: true,
         billedToPartner: true,
-        invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true } },
+        driverLicenseNumber: true,
+        driverBirthDate: true,
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { content: true },
+        },
         extensions: {
           where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
           select: { id: true },
         },
-        user: { select: { licenseVerifiedAt: true } },
+        user: { select: { licenseVerifiedAt: true, licenseNumber: true, birthDate: true } },
         vehicle: {
           select: {
             id: true,
@@ -192,18 +184,22 @@ export async function recordInspection(
   // transaction against a concurrent save.
   const check = async (
     booking: Awaited<ReturnType<typeof load>>,
+    db: Prisma.TransactionClient = prisma,
   ): Promise<
     Result & { vehicleId?: string; vehicleHold?: VehicleHold | null; pickupKm?: number }
   > => {
     if (!booking) return { ok: false, error: "notInspectable" };
-    const licenseVerified = booking.user.licenseVerifiedAt !== null;
+    const licenseVerified = licenseVerifiedFor(booking);
     const error = checkInspectable(
       {
         ...booking,
         licenseVerified,
         depositSecured: isDepositSecured(booking.depositStatus),
         // A courtesy car is paid by the partner, invoiced at the reception (D40).
-        paid: booking.billedToPartner || booking.invoices.length > 0,
+        // An invoice corrected upwards says nothing about payment until the balance is taken.
+        paid:
+          booking.billedToPartner ||
+          booking.invoices.some((i) => (i.content as { payment?: unknown }).payment !== null),
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
         majorDamage: booking.vehicle._count.damages > 0,
@@ -217,6 +213,19 @@ export async function recordInspection(
       kind,
     );
     if (error) return { ok: false, error };
+    // Keys handed over ahead of time: not while the car is promised to someone else before.
+    const now = new Date();
+    if (kind === "PICKUP" && now < booking.startAt) {
+      const promised = await db.booking.count({
+        where: {
+          vehicleId: booking.vehicle.id,
+          status: { in: ["PENDING", "CONFIRMED"] },
+          startAt: { lt: booking.startAt },
+          AND: [holdsAfter(now)],
+        },
+      });
+      if (promised > 0) return { ok: false, error: "vehiclePromised" };
+    }
     const pickup = booking.inspections.find((i) => i.kind === "PICKUP");
     if (kind === "RETURN" && pickup) {
       const mileageError = checkReturnMileage(
@@ -235,6 +244,16 @@ export async function recordInspection(
   };
   const first = await check(await load());
   if (!first.ok) return first;
+  // A car just found badly damaged does not go out either (same rule as an open damage). What was
+  // found is kept all the same, on the car, with the photos taken: from now on it holds the car in.
+  const major = damages.find((d) => d.severity === "MAJOR");
+  if (kind === "PICKUP" && major) {
+    for (const found of [major, ...damages.filter((d) => d !== major)]) {
+      const kept = await reportDamage(actor, first.vehicleId!, found, found === major ? files : []);
+      if (!kept.ok) return kept;
+    }
+    return { ok: false, error: "vehicleDamaged" };
+  }
   // A courtesy car's reception invoices the partner (D40): its details must be set first
   // (/admin/partner), said plainly instead of failing inside the transaction.
   if (
@@ -248,6 +267,8 @@ export async function recordInspection(
   try {
     return await withPhotos(files, (photos) =>
       prisma.$transaction(async (tx) => {
+        // The booking first (same order as its other changes): a cancellation cannot slip in.
+        await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
         // The car locked (as createBooking does) before reading its blockers again: two
         // handovers of one car, or a major damage reported meanwhile, cannot both pass.
         const locked = await tx.booking.findUnique({
@@ -255,7 +276,7 @@ export async function recordInspection(
           select: { vehicleId: true },
         });
         if (locked) await lockVehicle(tx, locked.vehicleId);
-        const again = await check(await load(tx));
+        const again = await check(await load(tx), tx);
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
         const { pickupMileageWrong, repriceEarly, afterReturn, ...report } = input;
@@ -266,7 +287,7 @@ export async function recordInspection(
             data: { mileageWrong: true },
           });
         }
-        await tx.inspection.create({
+        const inspection = await tx.inspection.create({
           data: {
             bookingId,
             kind,
@@ -274,7 +295,29 @@ export async function recordInspection(
             createdById: adminId,
             photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
           },
+          select: { id: true },
         });
+        for (const found of damages) {
+          const damage = await tx.damage.create({
+            data: {
+              vehicleId: again.vehicleId!,
+              ...found,
+              inspectionId: inspection.id,
+              reportedById: adminId,
+            },
+            select: { id: true },
+          });
+          await logAudit(
+            actor,
+            {
+              action: "damage.report",
+              targetType: "vehicle",
+              targetId: again.vehicleId!,
+              details: { damageId: damage.id, severity: found.severity },
+            },
+            tx,
+          );
+        }
         await logAudit(
           actor,
           {
@@ -285,6 +328,14 @@ export async function recordInspection(
           },
           tx,
         );
+        if (signature) {
+          await signNewReport(tx, inspection.id, signature, actor.name, new Date());
+          await logAudit(
+            actor,
+            { action: "inspection.signOnSite", targetType: "booking", targetId: bookingId },
+            tx,
+          );
+        }
         if (kind === "RETURN") {
           const terms = await tx.booking.findUniqueOrThrow({
             where: { id: bookingId },
@@ -337,12 +388,23 @@ export async function recordInspection(
               end && input.repriceEarly && terms._count.extensions === 0
                 ? repriceBooking(terms, { start: terms.startAt, end })
                 : null;
+            // A courtesy car back late, not invoiced yet: the partner pays the real days (D40),
+            // as for a loan without an end. No fee (D59) nor new date is possible afterwards.
+            const late =
+              terms.billedToPartner && terms.invoices.length === 0 && now > terms.endAt
+                ? repriceBooking(terms, { start: terms.startAt, end: now })
+                : null;
             await tx.booking.update({
               where: { id: bookingId },
               data: {
                 status: "COMPLETED",
                 ...(end && { endAt: end, plannedEndAt: terms.endAt }),
                 ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
+                ...(late && {
+                  endAt: now,
+                  totalCents: late.totalCents,
+                  discountCents: late.discountCents,
+                }),
               },
             });
             if (price && !(terms.billedToPartner && terms.invoices.length === 0)) {
@@ -431,6 +493,24 @@ export async function reportDamage(
       return { ok: true } as const;
     }),
   );
+}
+
+/** Damage not repaired yet, oldest first: what the walk round the car already knows. */
+export function listOpenDamages(vehicleId: string) {
+  return prisma.damage.findMany({
+    where: { vehicleId, repairId: null },
+    orderBy: { reportedAt: "asc" },
+    select: {
+      id: true,
+      part: true,
+      markX: true,
+      markY: true,
+      location: true,
+      description: true,
+      severity: true,
+      reportedAt: true,
+    },
+  });
 }
 
 /** Work done on a vehicle; the damage it fixed is closed (linked to the repair). */
@@ -551,6 +631,9 @@ export function getBookingInspections(bookingId: string) {
       totalCents: true,
       dailyRateCents: true,
       dailyRateNote: true,
+      driverName: true,
+      driverLicenseNumber: true,
+      driverBirthDate: true,
       billedToPartner: true,
       serviceOrderNumber: true,
       partnerVehiclePlate: true,
@@ -601,7 +684,10 @@ export function getBookingInspections(bookingId: string) {
           email: true,
           phone: true,
           licenseNumber: true,
+          birthDate: true,
+          licenseIssuedOn: true,
           licenseVerifiedAt: true,
+          updatedAt: true,
         },
       },
       vehicle: {

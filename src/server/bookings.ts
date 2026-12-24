@@ -12,7 +12,12 @@ import type { Locale } from "@/i18n/routing";
 import type { CANCEL_REASONS } from "@/lib/admin-action";
 import { isBookingOverlap, isReferenceTaken } from "@/lib/booking-errors";
 import { generateBookingReference } from "@/lib/booking-reference";
-import { ALLOWED_FROM, checkAdminTransition, type BookingStatusError } from "@/lib/booking-status";
+import {
+  ALLOWED_FROM,
+  checkAdminTransition,
+  type BookingStatus,
+  type BookingStatusError,
+} from "@/lib/booking-status";
 import { endsAfter } from "@/lib/open-end";
 import {
   checkDriverEligibility,
@@ -96,7 +101,7 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     const reason: (typeof CANCEL_REASONS)[number] = needsApproval ? "notApproved" : "lapsed";
     // Conditional update inside: two requests at once cancel only once. No email (D32), except
     // for a night booking (cancelBooking).
-    const result = await cancelBooking(id, { reason, note: null }, now);
+    const result = await cancelBooking(id, { reason, note: null }, now, null, ["PENDING"]);
     if (result.ok) cancelled++;
   }
   return count + cancelled;
@@ -180,26 +185,44 @@ async function onlineQuotaError(
   guest: boolean,
   now: Date,
 ): Promise<"tooManyPending" | "tooManyUpcoming" | null> {
+  // One mailbox, one quota: marie+1@ and marie+2@ reach the same person (guest orders, D37).
+  const { email } = await db.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { email: true },
+  });
+  const domain = email.slice(email.lastIndexOf("@"));
+  const box = email.slice(0, -domain.length).split("+")[0];
+  const user = {
+    OR: [
+      { email: box + domain },
+      // "_" and "%" are wildcards in the LIKE behind startsWith.
+      { email: { startsWith: `${box.replace(/[\\%_]/g, "\\$&")}+`, endsWith: domain } },
+    ],
+  };
   if (guest) {
     const waiting = await db.booking.count({
-      where: { userId, status: "PENDING", expiresAt: { gte: now } },
+      where: { user, status: "PENDING", expiresAt: { gte: now } },
     });
     if (waiting > 0) return "tooManyPending";
   }
   const upcoming = await db.booking.count({
     where: {
-      userId,
+      user,
       createdByStaffName: null,
-      startAt: { gt: now },
+      // Not over and never collected: a no-show keeps its car (D32), so it keeps its place too.
+      endAt: { gt: now },
+      inspections: { none: { kind: "PICKUP" } },
       OR: [{ status: "CONFIRMED" }, { status: "PENDING", expiresAt: null }],
     },
   });
   return upcoming >= RENTAL_POLICY.maxUpcomingOnlineBookings ? "tooManyUpcoming" : null;
 }
 
-/** One online order of this customer at a time, until the transaction ends (quota above). */
+/** One online order of this mailbox at a time, until the transaction ends (quota above). */
 async function lockCustomerOrders(tx: Prisma.TransactionClient, userId: string) {
-  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`locali-orders:${userId}`}))::text`;
+  await tx.$queryRaw`
+    SELECT pg_advisory_xact_lock(hashtext('locali-orders:' || regexp_replace(email, '[+][^@]*@', '@')))::text
+    FROM "User" WHERE id = ${userId}`;
 }
 
 /**
@@ -270,11 +293,12 @@ export async function createBooking(
   newReference: () => string = generateBookingReference,
 ): Promise<CreateBookingResult> {
   const { start, end } = period;
-  // Open end: only a courtesy car, never on paper (its return is known), never online.
-  if (end === null && (!terms.partner || terms.paper)) return { ok: false, error: "invalidDates" };
+  // Open end: only a courtesy car (also one already out, typed afterwards: owner request
+  // 2026-12-24), never online.
+  if (end === null && !terms.partner) return { ok: false, error: "invalidDates" };
   if (end !== null && !(end > start)) return { ok: false, error: "invalidDates" };
   // A paper rental started already (and may be over); anything else starts in the future.
-  const paperPeriod = terms.paper && end ? checkPaperPeriod(start, end, now) : null;
+  const paperPeriod = terms.paper ? checkPaperPeriod(start, end, now) : null;
   if (paperPeriod && !paperPeriod.ok) return { ok: false, error: paperPeriod.error };
   // The agency may type the time the car actually left, up to 10 minutes ago (owner request).
   const earliest = terms.createdByStaffName ? agencyEarliestStart(now) : now;
@@ -464,7 +488,7 @@ export async function createBooking(
         }
         // Booking_no_overlap only covers PENDING and CONFIRMED: a paper rental typed afterwards
         // must not cross a rental already over either (one car, one driver at a time).
-        if (paper && end && (await hasCompletedOverlap(tx, vehicle.id, start, end))) {
+        if (paper && (await hasCompletedOverlap(tx, vehicle.id, start, end ?? now))) {
           return "paperOverlap" as const;
         }
         const created = await tx.booking.create({
@@ -472,7 +496,7 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale, places);
-        if (paper && paperStage && end) {
+        if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, { start, end }, paper, paperStage);
         }
         return created;
@@ -511,6 +535,11 @@ export function listUserBookings(userId: string) {
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
       inspections: { select: { kind: true } },
+      // The booking's invoice in force: a voided one has been replaced (D36).
+      invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true }, take: 1 },
+      // Paid is what was cashed against the total, never "an invoice exists": the price may have
+      // changed since, or only an extension have been billed.
+      payments: { select: { amountCents: true } },
     },
     orderBy: { startAt: "desc" },
   });
@@ -587,6 +616,8 @@ export async function cancelBooking(
   now: Date,
   /** Staff member who cancels; none for an automatic release (lapsed booking). */
   staffName: string | null = null,
+  /** An automatic release passes PENDING only: never a booking staff has just confirmed. */
+  from: BookingStatus[] = ALLOWED_FROM.CANCELLED,
 ) {
   const target = "CANCELLED";
   const booking = await prisma.booking.findUnique({
@@ -610,7 +641,7 @@ export async function cancelBooking(
     const { count } = await tx.booking.updateMany({
       where: {
         id: bookingId,
-        status: { in: ALLOWED_FROM[target] },
+        status: { in: from },
         // Re-checked here: the handover report may have been saved since the read.
         inspections: { none: { kind: "PICKUP" } },
       },
@@ -670,7 +701,7 @@ export async function approveNightBooking(bookingId: string, now: Date) {
   return { ok: true as const, booking };
 }
 
-export type RecordPaymentError = BookingStatusError | "paymentNotDue";
+export type RecordPaymentError = BookingStatusError | "paymentNotDue" | "balanceChanged";
 
 /**
  * Staff took the full amount when the customer collects the car: payment, then invoice, in one
@@ -681,6 +712,8 @@ export async function recordCounterPayment(
   bookingId: string,
   payment: CounterPayment,
   now: Date,
+  /** The total the page showed: a different one now (an online extension meanwhile) is refused. */
+  expectedCents?: number,
 ): Promise<{ ok: true; reference: string } | { ok: false; error: RecordPaymentError }> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
@@ -712,6 +745,9 @@ export async function recordCounterPayment(
     if (booking.discountRequests.length > 0) {
       return { ok: false as const, error: "discountRequestPending" as const };
     }
+    if (expectedCents !== undefined && expectedCents !== booking.totalCents) {
+      return { ok: false as const, error: "balanceChanged" as const };
+    }
     await tx.payment.create({
       data: { ...payment, bookingId, amountCents: booking.totalCents, paidAt: now },
     });
@@ -729,7 +765,7 @@ export async function recordCounterPayment(
 async function recordPaperInspections(
   tx: Prisma.TransactionClient,
   bookingId: string,
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   paper: { readings: PaperReadings; staffId: string },
   stage: PaperStage,
 ) {
@@ -743,7 +779,7 @@ async function recordPaperInspections(
       createdAt: period.start,
     },
   });
-  if (stage !== "finished") return;
+  if (stage !== "finished" || !period.end) return;
   if (!dropoff) throw new Error("A finished paper rental needs its return readings");
   await tx.inspection.create({
     data: {

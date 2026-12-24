@@ -56,7 +56,6 @@ async function Content({
   return (
     <div className="space-y-5">
       <TabLinks
-        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((k) => ({
@@ -113,9 +112,7 @@ async function Terms() {
           date: format.dateTime(new Date(current.date), { dateStyle: "long" }),
         })}{" "}
         {current.draft && (
-          <span className="border-warning text-warning bg-warning/10 rounded-full border border-dashed px-2.5 py-0.5 text-xs font-semibold">
-            {t("status.draft")}
-          </span>
+          <span className="text-warning text-sm font-semibold">{t("status.draft")}</span>
         )}
       </p>
       {versions.length === 0 && <p className="text-muted text-sm">{t("terms.builtIn")}</p>}

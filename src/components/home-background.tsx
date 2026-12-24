@@ -27,7 +27,7 @@ export function HeroPhoto({ place }: { place: string }) {
         className="object-cover"
       />
       <div className="from-inverse/80 absolute inset-0 bg-linear-to-b via-transparent via-45% to-transparent" />
-      <p className="wrap text-inverse-foreground absolute inset-x-0 bottom-3 text-right text-xs font-semibold tracking-[0.06em] uppercase [text-shadow:0_1px_6px_rgb(0_0_0_/_0.6)]">
+      <p className="wrap text-inverse-foreground absolute inset-x-0 bottom-3 text-right text-sm font-semibold tracking-[0.06em] uppercase [text-shadow:0_1px_6px_rgb(0_0_0_/_0.6)]">
         {place}
       </p>
     </div>

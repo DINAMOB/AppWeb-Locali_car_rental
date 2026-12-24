@@ -2,9 +2,11 @@ import "server-only";
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { verifyJWT } from "better-auth/crypto";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
+import { hasRealEmail } from "@/lib/client-email";
 import { env } from "@/lib/env";
 import { googleProviderOptions } from "@/lib/google-provider";
 import { isPlainPersonName } from "@/lib/person-name";
@@ -42,7 +44,48 @@ export const isEmailCodeEnabled = Boolean(env.SMTP_HOST);
  * /reset-password (below), before Better Auth writes the new one, then by onPasswordReset in the
  * same request. Missing = treated as "had one" (nothing confirmed).
  */
-const hadPasswordAtReset = new Map<string, boolean>();
+const hadPasswordAtReset = new Map<string, { had: boolean; linkSentAt: Date }>();
+
+/**
+ * The links of /verify-email are signed for an address, not for an account nor a session, and open
+ * a session. Two of them work only for someone already signed in to that account:
+ * - an address change: otherwise whoever registered the address first keeps a link that takes the
+ *   account over after its real owner chose a new password (such a link is "outdated" anyway);
+ * - the confirmation of an address whose account has a password: the click proves who reads the
+ *   mail, not who chose that password (as confirmBookingByLink). "Forgot password" remains.
+ */
+async function emailLinkRefusal(
+  token: unknown,
+  secret: string,
+  sessionEmail: () => Promise<string | undefined>,
+): Promise<"confirmation" | "change" | "outdated" | null> {
+  if (typeof token !== "string") return null;
+  const link = await verifyJWT<{ email?: string; updateTo?: string; iat?: number }>(token, secret);
+  if (!link?.email) return null; // expired or forged: Better Auth answers
+  const user = await prisma.user.findUnique({
+    where: { email: link.email },
+    select: {
+      createdAt: true,
+      emailVerified: true,
+      accounts: {
+        where: { providerId: "credential", password: { not: null } },
+        select: { updatedAt: true },
+      },
+    },
+  });
+  if (!user) return null;
+  if (link.updateTo) {
+    // Asked for before this account or its present password existed: by someone else, maybe.
+    // iat drops the milliseconds: when in doubt, the link is void.
+    const issuedAt = (link.iat ?? 0) * 1000;
+    const since = Math.max(+user.createdAt, ...user.accounts.map((a) => +a.updatedAt));
+    if (issuedAt <= since) return "outdated";
+  } else if (user.emailVerified || user.accounts.length === 0) {
+    return null;
+  }
+  if ((await sessionEmail()) === link.email) return null;
+  return link.updateTo ? "change" : "confirmation";
+}
 
 /** Sign-in path of a passkey: the session it opens is marked (Session.passkeySignIn). */
 const PASSKEY_SIGN_IN_PATH = "/passkey/verify-authentication";
@@ -82,9 +125,14 @@ export const auth = betterAuth({
     // dropped; a booking waiting for a "choose your password" link is confirmed. Rules:
     // applyPasswordReset (src/server/password-reset.ts).
     onPasswordReset: async ({ user }) => {
-      const hadPassword = hadPasswordAtReset.get(user.id) ?? true;
+      const link = hadPasswordAtReset.get(user.id);
       hadPasswordAtReset.delete(user.id);
-      const confirmed = await applyPasswordReset(user, hadPassword, new Date());
+      const confirmed = await applyPasswordReset(
+        user,
+        link?.had ?? true,
+        new Date(),
+        link?.linkSentAt,
+      );
       if (confirmed.length > 0) {
         // Staff are told now that the address is proven (D39). Loaded here: the alerts module
         // reads contracts and emails, not needed by every auth call.
@@ -179,6 +227,10 @@ export const auth = betterAuth({
           if (context?.path === "/sign-up/email" && !isPlainPersonName(user.name)) {
             throw new APIError("BAD_REQUEST", { message: "INVALID_NAME" });
           }
+          // Placeholder addresses belong to the agency's own files (src/lib/client-email.ts).
+          if (context?.path === "/sign-up/email" && !hasRealEmail(user.email)) {
+            throw new APIError("BAD_REQUEST", { message: "INVALID_EMAIL" });
+          }
         },
       },
       update: {
@@ -186,6 +238,18 @@ export const auth = betterAuth({
           if (context?.path !== "/update-user" || user.name === undefined) return;
           if (!isPlainPersonName(user.name)) {
             throw new APIError("BAD_REQUEST", { message: "INVALID_NAME" });
+          }
+          // The licence was checked against the former name: to check again, as for its number.
+          const current = context.context.session?.user;
+          if (current && current.name !== user.name) {
+            await prisma.user.updateMany({
+              where: { id: current.id },
+              data: {
+                licenseVerifiedAt: null,
+                licenseVerifiedById: null,
+                licenseVerifiedByName: null,
+              },
+            });
           }
         },
       },
@@ -235,13 +299,35 @@ export const auth = betterAuth({
   hooks: {
     // Before a reset link writes the new password: did the account have one? (onPasswordReset)
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/verify-email") {
+        const refusal = await emailLinkRefusal(
+          ctx.query?.token,
+          ctx.context.secret,
+          async () => (await getSessionFromCtx(ctx))?.user.email,
+        );
+        if (refusal === "outdated") throw ctx.redirect("/sign-in?link=outdated");
+        if (refusal === "change") throw ctx.redirect("/sign-in?link=signIn");
+        if (refusal === "confirmation") {
+          // Signing in goes on to the confirmation. Not for an address change (above): nobody is
+          // led to one through the sign-in page, that link is opened again by hand.
+          const link = new URL(ctx.request?.url ?? "", env.BETTER_AUTH_URL);
+          const next = encodeURIComponent(link.pathname + link.search);
+          throw ctx.redirect(`/sign-in?link=signIn&next=${next}`);
+        }
+        return;
+      }
       if (ctx.path !== "/reset-password") return;
       const token = (ctx.body as { token?: unknown } | undefined)?.token ?? ctx.query?.token;
       if (typeof token !== "string" || !token) return;
       const link = await ctx.context.internalAdapter.findVerificationValue(
         `reset-password:${token}`,
       );
-      if (link) hadPasswordAtReset.set(link.value, await hasPassword(link.value));
+      if (link) {
+        hadPasswordAtReset.set(link.value, {
+          had: await hasPassword(link.value),
+          linkSentAt: link.createdAt,
+        });
+      }
     }),
   },
   advanced: {

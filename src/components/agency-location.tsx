@@ -1,12 +1,15 @@
 import { getTranslations } from "next-intl/server";
+import { Suspense } from "react";
 import { SectionHead } from "@/components/section-head";
-import { ACTION_LINK, BUTTON_PILL, LABEL, SECTION_TITLE } from "@/components/ui";
+import { AgencyContact, AgencyContactLive, agencyHours } from "@/components/agency-contact";
+import { IslandMap } from "@/components/island-map";
+import { ACTION_LINK, LABEL, SECTION_TITLE } from "@/components/ui";
 import { AGENCY, agencyPlace, mapEmbedUrl, routeLinks } from "@/lib/agency";
 import { env } from "@/lib/env";
 
 /**
  * Where the car is collected and returned. `full`: section with the map; `feature`: the home's
- * orange card (DESIGN.md, "Plein phare"); `compact`: the address and route links, on the
+ * ink band (DESIGN.md, "Plein phare"), with the island until the coordinates are known; `compact`: the address and route links, on the
  * booking pages. Data: src/lib/agency.ts. The map is an OpenStreetMap frame (no cookie, no
  * account), loaded only when scrolled to.
  */
@@ -44,48 +47,43 @@ export async function AgencyLocation({ variant }: { variant: "full" | "feature" 
   );
 
   if (variant === "feature") {
-    // Sober palette (D42): a white card on a thin orange rule, the orange kept for accents; the
-    // route links are outlined pills in the text colour.
     return (
-      <section className="bg-surface text-foreground rounded-panel border-accent flex flex-col border border-t-4 p-6 sm:p-10 lg:flex-1">
-        <p className={`${LABEL} text-link`}>{t("label")}</p>
-        <h2 className="font-display mt-2 max-w-[14ch] text-[clamp(2.25rem,1.5rem+2.4vw,3.5rem)]">
-          {t("title")}
-        </h2>
-        <p className="text-muted mt-3 max-w-[40ch]">{t("intro")}</p>
-        {AGENCY.address ? (
-          <address className="mt-5 text-lg font-semibold whitespace-pre-line not-italic">
-            {AGENCY.address}
-          </address>
-        ) : (
-          <p className="text-danger mt-5 text-sm font-semibold">{t("toComplete")}</p>
-        )}
-        {place && (
+      <section className="bg-inverse text-inverse-foreground rounded-panel flex flex-wrap items-center gap-x-14 gap-y-10 px-5 py-8 sm:p-12 lg:p-16">
+        <div className="min-w-0 flex-[1_1_20rem]">
+          <h2 className="font-display text-[clamp(2.75rem,1.6rem+3.4vw,4.5rem)] [&_em]:font-[inherit] [&_em]:not-italic">
+            {t.rich("feature", {
+              em: (chunks) => <em className="text-inverse-accent block">{chunks}</em>,
+            })}
+          </h2>
+          <div className="mt-6 flex flex-wrap gap-x-10 gap-y-3 sm:text-lg">
+            {AGENCY.address ? (
+              <address className="max-w-[24ch] font-semibold whitespace-pre-line not-italic">
+                {AGENCY.address}
+              </address>
+            ) : (
+              <p className="text-danger dark-island font-semibold">{t("toComplete")}</p>
+            )}
+            <p className="max-w-[18ch]">{agencyHours(t)}</p>
+          </div>
+          <div className="mt-6">
+            {/* The phone number is a setting read from the database. */}
+            <Suspense fallback={<AgencyContact phone={null} />}>
+              <AgencyContactLive />
+            </Suspense>
+          </div>
+        </div>
+        {place ? (
           <iframe
             src={mapEmbedUrl(place)}
             title={t("mapTitle")}
             loading="lazy"
             referrerPolicy="no-referrer"
-            className="rounded-card mt-6 aspect-[16/9] w-full"
+            className="rounded-card aspect-[16/10] w-full max-w-xl flex-[1_1_18rem]"
           />
-        )}
-        {routes && (
-          <ul className="mt-auto flex flex-wrap gap-3 pt-8">
-            {(
-              [
-                ["googleMaps", routes.googleMaps],
-                ["waze", routes.waze],
-              ] as const
-            ).map(([key, href]) => (
-              <li key={key}>
-                <a href={href} target="_blank" rel="noopener noreferrer" className={BUTTON_PILL}>
-                  {t(key)}
-                  <span className="sr-only">{t("newTab")}</span>
-                  <span aria-hidden="true">↗</span>
-                </a>
-              </li>
-            ))}
-          </ul>
+        ) : (
+          <div className="flex-[0_1_27.5rem] max-sm:w-full">
+            <IslandMap label={t("islandLabel")} className="mx-auto w-full max-w-[27.5rem]" />
+          </div>
         )}
       </section>
     );

@@ -118,6 +118,38 @@ export async function isVehicleFree(
   return found === 1;
 }
 
+/** Days a full search is moved by, nearest first: a few earlier, up to two weeks later. */
+const SHIFTS = [-1, 1, -2, 2, -3, 3, 4, 5, 6, 7, 8, 10, 12, 14];
+
+/**
+ * Same length, other dates: for a search that found no car. The nearest period before and the
+ * nearest after that have at least one free car, with their number of cars. `earliest`: no
+ * pick-up sooner than this. Read-only, like the search itself.
+ */
+export async function suggestFreePeriods(
+  period: { start: Date; end: Date },
+  earliest: Date,
+  filter: { id?: string } = {},
+): Promise<{ start: Date; end: Date; count: number }[]> {
+  const now = new Date();
+  const found = await Promise.all(
+    SHIFTS.map(async (days) => {
+      const move = (d: Date) => new Date(d.getTime() + days * 86_400_000);
+      const moved = { start: move(period.start), end: move(period.end) };
+      if (moved.start < earliest) return null;
+      const count = await prisma.vehicle.count({
+        where: { active: true, ...filter, ...freeDuring(moved, now) },
+      });
+      return count > 0 ? { ...moved, count, days } : null;
+    }),
+  );
+  const free = found.filter((f) => f !== null);
+  const picks = [free.find((f) => f.days < 0), ...free.filter((f) => f.days > 0)].filter(
+    (f) => f !== undefined,
+  );
+  return picks.slice(0, 2).map(({ start, end, count }) => ({ start, end, count }));
+}
+
 export type VehicleBlocker =
   | { kind: "hold"; hold: VehicleHold }
   | { kind: "out"; reference: string }

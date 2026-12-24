@@ -16,7 +16,13 @@ export async function rateBooking(
 ): Promise<{ ok: true } | { ok: false; error: "notRateable" }> {
   const booking = await prisma.booking.findFirst({
     where: { id: bookingId, userId },
-    select: { id: true, vehicleId: true, status: true, endAt: true },
+    select: {
+      id: true,
+      vehicleId: true,
+      status: true,
+      endAt: true,
+      inspections: { select: { kind: true } },
+    },
   });
   if (!booking || !isRateable(booking, now)) return { ok: false, error: "notRateable" };
 

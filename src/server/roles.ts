@@ -95,7 +95,7 @@ export function developerAccessAllowed(o: {
   return o.vpnConfigured ? o.vpnRequest && o.vpnSession : !o.isProduction;
 }
 
-export type RoleChangeError = "self" | "unknownUser" | "owner" | "developer";
+export type RoleChangeError = "self" | "unknownUser" | "owner" | "developer" | "unverifiedStaff";
 
 /**
  * Whether the owner may change `target`'s grade, rights or account. Never one's own (the owner

@@ -102,7 +102,7 @@ async function AuditList({
       .sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
     if (entries.length === 0) return EMPTY;
     return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-xs">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-2 text-sm">
         {entries.map(([k, v]) => (
           <div key={k} className="contents">
             <dt className="text-muted">
@@ -181,7 +181,7 @@ async function AuditList({
           <ul className="space-y-2 md:hidden">
             {rows.map((r) => (
               <li key={r.id} className={`${PANEL} space-y-1.5 p-3`}>
-                <p className="flex items-baseline justify-between gap-3 text-xs">
+                <p className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="text-muted tabular-nums">
                     {formatDateTimeSeconds(format, r.createdAt)}
                   </span>

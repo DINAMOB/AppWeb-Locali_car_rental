@@ -1,12 +1,14 @@
+import { LineIcon } from "@/components/line-icon";
 import { Tip } from "@/components/tip";
+
 /**
- * A small coloured pill saying what is wrong with a vehicle. The words carry the meaning, the
- * colour only ranks it: danger = blocks or overdue, soon = to plan, ok = nothing to do.
+ * What is wrong with a vehicle or a booking, in a few words. The words carry the meaning, the
+ * icon and colour only rank it: danger = blocks or overdue, soon = to plan, ok = nothing to do.
  */
 const TONE = {
-  danger: "border-danger text-danger",
-  soon: "border-warning text-warning",
-  ok: "border-line text-muted",
+  danger: { look: "text-danger", icon: "alert" },
+  soon: { look: "text-warning", icon: "wait" },
+  ok: { look: "text-muted", icon: "check" },
 } as const;
 
 export type PillTone = keyof typeof TONE;
@@ -21,11 +23,10 @@ export function AlertPill({
   /** What the pill means or what to do about it, shown on hover and keyboard focus. */
   hint?: string;
 }) {
+  const { look, icon } = TONE[tone];
   const pill = (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[tone]}`}
-    >
-      <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-current" />
+    <span className={`inline-flex items-center gap-1.5 text-sm font-semibold ${look}`}>
+      <LineIcon name={icon} className="size-4.5" />
       {children}
     </span>
   );

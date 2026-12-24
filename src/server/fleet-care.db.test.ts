@@ -132,6 +132,58 @@ describe("key handover", () => {
   });
 });
 
+describe("damage found during a report", () => {
+  const scratch = {
+    part: "REAR_BUMPER",
+    markX: 160,
+    markY: 410,
+    location: "",
+    description: "Rayure",
+  } as const;
+
+  it("is saved with the report, tied to it", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(-1), inDays(1));
+    const result = await recordInspection(staff, booking.id, "PICKUP", report(), [], {
+      damages: [{ ...scratch, severity: "MINOR" }],
+    });
+    expect(result).toMatchObject({ ok: true });
+    const damages = await prisma.damage.findMany({
+      where: { vehicleId: car.id },
+      select: { part: true, markX: true, severity: true, inspection: { select: { kind: true } } },
+    });
+    expect(damages).toEqual([
+      { part: "REAR_BUMPER", markX: 160, severity: "MINOR", inspection: { kind: "PICKUP" } },
+    ]);
+  });
+
+  it("keeps a badly damaged car in: no handover, the damage stays on the car", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(-1), inDays(1));
+    expect(
+      await recordInspection(staff, booking.id, "PICKUP", report(), [], {
+        damages: [{ ...scratch, severity: "MAJOR" }],
+      }),
+    ).toEqual({ ok: false, error: "vehicleDamaged" });
+    expect(await prisma.inspection.count({ where: { bookingId: booking.id } })).toBe(0);
+    expect(
+      await prisma.damage.findMany({
+        where: { vehicleId: car.id },
+        select: { severity: true, inspectionId: true },
+      }),
+    ).toEqual([{ severity: "MAJOR", inspectionId: null }]);
+    // Sent again: refused by the open damage, not noted twice.
+    expect(
+      await recordInspection(staff, booking.id, "PICKUP", report(), [], {
+        damages: [{ ...scratch, severity: "MAJOR" }],
+      }),
+    ).toEqual({ ok: false, error: "vehicleDamaged" });
+    expect(await prisma.damage.count({ where: { vehicleId: car.id } })).toBe(1);
+  });
+});
+
 describe("return", () => {
   it("keeps the state set during the rental, and its date", async () => {
     const staff = await makeStaff();

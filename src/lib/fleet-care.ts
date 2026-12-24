@@ -18,6 +18,10 @@ export type DamageSeverity = (typeof DAMAGE_SEVERITIES)[number];
 
 export type InspectionKind = "PICKUP" | "RETURN";
 
+/** The page where staff fills in the report: `/admin/bookings/<id>/inspection/pickup|return`. */
+export const inspectionHref = (bookingId: string, kind: InspectionKind) =>
+  `/admin/bookings/${bookingId}/inspection/${kind === "PICKUP" ? "pickup" : "return"}`;
+
 export type FleetCareError =
   | "invalidForm"
   | "damagePlaceMissing"
@@ -35,6 +39,7 @@ export type FleetCareError =
   | "vehicleNotReady"
   | "vehicleDamaged"
   | "vehicleStillOut"
+  | "vehiclePromised"
   | "inspectionExpired"
   | "tooManyPhotos"
   | "invalidPhoto"
@@ -179,6 +184,39 @@ export function parseDamageForm(
   };
 }
 
+/** Beyond this a report is no longer a walk round the car. */
+const MAX_REPORT_DAMAGES = 20;
+
+/**
+ * New damage noted while walking round the car, sent with the report as one JSON field: each one
+ * goes through the same checks as the damage form.
+ */
+export function parseReportDamages(
+  formData: FormData,
+): { ok: true; value: DamageInput[] } | { ok: false; error: FleetCareError } {
+  const raw = field(formData, "damages");
+  if (!raw) return { ok: true, value: [] };
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "invalidForm" };
+  }
+  if (!Array.isArray(list) || list.length > MAX_REPORT_DAMAGES) {
+    return { ok: false, error: "invalidForm" };
+  }
+  const value: DamageInput[] = [];
+  for (const item of list) {
+    if (typeof item !== "object" || item === null) return { ok: false, error: "invalidForm" };
+    const form = new FormData();
+    for (const [k, v] of Object.entries(item)) if (v !== null) form.set(k, String(v));
+    const damage = parseDamageForm(form);
+    if (!damage.ok) return damage;
+    value.push(damage.value);
+  }
+  return { ok: true, value };
+}
+
 export type RepairInput = {
   performedAt: Date;
   description: string;
@@ -221,6 +259,26 @@ export function parseRepairForm(
   };
 }
 
+const sameTime = (a: Date | null, b: Date | null) => a?.getTime() === b?.getTime();
+
+/**
+ * The account's licence check speaks only for the driver frozen on the booking (D37: a booking
+ * made without signing in may name another one). The licence number is optional when booking, so
+ * the birth date is compared too. A detail the booking does not have proves nothing against it.
+ */
+export function licenseVerifiedFor(booking: {
+  driverLicenseNumber: string | null;
+  driverBirthDate: Date | null;
+  user: { licenseVerifiedAt: Date | null; licenseNumber: string | null; birthDate: Date | null };
+}): boolean {
+  const { driverLicenseNumber: number, driverBirthDate: birth, user } = booking;
+  return (
+    user.licenseVerifiedAt !== null &&
+    (number === null || number === user.licenseNumber) &&
+    (birth === null || sameTime(birth, user.birthDate))
+  );
+}
+
 /**
  * Whether a condition report of this kind can be recorded now. Handover: a confirmed
  * booking without one yet, whose customer has a verified licence (docs/legal.md section 5), with
@@ -234,7 +292,7 @@ export function checkInspectable(
     licenseVerified: boolean;
     depositSecured: boolean;
     paid: boolean;
-    /** No extension decided after collection is waiting for its payment. */
+    /** No extension billed apart is waiting for its payment. */
     extensionsPaid: boolean;
     /** Put back in service by staff since its last return. */
     vehicleInService: boolean;
@@ -252,7 +310,7 @@ export function checkInspectable(
   if (done.has(kind)) return "alreadyDone";
   if (booking.status !== "CONFIRMED") return "notInspectable";
   if (kind === "RETURN" && !done.has("PICKUP")) return "pickupMissing";
-  if (kind === "RETURN" && !booking.extensionsPaid) return "extensionUnpaid";
+  if (!booking.extensionsPaid) return "extensionUnpaid";
   if (kind === "PICKUP" && !booking.licenseVerified) return "licenseNotVerified";
   if (kind === "PICKUP" && !booking.depositSecured) return "depositMissing";
   if (kind === "PICKUP" && !booking.paid) return "paymentMissing";

@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { BUTTON_PRIMARY_SMALL } from "@/components/ui";
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatDateTimeRange } from "@/lib/date-format";
+import { forgetDetails } from "@/lib/kept-details";
 import { ONLINE_DRAFT_KEY, readOnlineDraft, type OnlineDraft } from "@/lib/online-draft";
 
 // Online booking drafts (D56), kept in this browser only (src/lib/online-draft.ts).
@@ -50,7 +51,10 @@ export function SaveOnlineDraft({ draft }: { draft: Omit<OnlineDraft, "savedAt">
 
 /** Once the booking is ordered: the draft has done its job. Renders nothing. */
 export function ClearOnlineDraft() {
-  useEffect(() => store((s) => s.removeItem(ONLINE_DRAFT_KEY)), []);
+  useEffect(() => {
+    store((s) => s.removeItem(ONLINE_DRAFT_KEY));
+    forgetDetails();
+  }, []);
   return null;
 }
 

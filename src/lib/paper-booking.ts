@@ -22,14 +22,15 @@ export type PaperStage = "ongoing" | "finished";
  */
 export function checkPaperPeriod(
   start: Date,
-  end: Date,
+  /** null: an after-sales courtesy car lent without a known return, still out. */
+  end: Date | null,
   now: Date,
 ): { ok: true; stage: PaperStage } | { ok: false; error: PaperError } {
   if (start >= now) return { ok: false, error: "paperNotStarted" };
   if (start.getTime() < now.getTime() - PAPER_MAX_AGE_DAYS * 86_400_000) {
     return { ok: false, error: "paperTooOld" };
   }
-  return { ok: true, stage: end <= now ? "finished" : "ongoing" };
+  return { ok: true, stage: end && end <= now ? "finished" : "ongoing" };
 }
 
 /**

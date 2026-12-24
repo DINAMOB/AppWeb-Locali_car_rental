@@ -31,7 +31,7 @@ const clientFields = {
 /** Exact address only, archived accounts excluded. Null if there is no such customer. */
 export function findClientByEmail(email: string) {
   return prisma.user.findFirst({
-    where: { email: { equals: email, mode: "insensitive" }, deletedAt: null },
+    where: { email: { equals: email, mode: "insensitive" }, role: "CLIENT", deletedAt: null },
     select: clientFields,
   });
 }
@@ -54,7 +54,10 @@ export async function findClients(q: string) {
 }
 
 export function getClient(userId: string) {
-  return prisma.user.findFirst({ where: { id: userId, deletedAt: null }, select: clientFields });
+  return prisma.user.findFirst({
+    where: { id: userId, role: "CLIENT", deletedAt: null },
+    select: clientFields,
+  });
 }
 
 const newClient = z.object({

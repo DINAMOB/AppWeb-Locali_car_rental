@@ -17,6 +17,8 @@ const PATHS: Record<ConsoleIconName, string> = {
   payments: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
   legal: "M12 4v16M5 20h14M6 8h12M6 8l-3 6a3 3 0 0 0 6 0zM18 8l-3 6a3 3 0 0 0 6 0z",
   emails: "M3 6h18v12H3zM3 7l9 6 9-6",
+  // A browser window: the customer environment (D66).
+  site: "M3 5h18v14H3zM3 9h18M6 7h.01M8.5 7h.01",
   // A page with a folded corner and lines: the PDF documents (D61).
   documents: "M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4",
   // A handshake drawn as two linked hands: the after-sales partner.

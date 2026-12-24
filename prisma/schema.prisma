@@ -216,25 +216,26 @@ model User {
   licensesVerified  User[] @relation("LicenseVerification")
 
   // Staff authorship of the vehicle file (fleet care). Kept as null if the account goes.
-  inspectionsDone     Inspection[]
-  damagesReported     Damage[]
-  repairsLogged       Repair[]
-  appointmentsCreated VehicleAppointment[]
-  photosUploaded      Photo[]
-  paymentsRecorded    Payment[]
-  contractSignatures  ContractSignature[]
-  discountsCreated    Discount[]           @relation("DiscountCreator")
+  inspectionsDone      Inspection[]
+  damagesReported      Damage[]
+  repairsLogged        Repair[]
+  appointmentsCreated  VehicleAppointment[]
+  photosUploaded       Photo[]
+  paymentsRecorded     Payment[]
+  contractSignatures   ContractSignature[]
+  inspectionSignatures InspectionSignature[]
+  discountsCreated     Discount[]            @relation("DiscountCreator")
   /// Discounts reserved for this customer.
-  personalDiscounts   Discount[]           @relation("DiscountCustomer")
-  problemReports      ProblemReport[]
+  personalDiscounts    Discount[]            @relation("DiscountCustomer")
+  problemReports       ProblemReport[]
   /// Agency bookings started for this customer and not yet ordered (D55).
-  bookingDrafts       BookingDraft[]       @relation("DraftCustomer")
-  draftsSaved         BookingDraft[]       @relation("DraftAuthor")
+  bookingDrafts        BookingDraft[]        @relation("DraftCustomer")
+  draftsSaved          BookingDraft[]        @relation("DraftAuthor")
   /// Licence scans of this customer, kept until the licence is verified or rejected.
-  licenseScans        ScannedDocument[]    @relation("ScanCustomer")
-  scansMade           ScannedDocument[]    @relation("ScanCreator")
+  licenseScans         ScannedDocument[]     @relation("ScanCustomer")
+  scansMade            ScannedDocument[]     @relation("ScanCreator")
   /// Emails sent to this account (D60).
-  emailLogs           EmailLog[]
+  emailLogs            EmailLog[]
 }
 
 model Session {
@@ -648,13 +649,39 @@ model Inspection {
   createdById    String?        @db.Uuid
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
 
-  booking   Booking  @relation(fields: [bookingId], references: [id])
-  createdBy User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  photos    Photo[]
+  booking    Booking               @relation(fields: [bookingId], references: [id])
+  createdBy  User?                 @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  photos     Photo[]
   /// Damage found during this inspection (usually at return).
-  damages   Damage[]
+  damages    Damage[]
+  signatures InspectionSignature[]
 
   @@unique([bookingId, kind])
+}
+
+/// The customer's signature on a condition report (D68): drawn on the agency's device or from the
+/// account. Never updated: damage added to the report afterwards asks for a new one, the old one stays.
+model InspectionSignature {
+  id           String   @id @default(uuid()) @db.Uuid
+  inspectionId String   @db.Uuid
+  signerId     String?  @db.Uuid
+  /// Name of the booking's customer when signing.
+  signerName   String
+  signedAt     DateTime @db.Timestamptz(3)
+  ipAddress    String?
+  userAgent    String?
+  /// SHA-256 of the report as signed (src/server/inspection-signatures.ts).
+  digest       String
+  /// SVG path data in a 1000 x 400 box (src/lib/signature-drawing.ts).
+  drawing      String
+  /// Staff member who handed the device over (signed on site). Null: signed from the account.
+  witnessName  String?
+
+  inspection Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  signer     User?      @relation(fields: [signerId], references: [id], onDelete: SetNull)
+
+  /// One signature per version of the report: a double click cannot record two.
+  @@unique([inspectionId, digest])
 }
 
 /// Bodywork or mechanical problem on a vehicle. Open while repairId is null; the repair that
@@ -912,18 +939,18 @@ model ProblemReport {
 /// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
 /// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
 model SiteSettings {
-  id                          Int       @id @default(1)
-  maintenance                 Boolean   @default(false)
-  maintenanceSince            DateTime? @db.Timestamptz(3)
+  id                          Int             @id @default(1)
+  maintenance                 Boolean         @default(false)
+  maintenanceSince            DateTime?       @db.Timestamptz(3)
   /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
-  deliveryRatePerKmCents      Int       @default(60)
-  deliveryFlatFeeCents        Int       @default(1500)
+  deliveryRatePerKmCents      Int             @default(60)
+  deliveryFlatFeeCents        Int             @default(1500)
   /// Night prices (19:00 to 07:00 at the agency), set apart from the day ones (owner request 2026-12-24).
-  deliveryNightRatePerKmCents Int       @default(60)
-  deliveryNightFlatFeeCents   Int       @default(1500)
+  deliveryNightRatePerKmCents Int             @default(60)
+  deliveryNightFlatFeeCents   Int             @default(1500)
   /// Return fees (D59), set by the owner; null = no fee proposed. Late return: free for this many
   /// minutes after the planned end, then per started hour, capped at the daily rate per day.
-  lateReturnGraceMinutes      Int       @default(0)
+  lateReturnGraceMinutes      Int             @default(0)
   lateReturnHourCents         Int?
   /// Fuel (or battery) missing at the return, per eighth of the gauge, plus a flat service fee.
   fuelEighthCents             Int?
@@ -932,9 +959,32 @@ model SiteSettings {
   /// put on every contract signed for the agency. Contracts already signed keep their own copy.
   agencySignature             String?
   agencySignatureByName       String?
-  agencySignatureAt           DateTime? @db.Timestamptz(3)
+  agencySignatureAt           DateTime?       @db.Timestamptz(3)
+  /// Customer environment (/admin/site, D66): a short message shown on top of the customer pages,
+  /// in each language (an empty one falls back to French), until its end if one is set.
+  siteMessageFr               String?
+  siteMessageEn               String?
+  siteMessageTone             SiteMessageTone @default(INFO)
+  siteMessageUntil            DateTime?       @db.Timestamptz(3)
+  /// Seasonal decoration of the customer pages (Christmas, Halloween…); NONE = the usual site.
+  siteTheme                   SiteTheme       @default(NONE)
   updatedByName               String?
-  updatedAt                   DateTime  @updatedAt @db.Timestamptz(3)
+  updatedAt                   DateTime        @updatedAt @db.Timestamptz(3)
+}
+
+enum SiteMessageTone {
+  INFO
+  SUCCESS
+  WARNING
+}
+
+enum SiteTheme {
+  NONE
+  CHRISTMAS
+  NEW_YEAR
+  EASTER
+  SUMMER
+  HALLOWEEN
 }
 
 /// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied

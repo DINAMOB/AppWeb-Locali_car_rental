@@ -21,9 +21,9 @@ export async function generateMetadata() {
 
 /** Status colours (D42): new needs a look (red), in progress (blue), fixed (green). */
 const STATUS_CLASS: Record<ProblemStatus, string> = {
-  NEW: "border-danger text-danger bg-danger/10",
-  IN_PROGRESS: "border-info text-info bg-info/10",
-  FIXED: "border-success text-success bg-success/10",
+  NEW: "text-danger",
+  IN_PROGRESS: "text-info",
+  FIXED: "text-success",
 };
 
 // Developer space: maintenance switch, test data purge (D48) and the team's problem reports.
@@ -86,7 +86,7 @@ async function Reports() {
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_CLASS[r.status]}`}
+                  className={`inline-flex items-center text-sm font-semibold ${STATUS_CLASS[r.status]}`}
                 >
                   {t(`status.${r.status}`)}
                 </span>

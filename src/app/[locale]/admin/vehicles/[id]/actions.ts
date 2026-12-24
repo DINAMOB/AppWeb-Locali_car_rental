@@ -1,12 +1,13 @@
 "use server";
 
-import { routing } from "@/i18n/routing";
 import { sendPartnerInvoice } from "@/server/booking-documents";
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import {
   parseDamageForm,
   parseInspectionForm,
+  parseReportDamages,
   parseRepairForm,
   type FleetCareError,
   type InspectionKind,
@@ -21,6 +22,8 @@ import {
   updateAppointment,
 } from "@/server/appointments";
 import { logAudit } from "@/server/audit";
+import { parseDrawing } from "@/lib/signature-drawing";
+import { signatureContext } from "@/server/contracts";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin, staffRouteAllowed } from "@/server/auth";
 import { notFound } from "next/navigation";
@@ -29,7 +32,7 @@ import { setDailyRate, setVehicleHold, setVehicleVisible } from "@/server/vehicl
 import { VEHICLE_HOLDS } from "@/lib/vehicle-state";
 import { deleteVehicle, restoreVehicle, retireVehicle } from "@/server/vehicle-removal";
 import { redirect } from "@/i18n/navigation";
-import { toLocale } from "@/i18n/routing";
+import { routing, toLocale } from "@/i18n/routing";
 
 // Vehicle file actions (condition reports, damage, repairs). Admin only: each one checks the
 // role itself, the forms being shown only to admins is not a protection. Condition reports (and
@@ -55,6 +58,7 @@ const photosOf = (formData: FormData) =>
 export async function recordInspectionAction(
   bookingId: string,
   kind: InspectionKind,
+  pageLocale: string,
   _prev: FleetCareState,
   formData: FormData,
 ): Promise<FleetCareState> {
@@ -62,6 +66,9 @@ export async function recordInspectionAction(
   if (!isId(bookingId) || (kind !== "PICKUP" && kind !== "RETURN")) return { error: "invalidForm" };
   const input = parseInspectionForm(formData, kind);
   if (!input.ok) return { error: input.error };
+  const damages = parseReportDamages(formData);
+  if (!damages.ok) return { error: damages.error };
+  const drawing = parseDrawing(formData.get("drawing"));
   // The car's state after the return (D53) is the fleet's (setVehicleHold): without FLEET the
   // state it had stays, whatever the form sent.
   const fleet = await staffRouteAllowed(session, ["FLEET"]);
@@ -72,13 +79,22 @@ export async function recordInspectionAction(
     kind,
     input.value,
     photosOf(formData),
-    { setHold: fleet },
+    {
+      setHold: fleet,
+      damages: damages.value,
+      // The customer signed on this device, or not yet: later, there or from their account (D68).
+      ...(drawing && { signature: { drawing, context: signatureContext(await headers()) } }),
+    },
   );
-  if (!result.ok) return { error: result.error };
+  if (!result.ok) {
+    // Major damage found at the pick-up: kept on the car, the page now says what holds it in.
+    if (result.error === "vehicleDamaged") refresh();
+    return { error: result.error };
+  }
   // Courtesy car back (D40): its invoice goes to the partner now, in the agency's language.
   if (result.partnerInvoiced) await sendPartnerInvoice(bookingId, routing.defaultLocale);
-  refresh();
-  return { saved: true };
+  // The report has its own page: once saved, back to the booking.
+  return redirect({ href: `/admin/bookings/${bookingId}`, locale: toLocale(pageLocale) });
 }
 
 /** Bound to a vehicle, and to the inspection when the damage was found during one. */

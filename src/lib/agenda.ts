@@ -5,6 +5,9 @@ import { agencyDateTime } from "./rental-search";
 
 export type AgendaVehicle = { id: string; brand: string; model: string; plate: string };
 
+/** In the order of the booking file: the condition report comes last. */
+export type HandoverStep = "license" | "deposit" | "payment" | "inspection";
+
 export type AgendaBooking = {
   id: string;
   reference: string;
@@ -19,6 +22,11 @@ export type AgendaBooking = {
    * purchase order.
    */
   unconfirmed: boolean;
+  /** Not picked up yet: the first thing the handover still waits for (dashboard only). */
+  nextStep?: HandoverStep;
+  /** When the condition reports were made (dashboard only). */
+  pickedUpAt?: Date | null;
+  returnedAt?: Date | null;
   vehicle: AgendaVehicle;
   customer: { name: string; phone: string | null };
 };

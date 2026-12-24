@@ -3,11 +3,14 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ClearOnlineDraft } from "@/components/online-draft";
 import { Suspense } from "react";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE } from "@/components/ui";
+import { LineIcon } from "@/components/line-icon";
+import { PhoneBar } from "@/components/phone-bar";
+import { BUTTON_PRIMARY } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import { formatDateTime } from "@/lib/date-format";
+import { AGENCY } from "@/lib/agency";
 import { formatCents } from "@/lib/money";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
+import { agencyDayAndTime } from "@/lib/rental-search";
 import { getReceivedBooking } from "@/server/guest-booking";
 
 export async function generateMetadata() {
@@ -39,77 +42,99 @@ async function Received({
 }: {
   searchParams: PageProps<"/[locale]/book/received">["searchParams"];
 }) {
-  const [t, tb, format, query] = await Promise.all([
+  const [t, tb, ta, format, query] = await Promise.all([
     getTranslations("Booking.received"),
     getTranslations("Booking"),
+    getTranslations("Account"),
     getFormatter(),
     searchParams,
   ]);
   await connection(); // database read at request time
   const booking = await getReceivedBooking(one(query.booking) ?? "", one(query.t));
   const reference = booking?.reference ?? null;
-  const rows = booking
-    ? [
-        { term: tb("vehicle"), value: `${booking.vehicle.brand} ${booking.vehicle.model}` },
-        { term: tb("pickup"), value: formatDateTime(format, booking.startAt) },
-        ...(booking.endAt
-          ? [{ term: tb("return"), value: formatDateTime(format, booking.endAt) }]
-          : []),
-        { term: tb("total"), value: formatCents(format, booking.totalCents) },
-      ]
-    : [];
   // With an account: the link also sets the password. Without: a plain confirmation link (D37).
   const account = query.account === "1";
-  const steps = account
-    ? (["step1", "step2", "step3"] as const)
-    : (["step1", "linkStep2", "linkStep3"] as const);
+  const steps = account ? (["step2", "step3"] as const) : (["linkStep2", "linkStep3"] as const);
+  const moment = (d: Date) => ({
+    day: format.dateTime(d, { weekday: "short", day: "numeric", month: "short" }),
+    time: agencyDayAndTime(d).time,
+  });
   return (
-    <article className="mx-auto max-w-2xl space-y-8 py-4 md:py-8">
+    <article className="mx-auto max-w-2xl space-y-7">
       <ClearOnlineDraft />
-      <header className="space-y-3">
-        <h1 className="text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
-        {reference && (
-          <p className="text-muted font-mono text-sm tracking-widest">
-            {t("reference", { reference })}
-          </p>
-        )}
-      </header>
-      {rows.length > 0 && (
-        <dl className="bg-surface rounded-panel px-5 sm:px-7">
-          {rows.map((r) => (
-            <div
-              key={r.term}
-              className="grid grid-cols-[auto_1fr] gap-x-5 border-b py-3.5 last:border-b-0"
-            >
-              <dt className={INFO_TERM}>{r.term}</dt>
-              <dd className={`${INFO_VALUE} text-right`}>{r.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <ol className="space-y-5">
-        {steps.map((step, i) => (
-          <li key={step} className="flex items-start gap-4">
-            {/* The list gives the order; the figure is a visual cue. */}
-            <span
-              aria-hidden="true"
-              className="badge-slant font-display text-link inline-block shrink-0 px-3 py-1 text-2xl"
-            >
-              {String(i + 1).padStart(2, "0")}
+      <PhoneBar title={tb("title")} back="/cars" />
+      <header>
+        <span className="bg-primary text-primary-foreground grid size-16 place-items-center rounded-full max-md:mt-6">
+          <LineIcon name="mail" className="size-8" />
+        </span>
+        <h1 className="mt-5 text-[clamp(2.5rem,1.7rem+2.6vw,4rem)]">{t("title")}</h1>
+        <p className="mt-4 text-lg">
+          {t("step1")}{" "}
+          {reference && (
+            <span className="whitespace-nowrap">
+              {t.rich("reference", {
+                reference,
+                code: (chunks) => <span className="font-mono">{chunks}</span>,
+              })}
             </span>
-            <p className="pt-1.5">{t(step)}</p>
+          )}
+        </p>
+      </header>
+      <ul className="space-y-3">
+        {steps.map((step) => (
+          <li key={step} className="flex items-start gap-3">
+            <LineIcon name="tick" className="text-link size-5.5" />
+            {t(step)}
           </li>
         ))}
-      </ol>
+      </ul>
       {booking?.needsApproval && (
-        <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3">
+        <p className="border-accent rounded-card flex items-start gap-3 border-2 p-4">
+          <LineIcon name="clock" className="text-link" />
           {tb("nightNote", {
             from: RENTAL_POLICY.nightStartHour,
             to: RENTAL_POLICY.nightEndHour,
           })}
         </p>
       )}
-      <p className="text-muted text-sm">{t(account ? "spam" : "linkSpam")}</p>
+      <div className="bg-surface rounded-panel space-y-6 p-5 sm:p-7">
+        {booking && (
+          <section>
+            <h2 className="font-semibold">
+              {booking.vehicle.brand} {booking.vehicle.model},{" "}
+              <span className="tabular-nums">{formatCents(format, booking.totalCents)}</span>
+            </h2>
+            <p className="text-muted mt-1 tabular-nums">
+              {t("from", moment(booking.startAt))}
+              {booking.endAt && (
+                <>
+                  <br />
+                  {t("to", moment(booking.endAt))}
+                </>
+              )}
+              <br />
+              {t("payAtPickup")}
+            </p>
+          </section>
+        )}
+        <section>
+          <h2 className="font-semibold">{ta("bring.title")}</h2>
+          <ul className="text-muted mt-1">
+            <li>{ta("bring.license")}</li>
+            <li>{ta("bring.identity")}</li>
+            <li>{ta("bring.card")}</li>
+          </ul>
+        </section>
+        {AGENCY.address && (
+          <section>
+            <h2 className="font-semibold">{ta("agencyTitle")}</h2>
+            <address className="text-muted mt-1 whitespace-pre-line not-italic">
+              {AGENCY.address}
+            </address>
+          </section>
+        )}
+      </div>
+      <p className="text-muted text-[0.9375rem]">{t(account ? "spam" : "linkSpam")}</p>
       <Link href={account ? "/sign-in" : "/cars"} className={`${BUTTON_PRIMARY} max-sm:w-full`}>
         {t(account ? "signIn" : "cars")}
       </Link>

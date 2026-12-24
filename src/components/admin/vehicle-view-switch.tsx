@@ -18,7 +18,7 @@ export function VehicleViewSwitch({
 }) {
   return (
     <nav aria-label={label} className="ml-auto">
-      <div className="bg-background shadow-card rounded-card inline-flex gap-1 border p-1">
+      <div className="inline-flex gap-2">
         {views.map(({ view, name, href }) => {
           const active = current === view;
           return (
@@ -29,10 +29,10 @@ export function VehicleViewSwitch({
               onClick={() => {
                 document.cookie = `${VEHICLE_VIEW_COOKIE}=${view}; path=/; max-age=31536000; samesite=lax`;
               }}
-              className={`rounded-control inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium transition-colors ${
+              className={`rounded-control inline-flex min-h-11 items-center gap-2 border px-3.5 text-[0.9375rem] font-medium transition-colors ${
                 active
-                  ? "bg-selected text-selected-foreground font-semibold"
-                  : "text-muted hover:bg-surface hover:text-foreground"
+                  ? "bg-selected text-selected-foreground border-transparent"
+                  : "border-field bg-field-background hover:border-foreground"
               }`}
             >
               <svg

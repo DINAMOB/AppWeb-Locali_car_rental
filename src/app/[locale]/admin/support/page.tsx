@@ -17,9 +17,9 @@ export async function generateMetadata() {
 
 /** Status colours: new needs a look (danger), in progress the accent, fixed quiet. */
 const STATUS_CLASS: Record<ProblemStatus, string> = {
-  NEW: "border-danger text-danger",
-  IN_PROGRESS: "border-info text-info",
-  FIXED: "border-line text-muted",
+  NEW: "text-danger",
+  IN_PROGRESS: "text-info",
+  FIXED: "text-muted",
 };
 
 // Every staff member reports problems here and follows their own. The developer, a separate
@@ -57,7 +57,6 @@ async function Content({
   return (
     <div className="space-y-4 md:space-y-6">
       <TabLinks
-        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((k) => ({
@@ -82,7 +81,7 @@ async function Reports({ own }: { own: Awaited<ReturnType<typeof listOwnProblemR
   const when = (d: Date) => formatDateTime(format, d);
   const badge = (status: ProblemStatus) => (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_CLASS[status]}`}
+      className={`inline-flex items-center text-sm font-semibold whitespace-nowrap ${STATUS_CLASS[status]}`}
     >
       {t(`status.${status}`)}
     </span>
@@ -107,7 +106,7 @@ async function Reports({ own }: { own: Awaited<ReturnType<typeof listOwnProblemR
                   <span className="text-muted text-sm">{when(r.createdAt)}</span>
                   {badge(r.status)}
                 </div>
-                <p className="text-muted truncate font-mono text-xs">{r.page}</p>
+                <p className="text-muted truncate font-mono text-sm">{r.page}</p>
                 <p className="whitespace-pre-line">{r.description}</p>
                 {r.devNote && (
                   <p className="bg-surface rounded-control border-l-info border-l-4 p-3 text-sm">

@@ -167,7 +167,7 @@ export function EmailEditor({
           <h2 id={`${uid}-preview`} className={SECTION_TITLE}>
             {t("preview")}
           </h2>
-          <span aria-live="polite" className="text-muted text-xs">
+          <span aria-live="polite" className="text-muted text-sm">
             {previewing ? t("previewLoading") : ""}
           </span>
         </div>

@@ -1,13 +1,16 @@
 import { getTranslations } from "next-intl/server";
+import { OrderScanFields } from "@/components/admin/order-scan-fields";
 import { BookingForm } from "@/components/booking-form";
 import { DateField } from "@/components/date-field";
 import { Field } from "@/components/field";
 import { FIELD_CONTROL, FIELD_PICKER, SUBSECTION_TITLE } from "@/components/ui";
 import { PAPER_PARAM } from "@/lib/paper-booking";
+import { ORDER_NUMBER_FIELD } from "@/lib/service-partner";
 import { timeSlotsWith } from "@/lib/rental-search";
 import type { listAvailableVehicles } from "@/server/vehicles";
 import { createPaperRentalAction } from "../actions";
 import { BOOKING_FORM_ERRORS, getBookingErrorText } from "./errors";
+import { PaperPeriodFields } from "./paper-sav";
 
 /**
  * A rental already under way (D28): the car, the departure and the return, nothing else (owner
@@ -22,27 +25,28 @@ export async function PaperRental({
   locale: string;
   defaultTime: string;
 }) {
-  const [t, tb, errorText] = await Promise.all([
+  const [t, tb, ts, errorText] = await Promise.all([
     getTranslations("AgencyBooking"),
     getTranslations("Booking"),
+    getTranslations("Sav.fields"),
     getBookingErrorText(),
   ]);
-  const side = (name: "start" | "end", label: string) => (
+  const label = t("pickup");
+  const start = (
     <fieldset className="grid grid-cols-[minmax(0,1fr)_7rem] gap-2">
       <legend className="sr-only">{label}</legend>
       <Field label={label}>
         <DateField
-          name={name}
+          name="start"
           required
-          max={name === "start" ? "today" : undefined}
-          after={name === "end" ? "start" : undefined}
+          max="today"
           aria-label={`${label}, ${t("date")}`}
           className={FIELD_PICKER}
         />
       </Field>
       <Field label={t("time")}>
         <select
-          name={`${name}Time`}
+          name="startTime"
           defaultValue={defaultTime}
           aria-label={`${label}, ${t("time")}`}
           className={FIELD_CONTROL}
@@ -78,6 +82,7 @@ export async function PaperRental({
           invalidDates: "start",
           paperNotStarted: "start",
           paperTooOld: "start",
+          orderNumberRequired: ORDER_NUMBER_FIELD,
         }}
       >
         <Field label={t("vehicle")}>
@@ -90,10 +95,35 @@ export async function PaperRental({
             ))}
           </select>
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {side("start", t("pickup"))}
-          {side("end", t("return"))}
-        </div>
+        <PaperPeriodFields
+          start={start}
+          slots={timeSlotsWith(defaultTime)}
+          defaultTime={defaultTime}
+          labels={{
+            sav: t("paperSav"),
+            savHint: t("paperSavHint"),
+            return: t("return"),
+            date: t("date"),
+            time: t("time"),
+            openEndHint: t("openEndHint"),
+          }}
+          orderFields={
+            <OrderScanFields
+              labels={{
+                orderNumber: ts("orderNumber"),
+                plate: ts("plate"),
+                repairOrder: ts("repairOrder"),
+                scan: ts("scan"),
+                reading: ts("reading"),
+                read: ts("read"),
+                readFailed: ts("readFailed"),
+                photo: ts("photo"),
+                imported: ts("imported"),
+                badFile: ts("badFile"),
+              }}
+            />
+          }
+        />
       </BookingForm>
     </section>
   );

@@ -75,6 +75,13 @@ const source: DataExportSource = {
           notes: null,
           createdAt: at("2026-10-10T05:15:00Z"),
           _count: { photos: 4 },
+          signatures: [
+            {
+              signerName: "Marie Dupont",
+              signedAt: at("2026-10-10T05:14:00Z"),
+              ipAddress: "192.0.2.1",
+            },
+          ],
           damages: [],
         },
       ],
@@ -118,6 +125,9 @@ describe("buildDataExport", () => {
     expect(data.driver.licence.number).toBe("123456789012");
     expect(data.bookings[0].invoices[0].number).toBe("F-2026-000001");
     expect(data.bookings[0].conditionReports[0].photos).toBe(4);
+    expect(data.bookings[0].conditionReports[0].signatures).toMatchObject([
+      { name: "Marie Dupont", ipAddress: "192.0.2.1" },
+    ]);
   });
 
   it("lists scanned documents without staff names or files", () => {

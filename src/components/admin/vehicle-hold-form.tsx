@@ -92,7 +92,7 @@ export function VehicleHoldForm({
           aria-label={triggerLabel}
           aria-haspopup="dialog"
           // Above a row's stretched link (lists): the badge opens the dialog, not the car.
-          className="relative z-10 rounded-full"
+          className="rounded-control relative z-10 max-md:min-h-11"
         >
           {trigger}
         </button>
@@ -189,7 +189,7 @@ export function VehicleHoldForm({
                       />
                       {c.label}
                       {c.value === current && (
-                        <span className="bg-surface text-muted rounded-full border px-2 text-xs font-normal">
+                        <span className="bg-surface text-muted rounded-full border px-2 text-sm font-normal">
                           {rented ? t("vehicleHold.afterReturn") : t("vehicleHold.current")}
                         </span>
                       )}

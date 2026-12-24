@@ -19,6 +19,8 @@ export type PlanMark = {
   /** Number shown in the mark, the same as in the list beside the plan. */
   n?: number;
   severity?: DamageSeverity;
+  /** Just found: in red, beside those already known. */
+  fresh?: boolean;
 };
 
 const MIRROR = `matrix(-1 0 0 1 ${DAMAGE_PLAN_WIDTH} 0)`;
@@ -101,7 +103,7 @@ export function DamagePlan({
             cy={m.y}
             r={m.n === undefined ? 6 : 10}
             className={
-              m.severity === "MAJOR"
+              (m.fresh ?? m.severity === "MAJOR")
                 ? "fill-danger stroke-background"
                 : "fill-selected stroke-background"
             }
@@ -116,7 +118,9 @@ export function DamagePlan({
               fontSize={11}
               fontWeight={700}
               className={
-                m.severity === "MAJOR" ? "fill-danger-foreground" : "fill-selected-foreground"
+                (m.fresh ?? m.severity === "MAJOR")
+                  ? "fill-danger-foreground"
+                  : "fill-selected-foreground"
               }
             >
               {m.n}

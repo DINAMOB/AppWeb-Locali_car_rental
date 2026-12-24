@@ -4,6 +4,8 @@ import { INFO_TERM, INFO_VALUE, LABEL, SECTION_TITLE, SUBSECTION_TITLE } from "@
 import { formatDateTime } from "@/lib/date-format";
 import { damageMark, type CarPart } from "@/lib/damage-plan";
 import { DamagePlan } from "./damage-plan";
+import { SignatureImage } from "@/components/signature-image";
+import type { ReportSignature } from "@/server/inspection-signatures";
 import { FUEL_EIGHTHS_MAX, type DamageSeverity, type InspectionKind } from "@/lib/fleet-care";
 
 // Read-only parts of the vehicle file, shared by the admin pages and the customer's booking
@@ -60,14 +62,12 @@ export function SeverityBadge({ severity }: { severity: DamageSeverity }) {
   const marks = { MINOR: "●", MODERATE: "●●", MAJOR: "●●●" } as const;
   // D42: red blocks the car, amber is to plan, a minor mark stays neutral.
   const tone = {
-    MINOR: "border-line text-muted",
-    MODERATE: "border-warning text-warning bg-warning/10",
-    MAJOR: "border-danger text-danger bg-danger/10",
+    MINOR: "text-muted",
+    MODERATE: "text-warning",
+    MAJOR: "text-danger",
   } as const;
   return (
-    <span
-      className={`${LABEL} inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${tone[severity]}`}
-    >
+    <span className={`${LABEL} inline-flex items-center gap-1.5 ${tone[severity]}`}>
       <span aria-hidden="true">{marks[severity]}</span>
       {t(severity)}
     </span>
@@ -108,7 +108,7 @@ export function DamageItem({
           {n !== undefined && (
             <span
               aria-hidden="true"
-              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${damage.severity === "MAJOR" ? "bg-danger text-danger-foreground" : "bg-selected text-selected-foreground"}`}
+              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${damage.severity === "MAJOR" ? "bg-danger text-danger-foreground" : "bg-selected text-selected-foreground"}`}
             >
               {n}
             </span>
@@ -118,7 +118,7 @@ export function DamageItem({
         <SeverityBadge severity={damage.severity} />
       </div>
       <p className="text-sm whitespace-pre-line">{damage.description}</p>
-      {meta && <p className="text-muted text-xs">{meta}</p>}
+      {meta && <p className="text-muted text-sm">{meta}</p>}
       <PhotoGrid photos={damage.photos} />
     </article>
   );
@@ -146,7 +146,7 @@ export function DamageList<D extends DamageView>({
             marks={marks}
             damaged={damages.flatMap((d) => (d.part ? [d.part] : []))}
           />
-          <figcaption className="text-muted text-center text-xs">{t("planCaption")}</figcaption>
+          <figcaption className="text-muted text-center text-sm">{t("planCaption")}</figcaption>
         </figure>
       )}
       <div className={`space-y-4 ${marks.length > 0 ? "" : "sm:col-span-2"}`}>
@@ -166,6 +166,8 @@ export function DamageList<D extends DamageView>({
 /** One condition report: when, odometer, fuel, notes, photos, damage found in it. */
 export function InspectionView({
   inspection,
+  signature,
+  signForm,
   children,
 }: {
   inspection: {
@@ -181,6 +183,9 @@ export function InspectionView({
     photos: { id: string }[];
     damages: DamageView[];
   };
+  signature: ReportSignature;
+  /** Shown while the customer has not signed the report as it stands. */
+  signForm: ReactNode;
   /** Under the report: the staff form to add damage found in it. */
   children?: ReactNode;
 }) {
@@ -234,6 +239,47 @@ export function InspectionView({
         </div>
       )}
       {children}
+      <ReportSigned signature={signature} />
+      {signature.canSign && signForm}
     </section>
+  );
+}
+
+/** The customer's signature under a report, or that it is missing (D68). */
+function ReportSigned({ signature }: { signature: ReportSignature }) {
+  const t = useTranslations("FleetCare.signature");
+  const format = useFormatter();
+  const { current, outdatedSince, canSign } = signature;
+  if (!current && !outdatedSince && !canSign) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <h3 className={SUBSECTION_TITLE}>{t("title")}</h3>
+      {current ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SignatureImage
+            drawing={current.drawing}
+            label={t("of", { name: current.signerName })}
+            className="block h-14 w-35"
+          />
+          <p className="text-[0.9375rem]">
+            {t("signed", {
+              name: current.signerName,
+              date: formatDateTime(format, current.signedAt),
+            })}
+            {current.witnessName && (
+              <span className="text-muted block text-sm">
+                {t("onSite", { witness: current.witnessName })}
+              </span>
+            )}
+          </p>
+        </div>
+      ) : (
+        <p className="text-[0.9375rem]">
+          {outdatedSince
+            ? t("outdated", { date: formatDateTime(format, outdatedSince) })
+            : t("missing")}
+        </p>
+      )}
+    </div>
   );
 }

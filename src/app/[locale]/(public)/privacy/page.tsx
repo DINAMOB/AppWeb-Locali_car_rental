@@ -98,7 +98,7 @@ export default function PrivacyPage() {
                 <dl className="space-y-2 text-sm">
                   {COLUMNS.map((c) => (
                     <div key={c}>
-                      <dt className="text-muted text-xs font-semibold">{t(`columns.${c}`)}</dt>
+                      <dt className="text-muted text-sm font-semibold">{t(`columns.${c}`)}</dt>
                       <dd>{t(`rows.${r}.${c}`)}</dd>
                     </div>
                   ))}

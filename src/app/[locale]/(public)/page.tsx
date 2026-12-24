@@ -1,4 +1,6 @@
 import { useFormatter, useTranslations } from "next-intl";
+import { cookies } from "next/headers";
+import { StaffToConsole } from "@/components/staff-to-console";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -10,8 +12,8 @@ import { EXPRESS_FORM_ID, RentalSearchForm } from "@/components/rental-search-fo
 import { ScrollCue } from "@/components/scroll-cue";
 import { StickySearchBar } from "@/components/sticky-search-bar";
 import { SectionHead } from "@/components/section-head";
-import { LineIcon, type LineIconName } from "@/components/line-icon";
-import { ACTION_LINK, BUTTON_PRIMARY, LABEL } from "@/components/ui";
+import { LineIcon } from "@/components/line-icon";
+import { BUTTON_SECONDARY, EYEBROW } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
 import { Link, redirect } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
@@ -22,6 +24,7 @@ import { getRatingSummaries } from "@/server/ratings";
 import { isAdmin, isDeveloper } from "@/server/roles";
 import { listCategoryPrices, listShowcase } from "@/server/vehicles";
 import { HOME_VIEW_PARAM } from "@/lib/home-view";
+import { VIEW_AS_COOKIE } from "@/lib/client-environment";
 
 /**
  * Staff opening the site land in their space (owner request): the back office, or the developer
@@ -30,8 +33,10 @@ import { HOME_VIEW_PARAM } from "@/lib/home-view";
  */
 async function StaffToBackOffice({ searchParams }: { searchParams: Props["searchParams"] }) {
   if ((await searchParams)[HOME_VIEW_PARAM] === "site") return null;
-  const session = await getSession();
+  const [session, jar] = await Promise.all([getSession(), cookies()]);
   if (!session) return null;
+  // "View as a customer" (D66): the home shows as to a customer.
+  if (jar.get(VIEW_AS_COOKIE)?.value === "customer") return null;
   const who = session.user as { role?: string };
   const target = isDeveloper(who) ? "/developer" : isAdmin(who) ? "/admin" : null;
   if (!target) return null;
@@ -62,6 +67,8 @@ export default function HomePage({ searchParams }: Props) {
 
   return (
     <>
+      {/* A team member is sent to the back office (two separate environments). */}
+      <StaffToConsole />
       <Suspense fallback={null}>
         <StaffToBackOffice searchParams={searchParams} />
       </Suspense>
@@ -85,7 +92,7 @@ export default function HomePage({ searchParams }: Props) {
             on md+: the scroll cue sits over the band's foot. */}
         <section className="bg-inverse text-inverse-foreground border-accent relative border-t-4 py-10 text-center md:pt-14 md:pb-28">
           <div className="wrap">
-            <p className={`${LABEL} text-inverse-muted mb-4`}>{t("tag")}</p>
+            <p className={`${EYEBROW} text-inverse-muted mb-4`}>{t("tag")}</p>
             <h1 className="mx-auto max-w-[18ch] text-[clamp(2.75rem,1.1rem+5.4vw,6.5rem)]">
               {t.rich("title", {
                 em: (chunks: ReactNode) => <em className="text-inverse-accent">{chunks}</em>,
@@ -113,8 +120,6 @@ export default function HomePage({ searchParams }: Props) {
         }}
       />
 
-      {/* "Discover": at the screen's foot until the visitor scrolls. */}
-
       <Facts />
 
       <Suspense fallback={null}>
@@ -128,15 +133,11 @@ export default function HomePage({ searchParams }: Props) {
         </Suspense>
       </section>
 
-      {/* Two feature cards side by side: how it works, where the agency is. The agency card is
-          left out in production until its address is known: the steps then take the whole row.
-          Each card rises in as it enters the screen, the second one a beat later. */}
-      <div className="*:reveal flex flex-col gap-5 pt-16 md:pt-24 lg:flex-row [&>*:nth-child(2)]:[--reveal-step:1]">
-        <HowItWorks />
+      <HowItWorks />
+
+      <div className="reveal pt-16 pb-8 md:pt-24 md:pb-16">
         <AgencyLocation variant="feature" />
       </div>
-
-      <ClosingCall />
     </>
   );
 }
@@ -145,38 +146,29 @@ export default function HomePage({ searchParams }: Props) {
 function Facts() {
   const t = useTranslations("Home.facts");
   const format = useFormatter();
-  const facts: { icon: LineIconName; value: string; label: string }[] = [
-    { icon: "clock", value: t("online.value"), label: t("online.label") },
+  const facts = [
+    { value: t("online.value"), label: t("online.label") },
+    { value: formatCents(format, RENTAL_POLICY.bookingFeeCents), label: t("fees.label") },
+    { value: t("mileage.value"), label: t("mileage.label") },
     {
-      icon: "tag",
-      value: formatCents(format, RENTAL_POLICY.bookingFeeCents),
-      label: t("fees.label"),
-    },
-    { icon: "road", value: t("mileage.value"), label: t("mileage.label") },
-    {
-      icon: "idCard",
       value: t("age.value", { age: RENTAL_POLICY.minDriverAge }),
       label: t("age.label", { years: RENTAL_POLICY.minLicenseYears }),
     },
   ];
   return (
-    <dl
-      id="facts"
-      className="grid scroll-mt-20 grid-cols-2 gap-x-6 gap-y-8 pt-12 md:grid-cols-4 md:pt-16"
-    >
-      {facts.map((f, i) => (
-        <div key={f.label} className={`reveal flex items-start gap-4 ${REVEAL_STEP[i]}`}>
-          <LineIcon name={f.icon} className="text-link size-8 shrink-0" />
-          {/* Value first visually, label first for screen readers (dt before dd). */}
-          <div className="flex flex-col gap-1">
+    <div id="facts" className="mx-[calc(50%-50vw)] scroll-mt-15 border-b">
+      <dl className="wrap grid grid-cols-2 gap-x-6 gap-y-7 py-8 md:grid-cols-4 md:py-10">
+        {facts.map((f, i) => (
+          // Value first visually, label first for screen readers (dt before dd).
+          <div key={f.label} className={`reveal flex flex-col gap-1.5 ${REVEAL_STEP[i]}`}>
             <dt className="text-muted order-2 text-sm">{f.label}</dt>
-            <dd className="font-display order-1 text-[clamp(2rem,1.4rem+1.6vw,3rem)] tabular-nums">
+            <dd className="font-display order-1 text-[clamp(2.125rem,1.6rem+1.6vw,3.25rem)] tabular-nums">
               {f.value}
             </dd>
           </div>
-        </div>
-      ))}
-    </dl>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -192,7 +184,7 @@ async function Categories() {
   if (categories.length < 2) return null;
   return (
     <section className="reveal space-y-8 pt-16 md:pt-24">
-      <SectionHead label={t("label")} title={t("title")} />
+      <SectionHead ruled={false} title={t("title")} />
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {categories.map((c) => (
           <li key={c.category} className="max-sm:last:odd:col-span-2">
@@ -207,7 +199,7 @@ async function Categories() {
               <span className="font-display text-2xl">{tc(`category.${c.category}`)}</span>
               <span className="text-muted mt-auto text-sm">
                 {t("from", { price: formatCents(format, c.fromCents) })}
-                <span className="block text-xs">{t("count", { count: c.count })}</span>
+                <span className="block">{t("count", { count: c.count })}</span>
               </span>
             </Link>
           </li>
@@ -222,26 +214,20 @@ async function Fleet() {
   await connection(); // availability and "now" are read at request time
   const now = new Date();
   const period = { start: now, end: new Date(now.getTime() + 86_400_000) };
-  const [t, tc, format, free] = await Promise.all([
+  const [t, tc, format, locale, free] = await Promise.all([
     getTranslations("Home"),
     getTranslations("Cars"),
     getFormatter(),
+    getLocale(),
     listShowcase(period),
   ]);
 
-  const header = (
-    <SectionHead
-      ruled={false}
-      label={t("fleet.label")}
-      title={t("carouselTitle")}
-      intro={t("fleet.intro")}
-    />
-  );
+  const header = <SectionHead ruled={false} title={t("carouselTitle")} intro={t("fleet.intro")} />;
   const seeAll = (
     <p className="mt-8">
-      <Link href="/cars" className={ACTION_LINK}>
+      <Link href="/cars" className={`${BUTTON_SECONDARY} max-sm:w-full`}>
         {t("fleet.seeAll")}
-        <span aria-hidden="true">→</span>
+        <LineIcon name="arrowRight" className="size-5 max-sm:hidden" />
       </Link>
     </p>
   );
@@ -273,11 +259,11 @@ async function Fleet() {
             kind={v.category}
             imageUrl={v.imageUrl}
             sizes="(min-width: 1536px) 22vw, (min-width: 1024px) 30vw, (min-width: 640px) 45vw, 85vw"
-            specs={[
-              tc("seats", { count: v.seats }),
-              tc(`transmission.${v.transmission}`),
-              tc(`fuel.${v.fuel}`),
-            ]}
+            specs={tc("specLine", {
+              transmission: tc(`transmission.${v.transmission}`),
+              fuel: tc(`fuel.${v.fuel}`).toLocaleLowerCase(locale),
+              seats: tc("seats", { count: v.seats }),
+            })}
             price={formatCents(format, v.dailyRateCents)}
             priceNote={tc("dayUnit")}
           >
@@ -290,57 +276,26 @@ async function Fleet() {
   );
 }
 
-/** The three steps of a rental, in the order the customer lives them: a white card ringed in orange. */
+/** The three steps of a rental, in the order the customer lives them. */
 function HowItWorks() {
   const t = useTranslations("Home.steps");
-  const steps = (["dates", "book", "pay"] as const).map((key) => ({
-    key,
-    title: t(`${key}.title`),
-    text: t(`${key}.text`),
-  }));
   return (
-    <section className="bg-background text-foreground rounded-panel border-accent flex flex-col border-2 p-6 sm:p-10 lg:flex-[1.45]">
-      <p className={`${LABEL} text-link`}>{t("label")}</p>
-      <h2 className="font-display mt-2 max-w-[16ch] text-[clamp(2.25rem,1.5rem+2.6vw,3.75rem)]">
-        {t("title")}
-      </h2>
-      <ol className="mt-8 grid gap-6 sm:grid-cols-3">
-        {steps.map((s, i) => (
-          <li key={s.key}>
+    <section className="reveal pt-16 md:pt-24">
+      <SectionHead ruled={false} title={t("title")} />
+      <ol className="mt-8 grid gap-7 md:grid-cols-3 md:gap-10">
+        {(["dates", "book", "pay"] as const).map((key, i) => (
+          <li key={key} className="border-foreground flex gap-5 border-t-[3px] pt-5">
             {/* The list gives the order; the figure is a visual cue. */}
-            <span
-              aria-hidden="true"
-              className="badge-slant font-display text-link inline-block px-3 py-1 text-2xl"
-            >
-              {String(i + 1).padStart(2, "0")}
+            <span aria-hidden="true" className="font-display text-link text-[4.5rem] leading-[0.8]">
+              {i + 1}
             </span>
-            <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-            <p className="text-muted mt-1 text-sm">{s.text}</p>
+            <div>
+              <h3 className="text-lg font-semibold">{t(`${key}.title`)}</h3>
+              <p className="text-muted mt-1.5 text-[0.9375rem]">{t(`${key}.text`)}</p>
+            </div>
           </li>
         ))}
       </ol>
-    </section>
-  );
-}
-
-/** Last screen before the footer: one invitation in heavy capitals, the orange kept for the button. */
-function ClosingCall() {
-  const t = useTranslations("Home.closing");
-  const em = (chunks: ReactNode) => <em className="text-link">{chunks}</em>;
-  return (
-    <section className="reveal mt-16 border-t pt-12 pb-4 md:mt-24 md:pt-16">
-      <div className="flex flex-col items-start gap-6 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-3">
-          <h2 className="font-display max-w-[18ch] text-[clamp(2.5rem,1.5rem+3.4vw,4.5rem)] [&_em]:font-[inherit] [&_em]:not-italic">
-            {t.rich("title", { em })}
-          </h2>
-          <p className="text-muted max-w-[44ch] md:text-lg">{t("text")}</p>
-        </div>
-        <Link href="/cars" className={`${BUTTON_PRIMARY} shrink-0`}>
-          {t("button")}
-          <span aria-hidden="true">→</span>
-        </Link>
-      </div>
     </section>
   );
 }

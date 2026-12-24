@@ -35,7 +35,7 @@ export async function BookingEmails({ bookingId }: { bookingId: string }) {
                 <span className="block font-medium">
                   <EmailTemplateName template={r.template} />
                 </span>
-                <span className="text-muted block text-xs break-all">
+                <span className="text-muted block text-sm break-all">
                   <span className="tabular-nums">{when(r.createdAt)}</span> ·{" "}
                   <EmailRecipient recipient={r.recipient} />
                 </span>

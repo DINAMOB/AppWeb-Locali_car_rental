@@ -46,11 +46,16 @@ la page lui dit d'appeler l'agence. Règles : `RENTAL_POLICY` et `src/lib/cancel
 
 ## Prolongation
 
+> Une prolongation facturée à part et jamais payée se retire depuis la fiche réservation (« Retirer la prolongation »,
+> D67) : la fin et le total reviennent à leur valeur d'avant. Payée après l'annulation de la réservation, elle est
+> remboursée en ligne et refusée au comptoir.
+
 - **Le client** la demande depuis sa réservation, avant le retour prévu. Si le véhicule est libre, elle est
   acceptée tout de suite (`RENTAL_POLICY.autoApproveExtensions`), tant que la location entière reste dans la
   durée maximale en ligne (`maxOnlineRentalDays`) et l'horizon ; sinon l'agence décide. Le client est
   prévenu par e-mail. L'agence peut aussi prolonger directement (téléphone, comptoir, retard).
-- Les jours ajoutés sont facturés au tarif et à la remise de la réservation. Toute tranche de 24 h entamée
+- Les jours ajoutés sont facturés au tarif et à la remise de la réservation, même au-delà de la durée maximale de
+  cette remise (décision du porteur, D67). Toute tranche de 24 h entamée
   sur l'ensemble de la location compte : quelques heures de plus peuvent ne rien coûter.
 - La base vérifie que le véhicule est libre sur les jours ajoutés (réservations et rendez-vous).
 - **Avant la récupération** du véhicule : le supplément s'ajoute au total encaissé à la récupération.

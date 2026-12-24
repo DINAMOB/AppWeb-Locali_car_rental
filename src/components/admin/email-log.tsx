@@ -6,16 +6,16 @@ import { ERASED_RECIPIENT, type EmailLogStatus } from "@/lib/email-log";
 
 /** Sent = green, failed = red, skipped on purpose = grey. The word always says the state. */
 const STATUS_STYLE: Record<EmailLogStatus, string> = {
-  SENT: "border-success text-success bg-success/10",
-  FAILED: "border-danger text-danger bg-danger/10",
-  SKIPPED: "bg-surface text-muted border-transparent",
+  SENT: "text-success",
+  FAILED: "text-danger",
+  SKIPPED: "text-muted",
 };
 
 export function EmailStatusBadge({ status }: { status: EmailLogStatus }) {
   const t = useTranslations("EmailLog");
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATUS_STYLE[status]}`}
+      className={`inline-flex items-center text-sm font-semibold whitespace-nowrap ${STATUS_STYLE[status]}`}
     >
       {t(`status.${status}`)}
     </span>

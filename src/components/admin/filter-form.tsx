@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
+import { BUTTON_SECONDARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { Field } from "@/components/field";
 import { Link } from "@/i18n/navigation";
 import { DateField } from "@/components/date-field";
@@ -49,7 +49,7 @@ export async function FilterForm({
           {t("more")}
         </label>
         {search && (
-          <button type="submit" className={`${BUTTON_PRIMARY} shrink-0 px-4 sm:hidden`}>
+          <button type="submit" className={`${BUTTON_SECONDARY} shrink-0 px-4 sm:hidden`}>
             <span className="sr-only">{t("apply")}</span>
             <span aria-hidden="true">→</span>
           </button>
@@ -60,7 +60,7 @@ export async function FilterForm({
       </div>
       <div className="flex flex-wrap items-center gap-4 max-sm:hidden max-sm:peer-checked:flex sm:col-span-2 lg:col-span-1 lg:justify-end">
         {extra}
-        <button type="submit" className={BUTTON_PRIMARY}>
+        <button type="submit" className={BUTTON_SECONDARY}>
           {t("apply")}
         </button>
         {filtered && (
@@ -186,7 +186,7 @@ export async function QuickSearch({
           className={`${INPUT} pl-10`}
         />
       </label>
-      <button type="submit" className={`${BUTTON_PRIMARY} shrink-0 max-sm:px-4`}>
+      <button type="submit" className={`${BUTTON_SECONDARY} shrink-0 max-sm:px-4`}>
         <span className="max-sm:sr-only">{t("searchSubmit")}</span>
         <span aria-hidden="true" className="sm:hidden">
           →

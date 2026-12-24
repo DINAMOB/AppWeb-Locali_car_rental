@@ -73,7 +73,7 @@ export function ScrollX({
       <div
         ref={box}
         {...rest}
-        className={`overflow-x-auto ${className}`}
+        className={`relative overflow-x-auto ${className}`}
         onScroll={() => follow(box.current, top.current)}
       >
         {children}

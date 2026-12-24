@@ -10,13 +10,13 @@ import { TERMS_FIELD } from "@/lib/terms";
 export function TermsCheckbox({ version }: { version: string }) {
   const t = useTranslations("Terms");
   return (
-    <label className="flex items-start gap-3">
+    <label className="rounded-control border-field has-user-invalid:border-danger hover:border-foreground flex min-h-14 cursor-pointer items-start gap-3.5 border px-4 py-3.5 text-[0.9375rem] transition-colors">
       <input
         type="checkbox"
         name={TERMS_FIELD}
         value={version}
         required
-        className="accent-link mt-0.5 size-6 shrink-0"
+        className="accent-selected size-6 shrink-0"
       />
       <span>{t.rich("accept", { ...legalTags, version })}</span>
     </label>

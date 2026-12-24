@@ -4,6 +4,7 @@ import {
   checkInspectable,
   checkReturnMileage,
   parseDamageForm,
+  parseReportDamages,
   parseEurosToCents,
   parseInspectionForm,
   parseRepairForm,
@@ -99,6 +100,24 @@ describe("parseDamageForm", () => {
     expect(parseDamageForm(form({ location: "a", description: "x", severity: "HUGE" })).ok).toBe(
       false,
     );
+  });
+});
+
+describe("parseReportDamages", () => {
+  const scratch = { part: "HOOD", markX: 150, markY: 90, description: "Rayure", severity: "MINOR" };
+  it("reads the damage noted during a report, none when nothing was sent", () => {
+    expect(parseReportDamages(form({}))).toEqual({ ok: true, value: [] });
+    const r = parseReportDamages(form({ damages: JSON.stringify([scratch]) }));
+    expect(r.ok && r.value).toMatchObject([{ part: "HOOD", markX: 150, markY: 90, location: "" }]);
+    const inside = { ...scratch, part: "INTERIOR", markX: null, markY: null };
+    expect(parseReportDamages(form({ damages: JSON.stringify([inside]) })).ok).toBe(true);
+  });
+  it("refuses the whole report on one bad line", () => {
+    for (const damages of ["nope", "{}", "[1]", JSON.stringify([scratch, { part: "HOOD" }])]) {
+      expect(parseReportDamages(form({ damages }))).toEqual({ ok: false, error: "invalidForm" });
+    }
+    const many = JSON.stringify(Array.from({ length: 21 }, () => scratch));
+    expect(parseReportDamages(form({ damages: many })).ok).toBe(false);
   });
 });
 

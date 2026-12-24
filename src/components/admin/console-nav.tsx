@@ -1,7 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { LineIcon } from "@/components/line-icon";
 import { LABEL } from "@/components/ui";
 import { CONSOLE_NAV_COOKIE } from "@/lib/console-nav";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -17,7 +19,7 @@ function isCurrent(href: string, pathname: string) {
 }
 
 const ITEM =
-  "rounded-control flex min-h-10 items-center gap-3 px-3 text-sm font-medium transition-colors";
+  "rounded-control flex min-h-11 items-center gap-3 px-3 text-[0.9375rem] font-medium transition-colors";
 // Current area: a filled ink pill, like the other selected states (bg-selected). Two class
 // sets, not aria variants, so hovering the current area never repaints it.
 const ITEM_IDLE = `${ITEM} text-muted hover:bg-surface hover:text-foreground`;
@@ -120,14 +122,18 @@ export function ConsoleNav({
   title,
   groups,
   initialFolded = false,
+  account,
 }: {
   title: string;
   groups: AdminSectionGroup[];
   /** From the cookie, so a folded menu does not unfold for a moment on each page. */
   initialFolded?: boolean;
+  /** Theme, language and the person signed in (console-account.tsx). */
+  account: ReactNode;
 }) {
   const t = useTranslations("Admin");
   const tb = useTranslations("Admin.tabBar");
+  const tn = useTranslations("Nav");
   const pathname = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -154,45 +160,82 @@ export function ConsoleNav({
 
   return (
     <>
-      {/* Docked to the left edge, full height under the night header (61 px: min-h-15 and
-          its border), its own scroll. Folds to a rail of icons. */}
+      {/* Docked to the left edge, the full height of the screen, its own scroll. Folds to a rail
+          of icons. data-console-nav: globals.css hides the site header beside it. */}
       <nav
         aria-label={title}
-        className={`bg-background flex flex-col border-r motion-safe:transition-[width] motion-safe:duration-200 max-md:hidden md:sticky md:top-[calc(3.75rem+1px)] md:h-[calc(100dvh-3.75rem-1px)] md:shrink-0 md:self-start print:hidden ${folded ? "md:w-[4.5rem]" : "md:w-64"}`}
+        data-console-nav
+        data-folded={folded ? "" : undefined}
+        className={`group/nav bg-background flex flex-col border-r motion-safe:transition-[width] motion-safe:duration-200 max-md:hidden md:sticky md:top-0 md:z-30 md:h-dvh md:shrink-0 md:self-start print:hidden ${folded ? "md:w-[4.5rem]" : "md:w-64"}`}
       >
-        <div className={`flex border-b p-3 ${folded ? "justify-center" : "justify-end"}`}>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-expanded={!folded}
-            aria-label={folded ? t("menuExpand") : t("menuCollapse")}
-            title={folded ? t("menuExpand") : t("menuCollapse")}
-            className="text-muted hover:bg-surface hover:text-foreground rounded-control grid size-9 place-items-center border transition-colors"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className={`size-4 motion-safe:transition-transform ${folded ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        <div
+          className={`flex items-center gap-1 px-3 pt-4 pb-2 ${folded ? "flex-col" : "justify-between"}`}
+        >
+          {/* The logo opens the home of the site for staff too (owner request). */}
+          <Link href={SITE_HOME} className="shrink-0 px-1 transition-opacity hover:opacity-75">
+            <Image
+              src="/brand/logo.png"
+              alt={tn("logoAlt")}
+              width={52}
+              height={44}
+              className="logo-on-light"
+            />
+            <Image
+              src="/brand/logo-dark.png"
+              alt={tn("logoAlt")}
+              width={52}
+              height={44}
+              className="logo-on-dark"
+            />
+          </Link>
+          <div className={`flex items-center gap-1 ${folded ? "flex-col" : ""}`}>
+            {/* New booking, always at hand (owner request). Phones: middle of the bottom bar. */}
+            {hasBookings && (
+              <Link
+                href="/admin/bookings/new"
+                aria-label={t("newBooking")}
+                title={t("newBooking")}
+                data-tour="new-booking-fab"
+                className="bg-primary text-primary-foreground rounded-control grid size-11 place-items-center transition-transform motion-safe:hover:scale-105"
+              >
+                <LineIcon name="plus" />
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={toggle}
+              aria-expanded={!folded}
+              aria-label={folded ? t("menuExpand") : t("menuCollapse")}
+              title={folded ? t("menuExpand") : t("menuCollapse")}
+              className="text-muted hover:bg-surface hover:text-foreground rounded-control grid size-11 place-items-center transition-colors"
             >
-              <path d="M15 6l-6 6 6 6" />
-            </svg>
-          </button>
+              <svg
+                viewBox="0 0 24 24"
+                className={`size-5 motion-safe:transition-transform ${folded ? "rotate-180" : ""}`}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 4h16v16H4zM9 4v16M16 9l-3 3 3 3" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div className="flex-1 overflow-x-hidden overflow-y-auto p-3 [&::-webkit-scrollbar]:w-1.5">
           <GroupList groups={groups} pathname={pathname} folded={folded} />
         </div>
+        <div className="border-t p-3">{account}</div>
       </nav>
 
       {/* Small screens: the side menu gives way to a bottom bar on the public site's base. */}
       <nav
         aria-label={tb("label")}
         // Five columns on a phone: sentence case, so every label fits its fifth of the width.
-        className={`${TAB_BAR} ${hasBookings ? "grid-cols-5 [&>*]:tracking-normal [&>*]:normal-case" : "grid-cols-3"}`}
+        data-console-tabs
+        className={`${TAB_BAR} ${hasBookings ? "grid-cols-5" : "grid-cols-3"}`}
       >
         {/* Home: the client home (owner request 2026-12-11); the dashboard is in the Menu. */}
         <Link href={SITE_HOME} className={TAB_LINK}>
@@ -287,7 +330,7 @@ export function ConsoleNav({
                       <Link
                         href={item.href}
                         aria-current={here ? "page" : undefined}
-                        className={`rounded-control flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center text-xs font-medium transition-colors ${
+                        className={`rounded-control flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center text-sm leading-tight font-medium transition-colors ${
                           here
                             ? "bg-selected text-selected-foreground border-transparent font-semibold"
                             : "bg-surface hover:border-foreground border-transparent"
@@ -302,6 +345,7 @@ export function ConsoleNav({
               </ul>
             </section>
           ))}
+          <div className="border-t pt-3">{account}</div>
         </div>
       </dialog>
     </>
@@ -320,7 +364,8 @@ export function ConsoleBreadcrumb({
   const pathname = usePathname();
   const group = groups.find((g) => g.items.some((i) => isCurrent(i.href, pathname)));
   const item = group?.items.find((i) => isCurrent(i.href, pathname));
-  const deeper = item && pathname !== item.href;
+  // On an area itself, the lit entry of the menu already says where one is.
+  if (!group || !item || pathname === item.href) return null;
   return (
     <nav aria-label={t("breadcrumb")} className="text-muted text-sm max-md:hidden print:hidden">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -329,24 +374,14 @@ export function ConsoleBreadcrumb({
             {title}
           </Link>
         </li>
-        {group && item && item.href !== "/admin" && (
-          <>
-            <li aria-hidden="true">›</li>
-            <li>{group.label}</li>
-            <li aria-hidden="true">›</li>
-            <li>
-              {deeper ? (
-                <Link href={item.href} className="hover:text-link inline-block py-1">
-                  {item.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="text-foreground font-medium">
-                  {item.label}
-                </span>
-              )}
-            </li>
-          </>
-        )}
+        <li aria-hidden="true">›</li>
+        <li>{group.label}</li>
+        <li aria-hidden="true">›</li>
+        <li>
+          <Link href={item.href} className="hover:text-link inline-block py-1">
+            {item.label}
+          </Link>
+        </li>
       </ol>
     </nav>
   );

@@ -10,9 +10,9 @@ import { getWhen } from "./when";
 
 /** Colour cue of a status (D42); the word always says it. */
 const STATUS_STYLE = {
-  OPEN: "border-danger text-danger bg-danger/10",
-  IN_PROGRESS: "border-warning text-warning bg-warning/10",
-  CLOSED: "border-success text-success bg-success/10",
+  OPEN: "text-danger",
+  IN_PROGRESS: "text-warning",
+  CLOSED: "text-success",
 } as const;
 
 /**
@@ -42,9 +42,7 @@ export async function BookingIncidents({ booking, now }: { booking: BookingFileD
         <article key={i.id} className="space-y-2 border-t pt-3 text-sm first-of-type:border-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{t(`kinds.${i.kind}`)}</h3>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${STATUS_STYLE[i.status]}`}
-            >
+            <span className={`text-sm font-semibold ${STATUS_STYLE[i.status]}`}>
               {t(`statuses.${i.status}`)}
             </span>
             <span className="text-muted">{when(i.occurredAt)}</span>

@@ -33,7 +33,7 @@ export function Tip({
         aria-hidden="true"
         data-tip-bubble
         data-align={align}
-        className="bg-inverse text-inverse-foreground rounded-control shadow-raised fixed z-50 hidden w-max max-w-64 px-3 py-2 text-left text-xs leading-snug font-normal tracking-normal whitespace-normal normal-case transition-[display,opacity] transition-discrete delay-150 group-hover/tip:block group-focus/tip:block group-data-dismissed/tip:hidden! before:absolute before:inset-x-0 before:-top-2 before:h-2 data-[align=center]:-translate-x-1/2 data-[side=top]:before:top-auto data-[side=top]:before:-bottom-2 max-sm:max-w-56 starting:opacity-0"
+        className="bg-inverse text-inverse-foreground rounded-control shadow-raised fixed z-50 hidden w-max max-w-64 px-3 py-2 text-left text-sm leading-snug font-normal tracking-normal whitespace-normal normal-case transition-[display,opacity] transition-discrete delay-150 group-hover/tip:block group-focus/tip:block group-data-dismissed/tip:hidden! before:absolute before:inset-x-0 before:-top-2 before:h-2 data-[align=center]:-translate-x-1/2 data-[side=top]:before:top-auto data-[side=top]:before:-bottom-2 max-sm:max-w-56 starting:opacity-0"
       >
         {text}
       </span>

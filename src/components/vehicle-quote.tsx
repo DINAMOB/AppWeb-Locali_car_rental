@@ -2,15 +2,27 @@
 
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ACTION_LINK, BUTTON_PRIMARY, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
+import { LineIcon } from "@/components/line-icon";
+import { OptionRow } from "@/components/options-picker";
+import { Sheet } from "@/components/sheet";
+import { ACTION_LINK, BUTTON_PRIMARY, DISCLOSURE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PERIOD_PARAMS, periodQuery } from "@/lib/booking-link";
 import { discountDaysText, durationKind, type DiscountRule } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
 import { onlinePeriodError, type OnlinePeriodError } from "@/lib/online-booking-limits";
+import { OPTION_FIELD, type OptionUnit, optionTotalCents } from "@/lib/rental-options";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { quoteRental } from "@/lib/rental-quote";
-import { parseRentalSearch, type RentalSearch } from "@/lib/rental-search";
+import { agencyDayAndTime, parseRentalSearch, type RentalSearch } from "@/lib/rental-search";
+
+type QuoteOption = {
+  id: string;
+  name: string;
+  description: string;
+  dailyRateCents: number;
+  unit: OptionUnit;
+};
 
 type Availability = "checking" | "free" | "taken" | "unknown";
 
@@ -21,6 +33,7 @@ const CHECK_DELAY_MS = 300;
  * Live simulation on the vehicle page: as soon as a date or time changes, the price is computed
  * here (same rule as createBooking, quoteRental) and availability is asked of the server. The
  * URL follows, so a reload, a shared link and the booking page keep the dates.
+ * The page's layout is here too, because the options sit under the car and the price beside it.
  * `children` is the date form. Without JavaScript it submits and the server renders the first
  * state below with the new dates, so this works as a plain page too.
  */
@@ -31,6 +44,10 @@ export function VehicleQuote({
   search: initialSearch,
   free,
   limit: initialLimit,
+  options,
+  media,
+  specs,
+  deposit,
   children,
 }: {
   vehicle: {
@@ -47,6 +64,12 @@ export function VehicleQuote({
   free: boolean | null;
   /** Online limit the server found for `search` (onlinePeriodError): no booking button then. */
   limit: OnlinePeriodError | null;
+  /** Options offered with this car (D47): ticked here, they follow to the booking page. */
+  options: QuoteOption[];
+  /** The car on its floor, then under it: its characteristics and its deposit. */
+  media: ReactNode;
+  specs: ReactNode;
+  deposit: ReactNode;
   children: ReactNode;
 }) {
   const t = useTranslations("Quote");
@@ -54,6 +77,8 @@ export function VehicleQuote({
   const [query, setQuery] = useState(period);
   const [search, setSearch] = useState(initialSearch);
   const [limit, setLimit] = useState(initialLimit);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [sheet, setSheet] = useState(false);
   const [availability, setAvailability] = useState<Availability>(free ? "free" : "taken");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const inFlight = useRef<AbortController>(undefined);
@@ -109,10 +134,36 @@ export function VehicleQuote({
     handler.current = onChange;
   });
 
-  const quote = search.kind === "valid" ? quoteRental(vehicle, search, discounts) : null;
+  const chosen = options.filter((o) => ticked.includes(o.id));
+  const quote = search.kind === "valid" ? quoteRental(vehicle, search, discounts, chosen) : null;
   // Bookable online: valid dates within the online limits (createBooking checks them again).
   const bookable = !!quote && !limit && (availability === "free" || availability === "unknown");
-  const daily = formatCents(format, vehicle.dailyRateCents);
+  // One price, never "car + option" (owner, 2026-12-11): the per-day options are in the rate.
+  const optionsPerDay = (list: QuoteOption[]) =>
+    list.reduce((sum, o) => sum + (o.unit === "DAY" ? o.dailyRateCents : 0), 0);
+  const dailyCents = vehicle.dailyRateCents + optionsPerDay(chosen);
+  const daily = formatCents(format, dailyCents);
+  const bookHref = {
+    pathname: `/book/${vehicle.id}`,
+    query: ticked.length > 0 ? { ...query, [OPTION_FIELD]: ticked } : query,
+  };
+
+  /** What the rental comes to with this option, the others kept. */
+  function priceWith(o: QuoteOption) {
+    const others = chosen.filter((c) => c.id !== o.id);
+    if (search.kind === "valid") {
+      return t("totalWith", {
+        amount: formatCents(
+          format,
+          quoteRental(vehicle, search, discounts, [...others, o]).totalCents,
+        ),
+      });
+    }
+    if (o.unit !== "DAY") return t("optionWithDates");
+    return t("dayWith", {
+      amount: formatCents(format, vehicle.dailyRateCents + optionsPerDay([...others, o])),
+    });
+  }
 
   /** "-10 % from 7 days, for a pick-up from … to …": the rule stated before any date is chosen. */
   function offerText(d: DiscountRule) {
@@ -143,45 +194,112 @@ export function VehicleQuote({
     return `${t("offer", { percent: d.percent })}${length}${d.days?.length ? "" : when}${on}${personal}`;
   }
 
-  return (
-    // One panel: price, dates and the booking button read as a single object.
-    <div ref={box} className="bg-surface rounded-panel scroll-mt-24 p-5 max-md:mb-20 sm:p-7">
-      {/* Dates chosen: the total first, in showroom capitals, the daily rate under it. Phones:
-          the fixed bar below already shows it, the panel opens on the dates (less to scroll). */}
-      <div aria-live="polite" aria-atomic="true" className="max-md:hidden">
-        <p className="font-display text-[clamp(3rem,2.2rem+2.4vw,4.5rem)] tabular-nums">
-          {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
-        </p>
-        <p className="text-muted mt-2 text-sm">
-          {quote
-            ? `${t("forDays", { days: quote.days })} · ${t("perDay", { price: daily })}`
-            : t("dayUnit")}
-        </p>
-      </div>
+  const moment = (d: Date) =>
+    `${format.dateTime(d, { weekday: "short", day: "numeric", month: "short" })}, ${agencyDayAndTime(d).time}`;
 
-      <div className="space-y-5 md:mt-6 md:border-t md:pt-6">
+  const flatCents = (quote?.options ?? [])
+    .filter((o) => o.unit !== "DAY")
+    .reduce((sum, o) => sum + optionTotalCents(o, 1), 0);
+  const lines = quote && (
+    <dl className="space-y-2 text-[0.9375rem]">
+      {/* A flat option (a package) is billed once: with one inside, no daily price would multiply
+          up to the amount. */}
+      <Line
+        term={
+          flatCents > 0
+            ? t("rateLineFlat", { days: quote.days })
+            : t("rateLine", { days: quote.days, price: daily })
+        }
+      >
+        {formatCents(format, quote.days * dailyCents + flatCents)}
+      </Line>
+      {quote.options
+        .filter((o) => o.unit !== "DAY")
+        .map((o) => (
+          <Line key={o.id} term={o.name}>
+            {t("included")}
+          </Line>
+        ))}
+      {quote.discount && (
+        <Line term={t("discount", { percent: quote.discount.percent })}>
+          {formatCents(format, -quote.discount.amountCents)}
+        </Line>
+      )}
+      {RENTAL_POLICY.bookingFeeCents > 0 && (
+        <Line term={t("bookingFee")}>{formatCents(format, RENTAL_POLICY.bookingFeeCents)}</Line>
+      )}
+      {RENTAL_POLICY.unlimitedMileage && <Line term={t("mileage")}>{t("included")}</Line>}
+    </dl>
+  );
+
+  return (
+    <div
+      ref={box}
+      className="grid items-start gap-x-10 gap-y-7 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_25rem] lg:grid-rows-[auto_1fr] lg:gap-y-12"
+    >
+      <div className="min-w-0 lg:col-start-1">{media}</div>
+
+      {/* Dates, availability, price and the booking button read as a single object. Above the
+          photo when a date picker opens (z-30). Below lg: the dates only, the price and the
+          button are in the bar at the foot of the screen. */}
+      <div className="lg:bg-background lg:rounded-panel lg:shadow-raised min-w-0 space-y-4 lg:sticky lg:top-20 lg:z-30 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border lg:p-7">
+        <p className="flex items-baseline gap-2.5 max-lg:hidden">
+          <span className="font-display text-[3.75rem] leading-[0.85] tabular-nums">{daily}</span>
+          <span className="text-muted">{t("dayUnit")}</span>
+        </p>
         {discounts.length > 0 && (
-          <ul className="border-accent space-y-1 border-l-4 pl-4 text-sm">
+          <ul className="border-accent space-y-1 border-l-4 pl-4 text-[0.9375rem]">
             {discounts.map((d) => (
               <li key={d.id}>{offerText(d)}</li>
             ))}
           </ul>
         )}
-        {children}
 
-        {search.kind === "none" && <p className="text-muted text-sm">{t("chooseDates")}</p>}
+        {/* Phones: the period in one button, the two fields in a sheet. */}
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={sheet}
+          onClick={() => setSheet(true)}
+          className="rounded-control border-field bg-field-background hover:border-foreground flex min-h-16 w-full items-center gap-3 border px-3.5 py-2 text-left transition-colors lg:hidden"
+        >
+          <LineIcon name="calendar" className="text-link size-6" />
+          <span className="min-w-0 flex-1 leading-snug font-semibold tabular-nums">
+            {search.kind === "valid" ? (
+              <>
+                <span className="block">{moment(search.start)}</span>
+                <span className="block">{moment(search.end)}</span>
+              </>
+            ) : (
+              t("myDates")
+            )}
+          </span>
+          <span className="text-link text-[0.9375rem] font-semibold">
+            {t(search.kind === "valid" ? "change" : "choose")}
+          </span>
+        </button>
+        <Sheet
+          open={sheet}
+          onClose={() => setSheet(false)}
+          title={t("myDates")}
+          closeLabel={t("close")}
+          submitLabel={t("confirmDates")}
+        >
+          {children}
+        </Sheet>
+
         {/* One date so far is a step, not a mistake. */}
-        {search.kind === "invalid" && search.error === "invalidDates" && (
-          <p className="text-muted text-sm">{t("chooseDates")}</p>
+        {(search.kind === "none" ||
+          (search.kind === "invalid" && search.error === "invalidDates")) && (
+          <p className="text-muted text-[0.9375rem]">{t("chooseDates")}</p>
         )}
         {search.kind === "invalid" && search.error !== "invalidDates" && (
-          <p role="alert" className="text-danger text-sm">
+          <p role="alert" className="text-danger font-medium">
             {t(`errors.${search.error}`)}
           </p>
         )}
-
         {limit && (
-          <p role="alert" className="text-danger text-sm">
+          <p role="alert" className="text-danger font-medium">
             {t(`errors.${limit}`, {
               days: RENTAL_POLICY.maxOnlineRentalDays,
               months: RENTAL_POLICY.onlineHorizonMonths,
@@ -191,133 +309,149 @@ export function VehicleQuote({
 
         {quote && (
           <>
-            <section aria-labelledby="quote-title">
-              <h2 id="quote-title" className={`${SECTION_TITLE} mb-3`}>
-                {t("title")}
-              </h2>
-              <dl className="border-t text-sm">
-                <div className="flex justify-between gap-5 border-b py-2">
-                  <dt>{t("rateLine", { days: quote.days, price: daily })}</dt>
-                  <dd className="tabular-nums">{formatCents(format, quote.grossCents)}</dd>
-                </div>
-                {quote.discount && (
-                  <div className="flex justify-between gap-5 border-b py-2 font-medium">
-                    <dt>{t("discount", { percent: quote.discount.percent })}</dt>
-                    <dd className="tabular-nums">
-                      {formatCents(format, -quote.discount.amountCents)}
-                    </dd>
-                  </div>
-                )}
-                {RENTAL_POLICY.bookingFeeCents > 0 && (
-                  <div className="flex justify-between gap-5 border-b py-2">
-                    <dt>{t("bookingFee")}</dt>
-                    <dd className="tabular-nums">
-                      {formatCents(format, RENTAL_POLICY.bookingFeeCents)}
-                    </dd>
-                  </div>
-                )}
-                <div className="flex items-baseline justify-between gap-5 py-3">
-                  <dt className="font-semibold">{t("total")}</dt>
-                  <dd className="text-xl font-semibold tabular-nums">
-                    {formatCents(format, quote.totalCents)}
-                  </dd>
-                </div>
-              </dl>
-              {/* At a glance (owner request): what is included and the deposit in one line each;
-                  the fine print (VAT, how the deposit works, billing rule) folded below. */}
-              <ul className="space-y-1 text-sm">
-                {RENTAL_POLICY.unlimitedMileage && (
-                  <li>
-                    <span aria-hidden="true">✓ </span>
-                    {t("mileage")}
-                  </li>
-                )}
-                <li>
-                  <span aria-hidden="true">✓ </span>
-                  {t("deposit", { amount: formatCents(format, quote.depositCents) })}
-                </li>
-              </ul>
-              <details className="mt-3 border-t pt-1 text-sm">
-                <summary className={`${DISCLOSURE} text-sm`}>{t("details")}</summary>
-                <div className="text-muted space-y-2 pb-2 text-xs">
-                  <p>
-                    {t("vat", {
-                      rate: format.number(quote.vatRateBp / 10_000, {
-                        style: "percent",
-                        maximumFractionDigits: 1,
-                      }),
-                      amount: formatCents(format, quote.vatCents),
-                    })}
-                  </p>
-                  <p>{t("depositNote")}</p>
-                  {vehicle.youngDriverDepositCents !== null && (
-                    <p>
-                      {t("youngDriverDeposit", {
-                        age: RENTAL_POLICY.minDriverAge,
-                        years: RENTAL_POLICY.minLicenseYears,
-                        amount: formatCents(format, vehicle.youngDriverDepositCents),
-                      })}
-                    </p>
-                  )}
-                  <p>{t("notes")}</p>
-                </div>
-              </details>
-            </section>
-
-            <div aria-live="polite" className="space-y-4">
-              {availability === "checking" && <p className="text-muted text-sm">{t("checking")}</p>}
-              {availability === "free" && <p className="text-sm font-medium">{t("available")}</p>}
-              {availability === "unknown" && <p className="text-muted text-sm">{t("unknown")}</p>}
+            <div aria-live="polite" className="text-[0.9375rem]">
+              {availability === "checking" && <p className="text-muted">{t("checking")}</p>}
+              {availability === "free" && (
+                <p className="text-success flex items-center gap-2 font-semibold">
+                  <LineIcon name="check" className="size-5" />
+                  {t("available")}
+                </p>
+              )}
+              {availability === "unknown" && <p className="text-muted">{t("unknown")}</p>}
               {availability === "taken" && (
-                <>
-                  <p className="text-danger text-sm font-medium">{t("unavailable")}</p>
+                <div className="border-danger rounded-control space-y-2 border-2 p-4">
+                  <p className="text-danger flex items-start gap-2 font-semibold">
+                    <LineIcon name="alert" className="size-5.5" />
+                    {t("unavailable")}
+                  </p>
                   <Link href={{ pathname: "/cars", query }} className={ACTION_LINK}>
                     {t("seeOthers")}
                   </Link>
-                </>
+                </div>
               )}
+            </div>
+
+            <div className="border-t pt-4 max-lg:hidden">
+              {lines}
+              <p className="text-muted mt-2.5 text-sm">{t("dayRule")}</p>
+            </div>
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="border-foreground flex items-end justify-between gap-4 border-t-2 pt-4 max-lg:hidden"
+            >
+              <p>
+                <span className="block font-semibold">{t("total")}</span>
+                <span className="text-muted block text-sm">
+                  {t("forDays", { days: quote.days })}
+                </span>
+              </p>
+              <p className="font-display text-[3.25rem] leading-[0.85] tabular-nums">
+                {formatCents(format, quote.totalCents)}
+              </p>
             </div>
             {/* Unknown: the customer may go on, the booking itself is checked by the database.
                 Phones: only the fixed bar below books (owner request), not a second button here. */}
             {bookable && (
               <Link
-                href={{ pathname: `/book/${vehicle.id}`, query }}
-                className={`${BUTTON_PRIMARY} min-h-14 w-full text-base max-md:hidden`}
+                href={bookHref}
+                className={`${BUTTON_PRIMARY} min-h-14 w-full text-lg max-lg:hidden`}
               >
                 {t("book")}
-                <span aria-hidden="true">→</span>
               </Link>
             )}
+            <p className="text-muted flex items-start gap-3 text-sm max-lg:hidden">
+              <LineIcon name="wallet" className="text-foreground size-5" />
+              {t("nothingOnline")}
+            </p>
+            <details className="border-t text-[0.9375rem]">
+              <summary className={DISCLOSURE}>{t("details")}</summary>
+              <div className="text-muted space-y-2 pb-2 text-sm">
+                <div className="text-foreground lg:hidden">{lines}</div>
+                <p>
+                  {t("vat", {
+                    rate: format.number(quote.vatRateBp / 10_000, {
+                      style: "percent",
+                      maximumFractionDigits: 1,
+                    }),
+                    amount: formatCents(format, quote.vatCents),
+                  })}
+                </p>
+                <p>{t("depositNote")}</p>
+                {vehicle.youngDriverDepositCents !== null && (
+                  <p>
+                    {t("youngDriverDeposit", {
+                      age: RENTAL_POLICY.minDriverAge,
+                      years: RENTAL_POLICY.minLicenseYears,
+                      amount: formatCents(format, vehicle.youngDriverDepositCents),
+                    })}
+                  </p>
+                )}
+                <p>{t("notes")}</p>
+              </div>
+            </details>
           </>
         )}
       </div>
 
-      {/* Phones: the price and the booking button always in view (owner request), above the tab
-          bar; the only booking button on a phone. Dates missing: it leads to the date fields. */}
-      <div className="bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-4 py-3 md:hidden print:hidden">
-        <div className="min-w-0">
-          <p className="font-display text-3xl tabular-nums">
-            {formatCents(format, quote ? quote.totalCents : vehicle.dailyRateCents)}
+      <div className="min-w-0 space-y-10 lg:col-start-1 lg:space-y-14">
+        {options.length > 0 && (
+          <fieldset className="min-w-0">
+            <legend className="font-display text-[2rem] sm:text-[2.5rem]">{t("options")}</legend>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {options.map((o) => (
+                <OptionRow
+                  key={o.id}
+                  name={o.name}
+                  description={o.description}
+                  price={priceWith(o)}
+                  checked={ticked.includes(o.id)}
+                  onChange={(on) =>
+                    setTicked((ids) => (on ? [...ids, o.id] : ids.filter((id) => id !== o.id)))
+                  }
+                />
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {specs}
+        {deposit}
+      </div>
+
+      {/* Phones and tablets: the price and the booking button always in view (owner request),
+          above the tab bar; the only booking button there. Dates missing: it opens them. */}
+      <div className="bg-background shadow-raised fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-4 border-t px-5 py-2.5 md:bottom-0 md:px-[6vw] lg:hidden print:hidden">
+        <div className="min-w-0" aria-live="polite" aria-atomic="true">
+          <p className="font-display text-[2rem] leading-none tabular-nums">
+            {quote ? formatCents(format, quote.totalCents) : daily}
           </p>
-          <p className="text-muted mt-1 truncate text-xs">
-            {quote ? t("forDays", { days: quote.days }) : t("dayUnit")}
-            {availability === "taken" && ` · ${t("unavailableShort")}`}
+          <p className="text-muted mt-0.5 text-sm leading-tight">
+            {quote ? t("daysAtAgency", { days: quote.days }) : t("dayUnit")}
           </p>
         </div>
         {bookable ? (
-          <Link href={{ pathname: `/book/${vehicle.id}`, query }} className={BUTTON_PRIMARY}>
+          <Link href={bookHref} className={`${BUTTON_PRIMARY} min-h-13 shrink-0`}>
             {t("book")}
           </Link>
         ) : (
           <button
             type="button"
-            onClick={() => box.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-            className={BUTTON_PRIMARY}
+            onClick={() => setSheet(true)}
+            className={`${BUTTON_PRIMARY} min-h-13 shrink-0`}
           >
             {t(availability === "taken" && quote ? "otherDates" : "myDates")}
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+function Line({ term, children }: { term: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex justify-between gap-5">
+      <dt>{term}</dt>
+      <dd className="whitespace-nowrap tabular-nums">{children}</dd>
     </div>
   );
 }

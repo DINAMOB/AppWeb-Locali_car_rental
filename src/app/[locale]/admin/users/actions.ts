@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { logAudit, roleBeforeChange } from "@/server/audit";
 import { requireDeveloper, requireOwner } from "@/server/auth";
+import { withdrawFormerMemberCalendar } from "@/server/calendar-access";
 import { parsePermissions, parseStaffRoleName } from "@/server/roles";
 import {
   cancelAccountDeletion,
@@ -41,6 +42,7 @@ export async function setUserRoleAction(
   const from = await roleBeforeChange(userId);
   const result = await setUserRole(user, userId, role);
   if (!result.ok) return { error: result.error };
+  if (role === "CLIENT") await withdrawFormerMemberCalendar(user, userId);
   await logAudit(user, {
     action: "user.role",
     targetType: "user",

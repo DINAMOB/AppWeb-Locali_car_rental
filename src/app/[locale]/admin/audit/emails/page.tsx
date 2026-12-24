@@ -91,7 +91,7 @@ async function EmailLogList({
           <ul className="space-y-2 md:hidden">
             {rows.map((r) => (
               <li key={r.id} className={`${PANEL} space-y-1.5 p-3`}>
-                <p className="flex items-baseline justify-between gap-3 text-xs">
+                <p className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="text-muted tabular-nums">
                     {formatDateTimeSeconds(format, r.createdAt)}
                   </span>
@@ -102,7 +102,7 @@ async function EmailLogList({
                   <EmailRecipient recipient={r.recipient} />
                 </p>
                 {r.booking && <p className="text-sm">{booking(r.booking)}</p>}
-                {r.error && <p className="text-muted text-xs">{reason(r.error)}</p>}
+                {r.error && <p className="text-muted text-sm">{reason(r.error)}</p>}
               </li>
             ))}
           </ul>
@@ -126,7 +126,7 @@ async function EmailLogList({
                 booking(r.booking),
                 <span key="status" className="space-y-1">
                   <EmailStatusBadge status={r.status} />
-                  {r.error && <span className="text-muted block text-xs">{reason(r.error)}</span>}
+                  {r.error && <span className="text-muted block text-sm">{reason(r.error)}</span>}
                 </span>,
               ])}
             />

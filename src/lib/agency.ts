@@ -33,6 +33,15 @@ export function mapEmbedUrl({ latitude: lat, longitude: lon }: AgencyPlace): str
   return `https://www.openstreetmap.org/export/embed.html?bbox=${bbox.join("%2C")}&layer=mapnik&marker=${lat}%2C${lon}`;
 }
 
+/** Directions to the agency: its coordinates when known, else its address. Null: neither yet. */
+export function directionsLink(agency: typeof AGENCY = AGENCY): string | null {
+  const place = agencyPlace(agency);
+  if (place) return routeLinks(place).googleMaps;
+  if (!agency.address) return null;
+  const destination = encodeURIComponent(`${agency.address}, La Réunion`);
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+}
+
 /** Route from where the customer is, in the app they use. */
 export function routeLinks({ latitude: lat, longitude: lon }: AgencyPlace) {
   return {

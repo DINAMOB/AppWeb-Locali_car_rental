@@ -1,12 +1,15 @@
 import { connection } from "next/server";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import Form from "next/form";
 import { Suspense, type ReactNode } from "react";
 import { AdminAgenda, countPriorities } from "@/components/admin/agenda";
 import { countFleetWatch, FleetMaintenance, FleetWatch } from "@/components/admin/fleet-watch";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { Loading } from "@/components/loading";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
+import { ConsolePageHead } from "@/components/admin/console-panel";
+import { LineIcon } from "@/components/line-icon";
+import { BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
+import { getPathname, Link } from "@/i18n/navigation";
 import { formatCents } from "@/lib/money";
 import { getAdminAccess } from "@/server/auth";
 import { getRentalDashboard } from "@/server/dashboard";
@@ -22,18 +25,19 @@ export async function generateMetadata() {
 export default async function AdminPage({ searchParams }: PageProps<"/[locale]/admin">) {
   const t = await getTranslations("Dashboard");
   return (
-    <section className="space-y-4 md:space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className={PAGE_TITLE}>{t("title")}</h1>
+    <section className="md:space-y-6">
+      <ConsolePageHead
+        title={t("title")}
+        actions={
           <Suspense fallback={null}>
-            <Today />
+            <HeaderActions />
           </Suspense>
-        </div>
+        }
+      >
         <Suspense fallback={null}>
-          <HeaderActions />
+          <Today />
         </Suspense>
-      </header>
+      </ConsolePageHead>
       <Suspense fallback={<Loading />}>
         <Tabs searchParams={searchParams} />
       </Suspense>
@@ -41,25 +45,40 @@ export default async function AdminPage({ searchParams }: PageProps<"/[locale]/a
   );
 }
 
-/** The two daily moves, top right like an app dashboard: open the planning, book a car. */
+/** Find a rental, book a car: from the top of the day's screen. Phones: the search opens. */
 async function HeaderActions() {
   const { can } = await getAdminAccess();
   if (!can("BOOKINGS")) return null;
-  const t = await getTranslations("Dashboard");
+  const [t, locale] = await Promise.all([getTranslations("Dashboard"), getLocale()]);
+  const list = getPathname({ href: "/admin/bookings", locale });
   return (
-    // Phones keep the first screen for the figures; the "+" button books from anywhere.
-    <div className="flex flex-wrap gap-2 max-md:hidden">
-      <Link href="/admin/planning" className={`${BUTTON_SECONDARY} shadow-card`}>
-        <TileIcon d={ICONS.calendar} className="size-5" />
-        {t("openPlanning")}
+    <>
+      <Form action={list} role="search" className="relative max-md:hidden">
+        <LineIcon
+          name="search"
+          className="text-muted pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2"
+        />
+        <input
+          type="search"
+          name="q"
+          maxLength={100}
+          aria-label={t("search")}
+          placeholder={t("search")}
+          className="rounded-control border-field bg-field-background min-h-12 w-72 border pr-3 pl-11 text-[0.9375rem]"
+        />
+      </Form>
+      <Link
+        href="/admin/bookings"
+        aria-label={t("search")}
+        className="rounded-control -mr-2 grid size-11 place-items-center md:hidden"
+      >
+        <LineIcon name="search" />
       </Link>
-      <Link href="/admin/bookings/new" className={BUTTON_PRIMARY}>
-        <span aria-hidden="true" className="text-lg leading-none">
-          +
-        </span>
+      <Link href="/admin/bookings/new" className={`${BUTTON_PRIMARY} max-md:hidden`}>
+        <LineIcon name="plus" className="size-5" />
         {t("newBooking")}
       </Link>
-    </div>
+    </>
   );
 }
 
@@ -67,8 +86,16 @@ async function Today() {
   await connection(); // "today" must not be frozen at prerender
   const format = await getFormatter();
   return (
-    <p className="text-muted text-sm first-letter:uppercase md:text-base">
-      {format.dateTime(new Date(), { dateStyle: "full" })}
+    <p className="text-muted text-sm first-letter:uppercase md:text-[0.9375rem]">
+      {format.dateTime(new Date(), {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+      })}
     </p>
   );
 }
@@ -127,7 +154,7 @@ function Tile({
         <span className="block text-xl leading-tight font-bold tracking-tight whitespace-nowrap tabular-nums min-[25rem]:text-2xl sm:text-3xl">
           {value}
         </span>
-        <span className="flex items-center gap-1.5 text-xs leading-snug font-medium sm:text-sm">
+        <span className="flex items-center gap-1.5 text-sm leading-snug font-medium sm:text-sm">
           {/* Phones: the tone as a dot before the words (the icon badge is hidden there). */}
           {tone !== "quiet" && (
             <span
@@ -157,7 +184,7 @@ function Tile({
         )}
       </span>
       {href && (
-        <span className="text-muted group-hover:text-foreground absolute top-4 right-4 text-xs font-medium transition-colors max-sm:hidden">
+        <span className="text-muted group-hover:text-foreground absolute top-4 right-4 text-sm font-medium transition-colors max-sm:hidden">
           {detail} <span aria-hidden="true">›</span>
         </span>
       )}
@@ -342,11 +369,11 @@ async function Figures() {
   );
 }
 
-const TABS = ["general", "today", "priority", "fleet"] as const;
+const TABS = ["today", "priority", "general", "fleet"] as const;
 
 /**
- * Three tabs, one question each: what happens today, what needs me now, how the business is
- * doing. Pick-ups and returns carry customer names: bookings staff only (otherwise "general").
+ * One question a tab: what happens today (first: the counter works from it), what needs me now,
+ * how the business is doing, which cars need care. Pick-ups and returns carry customer names: bookings staff only (otherwise "general").
  */
 async function Tabs({
   searchParams,
@@ -367,17 +394,17 @@ async function Tabs({
   ]);
   const tab = pickTab(query.tab, visible);
   return (
-    <div className="space-y-4 md:space-y-8">
+    <div className="space-y-4 md:space-y-5">
       <TabLinks
-        look="pills"
         tour="dashboard-tabs"
         label={t("title")}
         current={tab}
         tabs={visible.map((k) => ({
           key: k,
           label: t(`tabs.${k}`),
-          href: k === "general" ? "/admin" : `/admin?tab=${k}`,
+          href: `/admin?tab=${k}`,
           count: k === "priority" ? toHandle : k === "fleet" ? toWatch : undefined,
+          alert: k === "priority",
         }))}
       />
       {tab === "today" && <AdminAgenda now={now} part="today" />}

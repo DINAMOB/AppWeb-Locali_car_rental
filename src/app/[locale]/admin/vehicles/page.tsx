@@ -7,8 +7,8 @@ import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { formatDateTime } from "@/lib/date-format";
 import { VEHICLE_HOLDS, fleetGroup, holdState, vehicleState } from "@/lib/vehicle-state";
 import { setVehicleHoldAction } from "./[id]/actions";
-import { BUTTON_PRIMARY } from "@/components/ui";
-import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
+import { ConsolePageHead, PANEL, PHONE_STRIP } from "@/components/admin/console-panel";
 import { Link } from "@/i18n/navigation";
 import {
   matchesState,
@@ -30,7 +30,10 @@ import { listRetiredVehicles } from "@/server/vehicle-removal";
 import { listMaintenance } from "@/server/agenda";
 import { AlertPill, type PillTone } from "@/components/admin/alert-pill";
 import { Tip } from "@/components/tip";
-import { BOTTOM_DOCK } from "@/components/tab-links";
+import { FilterChips } from "@/components/admin/filter-chips";
+import { Plate } from "@/components/admin/agenda-parts";
+import { LineIcon } from "@/components/line-icon";
+import { nextServiceKm } from "@/lib/maintenance";
 import { VehicleImage } from "@/components/vehicle-image";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
@@ -49,27 +52,24 @@ export default async function AdminVehiclesPage({
 }: PageProps<"/[locale]/admin/vehicles">) {
   const t = await getTranslations("Admin");
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 max-md:space-y-4">
       <ConsolePageHead
         title={t("vehicles")}
         actions={
-          <Link
-            href="/admin/vehicles/new"
-            className={`${BUTTON_PRIMARY} max-sm:min-h-10 max-sm:px-3 max-sm:text-xs`}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
+          <>
+            <Link href="/admin/vehicles/new" className={`${BUTTON_PRIMARY} max-md:hidden`}>
+              <LineIcon name="plus" className="size-5" />
+              {t("vehicleForm.newTitle")}
+            </Link>
+            {/* Phones: not orange, that "+" is the booking one of the bottom bar. */}
+            <Link
+              href="/admin/vehicles/new"
+              aria-label={t("vehicleForm.newTitle")}
+              className="rounded-control -mr-2 grid size-11 place-items-center md:hidden"
             >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            {t("vehicleForm.newTitle")}
-          </Link>
+              <LineIcon name="plus" />
+            </Link>
+          </>
         }
       />
       <Suspense fallback={<Loading />}>
@@ -108,9 +108,7 @@ async function RetiredVehicles() {
             <Link href={`/admin/vehicles/${v.id}`} className="text-link font-medium underline">
               {v.brand} {v.model} ({v.year})
             </Link>
-            <span className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs">
-              {v.plate}
-            </span>
+            <Plate>{v.plate}</Plate>
             {v.retiredAt && (
               <span className="text-muted">
                 {t("retiredOn", { date: format.dateTime(v.retiredAt, { dateStyle: "medium" }) })}
@@ -142,6 +140,7 @@ async function VehicleTable({
     listMaintenance(now),
   ]);
   const alertsOf = new Map(maintenance.map((m) => [m.vehicle.id, m.alerts]));
+  const mileageOf = new Map(maintenance.map((m) => [m.vehicle.id, m.currentKm]));
   const th = await getTranslations("Hints");
   const openEnd = (await getTranslations("Common"))("openEnd");
   const day = (iso: string) =>
@@ -185,26 +184,39 @@ async function VehicleTable({
     }
     return list.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
   };
-  const pills = (list: ReturnType<typeof alertList>) => {
-    return (
-      <span key="alerts" className="flex max-w-80 flex-wrap gap-1.5">
-        {list.length === 0 ? (
-          <AlertPill tone="ok" hint={th("alertOk")}>
-            {t("vehicleAlerts.ok")}
-          </AlertPill>
-        ) : (
-          list.map((p) => (
-            <AlertPill
+  /** The next thing planned on a car with nothing to deal with. */
+  const nextDue = (v: (typeof vehicles)[number]) => {
+    const km = mileageOf.get(v.id);
+    if (km != null)
+      return t("vehicleAlerts.serviceIn", { km: format.number(nextServiceKm(v) - km) });
+    return v.technicalInspectionDueOn
+      ? t("vehicleAlerts.inspectionOn", { date: day(v.technicalInspectionDueOn.toISOString()) })
+      : t("vehicleAlerts.ok");
+  };
+  /** What needs attention, in words, each with its explanation; else what comes next. */
+  const due = (v: (typeof vehicles)[number], list: ReturnType<typeof alertList>) => (
+    <span key="alerts" className="flex flex-col items-start gap-1">
+      {list.length === 0
+        ? nextDue(v)
+        : list.map((p) => (
+            <Tip
               key={p.text}
-              tone={p.tone}
-              hint={p.hint ?? th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
+              text={p.hint ?? th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
+              focusable
+              align="start"
             >
-              {p.text}
-            </AlertPill>
-          ))
-        )}
-      </span>
-    );
+              <span
+                className={`font-semibold ${p.tone === "danger" ? "text-danger" : "text-warning"}`}
+              >
+                {p.text}
+              </span>
+            </Tip>
+          ))}
+    </span>
+  );
+  const odometer = (v: (typeof vehicles)[number]) => {
+    const km = mileageOf.get(v.id);
+    return km == null ? "—" : t("vehicleAlerts.km", { km: format.number(km) });
   };
   // Cars with a blocking problem first, then those to plan, then the rest (brand order kept).
   const rank = (alerts: ReturnType<typeof alertList>) =>
@@ -308,38 +320,21 @@ async function VehicleTable({
     <div className="space-y-4">
       <Search filter={filter} />
       {/* Quick filters by what the car is doing: one click, the count on each. */}
-      <nav
-        aria-label={t("vehicleSearch.quick")}
-        // Phones: docked at the bottom like the tabs of the other pages (owner request 2026-12-11).
-        className={`-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 ${BOTTOM_DOCK}`}
-      >
-        <div className="bg-background md:shadow-card md:rounded-card inline-flex min-w-max gap-1 md:border md:p-1">
-          {quickFilters.map((k) => {
-            const active = filter.state === k;
-            return (
-              <Link
-                key={k}
-                href={vehicleFilterHref(filter, { state: k })}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-control inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-selected text-selected-foreground font-semibold max-md:border max-md:border-transparent"
-                    : "text-muted hover:bg-surface hover:text-foreground max-md:border-field max-md:text-foreground max-md:border"
-                } ${k === "watch" && counts.watch > 0 && !active ? "text-danger" : ""}`}
-              >
-                <Tip text={th(`filter.${k}`)}>
-                  <span>{t(`vehicleSearch.states.${k}`)}</span>
-                </Tip>
-                <span
-                  className={`rounded-full px-2 text-xs tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-surface"}`}
-                >
-                  {counts[k]}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <FilterChips
+        label={t("vehicleSearch.quick")}
+        // An empty group is left out, unless it is the one shown.
+        chips={quickFilters
+          .filter((k) => k === "all" || k === filter.state || counts[k] > 0)
+          .map((k) => ({
+            key: k,
+            label: t(`vehicleSearch.states.${k}`),
+            href: vehicleFilterHref(filter, { state: k }),
+            count: counts[k],
+            active: filter.state === k,
+            alert: k === "watch" && counts.watch > 0,
+            hint: th(`filter.${k}`),
+          }))}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <ResultCount count={rows.length} />
         {/* Phones: the compact list only, no choice of view. */}
@@ -385,13 +380,11 @@ async function VehicleTable({
                   {/* The whole card opens the vehicle (stretched link); badges stay above it. */}
                   <Link
                     href={`/admin/vehicles/${v.id}`}
-                    className="text-link font-semibold after:absolute after:inset-0 hover:underline"
+                    className="text-lg leading-tight font-semibold after:absolute after:inset-0 hover:underline"
                   >
                     {v.brand} {v.model} <span className="text-muted font-normal">({v.year})</span>
                   </Link>
-                  <span className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs whitespace-nowrap">
-                    {v.plate}
-                  </span>
+                  <Plate>{v.plate}</Plate>
                 </div>
                 <p className="text-muted text-sm">
                   {`${tc(`category.${v.category}`)} · ${tc(`fuel.${v.fuel}`)} · ${tc(`transmission.${v.transmission}`)}`}
@@ -407,46 +400,45 @@ async function VehicleTable({
                     change={change(v)}
                   />
                 </div>
-                <div className="relative z-10">{pills(alerts)}</div>
+                <div className="relative z-10 text-sm">{due(v, alerts)}</div>
               </div>
             </li>
           ))}
         </ul>
       ) : (
         <div data-tour="vehicle-list">
-          {/* Phone: one compact line per car (photo, name, plate, state), no sideways scroll. */}
-          <ul className={`${PANEL} divide-y overflow-hidden sm:hidden`}>
+          {/* Phone: a card per car, the plate large: it is what tells two alike cars apart. */}
+          <ul className="space-y-3 sm:hidden">
             {rows.map(({ v, alerts, state, detail }) => (
-              <li key={v.id} className="relative flex gap-3 p-3">
-                <div className="w-20 shrink-0">
-                  <VehicleImage src={v.imageUrl} sizes="5rem" kind={v.category} />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <div className="flex items-start justify-between gap-2">
+              <li key={v.id} className={`${PANEL} relative space-y-2.5 p-3.5`}>
+                <div className="flex items-center gap-3">
+                  <div className="w-22 shrink-0">
+                    <VehicleImage src={v.imageUrl} sizes="5.5rem" kind={v.category} />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <Link
                       href={`/admin/vehicles/${v.id}`}
-                      className="text-link font-semibold after:absolute after:inset-0"
+                      className="block text-[1.0625rem] leading-tight font-semibold after:absolute after:inset-0"
                     >
                       {v.brand} {v.model}
                     </Link>
-                    <span className="font-semibold whitespace-nowrap tabular-nums">
-                      {formatCents(format, v.dailyRateCents)}
-                    </span>
+                    <Plate large>{v.plate}</Plate>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs whitespace-nowrap">
-                      {v.plate}
-                    </span>
-                    <span className="relative z-10">
-                      <VehicleStateBadge
-                        state={state}
-                        label={t(`vehicleState.${state}`)}
-                        detail={detail}
-                        change={change(v)}
-                      />
-                    </span>
-                  </div>
-                  {alerts.length > 0 && <div className="relative z-10">{pills(alerts)}</div>}
+                  <LineIcon name="chevronRight" className="text-muted size-5" />
+                </div>
+                <div className="relative z-10 w-fit max-w-full">
+                  <VehicleStateBadge
+                    state={state}
+                    label={t(`vehicleState.${state}`)}
+                    detail={detail}
+                    change={change(v)}
+                  />
+                </div>
+                <div className="flex items-end justify-between gap-3 border-t pt-2.5 text-[0.9375rem]">
+                  <div className="relative z-10 min-w-0">{due(v, alerts)}</div>
+                  <span className="text-muted whitespace-nowrap tabular-nums">
+                    {t("vehicleAlerts.perDay", { price: formatCents(format, v.dailyRateCents) })}
+                  </span>
                 </div>
               </li>
             ))}
@@ -454,41 +446,33 @@ async function VehicleTable({
           <div className={`${PANEL} overflow-hidden px-4 py-2 max-sm:hidden`}>
             <DataTable
               rowLink
+              label={t("vehicles")}
               headers={[
                 t("columns.vehicle"),
                 t("columns.plate"),
-                { label: t("vehicleFilters.type"), hideBelow: "md" },
-                { label: t("columns.dailyRate"), numeric: true },
                 t("vehicleState.column"),
-                t("vehicleAlerts.column"),
+                t("vehicleAlerts.dueColumn"),
+                { label: t("vehicleAlerts.odometer"), numeric: true, hideBelow: "md" },
+                { label: t("columns.dailyRate"), numeric: true },
               ]}
               rows={rows.map(({ v, alerts, state, detail }) => [
-                <Link
-                  key="file"
-                  href={`/admin/vehicles/${v.id}`}
-                  className="group/photo text-link inline-block min-w-36 font-semibold hover:underline"
-                >
-                  {v.brand} {v.model} <span className="text-muted font-normal">({v.year})</span>
-                  {/* Photo preview while the pointer (or keyboard focus) is on the name. Beside the
-                    name, centred on the row; on the last row it grows upwards, so the table's
-                    sideways-scroll box does not cut it. Not on touch screens (no hover). */}
-                  {v.imageUrl && (
-                    <span
-                      aria-hidden="true"
-                      className="bg-surface rounded-card shadow-raised pointer-events-none absolute top-1/2 left-full z-20 ml-3 hidden w-48 -translate-y-1/2 overflow-hidden border group-hover/photo:block group-focus-visible/photo:block [tr:last-child_&]:top-auto [tr:last-child_&]:bottom-0 [tr:last-child_&]:translate-y-0"
+                <span key="file" className="flex min-w-52 items-center gap-3">
+                  <span className="w-20 shrink-0">
+                    <VehicleImage src={v.imageUrl} sizes="5rem" kind={v.category} />
+                  </span>
+                  <span>
+                    <Link
+                      href={`/admin/vehicles/${v.id}`}
+                      className="text-base font-semibold hover:underline"
                     >
-                      <VehicleImage src={v.imageUrl} sizes="12rem" kind={v.category} />
+                      {v.brand} {v.model} <span className="text-muted font-normal">({v.year})</span>
+                    </Link>
+                    <span className="text-muted block">
+                      {`${tc(`category.${v.category}`)}, ${tc(`fuel.${v.fuel}`)}, ${tc(`transmission.${v.transmission}`)}`}
                     </span>
-                  )}
-                </Link>,
-                <span
-                  key="plate"
-                  className="bg-surface rounded-control px-2 py-0.5 font-mono text-xs whitespace-nowrap"
-                >
-                  {v.plate}
+                  </span>
                 </span>,
-                `${tc(`category.${v.category}`)} · ${tc(`fuel.${v.fuel}`)} · ${tc(`transmission.${v.transmission}`)}`,
-                formatCents(format, v.dailyRateCents),
+                <Plate key="plate">{v.plate}</Plate>,
                 <VehicleStateBadge
                   key="state"
                   state={state}
@@ -496,7 +480,9 @@ async function VehicleTable({
                   detail={detail}
                   change={change(v)}
                 />,
-                pills(alerts),
+                due(v, alerts),
+                odometer(v),
+                formatCents(format, v.dailyRateCents),
               ])}
             />
           </div>
@@ -532,71 +518,45 @@ async function Search({ filter }: { filter: AdminVehicleFilter }) {
   const searched = Boolean(filter.q || filter.category || filter.fuel || filter.transmission);
   const picked = [filter.category, filter.fuel, filter.transmission].filter(Boolean).length;
   return (
-    <form
-      role="search"
-      className={`${FILTER_BAR} group/search grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-[minmax(12rem,1fr)_repeat(4,auto)_auto]`}
-    >
+    <form role="search" className={`${PHONE_STRIP} max-md:-mt-4 max-md:py-3`}>
       {filter.state !== "all" && <input type="hidden" name="state" value={filter.state} />}
       {filter.view !== "details" && <input type="hidden" name="view" value={filter.view} />}
-      {/* On a phone the four lists fold behind "Filters" (no name: never sent with the form). */}
+      {/* The lists fold behind "Filters" (no name: never sent with the form). */}
       <input
         id="vehicle-more-filters"
         type="checkbox"
         defaultChecked={picked > 0 || filter.sort !== VEHICLE_SORTS[0]}
         className="peer sr-only"
       />
-      <div className="flex gap-2 sm:contents">
-        <label className="relative min-w-0 flex-1 sm:col-span-2 lg:col-span-3 2xl:col-span-1">
+      <div className="peer-checked:[&_label:last-of-type]:bg-selected peer-checked:[&_label:last-of-type]:text-selected-foreground peer-focus-visible:[&_label:last-of-type]:outline-accent flex max-w-2xl gap-2 peer-focus-visible:[&_label:last-of-type]:outline-2 peer-focus-visible:[&_label:last-of-type]:outline-offset-2">
+        <label className="relative min-w-0 flex-1">
           <span className="sr-only">{t("filters.search")}</span>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
+          <LineIcon
+            name="search"
+            className="text-muted pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2"
+          />
           <input
             type="search"
             name="q"
             defaultValue={filter.q}
             placeholder={t("vehicleFilters.searchPlaceholder")}
-            className={`${INPUT} pl-10`}
+            className={`${INPUT} pl-11`}
           />
         </label>
+        <button type="submit" className={`${BUTTON_SECONDARY} shrink-0 px-4`}>
+          <span className="max-sm:sr-only">{t("vehicleSearch.submit")}</span>
+          <LineIcon name="arrowRight" className="size-5 sm:hidden" />
+        </button>
         <label
           htmlFor="vehicle-more-filters"
-          className="rounded-control border-field bg-field-background group-has-[#vehicle-more-filters:checked]/search:bg-selected group-has-[#vehicle-more-filters:checked]/search:text-selected-foreground group-has-[#vehicle-more-filters:focus-visible]/search:outline-accent inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border px-3 text-sm font-medium group-has-[#vehicle-more-filters:focus-visible]/search:outline-2 group-has-[#vehicle-more-filters:focus-visible]/search:outline-offset-2 sm:hidden"
+          className="rounded-control border-field bg-field-background inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border px-4 text-[0.9375rem] font-medium"
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          >
-            <path d="M4 6h16M7 12h10M10 18h4" />
-          </svg>
-          <span className="max-[25rem]:sr-only">{t("vehicleSearch.moreFilters")}</span>
-          {picked > 0 && (
-            <span className="bg-primary text-primary-foreground rounded-full px-2 text-xs tabular-nums">
-              {picked}
-            </span>
-          )}
+          <LineIcon name="sliders" className="size-5" />
+          <span className="max-sm:sr-only">{t("vehicleSearch.moreFilters")}</span>
+          {picked > 0 && <span className="font-semibold tabular-nums">{picked}</span>}
         </label>
-        {/* Phones: the search sent by an arrow on the same line (the big button from sm). */}
-        <button type="submit" className={`${BUTTON_PRIMARY} shrink-0 px-4 sm:hidden`}>
-          <span className="sr-only">{t("vehicleSearch.submit")}</span>
-          <span aria-hidden="true">→</span>
-        </button>
       </div>
-      <div className="contents max-sm:hidden max-sm:peer-checked:grid max-sm:peer-checked:grid-cols-2 max-sm:peer-checked:gap-3">
+      <div className="hidden gap-3 pt-3 peer-checked:grid sm:grid-cols-2 lg:grid-cols-4">
         {select(
           "category",
           t("vehicleSearch.anyCategory"),
@@ -623,21 +583,14 @@ async function Search({ filter }: { filter: AdminVehicleFilter }) {
           </select>
         </label>
       </div>
-      <div
-        className={`flex items-center gap-3 sm:col-span-2 lg:col-span-1 ${searched ? "" : "max-sm:hidden"}`}
-      >
-        <button type="submit" className={`${BUTTON_PRIMARY} max-lg:flex-1 max-sm:hidden`}>
-          {t("vehicleSearch.submit")}
-        </button>
-        {searched && (
-          <Link
-            href={vehicleFilterHref({ state: filter.state, sort: filter.sort, view: filter.view })}
-            className="text-link text-sm whitespace-nowrap underline"
-          >
-            {t("filters.reset")}
-          </Link>
-        )}
-      </div>
+      {searched && (
+        <Link
+          href={vehicleFilterHref({ state: filter.state, sort: filter.sort, view: filter.view })}
+          className="text-link mt-1 inline-flex min-h-11 items-center text-[0.9375rem] underline"
+        >
+          {t("filters.reset")}
+        </Link>
+      )}
     </form>
   );
 }
