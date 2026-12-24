@@ -2,6 +2,8 @@
 // contract"): it already started, maybe already ended. Pure rules, shared by the page, the Server
 // Action, createBooking and the tests (decision D28).
 
+import { AGENCY_PAST_START_MS } from "./rental-search";
+
 /** Older than this, a paper rental is archive work, not something to type in by mistake. */
 export const PAPER_MAX_AGE_DAYS = 365;
 
@@ -28,6 +30,14 @@ export function checkPaperPeriod(
     return { ok: false, error: "paperTooOld" };
   }
   return { ok: true, stage: end <= now ? "finished" : "ongoing" };
+}
+
+/**
+ * A rental typed in after it began: only a paper rental can be (an agency booking starts at most
+ * AGENCY_PAST_START_MS in the past, an online one never). No column marks it; this reads it back.
+ */
+export function isPaperRental(b: { createdAt: Date; startAt: Date }): boolean {
+  return b.createdAt.getTime() - b.startAt.getTime() > AGENCY_PAST_START_MS + 60_000;
 }
 
 /** URL and form field that switch the agency booking page to a paper rental. */

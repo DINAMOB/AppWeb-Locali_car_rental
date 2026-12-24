@@ -267,6 +267,8 @@ Complément (porteur, 10/12/2026) : une location « Déjà en cours » n'exige *
 naissance, adresse, permis) : elle a été vérifiée sur le papier. Le nom du client suffit ; la fiche conducteur reste
 proposée, fermée, et ce qui y est rempli est recopié sur la réservation. Ni âge ni ancienneté du permis contrôlés.
 
+Données du conducteur (porteur, 24/12/2026) : une location déjà en cours n'en demande aucune, ni à la saisie ni après ; le cadre « à compléter » de la liste et de la fiche n'y signale ni téléphone ni permis. Aucune colonne ne la marque : `isPaperRental` la reconnaît à sa saisie après le départ (plus de 10 minutes, la marge de l'agence).
+
 ### D29. Double authentification facultative pour un admin, sur décision du développeur — Pris (porteur, 26/11/2026)
 
 - **Besoin** : dispenser un membre de l'équipe de la double authentification imposée en production.

@@ -41,21 +41,48 @@ describe("vehicleGaps", () => {
 });
 
 describe("bookingGaps", () => {
+  // Booked a week before its start.
+  const when = {
+    startAt: new Date("2026-12-20T06:00:00Z"),
+    createdAt: new Date("2026-12-13T06:00:00Z"),
+  };
   const user = { phone: "0692 00 00 00", email: "a@b.re", licenseNumber: "123456" };
   it("is empty for a complete customer", () => {
-    expect(bookingGaps({ status: "CONFIRMED", user })).toEqual([]);
+    expect(bookingGaps({ status: "CONFIRMED", ...when, user })).toEqual([]);
   });
   it("lists the missing details", () => {
     expect(
       bookingGaps({
         status: "PENDING",
+        ...when,
         user: { phone: " ", email: "client-x@sans-email.invalid", licenseNumber: null },
+      }),
+    ).toEqual(["phone", "email", "license"]);
+  });
+  it("asks no driver detail of a rental typed in on paper after it began (D28)", () => {
+    const bare = { phone: null, email: "client-x@sans-email.invalid", licenseNumber: null };
+    const startAt = new Date("2026-12-20T06:00:00Z");
+    expect(
+      bookingGaps({
+        status: "CONFIRMED",
+        startAt,
+        createdAt: new Date("2026-12-24T06:00:00Z"),
+        user: bare,
+      }),
+    ).toEqual(["email"]);
+    // Typed in at the counter a few minutes after the car left: an ordinary agency booking.
+    expect(
+      bookingGaps({
+        status: "CONFIRMED",
+        startAt,
+        createdAt: new Date("2026-12-20T06:05:00Z"),
+        user: bare,
       }),
     ).toEqual(["phone", "email", "license"]);
   });
   it("leaves finished and cancelled bookings alone", () => {
     const bare = { phone: null, email: "x@deleted.invalid", licenseNumber: null };
-    expect(bookingGaps({ status: "COMPLETED", user: bare })).toEqual([]);
-    expect(bookingGaps({ status: "CANCELLED", user: bare })).toEqual([]);
+    expect(bookingGaps({ status: "COMPLETED", ...when, user: bare })).toEqual([]);
+    expect(bookingGaps({ status: "CANCELLED", ...when, user: bare })).toEqual([]);
   });
 });
