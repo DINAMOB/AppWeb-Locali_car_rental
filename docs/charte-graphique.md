@@ -203,5 +203,5 @@ titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres :
 
 ## Thèmes de saison
 
-Décoration des pages client seulement (D69) : dessins de `public/brand/season/`, couleurs `--season-*`. Jamais pour un texte,
+Décoration (D69 ; back-office : guirlande et chapeau seulement) : dessins de `public/brand/season/`, couleurs `--season-*`. Jamais pour un texte,
 un état ou un bouton.

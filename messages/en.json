@@ -793,6 +793,7 @@
     },
     "menuClose": "Close",
     "menuCollapse": "Collapse menu",
+    "viewHome": "See the site's home",
     "menuExpand": "Expand menu",
     "breadcrumb": "Breadcrumb",
     "vehicleAlerts": {
@@ -5272,7 +5273,7 @@
     },
     "theme": {
       "title": "Site theme",
-      "text": "Dresses the customer pages: a garland, a hat on the profile, and something to touch that drops things. Order and sign-in pages stay calm.",
+      "text": "Dresses the customer pages: a garland, a hat on the profile, and something to touch that drops things. Order pages, sign-in pages and the back office stay calm: garland and hat only.",
       "save": "Apply the theme",
       "names": {
         "NONE": "None",

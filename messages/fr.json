@@ -793,6 +793,7 @@
     },
     "menuClose": "Fermer",
     "menuCollapse": "Réduire le menu",
+    "viewHome": "Voir l'accueil du site",
     "menuExpand": "Déployer le menu",
     "breadcrumb": "Fil d'Ariane",
     "vehicleAlerts": {
@@ -5272,7 +5273,7 @@
     },
     "theme": {
       "title": "Thème du site",
-      "text": "Habille les pages client : guirlande, chapeau sur le profil, et un objet à toucher qui fait tomber quelque chose. Les pages de commande et de connexion restent calmes.",
+      "text": "Habille les pages client : guirlande, chapeau sur le profil, et un objet à toucher qui fait tomber quelque chose. Les pages de commande et de connexion et le back-office restent calmes : guirlande et chapeau seulement.",
       "save": "Appliquer le thème",
       "names": {
         "NONE": "Aucun",

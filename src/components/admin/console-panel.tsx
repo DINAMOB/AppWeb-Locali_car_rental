@@ -44,6 +44,7 @@ export function ConsolePageHead({
 }) {
   return (
     <header
+      data-console-head
       className={`${PHONE_STRIP} flex items-center justify-between gap-x-6 gap-y-3 max-md:sticky max-md:top-0 max-md:z-30 max-md:-mt-[max(0.75rem,env(safe-area-inset-top))] max-md:min-h-15 max-md:gap-2 max-md:pt-[calc(0.5rem+env(safe-area-inset-top))] max-md:pb-2 md:flex-wrap md:items-end print:static`}
     >
       <div className="flex min-w-0 items-center gap-1">

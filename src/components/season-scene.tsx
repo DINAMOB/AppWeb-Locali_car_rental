@@ -42,8 +42,8 @@ const subscribeReduced = (l: () => void) => {
 
 /**
  * What the visitor sees of the season. All of it is decoration: nothing takes a click but the toy
- * (the Christmas tree…) and the stop button in the footer. Quiet pages (order, signature, sign-in)
- * keep the garland and the hat only: nothing moves where people type or pay.
+ * (the Christmas tree…) and the stop button in the footer. Quiet pages (order, signature, sign-in,
+ * back office) keep the garland and the hat only: nothing falls where people type, pay or work.
  */
 export function SeasonScene({
   theme,

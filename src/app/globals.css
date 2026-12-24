@@ -249,7 +249,10 @@
  */
 /* The back office has its own menu, logo and account included (admin/console-nav.tsx): no site
    header over it. The developer space, without that menu, keeps the header. */
-body:has([data-console-nav]):not([data-left-console]) [data-site-header] {
+body:has([data-console-nav]:not([style*="display: none"], [style*="display: none"] *)):not(
+    [data-left-console]
+  )
+  [data-site-header] {
   display: none;
 }
 
@@ -639,7 +642,7 @@ body:has([data-console]):not([data-left-console]) {
 }
 
 /*
- * Seasonal themes of the customer pages (D69, season-scene.tsx sets data-season on <html>).
+ * Seasonal themes (D69, season-scene.tsx sets data-season on <html>).
  * Decoration only, never text: these colours belong to the drawings and are used nowhere else.
  */
 @layer base {
@@ -741,6 +744,71 @@ body:has([data-console]):not([data-left-console]) {
 }
 [data-season-still] .season-garland::after {
   animation: none;
+}
+
+/* Back office: no site header to hang from, and work under it. A smaller garland, still, in the
+   empty strip above the page: it covers no title, figure or button. Phones: under the title bar,
+   which makes room for it. */
+body:has([data-console-nav]:not([style*="display: none"], [style*="display: none"] *)):not(
+    [data-left-console]
+  )
+  .season-garland {
+  display: none;
+}
+[data-season] [data-console-body] {
+  position: relative;
+}
+[data-season] [data-console-body]::before,
+[data-season] [data-console-head]::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1.5rem;
+  background: var(--season-garland) 50% 0 / 7.5rem 1.5rem repeat-x;
+  pointer-events: none;
+}
+[data-season] [data-console-head]::after {
+  display: none;
+}
+@media (width < 48rem) {
+  [data-season] [data-console-body]::before {
+    position: static;
+    display: block;
+    margin-inline: calc(50% - 50vw);
+  }
+  /* :not(): the page just left stays in the document, hidden. */
+  [data-season]
+    [data-console-body]:has(
+      [data-console-head]:not([style*="display: none"], [style*="display: none"] *)
+    )::before {
+    display: none;
+  }
+  [data-season] [data-console-head] {
+    margin-bottom: 1.75rem;
+  }
+  [data-season] [data-console-head]::after {
+    display: block;
+    top: 100%;
+  }
+}
+@media print {
+  [data-season] [data-console-body]::before,
+  [data-season] [data-console-head]::after {
+    display: none;
+  }
+}
+
+/* The developer space keeps the site header and its garland: its title starts below. Phones: the
+   one under its title bar only. */
+@media (width >= 48rem) {
+  [data-season] [data-console-dev] {
+    padding-top: 2.75rem;
+  }
+}
+@media (width < 48rem) {
+  body:has([data-console-dev]):not([data-left-console]) .season-garland {
+    display: none;
+  }
 }
 
 /* The hat, worn on the profile picture or the account icon. */

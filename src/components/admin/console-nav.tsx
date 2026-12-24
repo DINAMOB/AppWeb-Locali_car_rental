@@ -1,14 +1,14 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { LineIcon } from "@/components/line-icon";
-import { LABEL } from "@/components/ui";
+import { BUTTON_SECONDARY, LABEL } from "@/components/ui";
 import { CONSOLE_NAV_COOKIE } from "@/lib/console-nav";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { AdminSectionGroup } from "@/server/admin-nav";
-import { SITE_HOME, TAB_BAR, TAB_ICONS, TAB_LINK, TabIcon } from "@/components/mobile-tab-bar";
+import { TAB_BAR, TAB_ICONS, TAB_LINK, TabIcon } from "@/components/mobile-tab-bar";
 import { ConsoleIcon } from "./console-icon";
 
 /** The dashboard matches exactly; any other entry also covers its sub-pages. */
@@ -112,6 +112,41 @@ function GroupList({
 }
 
 /**
+ * Opens the home of the site as a customer (D66). A plain post, not a link: without the cookie it
+ * sets, the home sends the team straight back here. Needs the right of /admin/site, like the
+ * route; without it, `children` lead to the dashboard.
+ */
+function SiteHome({
+  allowed,
+  label,
+  className,
+  children,
+}: {
+  allowed: boolean;
+  /** Tooltip and name, when the content does not say it. */
+  label?: string;
+  className: string;
+  children: ReactNode;
+}) {
+  const locale = useLocale();
+  if (!allowed) {
+    return (
+      <Link href="/admin" className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <form method="post" action="/api/view-as" className="grid">
+      <input type="hidden" name="locale" value={locale} />
+      <button type="submit" aria-label={label} title={label} className={className}>
+        {children}
+      </button>
+    </form>
+  );
+}
+
+/**
  * Back office navigation, like a hosting console. From md up: a sticky side menu grouped by
  * kind of work. Phones (owner request, 2026-12-10, replacing the "Menu" button at the top left
  * of 2026-12-04): a bottom bar on the public site's base, Home, Bookings, Menu and Profile;
@@ -154,6 +189,7 @@ export function ConsoleNav({
 
   const all = groups.flatMap((g) => g.items);
   const hasBookings = all.some((i) => i.href === "/admin/bookings");
+  const canSeeSite = all.some((i) => i.href === "/admin/site");
   // A page the Tasks tab does not cover (the dashboard and the bookings included): the Menu tab
   // stands for it.
   const inMenu = !(hasBookings && isCurrent("/admin/tasks", pathname));
@@ -172,7 +208,11 @@ export function ConsoleNav({
           className={`flex items-center gap-1 px-3 pt-4 pb-2 ${folded ? "flex-col" : "justify-between"}`}
         >
           {/* The logo opens the home of the site for staff too (owner request). */}
-          <Link href={SITE_HOME} className="shrink-0 px-1 transition-opacity hover:opacity-75">
+          <SiteHome
+            allowed={canSeeSite}
+            label={t("viewHome")}
+            className="shrink-0 px-1 transition-opacity hover:opacity-75"
+          >
             <Image
               src="/brand/logo.png"
               alt={tn("logoAlt")}
@@ -187,7 +227,7 @@ export function ConsoleNav({
               height={44}
               className="logo-on-dark"
             />
-          </Link>
+          </SiteHome>
           <div className={`flex items-center gap-1 ${folded ? "flex-col" : ""}`}>
             {/* New booking, always at hand (owner request). Phones: middle of the bottom bar. */}
             {hasBookings && (
@@ -224,6 +264,19 @@ export function ConsoleNav({
             </button>
           </div>
         </div>
+        {/* The home of the site, said in words (owner request 2026-12-25). */}
+        {canSeeSite && (
+          <div className="px-3 pt-1 pb-2">
+            <SiteHome
+              allowed
+              label={folded ? t("viewHome") : undefined}
+              className={`${BUTTON_SECONDARY} w-full ${folded ? "px-0!" : ""}`}
+            >
+              <TabIcon d={TAB_ICONS.home} />
+              {!folded && t("viewHome")}
+            </SiteHome>
+          </div>
+        )}
         <div className="flex-1 overflow-x-hidden overflow-y-auto p-3 [&::-webkit-scrollbar]:w-1.5">
           <GroupList groups={groups} pathname={pathname} folded={folded} />
         </div>
@@ -238,10 +291,10 @@ export function ConsoleNav({
         className={`${TAB_BAR} ${hasBookings ? "grid-cols-5" : "grid-cols-3"}`}
       >
         {/* Home: the client home (owner request 2026-12-11); the dashboard is in the Menu. */}
-        <Link href={SITE_HOME} className={TAB_LINK}>
+        <SiteHome allowed={canSeeSite} className={TAB_LINK}>
           <TabIcon d={TAB_ICONS.home} />
           {tb("home")}
-        </Link>
+        </SiteHome>
         {/* Tasks (owner request 2026-12-24): in place of the Bookings tab, which is in the Menu. */}
         {hasBookings && (
           <Link
@@ -284,7 +337,10 @@ export function ConsoleNav({
           {t("menu")}
         </button>
         <Link href="/account/profile" className={TAB_LINK}>
-          <TabIcon d={TAB_ICONS.account} />
+          {/* Wears the season's hat (globals.css). */}
+          <span className="season-profile">
+            <TabIcon d={TAB_ICONS.account} />
+          </span>
           {tb("profile")}
         </Link>
       </nav>

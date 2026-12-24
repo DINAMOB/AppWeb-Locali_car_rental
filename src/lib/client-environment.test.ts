@@ -37,7 +37,9 @@ describe("seasonPlace", () => {
     ["/fr/sign-in", "quiet"],
     ["/fr/account/profile", "quiet"],
     ["/fr/account/bookings/abc/contract", "quiet"],
-    ["/fr/admin", "none"],
-    ["/en/developer/x", "none"],
+    ["/fr/admin", "quiet"],
+    ["/fr/admin/bookings/abc", "quiet"],
+    ["/en/developer/x", "quiet"],
+    ["/fr/maintenance", "none"],
   ])("%s: %s", (path, place) => expect(seasonPlace(path)).toBe(place));
 });

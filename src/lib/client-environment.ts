@@ -32,11 +32,12 @@ export const seasonArt = (theme: SeasonName, part: "toy" | "hat") =>
 export const SEASON_STILL_KEY = "locali_season_still";
 
 /**
- * How much of the season a page shows: nothing in the back office; garland and hat only where
- * people type, sign or pay; everything elsewhere. `path` starts with the language.
+ * How much of the season a page shows: garland and hat only in the back office and where people
+ * type, sign or pay; everything elsewhere; nothing on the maintenance page. `path` starts with
+ * the language.
  */
 export function seasonPlace(path: string): "none" | "quiet" | "full" {
-  if (/^\/[a-z]{2}\/(admin|developer|maintenance)(\/|$)/.test(path)) return "none";
+  if (/^\/[a-z]{2}\/maintenance(\/|$)/.test(path)) return "none";
   return /^\/[a-z]{2}(\/(cars(\/.*)?|help|account|account\/bookings)?)?$/.test(path)
     ? "full"
     : "quiet";

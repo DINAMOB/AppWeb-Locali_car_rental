@@ -80,7 +80,10 @@ async function AdminShell({ children }: { children: ReactNode }) {
         <PageTracker />
         <LeftBehindFlag name="console" />
         {/* Phones: room at the bottom for the tab bar (3.5rem). */}
-        <div className="min-w-0 flex-1 space-y-6 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-[clamp(1.5rem,3vw,2.5rem)] md:pt-7 md:pb-10">
+        <div
+          data-console-body
+          className="min-w-0 flex-1 space-y-6 max-md:pb-[calc(5rem+env(safe-area-inset-bottom))] md:px-[clamp(1.5rem,3vw,2.5rem)] md:pt-7 md:pb-10"
+        >
           <ConsoleBreadcrumb title={t("title")} groups={groups} />
           {/* Staff must not forget that customers cannot reach the site. */}
           {maintenance.on && (
