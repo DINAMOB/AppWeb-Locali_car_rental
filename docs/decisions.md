@@ -726,8 +726,8 @@ intégrée ne sait pas écrire l'espace fine insécable de `Intl` (remplacée pa
 
 **E-mails avec pièce jointe** (le lien reste) : contrat à signer et nouveau
 « contrat signé » (envoyé quand la seconde signature complète le document, avenants compris), facture du client (avec
-l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (la facture et la photo du bon de commande, depuis le 24/12/2026 ; le
-contrat signé porte des données du conducteur et reste derrière le lien). Les pièces jointes sont fabriquées au
+l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (facture, contrat en variante « e-mail » et photo du bon de commande, depuis le
+24/12/2026 ; le client d'un véhicule de courtoisie ne reçoit que le contrat). Les pièces jointes sont fabriquées au
 moment de l'envoi, dans `after()` (`Email.attachments`, fonction paresseuse) : la page n'attend jamais un PDF. Si la
 fabrication échoue ou dépasse 8 Mo, l'e-mail part **sans** pièce jointe (le lien suffit) et le serveur trace
 `[email attachment failed]` sans adresse ni contenu. `EmailLog` (D60) ne change pas : ni nom, ni nombre, ni contenu

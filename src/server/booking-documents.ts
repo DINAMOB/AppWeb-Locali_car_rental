@@ -193,12 +193,19 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
       driver: booking.driverName ?? booking.user.name,
     }),
     bookingId,
-    // The invoice and the photo of the partner's order form; the signed contract holds driver
-    // data, it stays behind the link (D61).
-    attachments: async () => [
-      ...(await invoiceAttachments([invoice.id], locale)()),
-      ...(await orderScanAttachments(bookingId)()),
-    ],
+    // The invoice, the contract and the photo of the partner's order form (owner request
+    // 2026-12-24). The contract in its "email" variant: no licence, identity number or birth date.
+    // The customer gets the contract only (sendSignLink, sendSignedContract), never this invoice.
+    // The invoice is needed; the contract or the photo failing leaves it alone (their link stays).
+    attachments: async () => {
+      const [bill, ...extra] = await Promise.allSettled([
+        invoiceAttachments([invoice.id], locale)(),
+        contractAttachment(bookingId)(),
+        orderScanAttachments(bookingId)(),
+      ]);
+      if (bill.status === "rejected") throw bill.reason;
+      return [bill.value, ...extra.map((r) => (r.status === "fulfilled" ? r.value : []))].flat();
+    },
   });
   return true;
 }
