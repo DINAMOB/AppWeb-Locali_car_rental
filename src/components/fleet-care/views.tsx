@@ -170,10 +170,11 @@ export function InspectionView({
 }: {
   inspection: {
     kind: InspectionKind;
-    mileageKm: number;
+    /** Null: not typed (a rental already under way recorded without its readings, D28). */
+    mileageKm: number | null;
     /** Handover reading found wrong at return. */
     mileageWrong?: boolean;
-    fuelEighths: number;
+    fuelEighths: number | null;
     notes: string | null;
     licenseChecked: boolean;
     createdAt: Date;
@@ -197,7 +198,9 @@ export function InspectionView({
         <div className="flex justify-between gap-5 border-b py-3">
           <dt className={INFO_TERM}>{t("mileage")}</dt>
           <dd className={`${INFO_VALUE} tabular-nums`}>
-            {t("km", { km: format.number(inspection.mileageKm) })}
+            {inspection.mileageKm === null
+              ? t("notRecorded")
+              : t("km", { km: format.number(inspection.mileageKm) })}
             {inspection.mileageWrong && (
               <span className="text-danger block text-sm font-normal">{t("mileageWrong")}</span>
             )}
@@ -206,7 +209,11 @@ export function InspectionView({
         <div className="flex justify-between gap-5 border-b py-3">
           <dt className={INFO_TERM}>{t("fuel")}</dt>
           <dd className={INFO_VALUE}>
-            <FuelGauge eighths={inspection.fuelEighths} />
+            {inspection.fuelEighths === null ? (
+              t("notRecorded")
+            ) : (
+              <FuelGauge eighths={inspection.fuelEighths} />
+            )}
           </dd>
         </div>
         {inspection.kind === "PICKUP" && (

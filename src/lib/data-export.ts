@@ -98,8 +98,8 @@ export type DataExportSource = {
     }[];
     inspections: {
       kind: string;
-      mileageKm: number;
-      fuelEighths: number;
+      mileageKm: number | null;
+      fuelEighths: number | null;
       notes: string | null;
       createdAt: Date;
       _count: { photos: number };

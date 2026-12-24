@@ -179,7 +179,10 @@ function quantityOf(b: Chargeable, kind: ReturnChargeKind): number {
   const pickup = b.inspections.find((i) => i.kind === "PICKUP");
   const returned = b.inspections.find((i) => i.kind === "RETURN");
   if (!returned) return 0;
-  if (kind === "FUEL") return Math.max(0, (pickup?.fuelEighths ?? 0) - returned.fuelEighths);
+  if (kind === "FUEL") {
+    if (pickup?.fuelEighths == null || returned.fuelEighths === null) return 0;
+    return Math.max(0, pickup.fuelEighths - returned.fuelEighths);
+  }
   if (!b.endAt || b.plannedEndAt) return 0;
   return Math.max(0, Math.ceil((returned.createdAt.getTime() - b.endAt.getTime()) / 3_600_000));
 }

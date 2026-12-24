@@ -375,8 +375,9 @@ export async function createBooking(
           );
   // The customer orders at the price the summary showed (L221-14): a rate or discount changed
   // since must be seen again, not silently charged.
-  // The delivery (D38) is on top of the rental, never discounted.
-  if (quote.totalCents + deliveryFeeCents !== expectedTotalCents) {
+  // The delivery (D38) is on top of the rental, never discounted. A rental already under way
+  // (D28) is recorded with its car and dates only, no price shown: priced by the scale.
+  if (!paper && quote.totalCents + deliveryFeeCents !== expectedTotalCents) {
     return { ok: false, error: "priceChanged" };
   }
 

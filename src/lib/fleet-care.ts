@@ -273,9 +273,10 @@ export function agencyToday(now: Date): string {
  * return or at handover. Staff confirms which one (handover wrong) to go on; never a dead end.
  */
 export function checkReturnMileage(
-  pickupKm: number,
+  /** Null: not typed at the departure (D28), nothing to compare with. */
+  pickupKm: number | null,
   returnKm: number,
   pickupWrong = false,
 ): FleetCareError | null {
-  return returnKm < pickupKm && !pickupWrong ? "mileageBelowPickup" : null;
+  return pickupKm !== null && returnKm < pickupKm && !pickupWrong ? "mileageBelowPickup" : null;
 }

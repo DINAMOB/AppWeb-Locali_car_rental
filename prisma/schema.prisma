@@ -624,13 +624,15 @@ model Inspection {
   id             String         @id @default(uuid()) @db.Uuid
   bookingId      String         @db.Uuid
   kind           InspectionKind
-  /// Odometer reading, whole kilometres.
-  mileageKm      Int
+  /// Odometer reading, whole kilometres. Null: not typed, a rental already under way recorded
+  /// without its paper readings (D28).
+  mileageKm      Int?
   /// Handover only: the return showed this reading was a typo (return lower, staff confirmed).
   /// The value stays as recorded; it is no longer used as the car's mileage.
   mileageWrong   Boolean        @default(false)
-  /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full.
-  fuelEighths    Int
+  /// Fuel gauge (or battery for an electric car) in eighths: 0 = empty, 8 = full. Null: not
+  /// typed (as mileageKm).
+  fuelEighths    Int?
   /// Handover only: staff saw the original licence of the driver (docs/legal.md section 5).
   licenseChecked Boolean        @default(false)
   notes          String?
