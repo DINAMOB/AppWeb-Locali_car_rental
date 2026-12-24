@@ -182,6 +182,73 @@ describe("paper rental typed afterwards (D28)", () => {
     // Back to back is fine.
     expect((await paper(inDays(-4), inDays(-2))).ok).toBe(true);
   });
+
+  it("records a courtesy car already out with no return date (D42)", async () => {
+    const staff = await prisma.user.create({
+      data: { name: "Staff", email: "staff@example.test", role: "ADMIN" },
+      select: { id: true },
+    });
+    await prisma.servicePartner.create({
+      data: { companyName: "Partenaire", billingEmail: "sav@example.com", dailyRateCents: 3200 },
+    });
+    const loan = await createBooking(
+      customer.id,
+      cars[0].id,
+      { start: inDays(-3), end: null },
+      0,
+      {
+        ...terms(),
+        createdByStaffName: "Staff",
+        paper: {
+          readings: {
+            pickup: { mileageKm: null, fuelEighths: null, licenseChecked: true },
+            dropoff: null,
+          },
+          staffId: staff.id,
+        },
+        partner: { orderNumber: "BC-1", plate: "AB-123-CD", repairOrder: "OR-1" },
+      },
+      "fr",
+      new Date(),
+    );
+    if (!loan.ok) throw new Error(loan.error);
+    const saved = await prisma.booking.findUniqueOrThrow({
+      where: { id: loan.booking.id },
+      select: {
+        status: true,
+        endAt: true,
+        billedToPartner: true,
+        inspections: { select: { kind: true } },
+      },
+    });
+    expect(saved).toMatchObject({ status: "CONFIRMED", endAt: null, billedToPartner: true });
+    expect(saved.inspections).toEqual([{ kind: "PICKUP" }]);
+    // Held until its reception: no other booking on this car.
+    expect(await isVehicleFree(cars[0].id, { start: inDays(10), end: inDays(12) })).toBe(false);
+  });
+
+  it("refuses an open end on a paper rental that is not a courtesy car", async () => {
+    const loan = await createBooking(
+      customer.id,
+      cars[0].id,
+      { start: inDays(-3), end: null },
+      0,
+      {
+        ...terms(),
+        createdByStaffName: "Staff",
+        paper: {
+          readings: {
+            pickup: { mileageKm: null, fuelEighths: null, licenseChecked: true },
+            dropoff: null,
+          },
+          staffId: customer.id,
+        },
+      },
+      "fr",
+      new Date(),
+    );
+    expect(loan).toEqual({ ok: false, error: "invalidDates" });
+  });
 });
 
 describe("listAllBookings", () => {

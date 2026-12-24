@@ -108,12 +108,17 @@ export async function createPaperRentalAction(
   };
   const vehicleId = field("vehicle") ?? "";
   if (!isId(vehicleId)) return { error: "vehicleNotFound" };
-  const search = parseRentalSearch(
-    Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)])),
-    new Date(0),
-  );
-  if (search.kind !== "valid") return { error: "invalidDates" };
-  const period = checkPaperPeriod(search.start, search.end, now);
+  // After-sales courtesy car already out (D34): its return may not be known yet (D42, owner
+  // request 2026-12-24). Its order form may come later: it then waits in the SAV tab (D40).
+  const sav = field(PARTNER_PARAM) === "1";
+  const periodParams = Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)]));
+  const search =
+    sav && !field("end")
+      ? parseOpenStart(periodParams, new Date(0))
+      : parseRentalSearch(periodParams, new Date(0));
+  if (search.kind !== "valid" && search.kind !== "open") return { error: "invalidDates" };
+  const end = search.kind === "open" ? null : search.end;
+  const period = checkPaperPeriod(search.start, end, now);
   if (!period.ok) return { error: period.error };
   const readings = parsePaperReadings(formData, period.stage);
   if (!readings.ok) return { error: readings.error };
@@ -124,13 +129,20 @@ export async function createPaperRentalAction(
   const result = await createBooking(
     clientId,
     vehicleId,
-    { start: search.start, end: search.end },
+    { start: search.start, end },
     0,
     {
       termsVersion: (await getCurrentTerms()).version,
       termsAcceptedAt: now,
       createdByStaffName: admin.name,
       paper: { readings: readings.value, staffId: admin.id },
+      ...(sav && {
+        partner: {
+          orderNumber: readOrderNumber(field(ORDER_NUMBER_FIELD)),
+          plate: readPlate(field(PLATE_FIELD)),
+          repairOrder: readOrderNumber(field(REPAIR_ORDER_FIELD)),
+        },
+      }),
     },
     locale,
     now,
@@ -140,8 +152,10 @@ export async function createPaperRentalAction(
     action: "booking.create",
     targetType: "booking",
     targetId: result.booking.id,
-    details: { reference: result.booking.reference, paper: true },
+    details: { reference: result.booking.reference, paper: true, ...(sav && { partner: true }) },
   });
+  // The photo of the order form, kept with the booking. No contract sent: signed on paper.
+  if (sav) await keepOrderScan(admin, result.booking.id, formData);
   return redirect({ href: `/admin/bookings/${result.booking.id}`, locale });
 }
 

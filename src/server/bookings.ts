@@ -293,11 +293,12 @@ export async function createBooking(
   newReference: () => string = generateBookingReference,
 ): Promise<CreateBookingResult> {
   const { start, end } = period;
-  // Open end: only a courtesy car, never on paper (its return is known), never online.
-  if (end === null && (!terms.partner || terms.paper)) return { ok: false, error: "invalidDates" };
+  // Open end: only a courtesy car (also one already out, typed afterwards: owner request
+  // 2026-12-24), never online.
+  if (end === null && !terms.partner) return { ok: false, error: "invalidDates" };
   if (end !== null && !(end > start)) return { ok: false, error: "invalidDates" };
   // A paper rental started already (and may be over); anything else starts in the future.
-  const paperPeriod = terms.paper && end ? checkPaperPeriod(start, end, now) : null;
+  const paperPeriod = terms.paper ? checkPaperPeriod(start, end, now) : null;
   if (paperPeriod && !paperPeriod.ok) return { ok: false, error: paperPeriod.error };
   // The agency may type the time the car actually left, up to 10 minutes ago (owner request).
   const earliest = terms.createdByStaffName ? agencyEarliestStart(now) : now;
@@ -487,7 +488,7 @@ export async function createBooking(
         }
         // Booking_no_overlap only covers PENDING and CONFIRMED: a paper rental typed afterwards
         // must not cross a rental already over either (one car, one driver at a time).
-        if (paper && end && (await hasCompletedOverlap(tx, vehicle.id, start, end))) {
+        if (paper && (await hasCompletedOverlap(tx, vehicle.id, start, end ?? now))) {
           return "paperOverlap" as const;
         }
         const created = await tx.booking.create({
@@ -495,7 +496,7 @@ export async function createBooking(
           select: bookingReceipt,
         });
         await createContract(tx, created.id, locale, places);
-        if (paper && paperStage && end) {
+        if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, { start, end }, paper, paperStage);
         }
         return created;
@@ -759,7 +760,7 @@ export async function recordCounterPayment(
 async function recordPaperInspections(
   tx: Prisma.TransactionClient,
   bookingId: string,
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   paper: { readings: PaperReadings; staffId: string },
   stage: PaperStage,
 ) {
@@ -773,7 +774,7 @@ async function recordPaperInspections(
       createdAt: period.start,
     },
   });
-  if (stage !== "finished") return;
+  if (stage !== "finished" || !period.end) return;
   if (!dropoff) throw new Error("A finished paper rental needs its return readings");
   await tx.inspection.create({
     data: {

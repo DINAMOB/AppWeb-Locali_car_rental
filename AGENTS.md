@@ -223,7 +223,7 @@ Conséquences :
   le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
 - **Location sur contrat papier** (D28, `src/lib/paper-booking.ts`) : départ passé (un an au plus), même
   `createBooking` (verrou, contrainte, contrat). Créée CONFIRMED, caution ON_SITE, état des lieux de départ
-  daté du départ, véhicule et dates seulement (`createPaperRentalAction`, fiche client commune `paperRentalsClient`, relevés facultatifs : `Inspection.mileageKm`/`fuelEighths` peuvent être nuls), rien de signalé « à compléter » ensuite (`isPaperRental`) ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail.
+  daté du départ, véhicule et dates seulement (`createPaperRentalAction`, fiche client commune `paperRentalsClient`, relevés facultatifs : `Inspection.mileageKm`/`fuelEighths` peuvent être nuls), rien de signalé « à compléter » ensuite (`isPaperRental`) ; terminée = retour daté du retour et COMPLETED, sans toucher `inService`. Aucun e-mail. Case SAV (`terms.partner`) : date de retour facultative (D42), bon de commande possible plus tard.
 - **Client sans e-mail** : adresse factice `client-<id>@sans-email.invalid` (`noEmailAddress`). `sendEmail`
   n'envoie rien vers `.invalid` ; afficher l'adresse avec `ClientEmail`, jamais brute.
 

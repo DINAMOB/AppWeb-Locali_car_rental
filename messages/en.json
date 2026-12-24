@@ -3408,6 +3408,8 @@
     },
     "paperDefaultName": "Rentals under way (paper contract)",
     "paperNote": "Only the car and its dates: recorded to know which car is out. No customer, driver details or readings.",
+    "paperSav": "Courtesy car (after-sales)",
+    "paperSavHint": "Paid by the partner, no deposit. Return date optional; the order form may come later (SAV tab).",
     "paperSubmit": "Save"
   },
   "Agenda": {

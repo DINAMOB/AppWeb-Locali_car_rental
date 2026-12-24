@@ -3408,6 +3408,8 @@
     },
     "paperDefaultName": "Locations en cours (contrat papier)",
     "paperNote": "Seulement le véhicule et ses dates : enregistré pour savoir quel véhicule est sorti. Ni client, ni fiche conducteur, ni relevés.",
+    "paperSav": "Véhicule de courtoisie (SAV)",
+    "paperSavHint": "Payé par le partenaire, sans caution. Date de retour facultative ; le bon de commande peut venir plus tard (onglet SAV).",
     "paperSubmit": "Enregistrer"
   },
   "Agenda": {
