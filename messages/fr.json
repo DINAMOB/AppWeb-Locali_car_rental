@@ -2275,7 +2275,50 @@
     "deliveryLineKm": "Livraison et reprise ({km} km)",
     "optionLine": "Option : {name}",
     "lateReturnLine": "Retour tardif ({units, plural, one {# heure entamée} other {# heures entamées}})",
-    "fuelLine": "Carburant manquant ({units}/8 de jauge)"
+    "fuelLine": "Carburant manquant ({units}/8 de jauge)",
+    "meta": {
+      "number": "Numéro de facture",
+      "creditNumber": "Numéro d'avoir",
+      "issued": "Date d'émission",
+      "due": "Date d'échéance",
+      "booking": "Réservation"
+    },
+    "rentalTitle": "Location de véhicule {vehicle}",
+    "rentalPeriod": "{plate} · du {start} au {end}",
+    "orderBlock": {
+      "repairOrder": "Numéro d'OR : {number}",
+      "plate": "Immatriculation client : {plate}",
+      "order": "Bon de commande numéro : {number}",
+      "driver": "Véhicule de courtoisie prêté à : {name}"
+    },
+    "table": {
+      "description": "Description",
+      "quantity": "Qté",
+      "unitNet": "Prix unitaire HT",
+      "vatRate": "TVA (%)",
+      "net": "Total HT"
+    },
+    "totalsNew": {
+      "net": "Total HT",
+      "vat": "Montant total de la TVA",
+      "total": "Total TTC",
+      "totalCredit": "Total TTC à déduire"
+    },
+    "terms": {
+      "transaction": "Type de transaction : services (location de véhicule sans chauffeur).",
+      "vatOnReceipts": "Conditions de paiement de la TVA : sur les encaissements.",
+      "noEarlyDiscount": "Pas d'escompte accordé pour paiement anticipé.",
+      "latePenalty": "En cas de non-paiement à la date d'échéance, des pénalités calculées à trois fois le taux d'intérêt légal seront appliquées.",
+      "recoveryFee": "Tout retard de paiement entraînera une indemnité forfaitaire pour frais de recouvrement de 40 €."
+    },
+    "bank": {
+      "title": "Détails du paiement",
+      "beneficiary": "Nom du bénéficiaire",
+      "bic": "BIC",
+      "iban": "IBAN",
+      "intermediaryBic": "BIC de la banque intermédiaire",
+      "reference": "Référence"
+    }
   },
   "Contract": {
     "title": "Contrat de location",
@@ -3629,7 +3672,12 @@
       "phone": "Téléphone",
       "publicationDirector": "Directeur de la publication",
       "mediatorName": "Médiateur de la consommation",
-      "mediatorWebsite": "Site web du médiateur"
+      "mediatorWebsite": "Site web du médiateur",
+      "bankBeneficiary": "Bénéficiaire du virement",
+      "bankIban": "IBAN",
+      "bankBic": "BIC",
+      "bankIntermediaryBic": "BIC de la banque intermédiaire",
+      "bankReference": "Référence du virement"
     },
     "editor": {
       "title": "Nouvelle version des CGL",

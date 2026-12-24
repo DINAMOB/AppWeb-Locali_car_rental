@@ -11,6 +11,15 @@ export const LEGAL_FIELDS = [
   /** Consumer mediator (mandatory, art. L612-1 code de la consommation). */
   "mediatorName",
   "mediatorWebsite",
+  /**
+   * Bank details printed on an invoice still to pay (partner invoices, a balance due), copied at
+   * issue. Never shown on the public legal notice (owner request 2026-12-24).
+   */
+  "bankBeneficiary",
+  "bankIban",
+  "bankBic",
+  "bankIntermediaryBic",
+  "bankReference",
 ] as const;
 
 export type LegalField = (typeof LEGAL_FIELDS)[number];
@@ -38,4 +47,9 @@ export const LEGAL_INFO: LegalInfo = {
   publicationDirector: "Romain Trulès de Villecourt, président",
   mediatorName: null,
   mediatorWebsite: null,
+  bankBeneficiary: null,
+  bankIban: null,
+  bankBic: null,
+  bankIntermediaryBic: null,
+  bankReference: null,
 };

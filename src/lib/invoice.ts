@@ -122,10 +122,28 @@ export type InvoiceContent = {
   totalCents: number;
   netCents: number;
   vatCents: number;
+  /**
+   * Added 2026-12-24 (new invoice layout), absent from earlier invoices. `dueAt`: payment due
+   * date, on an invoice still to pay (partner, balance due): issue + INVOICE_PAYMENT_DAYS. `bank`:
+   * where to pay it, from the legal details in force at issue (null fields: "to be completed").
+   */
+  dueAt?: string | null;
+  bank?: InvoiceBank | null;
   /** How the invoice was settled; null on a credit note (a refund is a separate matter). */
   /** COUNTER: taken by staff (instrument: how). ONLINE: by card through Stripe. */
   payment: { method: "COUNTER" | "ONLINE"; instrument?: PaymentMethod; paidAt: string } | null;
 };
+
+export type InvoiceBank = {
+  beneficiary: Nullable;
+  iban: Nullable;
+  bic: Nullable;
+  intermediaryBic: Nullable;
+  reference: Nullable;
+};
+
+/** Days given to pay an invoice not settled at issue (partner invoices, a balance due). */
+export const INVOICE_PAYMENT_DAYS = 30;
 
 export type InvoiceSource = {
   number: string;
@@ -152,6 +170,8 @@ export type InvoiceSource = {
   paidAt?: Date | null;
   /** Billed to the after-sales partner: paid later on this invoice, not at the counter. */
   order?: { number: string; driver: string; plate?: string; repairOrder?: string } | null;
+  /** Where to pay, printed only when the invoice is still to pay. */
+  bank?: InvoiceBank | null;
 };
 
 /** Content of the invoice issued when the booking is paid (at the counter, for now). */
@@ -238,6 +258,8 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     l.vatCents = vatCents - others.reduce((sum, o) => sum + o.vatCents, 0);
     if (l.quantity === 1) l.unitNetCents = l.netCents;
   }
+  // Still to pay: a partner invoice, or a balance due (paidAt null).
+  const due = !!s.order || s.paidAt === null;
   return {
     schema: charges.length > 0 ? 7 : options.length > 0 ? 6 : delivery ? 5 : 4,
     kind: "INVOICE",
@@ -258,6 +280,10 @@ export function buildInvoiceContent(s: InvoiceSource): InvoiceContent {
     totalCents: s.totalCents,
     netCents,
     vatCents,
+    dueAt: due
+      ? new Date(s.issuedAt.getTime() + INVOICE_PAYMENT_DAYS * 86_400_000).toISOString()
+      : null,
+    bank: due ? (s.bank ?? null) : null,
     // A partner invoice is paid later, on the invoice itself: no payment line yet.
     payment:
       s.order || s.paidAt === null
@@ -295,6 +321,8 @@ export function buildCreditNoteContent(
     totalCents: neg(invoice.totalCents),
     netCents: neg(invoice.netCents),
     vatCents: neg(invoice.vatCents),
+    dueAt: null,
+    bank: null,
     payment: null,
   };
 }

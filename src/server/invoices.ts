@@ -33,17 +33,29 @@ async function nextInvoiceNumber(tx: Tx, now: Date): Promise<string> {
   return formatInvoiceNumber(year, last);
 }
 
-/** Publisher details in force at issue time (/admin/legal), frozen on the document. */
-async function seller(): Promise<InvoiceContent["seller"]> {
+/**
+ * Publisher details and bank details in force at issue time (/admin/legal), frozen on the
+ * document; the bank details are printed only when the invoice is still to pay.
+ */
+async function issuer(): Promise<Pick<InvoiceContent, "seller" | "bank">> {
   const info = await getLegalInfo();
   return {
-    name: info.companyName,
-    legalForm: info.legalForm,
-    address: info.address,
-    registration: info.registration,
-    vatNumber: info.vatNumber,
-    email: info.email,
-    phone: info.phone,
+    seller: {
+      name: info.companyName,
+      legalForm: info.legalForm,
+      address: info.address,
+      registration: info.registration,
+      vatNumber: info.vatNumber,
+      email: info.email,
+      phone: info.phone,
+    },
+    bank: {
+      beneficiary: info.bankBeneficiary,
+      iban: info.bankIban,
+      bic: info.bankBic,
+      intermediaryBic: info.bankIntermediaryBic,
+      reference: info.bankReference,
+    },
   };
 }
 
@@ -145,7 +157,7 @@ export async function issueInvoice(
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
-    seller: await seller(),
+    ...(await issuer()),
     // Driver snapshot taken at booking time: who rented, even if the profile changes later.
     buyer: partner
       ? {
@@ -362,7 +374,7 @@ export async function issueExtensionInvoice(
   const content = buildInvoiceContent({
     number,
     issuedAt: now,
-    seller: await seller(),
+    ...(await issuer()),
     buyer: partner
       ? {
           name: partner.companyName,

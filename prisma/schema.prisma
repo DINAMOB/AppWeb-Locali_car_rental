@@ -896,6 +896,12 @@ model LegalSettings {
   publicationDirector String?
   mediatorName        String?
   mediatorWebsite     String?
+  /// Bank details for invoices still to pay (src/lib/legal-info.ts), copied onto each one at issue.
+  bankBeneficiary     String?
+  bankIban            String?
+  bankBic             String?
+  bankIntermediaryBic String?
+  bankReference       String?
   updatedAt           DateTime @updatedAt @db.Timestamptz(3)
   /// Copy of the name, like AuditLog.actorName.
   updatedByName       String?

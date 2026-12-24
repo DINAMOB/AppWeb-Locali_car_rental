@@ -2275,7 +2275,50 @@
     "deliveryLineKm": "Delivery and collection ({km} km)",
     "optionLine": "Option: {name}",
     "lateReturnLine": "Late return ({units, plural, one {# started hour} other {# started hours}})",
-    "fuelLine": "Missing fuel ({units}/8 of the gauge)"
+    "fuelLine": "Missing fuel ({units}/8 of the gauge)",
+    "meta": {
+      "number": "Invoice number",
+      "creditNumber": "Credit note number",
+      "issued": "Issue date",
+      "due": "Due date",
+      "booking": "Booking"
+    },
+    "rentalTitle": "Vehicle rental {vehicle}",
+    "rentalPeriod": "{plate} · from {start} to {end}",
+    "orderBlock": {
+      "repairOrder": "Repair order number: {number}",
+      "plate": "Customer's plate: {plate}",
+      "order": "Purchase order number: {number}",
+      "driver": "Courtesy car lent to: {name}"
+    },
+    "table": {
+      "description": "Description",
+      "quantity": "Qty",
+      "unitNet": "Unit price excl. VAT",
+      "vatRate": "VAT (%)",
+      "net": "Total excl. VAT"
+    },
+    "totalsNew": {
+      "net": "Total excl. VAT",
+      "vat": "Total VAT",
+      "total": "Total incl. VAT",
+      "totalCredit": "Total incl. VAT to deduct"
+    },
+    "terms": {
+      "transaction": "Type of transaction: services (vehicle rental without driver).",
+      "vatOnReceipts": "VAT payment terms: on receipts.",
+      "noEarlyDiscount": "No discount for early payment.",
+      "latePenalty": "If unpaid by the due date, penalties of three times the legal interest rate will apply.",
+      "recoveryFee": "Any late payment incurs a fixed recovery fee of €40."
+    },
+    "bank": {
+      "title": "Payment details",
+      "beneficiary": "Beneficiary",
+      "bic": "BIC",
+      "iban": "IBAN",
+      "intermediaryBic": "Intermediary bank BIC",
+      "reference": "Reference"
+    }
   },
   "Contract": {
     "title": "Rental contract",
@@ -3629,7 +3672,12 @@
       "phone": "Phone",
       "publicationDirector": "Publication director",
       "mediatorName": "Consumer mediator",
-      "mediatorWebsite": "Mediator website"
+      "mediatorWebsite": "Mediator website",
+      "bankBeneficiary": "Transfer beneficiary",
+      "bankIban": "IBAN",
+      "bankBic": "BIC",
+      "bankIntermediaryBic": "Intermediary bank BIC",
+      "bankReference": "Transfer reference"
     },
     "editor": {
       "title": "New version of the terms",

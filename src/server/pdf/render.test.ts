@@ -3,7 +3,7 @@ import { DEFAULT_DOCUMENT_TEMPLATE } from "@/lib/document-template";
 import { maskContractForEmail } from "@/lib/pdf-mask";
 import { buildInvoicePdf, renderSamplePdf } from "./build";
 import { pageMargins } from "./layout";
-import { sampleContract, sampleInvoice } from "./samples";
+import { sampleContract, sampleInvoice, samplePartnerInvoice } from "./samples";
 
 const isPdf = (content: Buffer) => {
   expect(content.subarray(0, 5).toString("latin1")).toBe("%PDF-");
@@ -38,6 +38,15 @@ describe("PDF rendering", () => {
     const file = await buildInvoicePdf(invoice, DEFAULT_DOCUMENT_TEMPLATE, "fr");
     isPdf(file.content);
     expect(file.filename).toBe("avoir-F-2026-000000.pdf");
+  }, 30_000);
+
+  it("renders a partner invoice still to pay: due date and bank details", async () => {
+    const invoice = samplePartnerInvoice();
+    expect(invoice.dueAt).toBe("2026-12-31T06:00:00.000Z"); // issued 1 Dec + 30 days
+    expect(invoice.bank?.iban).toBeTruthy();
+    for (const locale of ["fr", "en"] as const) {
+      isPdf((await buildInvoicePdf(invoice, DEFAULT_DOCUMENT_TEMPLATE, locale)).content);
+    }
   }, 30_000);
 
   it("names the contract file after its number", async () => {
