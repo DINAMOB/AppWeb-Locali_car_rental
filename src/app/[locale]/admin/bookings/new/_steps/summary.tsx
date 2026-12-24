@@ -356,6 +356,9 @@ async function SavOrderFields() {
         reading: t("reading"),
         read: t("read"),
         readFailed: t("readFailed"),
+        photo: t("photo"),
+        imported: t("imported"),
+        badFile: t("badFile"),
       }}
     />
   );

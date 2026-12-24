@@ -36,6 +36,7 @@ export function PdfPage({
   number,
   sample = false,
   header = true,
+  band,
   children,
 }: {
   template: DocumentTemplateContent;
@@ -46,6 +47,12 @@ export function PdfPage({
   sample?: boolean;
   /** false: no repeated header band, the document draws its own top (invoice layout, 2026-12-24). */
   header?: boolean;
+  /**
+   * Invoice layout: a grey band across the foot of every page (the bank details, then the legal
+   * footer, the number and the page) in place of the plain footer. `height`: what it takes, kept
+   * free under the body.
+   */
+  band?: { content: ReactNode; height: number };
   children: ReactNode;
 }) {
   const t = pdfTranslator(locale, "Pdf");
@@ -55,7 +62,12 @@ export function PdfPage({
   return (
     <Page
       size="A4"
-      style={[styles.page, pageMargins(contact, footer), header ? {} : { paddingTop: 40 }]}
+      style={[
+        styles.page,
+        pageMargins(contact, footer),
+        header ? {} : { paddingTop: 40 },
+        band ? { paddingBottom: band.height + estimatedLines(footer, 110) * 11 + 24 } : {},
+      ]}
       wrap
     >
       {header && (
@@ -80,16 +92,67 @@ export function PdfPage({
           )}
         </View>
       )}
-      <View fixed style={styles.footer}>
-        {footer && <Text>{pdfText(footer)}</Text>}
-        <Text style={styles.mono}>{number ?? " "}</Text>
-      </View>
-      {/* Its own fixed element: a `render` text nested in a view is dropped by react-pdf. */}
-      <Text
-        fixed
-        style={styles.pageNumber}
-        render={({ pageNumber, totalPages }) => t("page", { page: pageNumber, total: totalPages })}
-      />
+      {band ? (
+        <>
+          <View
+            fixed
+            style={{
+              position: "absolute",
+              bottom: 0,
+              left: 0,
+              right: 0,
+              backgroundColor: PDF_COLORS.mist,
+              paddingTop: 22,
+              paddingHorizontal: 40,
+              paddingBottom: 40,
+            }}
+          >
+            {band.content}
+            {footer && (
+              <Text
+                style={{
+                  // A rule under the band's content only: alone, the footer needs none.
+                  ...(band.content
+                    ? {
+                        borderTopWidth: 0.5,
+                        borderTopColor: "#D5D8DC",
+                        paddingTop: 10,
+                        marginTop: 14,
+                      }
+                    : {}),
+                  fontSize: 7.5,
+                  color: PDF_COLORS.muted,
+                }}
+              >
+                {pdfText(footer)}
+              </Text>
+            )}
+          </View>
+          {/* Its own fixed element: a `render` text nested in a view is dropped by react-pdf. */}
+          <Text
+            fixed
+            style={[styles.pageNumber, { bottom: 18 }]}
+            render={({ pageNumber, totalPages }) =>
+              t("numberAndPage", { number: number ?? "", page: pageNumber, total: totalPages })
+            }
+          />
+        </>
+      ) : (
+        <>
+          <View fixed style={styles.footer}>
+            {footer && <Text>{pdfText(footer)}</Text>}
+            <Text style={styles.mono}>{number ?? " "}</Text>
+          </View>
+          {/* Its own fixed element: a `render` text nested in a view is dropped by react-pdf. */}
+          <Text
+            fixed
+            style={styles.pageNumber}
+            render={({ pageNumber, totalPages }) =>
+              t("page", { page: pageNumber, total: totalPages })
+            }
+          />
+        </>
+      )}
       {sample && <Text style={styles.sample}>{t("sample.notice")}</Text>}
       {children}
     </Page>

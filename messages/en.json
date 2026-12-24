@@ -921,7 +921,16 @@
       "deleteTitle": "Delete the booking",
       "deleteHint": "For good: the booking goes with its invoices, payments, contract and condition reports. Damages found stay on the car's file. The deletion is logged.",
       "deleteButton": "Delete for good",
-      "deleteConfirm": "Delete booking {reference} for good, with its invoices and payments? This cannot be undone."
+      "deleteConfirm": "Delete booking {reference} for good, with its invoices and payments? This cannot be undone.",
+      "finish": "End the rental",
+      "missing": {
+        "title": "Careful, something is missing:",
+        "orderNumber": "Order form number",
+        "repairOrder": "Repair order number",
+        "plate": "Plate of the customer's car",
+        "contract": "Contract not signed by the customer yet",
+        "extensions": "Extension not paid yet"
+      }
     },
     "account": {
       "manage": "Manage the account",
@@ -1026,16 +1035,16 @@
     "vehicleHold": {
       "open": "Change state",
       "title": "Vehicle state",
-      "intro": "Unless “Available”, the vehicle is not offered to customers and its keys cannot be handed over.",
+      "intro": "Unless “Available”: not offered to customers, keys blocked.",
       "cancel": "Cancel",
       "save": "Save",
       "current": "current",
       "visible": "Shown on the site",
-      "visibleHint": "Unticked: hidden from the site, customers do not see it. Its bookings are not cancelled.",
+      "visibleHint": "Unticked: hidden from the site, bookings kept.",
       "change": "{state}, change the state",
       "endAppointment": "End it now: the vehicle is back",
       "appointmentRunning": "Under way: {appointment}. While it lasts, the badge shows it.",
-      "rented": "Rented ({reference}), due back on {date}: the badge shows “Rented” until the return inspection. The state picked here counts after the return.",
+      "rented": "Rented ({reference}) until {date}. The state picked applies on return.",
       "afterReturn": "after the return",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
@@ -1967,7 +1976,8 @@
     "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due.",
     "afterReturn": "Vehicle state after this return",
     "afterReturnHint": "Available: offered for rent at once. Otherwise it stays out of service until you change its state on its page.",
-    "notRecorded": "Not recorded"
+    "notRecorded": "Not recorded",
+    "removePhoto": "Remove photo {n}"
   },
   "Reasons": {
     "cancel": {
@@ -2378,7 +2388,7 @@
     },
     "paidOnline": "Paid online by bank card on {date}.",
     "fieldLabel": "{label}:",
-    "buyerVat": "VAT: {number}",
+    "buyerVat": "VAT number: {number}",
     "orderNumber": "Purchase order: {number}",
     "orderDriver": "Courtesy car lent to: {name}",
     "orderPlate": "Customer car in repair: {plate}",
@@ -2408,7 +2418,7 @@
     "table": {
       "description": "Description",
       "quantity": "Qty",
-      "unitNet": "Unit price excl. VAT",
+      "unitNet": "Unit price",
       "vatRate": "VAT (%)",
       "net": "Total excl. VAT"
     },
@@ -2419,8 +2429,8 @@
       "totalCredit": "Total incl. VAT to deduct"
     },
     "terms": {
-      "transaction": "Type of transaction: services (vehicle rental without driver).",
-      "vatOnReceipts": "VAT payment terms: on receipts.",
+      "transaction": "Type of transaction: Services",
+      "vatOnReceipts": "VAT payment terms: On receipts",
       "noEarlyDiscount": "No discount for early payment.",
       "latePenalty": "If unpaid by the due date, penalties of three times the legal interest rate will apply.",
       "recoveryFee": "Any late payment incurs a fixed recovery fee of €40."
@@ -4181,13 +4191,13 @@
     },
     "vehicleState": {
       "rented": "Keys handed to a customer, return report not done yet.",
-      "waiting": "Returned, to clean and check: put it back in service. Not offered to customers.",
-      "garage": "At the garage (repair, servicing): not offered to customers.",
-      "technicalInspection": "At the technical inspection, or inspection overdue: must not go out.",
-      "unavailable": "Unavailable for another reason: not offered to customers.",
-      "outOfOrder": "Out of order (breakdown, major damage): must not go out.",
+      "waiting": "To clean and check.",
+      "garage": "Repair or servicing.",
+      "technicalInspection": "Technical inspection under way or overdue.",
+      "unavailable": "For another reason.",
+      "outOfOrder": "Breakdown or major damage.",
       "hidden": "Hidden from the site: customers neither see nor book it.",
-      "available": "Ready to go and offered to customers."
+      "available": "Offered to customers."
     },
     "summaryBlocking": "Vehicles with at least one problem that stops renting them or needs action now (late return, major damage, inspection or service overdue, missing insurance).",
     "summaryToPlan": "Vehicles with something to plan, not urgent: inspection or service soon, minor damage to repair, insurance ending.",
@@ -4813,10 +4823,13 @@
       "orderNumber": "Order form number",
       "plate": "Plate of the customer's car",
       "repairOrder": "Repair order number",
-      "scan": "Scan the order form",
+      "scan": "Import the order form (photo or PDF)",
       "reading": "Reading the order form…",
       "read": "Order form read: check the number, the plate and the repair order.",
-      "readFailed": "Could not read it: type the number, the plate and the repair order."
+      "readFailed": "Could not read it: type the number, the plate and the repair order.",
+      "photo": "Take a photo",
+      "imported": "Order form imported: type the number, the plate and the repair order.",
+      "badFile": "This file cannot be kept: take a photo of the order form or import a photo or a screenshot (plain PDF of 15 MB at most)."
     },
     "errors": {
       "orderNumberRequired": "Give the order form number.",
@@ -4973,7 +4986,8 @@
       "notice": "Sample — fictitious document"
     },
     "signatureAt": "Signed electronically by {name} on {date}",
-    "noSignature": "Not signed yet"
+    "noSignature": "Not signed yet",
+    "numberAndPage": "{number} · {page}/{total}"
   },
   "Tasks": {
     "title": "Tasks",

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Field } from "@/components/field";
 import { BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
-import { buildImagePdf } from "@/lib/document-scan";
+import { buildImagePdf, checkScanPdf } from "@/lib/document-scan";
 import {
   findOrderDetails,
   MAX_ORDER_NUMBER_LENGTH,
@@ -71,17 +71,38 @@ export function OrderScanFields({
     reading: string;
     read: string;
     readFailed: string;
+    photo: string;
+    imported: string;
+    badFile: string;
   };
 }) {
   const [orderNumber, setOrderNumber] = useState(defaults.orderNumber);
   const [plate, setPlate] = useState(defaults.plate);
   // Controlled like the others: a form action resets the fields it does not hold in state.
   const [repairOrder, setRepairOrder] = useState(defaults.repairOrder);
-  const [status, setStatus] = useState<"idle" | "reading" | "read" | "failed">("idle");
+  const [status, setStatus] = useState<
+    "idle" | "reading" | "read" | "failed" | "imported" | "badFile"
+  >("idle");
   const scanInput = useRef<HTMLInputElement>(null);
 
-  async function onPhoto(file: File | undefined) {
+  /** The hidden file field that travels with the form. */
+  function attach(file: File) {
+    const files = new DataTransfer();
+    files.items.add(file);
+    if (scanInput.current) scanInput.current.files = files.files;
+  }
+
+  /** A photo (camera or gallery) is read; a PDF is kept as it is, its numbers typed. */
+  async function onFile(file: File | undefined) {
     if (!file) return;
+    if (file.type === "application/pdf") {
+      // Same check as the server (plain PDF, no active content, 15 MB): a PDF it would refuse
+      // is said now, not lost silently when the booking is saved.
+      if (!checkScanPdf(new Uint8Array(await file.arrayBuffer())).ok) return setStatus("badFile");
+      attach(new File([file], "order.pdf", { type: "application/pdf" }));
+      return setStatus("imported");
+    }
+    if (!file.type.startsWith("image/")) return setStatus("badFile");
     setStatus("reading");
     try {
       const canvas = await photoCanvas(file);
@@ -94,10 +115,7 @@ export function OrderScanFields({
           height: canvas.height,
         },
       ]);
-      // The PDF travels with the form in a hidden file field.
-      const files = new DataTransfer();
-      files.items.add(new File([pdf.slice()], "order.pdf", { type: "application/pdf" }));
-      if (scanInput.current) scanInput.current.files = files.files;
+      attach(new File([pdf.slice()], "order.pdf", { type: "application/pdf" }));
       const found = findOrderDetails(await readText(canvas));
       if (found.orderNumber) setOrderNumber(found.orderNumber);
       if (found.plate) setPlate(found.plate);
@@ -111,15 +129,26 @@ export function OrderScanFields({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
+        {/* The camera straight away, or a file already on the device (photo or PDF). */}
         <label className={`${BUTTON_SECONDARY} cursor-pointer`}>
-          {labels.scan}
+          {labels.photo}
           <input
             type="file"
             accept="image/*"
             capture="environment"
             className="sr-only"
             disabled={status === "reading"}
-            onChange={(e) => void onPhoto(e.target.files?.[0])}
+            onChange={(e) => void onFile(e.target.files?.[0])}
+          />
+        </label>
+        <label className={`${BUTTON_SECONDARY} cursor-pointer`}>
+          {labels.scan}
+          <input
+            type="file"
+            accept="image/*,application/pdf"
+            className="sr-only"
+            disabled={status === "reading"}
+            onChange={(e) => void onFile(e.target.files?.[0])}
           />
         </label>
         <p aria-live="polite" className="text-muted text-sm empty:hidden">
@@ -129,7 +158,11 @@ export function OrderScanFields({
               ? labels.read
               : status === "failed"
                 ? labels.readFailed
-                : null}
+                : status === "imported"
+                  ? labels.imported
+                  : status === "badFile"
+                    ? labels.badFile
+                    : null}
         </p>
       </div>
       <input ref={scanInput} type="file" name={ORDER_SCAN_FIELD} hidden tabIndex={-1} />

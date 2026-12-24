@@ -1,5 +1,15 @@
 import "server-only";
-import { Document, Image, Text, View } from "@react-pdf/renderer";
+import {
+  Circle,
+  Defs,
+  Document,
+  Image,
+  LinearGradient,
+  Stop,
+  Svg,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/routing";
 import { hasRealEmail } from "@/lib/client-email";
@@ -11,6 +21,9 @@ import { pdfFormatter, pdfText, pdfTranslator } from "./text";
 
 /** Column widths of the lines table (description, quantity, unit price excl. VAT, VAT, net). */
 const COLUMNS = ["50%", "10%", "16%", "10%", "14%"] as const;
+
+/** Near-black of the owner's model: table head. */
+const HEAD = "#1C1C1C";
 
 /**
  * An invoice or credit note as a PDF, from the content frozen at issue only. Layout of the
@@ -75,6 +88,19 @@ export function InvoicePdf({
       return { title: t("lateReturnLine", { units: line.units ?? 0 }) };
     return { title: t("fuelLine", { units: line.units ?? 0 }) };
   };
+  // The bank details, when the invoice is still to pay: required ones even empty (to complete).
+  const bankRows: [string, string | null][] =
+    bank && !credit
+      ? [
+          [t("bank.beneficiary"), bank.beneficiary],
+          [t("bank.bic"), bank.bic],
+          [t("bank.iban"), bank.iban],
+          ...(bank.intermediaryBic
+            ? [[t("bank.intermediaryBic"), bank.intermediaryBic] as [string, string]]
+            : []),
+          ...(bank.reference ? [[t("bank.reference"), bank.reference] as [string, string]] : []),
+        ]
+      : [];
   const quantity = (line: InvoiceContent["lines"][number]) =>
     line.flat
       ? t("flat")
@@ -90,6 +116,21 @@ export function InvoicePdf({
         number={content.number}
         sample={sample}
         header={false}
+        band={{
+          height: 62 + (bankRows.length ? 28 + bankRows.length * 13 : 0),
+          content: bankRows.length > 0 && (
+            <View style={{ gap: 3, fontSize: 8.5 }}>
+              <Text style={[styles.strong, { fontSize: 10, marginBottom: 8 }]}>
+                {t("bank.title")}
+              </Text>
+              {bankRows.map(([label, v]) => (
+                <BankRow key={label} label={label}>
+                  {value(v)}
+                </BankRow>
+              ))}
+            </View>
+          ),
+        }}
       >
         {/* Title and dates, the logo on the right. */}
         <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 16 }}>
@@ -104,10 +145,7 @@ export function InvoicePdf({
             )}
             <Meta label={t("meta.booking")} value={booking.reference} />
           </View>
-          {template.logo !== "none" && (
-            // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img.
-            <Image style={{ height: 40 }} src={logo("logo.png")} />
-          )}
+          {template.logo !== "none" && <CircledLogo />}
         </View>
 
         {content.credits && (
@@ -123,9 +161,10 @@ export function InvoicePdf({
             <Text style={[styles.strong, { fontSize: 10, marginBottom: 4 }]}>
               {seller.name === null ? missing : pdfText(seller.name)}
             </Text>
-            {value(seller.address)}
+            {seller.address === null
+              ? missing
+              : addressLines(seller.address).map((l, i) => <Text key={i}>{pdfText(l)}</Text>)}
             {seller.email && <Text>{seller.email}</Text>}
-            {seller.phone && <Text>{pdfText(seller.phone)}</Text>}
             {value(seller.registration)}
             {seller.vatNumber && (
               <Text>{t("buyerVat", { number: pdfText(seller.vatNumber) })}</Text>
@@ -143,7 +182,7 @@ export function InvoicePdf({
 
         {/* The partner's references (D40), as on its order form. */}
         {order && (
-          <View style={{ marginBottom: 12, gap: 3, fontSize: 8.5 }}>
+          <View style={{ marginTop: 10, marginBottom: 18, gap: 12, fontSize: 8.5 }}>
             {order.repairOrder && (
               <Text>{t("orderBlock.repairOrder", { number: pdfText(order.repairOrder) })}</Text>
             )}
@@ -151,14 +190,13 @@ export function InvoicePdf({
             {order.number && (
               <Text>{t("orderBlock.order", { number: pdfText(order.number) })}</Text>
             )}
-            <Text>{t("orderBlock.driver", { name: pdfText(order.driver) })}</Text>
           </View>
         )}
 
         <View
           style={{
             flexDirection: "row",
-            backgroundColor: PDF_COLORS.ink,
+            backgroundColor: HEAD,
             color: "#FFFFFF",
             paddingVertical: 6,
             paddingHorizontal: 8,
@@ -215,7 +253,7 @@ export function InvoicePdf({
           />
         </View>
 
-        <View style={{ marginTop: 14, gap: 4, fontSize: 8.5 }} wrap={false}>
+        <View style={{ marginTop: 14, gap: 8, fontSize: 8.5 }} wrap={false}>
           <Text>{t("terms.transaction")}</Text>
           <Text>{t("terms.vatOnReceipts")}</Text>
           {content.payment && (
@@ -230,11 +268,12 @@ export function InvoicePdf({
                   : t("paidAtCounter", { date: date(content.payment.paidAt) })}
             </Text>
           )}
-          {order && !credit && <Text>{t("payOnInvoice")}</Text>}
+          {/* "On receipt" would contradict the due date printed above. */}
+          {order && !credit && !content.dueAt && <Text>{t("payOnInvoice")}</Text>}
           {!content.payment && !order && !credit && <Text>{t("balanceDue")}</Text>}
           {/* Between professionals (the after-sales partner): mandatory terms, art. L441-10. */}
           {order && !credit && (
-            <View style={{ marginTop: 4 }}>
+            <View>
               <Text>{t("terms.noEarlyDiscount")}</Text>
               <Text>{t("terms.latePenalty")}</Text>
               <Text>{t("terms.recoveryFee")}</Text>
@@ -243,32 +282,6 @@ export function InvoicePdf({
         </View>
 
         {closing && <Text style={[styles.paragraph, { marginTop: 12 }]}>{pdfText(closing)}</Text>}
-
-        {bank && !credit && (
-          <View
-            wrap={false}
-            style={{
-              marginTop: 16,
-              backgroundColor: PDF_COLORS.mist,
-              padding: 12,
-              gap: 3,
-              fontSize: 8.5,
-            }}
-          >
-            <Text style={[styles.strong, { fontSize: 10, marginBottom: 6 }]}>
-              {t("bank.title")}
-            </Text>
-            <BankRow label={t("bank.beneficiary")}>{value(bank.beneficiary)}</BankRow>
-            <BankRow label={t("bank.bic")}>{value(bank.bic)}</BankRow>
-            <BankRow label={t("bank.iban")}>{value(bank.iban)}</BankRow>
-            {bank.intermediaryBic && (
-              <BankRow label={t("bank.intermediaryBic")}>{value(bank.intermediaryBic)}</BankRow>
-            )}
-            {bank.reference && (
-              <BankRow label={t("bank.reference")}>{value(bank.reference)}</BankRow>
-            )}
-          </View>
-        )}
       </PdfPage>
     </Document>
   );
@@ -318,13 +331,44 @@ function Total({ label, value, strong }: { label: string; value: string; strong?
           paddingVertical: 5,
           paddingHorizontal: 8,
           fontSize: 8.5,
-          fontWeight: 600,
         },
-        strong ? { backgroundColor: PDF_COLORS.mist, fontWeight: 700 } : {},
+        strong ? { backgroundColor: PDF_COLORS.mist } : {},
       ]}
     >
-      <Text>{label}</Text>
-      <Text>{value}</Text>
+      <Text style={{ fontWeight: strong ? 700 : 600 }}>{label}</Text>
+      <Text style={strong ? { fontWeight: 700 } : {}}>{value}</Text>
+    </View>
+  );
+}
+
+/** The seller's address as on the model: the street, then the rest (postcode and town). */
+function addressLines(address: string): string[] {
+  const m = /^([^,]*[A-Za-zÀ-ÿ][^,]*),\s*(.*\b\d{5}\b.*)$/.exec(address.trim());
+  return m ? [m[1], m[2]] : [address];
+}
+
+/** The logo inside the orange crescent of the owner's model. */
+function CircledLogo() {
+  return (
+    <View style={{ width: 86, height: 86, position: "relative" }}>
+      <Svg
+        viewBox="0 0 86 86"
+        style={{ position: "absolute", top: 0, left: 0, width: 86, height: 86 }}
+      >
+        <Defs>
+          <LinearGradient id="crescent" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#F2641E" />
+            <Stop offset="1" stopColor="#F9A825" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx="43" cy="43" r="43" fill="url(#crescent)" />
+        <Circle cx="39.5" cy="39.5" r="40.5" fill="#FFFFFF" />
+      </Svg>
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img. */}
+      <Image
+        style={{ position: "absolute", top: 21, left: 14, height: 40 }}
+        src={logo("logo.png")}
+      />
     </View>
   );
 }

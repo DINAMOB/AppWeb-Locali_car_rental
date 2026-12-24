@@ -357,6 +357,7 @@ export async function issueExtensionInvoice(
           driverAddress: true,
           billedToPartner: true,
           serviceOrderNumber: true,
+          partnerVehiclePlate: true,
           partnerRepairOrder: true,
           vehicle: { select: { brand: true, model: true, plate: true } },
           user: { select: { name: true, email: true } },
@@ -386,6 +387,8 @@ export async function issueExtensionInvoice(
     order: partner && {
       number: booking.serviceOrderNumber ?? "",
       driver,
+      // The three references of the order form on every partner invoice, extension included.
+      ...(booking.partnerVehiclePlate && { plate: booking.partnerVehiclePlate }),
       ...(booking.partnerRepairOrder && { repairOrder: booking.partnerRepairOrder }),
     },
     booking: { reference: booking.reference, startAt: ext.previousEndAt, endAt: ext.newEndAt },
