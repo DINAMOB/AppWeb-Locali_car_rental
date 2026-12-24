@@ -87,7 +87,7 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
   retirer ou déplacer un = mettre à jour `TOURS` ; une visite ne clique et ne modifie jamais rien.
 - Deux environnements (D66) : un membre de l'équipe connecté est renvoyé vers `/admin` depuis les pages client
   (`StaffToConsole`, à poser sur toute nouvelle page client), sauf « Voir en tant que client » (`/admin/site`, cookie
-  `locali_view_as`). Message et thème du site : `SiteSettings.siteMessage*` / `siteTheme`, affichés par `CustomerChrome`.
+  `locali_view_as`). Message du site : `CustomerChrome`. Thème de saison (D69) : `SeasonDecor`, animé seulement sur les pages `seasonPlace` = « full ».
 - `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
   l'attribuer. Seul du code serveur (action du propriétaire, seed, `make-admin`, `make-owner`)
   change un rôle.

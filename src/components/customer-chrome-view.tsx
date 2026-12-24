@@ -15,11 +15,9 @@ const OUTSIDE = /^\/[a-z]{2}\/(admin|developer)(\/|$)/;
 export function CustomerChromeView({
   preview,
   message,
-  decor,
 }: {
   preview: { text: string; back: string; locale: string } | null;
   message: SiteMessage | null;
-  decor: string | null;
 }) {
   const path = usePathname();
   if (OUTSIDE.test(path)) return null;
@@ -40,15 +38,6 @@ export function CustomerChromeView({
               {preview.back}
             </button>
           </form>
-        </div>
-      )}
-      {decor && (
-        // Decoration only: the season's pictures, repeated across the page.
-        <div
-          aria-hidden="true"
-          className="bg-surface overflow-hidden py-1 text-center text-lg whitespace-nowrap"
-        >
-          {Array.from({ length: 6 }, () => decor).join("  ")}
         </div>
       )}
       {message && (

@@ -637,3 +637,135 @@ body:has([data-console]):not([data-left-console]) {
     padding-bottom: calc(11rem + env(safe-area-inset-bottom));
   }
 }
+
+/*
+ * Seasonal themes of the customer pages (D69, season-scene.tsx sets data-season on <html>).
+ * Decoration only, never text: these colours belong to the drawings and are used nowhere else.
+ */
+@layer base {
+  /* Snow: blue enough to be seen on white pages, near white on dark ones. */
+  :root {
+    --season-snow: #dfeaf4;
+    --season-edge: #b3c8db;
+    --season-flake: #b9cde0;
+  }
+  [data-theme="dark"] {
+    --season-snow: #dbe6f0;
+    --season-edge: #ffffff;
+    --season-flake: #e6eff7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --season-snow: #dbe6f0;
+      --season-edge: #ffffff;
+      --season-flake: #e6eff7;
+    }
+  }
+  [data-season="CHRISTMAS"] {
+    --season-air: var(--season-flake);
+    --season-drop: #1f6b3d, #2f8a50, #267a47, #4a9a5f;
+    --season-ball: #e5322d, #f7b52c, #2d7dd2;
+    --season-garland: url("/brand/season/christmas-garland.svg");
+    --season-hat: url("/brand/season/christmas-hat.svg");
+  }
+  [data-season="NEW_YEAR"] {
+    --season-air: #f0b93a, #f2641e, #3d62ad, #9fb0c0;
+    --season-drop: #f0b93a, #f2641e, #3d62ad, #9fb0c0;
+    --season-ball: #f0b93a;
+    --season-garland: url("/brand/season/new_year-garland.svg");
+    --season-hat: url("/brand/season/new_year-hat.svg");
+  }
+  [data-season="EASTER"] {
+    --season-air: #f4a9b8, #f0b93a, #a9d39a;
+    --season-drop: #e9799a, #59b3c9, #f0b93a, #7dbb63;
+    --season-ball: #f0b93a;
+    --season-garland: url("/brand/season/easter-garland.svg");
+    --season-hat: url("/brand/season/easter-hat.svg");
+  }
+  [data-season="SUMMER"] {
+    --season-air: #e5322d, #f2641e;
+    --season-drop: #e5322d, #f2641e, #2f9e57;
+    --season-ball: #6b4226, #7d5230;
+    --season-garland: url("/brand/season/summer-garland.svg");
+    --season-hat: url("/brand/season/summer-hat.svg");
+  }
+  [data-season="HALLOWEEN"] {
+    --season-air: #c9651b, #a8471a, #d99a2b;
+    --season-drop: #6d5891, #c9651b, #d99a2b;
+    --season-ball: #f2801e;
+    --season-garland: url("/brand/season/halloween-garland.svg");
+    --season-hat: url("/brand/season/halloween-hat.svg");
+  }
+}
+
+/* Hung from the header over the top margin of the page: takes no room, moves nothing. */
+.season-garland {
+  position: relative;
+  z-index: 31; /* over the bands at the top of a page (30), under the header (40) */
+  height: 0;
+  pointer-events: none;
+}
+.season-garland::before,
+.season-garland::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2.25rem;
+  background: var(--season-garland) 50% 0 / 11.25rem 2.25rem repeat-x;
+}
+.season-garland::after {
+  background-image: none;
+}
+/* The bulbs light up in turn, slowly: no flash (under one change a second). */
+[data-season="CHRISTMAS"] .season-garland::after {
+  background-image: url("/brand/season/christmas-glow-a.svg");
+  animation: season-lights 5s ease-in-out infinite;
+}
+@keyframes season-lights {
+  0%,
+  45% {
+    background-image: url("/brand/season/christmas-glow-a.svg");
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+  51%,
+  95% {
+    background-image: url("/brand/season/christmas-glow-b.svg");
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+[data-season-still] .season-garland::after {
+  animation: none;
+}
+
+/* The hat, worn on the profile picture or the account icon. */
+.season-profile {
+  position: relative;
+}
+[data-season] .season-profile::after {
+  content: "";
+  position: absolute;
+  bottom: 62%;
+  left: 50%;
+  width: 92%;
+  min-width: 1.5rem;
+  aspect-ratio: 48 / 40;
+  background: var(--season-hat) center / contain no-repeat;
+  transform: translateX(-50%) rotate(-8deg);
+  pointer-events: none;
+}
+
+/* The tree stands in the page's margin when there is one, in the header otherwise. */
+@media (width >= 90rem) {
+  .season-toy-ground {
+    display: grid;
+  }
+  .season-toy-header {
+    display: none;
+  }
+}

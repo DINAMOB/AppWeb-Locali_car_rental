@@ -43,7 +43,11 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="wrap">
-        <p className="border-inverse-muted/25 border-t py-6 text-sm">{t("region")}</p>
+        <div className="border-inverse-muted/25 flex flex-wrap items-center justify-between gap-x-6 border-t py-3 text-sm">
+          <p className="py-3">{t("region")}</p>
+          {/* Stops the season's animation (season-scene.tsx), when there is one. */}
+          <div data-season-stop />
+        </div>
       </div>
     </footer>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeSiteMessage } from "./client-environment";
+import { activeSiteMessage, seasonPlace } from "./client-environment";
 
 const NOW = new Date("2026-12-24T10:00:00Z");
 const row = (o: Partial<Parameters<typeof activeSiteMessage>[0]> = {}) => ({
@@ -26,4 +26,18 @@ describe("activeSiteMessage", () => {
       activeSiteMessage(row({ siteMessageFr: null, siteMessageEn: null }), "fr", NOW),
     ).toBeNull();
   });
+});
+
+describe("seasonPlace", () => {
+  it.each([
+    ["/fr", "full"],
+    ["/fr/cars/abc", "full"],
+    ["/en/account", "full"],
+    ["/fr/book/abc", "quiet"],
+    ["/fr/sign-in", "quiet"],
+    ["/fr/account/profile", "quiet"],
+    ["/fr/account/bookings/abc/contract", "quiet"],
+    ["/fr/admin", "none"],
+    ["/en/developer/x", "none"],
+  ])("%s: %s", (path, place) => expect(seasonPlace(path)).toBe(place));
 });

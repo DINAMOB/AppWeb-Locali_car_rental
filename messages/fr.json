@@ -5272,7 +5272,7 @@
     },
     "theme": {
       "title": "Thème du site",
-      "text": "Une décoration de saison sous l'en-tête des pages client.",
+      "text": "Habille les pages client : guirlande, chapeau sur le profil, et un objet à toucher qui fait tomber quelque chose. Les pages de commande et de connexion restent calmes.",
       "save": "Appliquer le thème",
       "names": {
         "NONE": "Aucun",
@@ -5295,6 +5295,17 @@
     "site": {
       "previewing": "Vous voyez le site en tant que client.",
       "backToConsole": "Revenir au back-office"
+    },
+    "season": {
+      "toy": {
+        "CHRISTMAS": "Secouer le sapin",
+        "NEW_YEAR": "Faire sauter le bouchon",
+        "EASTER": "Renverser le panier",
+        "SUMMER": "Secouer le palmier",
+        "HALLOWEEN": "Réveiller la citrouille"
+      },
+      "stop": "Arrêter l'animation",
+      "start": "Relancer l'animation"
     }
   },
   "Late": {

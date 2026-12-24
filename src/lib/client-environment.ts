@@ -22,14 +22,25 @@ export const VIEW_AS_COOKIE = "locali_view_as";
 /** How long a preview lasts without being stopped. */
 export const VIEW_AS_SECONDS = 2 * 60 * 60;
 
-/** The little pictures of each theme, drawn as a strip under the header (decoration only). */
-export const THEME_DECOR: Record<Exclude<SiteThemeName, "NONE">, string> = {
-  CHRISTMAS: "❄️ 🎄 ⭐ 🎁",
-  NEW_YEAR: "✨ 🎆 🥂 🎉",
-  EASTER: "🐣 🌷 🥚 🐰",
-  SUMMER: "☀️ 🌴 🌊 🕶️",
-  HALLOWEEN: "🎃 🦇 👻 🕸️",
-};
+export type SeasonName = Exclude<SiteThemeName, "NONE">;
+
+/** Drawings of a theme (public/brand/season): the thing to touch, the profile's hat, the garland. */
+export const seasonArt = (theme: SeasonName, part: "toy" | "hat") =>
+  `/brand/season/${theme.toLowerCase()}-${part}.svg`;
+
+/** Set in the visitor's browser once they stopped the animation. */
+export const SEASON_STILL_KEY = "locali_season_still";
+
+/**
+ * How much of the season a page shows: nothing in the back office; garland and hat only where
+ * people type, sign or pay; everything elsewhere. `path` starts with the language.
+ */
+export function seasonPlace(path: string): "none" | "quiet" | "full" {
+  if (/^\/[a-z]{2}\/(admin|developer|maintenance)(\/|$)/.test(path)) return "none";
+  return /^\/[a-z]{2}(\/(cars(\/.*)?|help|account|account\/bookings)?)?$/.test(path)
+    ? "full"
+    : "quiet";
+}
 
 export type SiteMessage = { text: string; tone: SiteMessageToneName };
 
