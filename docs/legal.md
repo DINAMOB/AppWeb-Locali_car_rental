@@ -257,7 +257,8 @@ Reste ouvert :
       L'e-mail de refus de permis est coupé (D32) : le motif libre reste dans le back-office, ne jamais y
       recopier le numéro
 - [x] États des lieux de départ et de retour (kilométrage, carburant, photos) liés à la réservation,
-      consultables par le client dans son espace (`/account/bookings/<id>`). Signature électronique simple du contrat par le client et l'agence (nom et prénom, signature dessinée, date, IP, empreinte
+      consultables par le client dans son espace (`/account/bookings/<id>`), signés par lui sur place ou depuis son
+      compte (D68, facultatif ; mêmes preuves que le contrat). Signature électronique simple du contrat par le client et l'agence (nom et prénom, signature dessinée, date, IP, empreinte
       du document ; signée sur place : nom du membre de l'équipe témoin). Niveau de signature à valider avec le juriste. Consigne : photographier le véhicule, pas les
       personnes ni l'intérieur personnel du client
 

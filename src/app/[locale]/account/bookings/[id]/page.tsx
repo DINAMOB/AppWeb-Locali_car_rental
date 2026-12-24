@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { ContractCard } from "@/components/contract-document";
 import { ExtensionForm } from "@/components/extension-form";
+import { ReportSignForm } from "@/components/fleet-care/report-sign-form";
 import { InspectionView } from "@/components/fleet-care/views";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { PhoneBar } from "@/components/phone-bar";
@@ -32,6 +33,7 @@ import { getBookingOfferState } from "@/server/discount-requests";
 import { getCancellationState } from "@/server/cancellation-requests";
 import { CANCELLATION_MESSAGE_MAX, cancellationDeadline } from "@/lib/cancellation-request";
 import { getCustomerBookingFile } from "@/server/fleet-care";
+import { reportSignature } from "@/server/inspection-signatures";
 import { inspectionCovers } from "@/lib/maintenance";
 import { agencyToday } from "@/lib/fleet-care";
 import {
@@ -40,6 +42,7 @@ import {
   requestCancellationAction,
   requestDiscountAction,
   requestExtensionAction,
+  signReportAction,
 } from "./actions";
 
 export async function generateMetadata() {
@@ -57,6 +60,9 @@ export default function AccountBookingPage({
     </Suspense>
   );
 }
+
+/** A report not signed is pointed out at the top of the page for a week; the form stays below. */
+const SIGN_NOTICE_MS = 7 * 86_400_000;
 
 /** The customer's copy of the condition reports of one of their bookings. */
 async function BookingReports({
@@ -96,6 +102,14 @@ async function BookingReports({
   const phase = phaseOf(booking, now);
   const before = phase === "pending" || phase === "upcoming" || phase === "pickupToday";
   const extensions = await listBookingExtensions(booking.id);
+  const reports = booking.inspections.map((inspection) => ({
+    inspection,
+    signature: reportSignature(inspection, booking),
+  }));
+  // Not signed on the agency's device (D68): said at the top, the report itself is further down.
+  const toSign = reports.findLast(
+    (r) => r.signature.canSign && now.getTime() - r.inspection.createdAt.getTime() < SIGN_NOTICE_MS,
+  );
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   // The car's technical inspection runs out before the return: the agency has it done first.
   const inspectionDue =
@@ -183,6 +197,17 @@ async function BookingReports({
         {inspectionDue && (
           <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
             {ta("inspectionPending")}
+          </p>
+        )}
+        {toSign && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
+            {t(`signature.notice.${toSign.inspection.kind}`)}{" "}
+            <a
+              href={`#report-${toSign.inspection.kind}`}
+              className="text-link inline-flex min-h-11 items-center font-medium underline underline-offset-2"
+            >
+              {t("signature.noticeLink")}
+            </a>
           </p>
         )}
         <InvoiceLinks bookingId={booking.id} customerId={user.id} />
@@ -487,8 +512,24 @@ async function BookingReports({
         <>
           {/* What these reports are for, next to them rather than under the title. */}
           <p className="text-muted max-w-prose text-sm">{t("customerIntro")}</p>
-          {booking.inspections.map((i) => (
-            <InspectionView key={i.id} inspection={i} />
+          {reports.map(({ inspection, signature }) => (
+            <div key={inspection.id} id={`report-${inspection.kind}`} className="scroll-mt-24">
+              <InspectionView
+                inspection={inspection}
+                signature={signature}
+                signForm={
+                  <ReportSignForm
+                    action={signReportAction.bind(
+                      null,
+                      booking.id,
+                      inspection.id,
+                      signature.digest,
+                    )}
+                    signer={user.name}
+                  />
+                }
+              />
+            </div>
           ))}
         </>
       )}

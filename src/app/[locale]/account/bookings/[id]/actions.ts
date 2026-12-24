@@ -1,13 +1,18 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import { redirect as redirectExternal } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import type { ExtensionFormState } from "@/components/extension-form";
+import type { ReportSignState } from "@/components/fleet-care/report-sign-form";
 import { parseNewEnd } from "@/lib/extension";
+import { parseDrawing } from "@/lib/signature-drawing";
 import { requireUser } from "@/server/auth";
+import { signatureContext } from "@/server/contracts";
+import { signInspection } from "@/server/inspection-signatures";
 import { sendEmailAfterResponse } from "@/server/email";
 import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
 import { extensionCustomer, requestExtension, startExtensionPayment } from "@/server/extensions";
@@ -122,4 +127,34 @@ export async function payExtensionAction(
     href: { pathname: `/account/bookings/${bookingId}`, query: { payment: "error" } },
     locale,
   });
+}
+
+/**
+ * The customer signs a condition report from their account (D68), when it was not signed on the
+ * agency's device. Bound to the report and its fingerprint; the signer comes from the session.
+ */
+export async function signReportAction(
+  bookingId: string,
+  inspectionId: string,
+  shownDigest: string,
+  _prev: ReportSignState,
+  formData: FormData,
+): Promise<ReportSignState> {
+  const { user } = await requireUser();
+  const drawing = parseDrawing(formData.get("drawing"));
+  if (!z.uuid().safeParse(bookingId).success || !z.uuid().safeParse(inspectionId).success) {
+    return { error: "invalid" };
+  }
+  if (!drawing) return { error: "invalid" };
+  const context = signatureContext(await headers());
+  const result = await signInspection(
+    bookingId,
+    inspectionId,
+    { drawing, context, ownerId: user.id },
+    shownDigest,
+    new Date(),
+  );
+  if (result === "unavailable") return { error: "invalid" };
+  refresh();
+  return result === "changed" ? { error: "changed" } : {};
 }

@@ -26,6 +26,7 @@ import {
   type InspectionKind,
 } from "@/lib/fleet-care";
 import { showFieldError } from "@/lib/form-errors";
+import { SignaturePad } from "@/components/signature-pad";
 import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
 import { DamagePlan } from "./damage-plan";
 import { RemoveCross, shrink } from "./photo-picker";
@@ -72,6 +73,7 @@ const ERROR_AT: Partial<Record<FleetCareError, { step: number; field?: string }>
 export function InspectionFlow({
   bookingId,
   kind,
+  customerName,
   lastReading,
   known,
   plannedEnd,
@@ -80,6 +82,8 @@ export function InspectionFlow({
 }: {
   bookingId: string;
   kind: InspectionKind;
+  /** Who signs the report on this device (D68). */
+  customerName: string;
   /** "Last reading: 18,420 km", or nothing. */
   lastReading?: string;
   /** Damage not repaired yet. */
@@ -104,6 +108,7 @@ export function InspectionFlow({
   const [shrinking, setShrinking] = useState(0);
   const [found, setFound] = useState<NewDamage[]>([]);
   const [draft, setDraft] = useState<NewDamage | null>(null);
+  const [notes, setNotes] = useState("");
   const form = useRef<HTMLFormElement>(null);
   const top = useRef<HTMLDivElement>(null);
 
@@ -193,6 +198,13 @@ export function InspectionFlow({
     startTransition(() => action(data));
   }
 
+  const signedContent = JSON.stringify([
+    km,
+    fuel,
+    notes,
+    found,
+    Object.values(photos).map((p) => p.url),
+  ]);
   /** Phones: only the current step shows. */
   const only = (n: number) => (step === n ? "" : "max-md:hidden");
   const card = "bg-background rounded-card shadow-card border p-4 md:p-6";
@@ -441,11 +453,18 @@ export function InspectionFlow({
 
         <section
           data-step={3}
-          className={`${card} grid gap-x-10 gap-y-5 lg:col-span-2 lg:grid-cols-2 ${only(3)}`}
+          className={`${card} grid gap-x-10 gap-y-5 lg:col-span-2 lg:grid-cols-2 lg:grid-rows-[auto_1fr] ${only(3)}`}
         >
-          <div className="space-y-5">
+          <div className="space-y-5 lg:row-span-2">
             <Field label={t("notes")}>
-              <textarea name="notes" rows={3} maxLength={2000} className={FIELD_CONTROL} />
+              <textarea
+                name="notes"
+                rows={3}
+                maxLength={2000}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                className={FIELD_CONTROL}
+              />
             </Field>
             {plannedEnd && (
               <div className="space-y-2 text-[0.9375rem]">
@@ -495,8 +514,29 @@ export function InspectionFlow({
                 {t("flow.damageCount", { fresh: found.length, known: known.length })}
               </Line>
             </dl>
-            {kind === "RETURN" && <p className="mt-3 text-[0.9375rem]">{t("returnCloses")}</p>}
-            <div className="mt-4 space-y-3 max-md:hidden">
+            {found.length > 0 && (
+              <ul className="list-disc space-y-1 pl-5 text-[0.9375rem]">
+                {found.map((d, i) => (
+                  <li key={i}>
+                    {d.part ? `${t(`parts.${d.part}`)} : ` : ""}
+                    {d.description}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="space-y-4 lg:col-start-2">
+            {/* A new key empties the box: what was signed is what is saved, nothing edited after. */}
+            <SignaturePad
+              key={signedContent}
+              optional
+              label={t("signature.of", { name: customerName })}
+              hint={`${t("signature.statement")} ${t("signature.later")}`}
+              clearLabel={t("signature.clear")}
+              requiredMessage={t("signature.required")}
+            />
+            {kind === "RETURN" && <p className="text-[0.9375rem]">{t("returnCloses")}</p>}
+            <div className="space-y-3 max-md:hidden">
               {error}
               <SubmitButton
                 pending={pending}

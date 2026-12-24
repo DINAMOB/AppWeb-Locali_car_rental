@@ -1595,10 +1595,10 @@
         "duration": "Jusqu'à votre désabonnement ou la suppression du compte"
       },
       "signatures": {
-        "data": "Signature du contrat : nom saisi, date, adresse IP, navigateur",
-        "purpose": "Prouver la signature du contrat de location",
+        "data": "Signature du contrat et des états des lieux : nom, signature dessinée, date, adresse IP, navigateur",
+        "purpose": "Prouver la signature du contrat de location et des états des lieux",
         "basis": "Contrat ; intérêt légitime",
-        "duration": "Comme le contrat"
+        "duration": "Comme le document signé (contrat ou état des lieux)"
       },
       "emailLog": {
         "data": "Journal des e-mails envoyés : quel e-mail (confirmation, lien, rappel…), à quelle adresse, quand, et s'il est parti. Jamais son contenu, ni lien ni code",
@@ -2109,6 +2109,29 @@
       "short": {
         "PICKUP": "Départ",
         "RETURN": "Retour"
+      }
+    },
+    "signature": {
+      "title": "Signature du client",
+      "of": "Signature de {name}",
+      "statement": "En signant, vous confirmez avoir relu cet état des lieux et y reconnaître l'état du véhicule.",
+      "later": "Sans signature maintenant, elle reste possible plus tard, sur cet appareil ou depuis le compte du client.",
+      "clear": "Effacer",
+      "required": "Signez dans le cadre avant de valider.",
+      "submit": "Signer l'état des lieux",
+      "signed": "Signé par {name} le {date}",
+      "onSite": "Sur place, en présence de {witness}",
+      "missing": "Pas encore signé",
+      "outdated": "Complété depuis la signature du {date} : à signer de nouveau",
+      "askOnSite": "Faire signer sur place",
+      "notice": {
+        "PICKUP": "L'état des lieux de départ n'est pas encore signé.",
+        "RETURN": "L'état des lieux de retour n'est pas encore signé."
+      },
+      "noticeLink": "Le relire et le signer",
+      "errors": {
+        "invalid": "La signature n'a pas pu être enregistrée. Rechargez la page et réessayez.",
+        "changed": "L'état des lieux a été complété pendant que vous le lisiez. Relisez-le avant de signer."
       }
     }
   },
@@ -2875,7 +2898,8 @@
       },
       "inspection": {
         "pickup": "État des lieux de départ (remise des clés)",
-        "return": "État des lieux de retour"
+        "return": "État des lieux de retour",
+        "signOnSite": "État des lieux signé par le client sur place"
       },
       "damage": {
         "report": "Dégât signalé"

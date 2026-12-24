@@ -128,6 +128,7 @@ async function Inspection({
         <InspectionFlow
           bookingId={booking.id}
           kind={kind}
+          customerName={booking.user.name}
           lastReading={
             km == null
               ? undefined

@@ -14,7 +14,7 @@ type Point = { x: number; y: number };
  * A box to sign in with a finger, a pen or the mouse (owner request: every signature is drawn).
  * The drawing travels in the form as `name` (SVG path data, src/lib/signature-drawing.ts), checked
  * again by the server. Required: an empty or too slight drawing stops the form with `requiredMessage`,
- * shown by the browser under the box. The page does not scroll while drawing (touch-action: none).
+ * shown by the browser under the box (unless `optional`). The page does not scroll while drawing (touch-action: none).
  */
 export function SignaturePad({
   name = "drawing",
@@ -22,6 +22,7 @@ export function SignaturePad({
   hint,
   clearLabel,
   requiredMessage,
+  optional = false,
   className = "",
 }: {
   name?: string;
@@ -29,6 +30,8 @@ export function SignaturePad({
   hint: string;
   clearLabel: string;
   requiredMessage: string;
+  /** An empty box goes through; a stray dot still does not. */
+  optional?: boolean;
   /** Classes of the drawing box (height on a full-screen pad). */
   className?: string;
 }) {
@@ -38,10 +41,11 @@ export function SignaturePad({
   const check = useRef<HTMLInputElement>(null);
   const path = strokesToPath(strokes);
   const valid = parseDrawing(path) !== null;
+  const passes = valid || (optional && strokes.length === 0);
 
   useEffect(() => {
-    check.current?.setCustomValidity(valid ? "" : requiredMessage);
-  }, [valid, requiredMessage]);
+    check.current?.setCustomValidity(passes ? "" : requiredMessage);
+  }, [passes, requiredMessage]);
 
   const point = (e: PointerEvent<SVGSVGElement>): Point => {
     const r = box.current!.getBoundingClientRect();

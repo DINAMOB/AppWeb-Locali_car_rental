@@ -4,6 +4,8 @@ import { INFO_TERM, INFO_VALUE, LABEL, SECTION_TITLE, SUBSECTION_TITLE } from "@
 import { formatDateTime } from "@/lib/date-format";
 import { damageMark, type CarPart } from "@/lib/damage-plan";
 import { DamagePlan } from "./damage-plan";
+import { SignatureImage } from "@/components/signature-image";
+import type { ReportSignature } from "@/server/inspection-signatures";
 import { FUEL_EIGHTHS_MAX, type DamageSeverity, type InspectionKind } from "@/lib/fleet-care";
 
 // Read-only parts of the vehicle file, shared by the admin pages and the customer's booking
@@ -164,6 +166,8 @@ export function DamageList<D extends DamageView>({
 /** One condition report: when, odometer, fuel, notes, photos, damage found in it. */
 export function InspectionView({
   inspection,
+  signature,
+  signForm,
   children,
 }: {
   inspection: {
@@ -179,6 +183,9 @@ export function InspectionView({
     photos: { id: string }[];
     damages: DamageView[];
   };
+  signature: ReportSignature;
+  /** Shown while the customer has not signed the report as it stands. */
+  signForm: ReactNode;
   /** Under the report: the staff form to add damage found in it. */
   children?: ReactNode;
 }) {
@@ -232,6 +239,47 @@ export function InspectionView({
         </div>
       )}
       {children}
+      <ReportSigned signature={signature} />
+      {signature.canSign && signForm}
     </section>
+  );
+}
+
+/** The customer's signature under a report, or that it is missing (D68). */
+function ReportSigned({ signature }: { signature: ReportSignature }) {
+  const t = useTranslations("FleetCare.signature");
+  const format = useFormatter();
+  const { current, outdatedSince, canSign } = signature;
+  if (!current && !outdatedSince && !canSign) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+      <h3 className={SUBSECTION_TITLE}>{t("title")}</h3>
+      {current ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <SignatureImage
+            drawing={current.drawing}
+            label={t("of", { name: current.signerName })}
+            className="block h-14 w-35"
+          />
+          <p className="text-[0.9375rem]">
+            {t("signed", {
+              name: current.signerName,
+              date: formatDateTime(format, current.signedAt),
+            })}
+            {current.witnessName && (
+              <span className="text-muted block text-sm">
+                {t("onSite", { witness: current.witnessName })}
+              </span>
+            )}
+          </p>
+        </div>
+      ) : (
+        <p className="text-[0.9375rem]">
+          {outdatedSince
+            ? t("outdated", { date: formatDateTime(format, outdatedSince) })
+            : t("missing")}
+        </p>
+      )}
+    </div>
   );
 }

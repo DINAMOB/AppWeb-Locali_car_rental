@@ -26,6 +26,7 @@ export const AUDIT_ACTIONS = [
   "incident.update",
   "inspection.pickup",
   "inspection.return",
+  "inspection.signOnSite",
   "damage.report",
   "repair.log",
   "discount.create",

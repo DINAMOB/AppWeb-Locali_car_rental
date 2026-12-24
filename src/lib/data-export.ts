@@ -103,6 +103,7 @@ export type DataExportSource = {
       notes: string | null;
       createdAt: Date;
       _count: { photos: number };
+      signatures: { signerName: string; signedAt: Date; ipAddress: string | null }[];
       damages: { part: string | null; location: string; description: string; severity: string }[];
     }[];
     contract: {
@@ -251,6 +252,11 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         at: instant(i.createdAt),
         photos: i._count.photos,
         damages: i.damages,
+        signatures: i.signatures.map((s) => ({
+          name: s.signerName,
+          at: instant(s.signedAt),
+          ipAddress: s.ipAddress,
+        })),
       })),
       contract: b.contract && {
         number: b.contract.number,

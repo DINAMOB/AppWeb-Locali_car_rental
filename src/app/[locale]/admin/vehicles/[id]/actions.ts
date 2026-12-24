@@ -2,6 +2,7 @@
 
 import { sendPartnerInvoice } from "@/server/booking-documents";
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { z } from "zod";
 import {
   parseDamageForm,
@@ -21,6 +22,8 @@ import {
   updateAppointment,
 } from "@/server/appointments";
 import { logAudit } from "@/server/audit";
+import { parseDrawing } from "@/lib/signature-drawing";
+import { signatureContext } from "@/server/contracts";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin, staffRouteAllowed } from "@/server/auth";
 import { notFound } from "next/navigation";
@@ -65,6 +68,7 @@ export async function recordInspectionAction(
   if (!input.ok) return { error: input.error };
   const damages = parseReportDamages(formData);
   if (!damages.ok) return { error: damages.error };
+  const drawing = parseDrawing(formData.get("drawing"));
   // The car's state after the return (D53) is the fleet's (setVehicleHold): without FLEET the
   // state it had stays, whatever the form sent.
   const fleet = await staffRouteAllowed(session, ["FLEET"]);
@@ -75,7 +79,12 @@ export async function recordInspectionAction(
     kind,
     input.value,
     photosOf(formData),
-    { setHold: fleet, damages: damages.value },
+    {
+      setHold: fleet,
+      damages: damages.value,
+      // The customer signed on this device, or not yet: later, there or from their account (D68).
+      ...(drawing && { signature: { drawing, context: signatureContext(await headers()) } }),
+    },
   );
   if (!result.ok) {
     // Major damage found at the pick-up: kept on the car, the page now says what holds it in.

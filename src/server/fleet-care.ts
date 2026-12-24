@@ -23,6 +23,12 @@ import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 import { logAudit, type AuditActor } from "./audit";
 import { setVehicleHold } from "./vehicles";
 import { lockVehicle } from "./appointments";
+import {
+  inspectionDetails,
+  photoIds,
+  signNewReport,
+  type SignatureContext,
+} from "./inspection-signatures";
 import type { VehicleHold } from "@/lib/vehicle-state";
 
 // Vehicle file: condition reports at handover and return, damage, repairs, their photos.
@@ -31,37 +37,6 @@ import type { VehicleHold } from "@/lib/vehicle-state";
 
 type Result = { ok: true } | { ok: false; error: FleetCareError };
 type StoredPhoto = { storageKey: string; contentType: string; sizeBytes: number };
-
-const photoIds = { select: { id: true }, orderBy: { createdAt: "asc" } } as const;
-
-/** A condition report as shown to staff and to the customer. */
-const inspectionDetails = {
-  orderBy: { createdAt: "asc" },
-  select: {
-    id: true,
-    kind: true,
-    mileageKm: true,
-    mileageWrong: true,
-    fuelEighths: true,
-    notes: true,
-    licenseChecked: true,
-    createdAt: true,
-    photos: photoIds,
-    damages: {
-      orderBy: { reportedAt: "asc" },
-      select: {
-        id: true,
-        part: true,
-        markX: true,
-        markY: true,
-        location: true,
-        description: true,
-        severity: true,
-        photos: photoIds,
-      },
-    },
-  },
-} as const;
 
 /**
  * Checks the files (real type read from their bytes, size, count) and uploads them.
@@ -161,10 +136,13 @@ export async function recordInspection(
   {
     setHold = true,
     damages = [],
+    signature,
   }: {
     setHold?: boolean;
     /** New damage noted on the plan during the report, saved with it or not at all. */
     damages?: DamageInput[];
+    /** Drawn by the customer on the device of the actor, who is the witness (D68). */
+    signature?: { drawing: string; context: SignatureContext };
   } = {},
 ): Promise<Result & { partnerInvoiced?: boolean }> {
   const adminId = actor.id;
@@ -350,6 +328,14 @@ export async function recordInspection(
           },
           tx,
         );
+        if (signature) {
+          await signNewReport(tx, inspection.id, signature, actor.name, new Date());
+          await logAudit(
+            actor,
+            { action: "inspection.signOnSite", targetType: "booking", targetId: bookingId },
+            tx,
+          );
+        }
         if (kind === "RETURN") {
           const terms = await tx.booking.findUniqueOrThrow({
             where: { id: bookingId },

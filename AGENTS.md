@@ -318,6 +318,9 @@ Conséquences :
   quelle que soit la date de retour prévue, et une voiture avec un dégât majeur ouvert.
 - Signature : `signContract` garde une empreinte du contrat et de ses avenants. Un avenant annule la signature
   pour le document courant, l'ancienne reste en base.
+- Signature du client sur un état des lieux (D68, `src/server/inspection-signatures.ts`) : sur place avec l'état des lieux ou
+  depuis son compte, jamais bloquante ; un dégât ajouté ensuite en demande une nouvelle. Nouvelle donnée affichée d'un état des
+  lieux = l'ajouter à `inspectionDigest`.
 - Avenants (`ContractAmendment`, `src/lib/contract-amendment.ts`) : conducteur additionnel, lieux, clause libre,
   numérotés par contrat, jamais modifiés. Changement de véhicule avant la remise des clés (D46,
   `changeBookingVehicle`) : avenant, prix gardé ou au tarif du nouveau véhicule au choix de l'agence ; le prix ne change que par

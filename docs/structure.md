@@ -110,6 +110,7 @@ module qu'ils couvrent. Nouveau module : l'ajouter ici.
 | `email.ts`                 | Envoi SMTP (`sendEmail`, rien vers `.invalid`, chaque tentative journalisée, D60), envoi après la réponse                     |
 | `extensions.ts`            | Prolongations : demande du client, prolongation par l'agence, décision, paiement du supplément                                |
 | `fleet-care.ts`            | Dossier véhicule : états des lieux (`recordInspection`), dégâts, réparations                                                  |
+| `inspection-signatures.ts` | Signature du client sur les états des lieux (D68)                                                                             |
 | `google-calendar.ts`       | Écriture de l'agenda de la flotte dans Google Agenda (compte de service) et ACL                                               |
 | `guest-booking.ts`         | Réservation sans compte (D37), en attente jusqu'au lien de confirmation                                                       |
 | `invoices.ts`              | Factures et avoirs : émission, avoir + nouvelle facture (`reissueInvoice`), facture du partenaire                             |

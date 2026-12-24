@@ -9,7 +9,7 @@ export default function AccountLayout({ children }: LayoutProps<"/[locale]/accou
   const t = useTranslations("Account");
   const ts = useTranslations("Security");
   const tn = useTranslations("Nav");
-  const { Nav, Auth, Common, Errors, Tabs, Account } = useMessages();
+  const { Nav, Auth, Common, Errors, Tabs, Account, FleetCare } = useMessages();
   const items = [
     { href: "/account", label: t("bookings") },
     { href: "/account/documents", label: t("documents") },
@@ -36,7 +36,18 @@ export default function AccountLayout({ children }: LayoutProps<"/[locale]/accou
       </nav>
       {/* Account forms need "Account"; kept out of the root layout so public pages do not ship
           it. A nested provider replaces the parent messages, hence the root namespaces again. */}
-      <NextIntlClientProvider messages={{ Nav, Auth, Common, Errors, Tabs, Account }}>
+      <NextIntlClientProvider
+        // Of the vehicle file, only what signs a condition report (ReportSignForm).
+        messages={{
+          Nav,
+          Auth,
+          Common,
+          Errors,
+          Tabs,
+          Account,
+          FleetCare: { signature: FleetCare.signature },
+        }}
+      >
         {children}
       </NextIntlClientProvider>
     </div>

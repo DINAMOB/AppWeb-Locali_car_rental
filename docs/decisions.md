@@ -904,3 +904,15 @@ Tests : `account-links`, `booking-abuse`, `payment-abuse`, `staff-abuse`, `partn
 
 **Remise et prolongation** — Pris (porteur, 24/12/2026) : la remise d'une réservation vaut pour toute la location,
 prolongation comprise, même quand la remise est limitée à une durée que la prolongation dépasse (CGL art. 12).
+
+### D68. Signature du client sur les états des lieux — Pris (porteur, 24/12/2026)
+
+- **Sur place** : à la dernière étape de l'état des lieux, le client signe sur l'appareil de l'agence. La signature part
+  avec l'état des lieux ; toute modification faite après avoir signé vide le cadre. Le membre de l'équipe est le témoin.
+- **De son côté** : le client voit l'état des lieux et sa signature dans son compte (`/account/bookings/<id>`). Pas signé
+  sur place : il peut le signer là, ou plus tard à l'agence (« Faire signer sur place », fiche réservation).
+- Jamais bloquante : les clés se remettent et le retour s'enregistre sans signature, le dossier dit « Pas encore signé ».
+- Le signataire est le client de la réservation, jamais un nom saisi. Un dégât ajouté ensuite demande une nouvelle
+  signature ; l'ancienne reste en base. Le départ ne se signe plus une fois la voiture rendue ; un état des lieux recopié du papier (D28)
+  ne se signe pas.
+- `InspectionSignature` (nom, dessin, date, IP, navigateur, empreinte, témoin), supprimée avec l'état des lieux.

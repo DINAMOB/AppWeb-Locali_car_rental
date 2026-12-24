@@ -1595,10 +1595,10 @@
         "duration": "Until you unsubscribe or delete your account"
       },
       "signatures": {
-        "data": "Contract signature: typed name, date, IP address, browser",
-        "purpose": "Prove that the rental contract was signed",
+        "data": "Signature of the contract and condition reports: name, drawn signature, date, IP address, browser",
+        "purpose": "Prove that the rental contract and condition reports were signed",
         "basis": "Contract; legitimate interest",
-        "duration": "Same as the contract"
+        "duration": "Same as the document signed (contract or condition report)"
       },
       "emailLog": {
         "data": "Log of the emails sent: which email (confirmation, link, reminder…), to which address, when, and whether it left. Never its content, link or code",
@@ -2109,6 +2109,29 @@
       "short": {
         "PICKUP": "Pick-up",
         "RETURN": "Return"
+      }
+    },
+    "signature": {
+      "title": "Customer signature",
+      "of": "Signature of {name}",
+      "statement": "By signing, you confirm that you have read this condition report and that it matches the state of the car.",
+      "later": "Not signed now, it can still be signed later, on this device or from the customer's account.",
+      "clear": "Clear",
+      "required": "Sign in the box before confirming.",
+      "submit": "Sign the condition report",
+      "signed": "Signed by {name} on {date}",
+      "onSite": "On site, witnessed by {witness}",
+      "missing": "Not signed yet",
+      "outdated": "Added to since it was signed on {date}: to be signed again",
+      "askOnSite": "Have it signed on site",
+      "notice": {
+        "PICKUP": "The pick-up condition report is not signed yet.",
+        "RETURN": "The return condition report is not signed yet."
+      },
+      "noticeLink": "Read and sign it",
+      "errors": {
+        "invalid": "The signature could not be recorded. Reload the page and try again.",
+        "changed": "The report was added to while you were reading it. Read it again before signing."
       }
     }
   },
@@ -2875,7 +2898,8 @@
       },
       "inspection": {
         "pickup": "Pick-up report (keys handed over)",
-        "return": "Return report"
+        "return": "Return report",
+        "signOnSite": "Condition report signed by the customer on site"
       },
       "damage": {
         "report": "Damage reported"
