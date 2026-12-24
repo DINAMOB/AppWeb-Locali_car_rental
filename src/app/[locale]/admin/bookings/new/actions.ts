@@ -40,7 +40,6 @@ import { sendSignLink, signForAgency } from "@/server/booking-documents";
 import { keepOrderScan } from "@/server/sav";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
-import { termsAttachment } from "@/server/document-emails";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { saveDriverDetails } from "@/server/users";
 import type { AdminFormState } from "@/lib/admin-action";
@@ -254,7 +253,6 @@ export async function createAgencyBookingAction(
     sendEmailAfterResponse({
       ...bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
       bookingId: booking.id,
-      attachments: termsAttachment(booking.id),
     });
     // No summary step (meeting of 2026-12-04): the contract signed for the agency goes to the
     // customer at once; signing on site stays offered on the booking file. No email: nothing.

@@ -164,7 +164,8 @@ Les textes décrivent désormais ce que fait le site. Fait :
   authentification, IP en mémoire pour limiter les tentatives, signalements du personnel, sauvegardes,
   suppression refusée tant qu'une réservation n'est pas clôturée, destinataires nommés (OVHcloud, Google
   Workspace, Stripe).
-- **E-mail « réservation reçue »** (L221-13) : lien vers le contrat figé du client, identité du loueur,
+- **E-mail « réservation reçue »** (L221-13) : version des CGL acceptée et lien vers la page CGL du site (pas de PDF
+  joint : le contrat envoyé à signer reprend leur texte intégral, c'est lui le support durable), identité du loueur,
   rappel annulation et non-présentation, médiateur s'il est renseigné.
 - **Récapitulatif avant commande** (L111-1, L221-5) : loueur et téléphone, franchise du véhicule si
   renseignée, médiateur s'il est renseigné, lien vers les mentions légales.

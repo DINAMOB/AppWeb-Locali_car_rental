@@ -16,7 +16,6 @@ import { getSession, requireUser } from "@/server/auth";
 import type { AgencyRateError } from "@/lib/agency-rate";
 import { createBooking, type BookingError } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
-import { termsAttachment } from "@/server/document-emails";
 import { bookingReceivedEmail, emailLocale } from "@/server/email-templates";
 import { parseBookingExtras } from "@/lib/booking-extras";
 import { createGuestBooking, receivedToken, type GuestBookingError } from "@/server/guest-booking";
@@ -151,8 +150,6 @@ export async function createBookingAction(
       seller,
     ),
     bookingId: booking.id,
-    // The terms accepted, as a PDF (D61): the durable medium of L221-13, the link stays.
-    attachments: termsAttachment(booking.id),
   });
   // The agency signs first (D34): staff who take bookings are told at once (D39).
   alertStaff("newBooking", booking.id);
@@ -219,7 +216,6 @@ export async function createGuestBookingAction(
   sendEmailAfterResponse({
     ...bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
     bookingId: booking.id,
-    attachments: termsAttachment(booking.id),
   });
   // Staff are told when the link is clicked (confirmBookingByLink, onPasswordReset), not before.
   return redirect({

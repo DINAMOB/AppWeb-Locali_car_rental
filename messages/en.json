@@ -1533,7 +1533,7 @@
       "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, taken at the counter when you collect the car. It is released after the return.",
       "status": "Status: confirmed. The deposit and the payment are taken at the counter, when you collect the car.",
       "statusToConfirm": "Status: to confirm, with the link in the other email. Without that click, the booking will be cancelled.",
-      "terms": "You accepted the rental terms and conditions, version {version}. Your rental contract, which includes their full text, is in your account: {url}",
+      "terms": "You accepted the rental terms and conditions, version {version}, available on our website: {url}. Your rental contract includes their full text.",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
       "button": "View my booking",
       "note": "For any question, quote the reference {reference}.",

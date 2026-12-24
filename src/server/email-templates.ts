@@ -474,7 +474,9 @@ export function bookingReceivedEmail(
         ? [
             t("terms", {
               version: booking.termsVersion,
-              url: `${site}/account/bookings/${booking.id}/contract`,
+              // The terms on the site, not as a PDF (owner request 2026-12-24): the contract
+              // sent to be signed carries their full frozen text (durable medium, L221-13).
+              url: `${site}/terms`,
             }),
           ]
         : []),
