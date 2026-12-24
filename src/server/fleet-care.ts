@@ -500,18 +500,16 @@ export function getVehicleFile(vehicleId: string) {
           damages: { select: { id: true, part: true, location: true, description: true } },
         },
       },
+      // Every booking of the car (the "Bookings" tab), newest first.
       bookings: {
-        where: { inspections: { some: {} } },
         orderBy: { startAt: "desc" },
         select: {
           id: true,
           reference: true,
+          status: true,
           startAt: true,
           endAt: true,
-          inspections: {
-            orderBy: { createdAt: "asc" },
-            select: { kind: true, mileageKm: true, fuelEighths: true, createdAt: true },
-          },
+          user: { select: { name: true } },
         },
       },
     },

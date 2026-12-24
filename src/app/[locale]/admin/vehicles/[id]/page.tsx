@@ -9,7 +9,7 @@ import { ActionButton } from "@/components/admin/action-button";
 import { AppointmentDialog } from "@/components/admin/appointment-dialog";
 import { VehicleCalendar } from "@/components/admin/vehicle-calendar";
 import { DamageForm, RepairForm } from "@/components/fleet-care/forms";
-import { DamageItem, DamageList, FuelGauge, PhotoGrid } from "@/components/fleet-care/views";
+import { DamageItem, DamageList, PhotoGrid } from "@/components/fleet-care/views";
 import { Loading } from "@/components/loading";
 import { pickTab, TabLinks } from "@/components/tab-links";
 import { Tip } from "@/components/tip";
@@ -74,7 +74,7 @@ export default function AdminVehiclePage({
 }
 
 const DAY = { dateStyle: "medium" } as const;
-const TABS = ["overview", "calendar", "damages", "offer", "history", "papers"] as const;
+const TABS = ["overview", "calendar", "damages", "offer", "bookings", "papers"] as const;
 
 async function VehicleFile({
   params,
@@ -312,6 +312,43 @@ async function VehicleFile({
 
       {tab === "overview" && (
         <>
+          {/* Who has the car now (or, if nobody, who takes it next), opening the booking. */}
+          {(() => {
+            const shown =
+              calendar.upcomingBookings.find((b) => b.startAt <= now) ??
+              calendar.upcomingBookings[0];
+            const isCurrent = !!shown && shown.startAt <= now;
+            return (
+              <section aria-labelledby="current-booking" className={`${PANEL_BODY} space-y-3`}>
+                <h2 id="current-booking" className={SECTION_TITLE}>
+                  {tap(isCurrent || !shown ? "currentBooking" : "nextBooking")}
+                </h2>
+                {shown ? (
+                  <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                    {bookingsRight ? (
+                      <Link
+                        href={`/admin/bookings/${shown.id}`}
+                        className="text-link font-mono underline"
+                      >
+                        {shown.reference}
+                      </Link>
+                    ) : (
+                      <span className="font-mono">{shown.reference}</span>
+                    )}
+                    <span className="font-medium">{shown.user.name}</span>
+                    <span>
+                      {shown.endAt
+                        ? tap("period", { start: when(shown.startAt), end: when(shown.endAt) })
+                        : tap("periodOpen", { start: when(shown.startAt) })}
+                    </span>
+                    <span className="text-muted">{tacc(`status.${shown.status}`)}</span>
+                  </p>
+                ) : (
+                  <p className="text-muted text-sm">{tap("noCurrentBooking")}</p>
+                )}
+              </section>
+            );
+          })()}
           {/* The car at a glance: two tiles, red when something needs doing. */}
           {maintenance && (
             <ul className="grid gap-4 sm:grid-cols-2">
@@ -620,11 +657,13 @@ async function VehicleFile({
         </>
       )}
 
-      {tab === "history" && (
+      {/* Every booking of the car, newest first, each opening its file (owner request 2026-12-24:
+          this tab listed only the inspections). */}
+      {tab === "bookings" && (
         <section className={`${PANEL_BODY} space-y-5`}>
-          <h2 className={SECTION_TITLE}>{t("inspections")}</h2>
+          <h2 className={SECTION_TITLE}>{t("tabs.bookings")}</h2>
           {vehicle.bookings.length === 0 ? (
-            <p className="text-muted">{t("noInspection")}</p>
+            <p className="text-muted">{t("noBooking")}</p>
           ) : (
             <ul className="divide-y border-t">
               {vehicle.bookings.map((b) => (
@@ -639,17 +678,13 @@ async function VehicleFile({
                   ) : (
                     <span className="font-mono">{b.reference}</span>
                   )}
-                  {b.inspections.map((i) => (
-                    <span key={i.kind} className="inline-flex flex-wrap items-center gap-2">
-                      <span className={`${LABEL} text-muted`}>{t(`kind.${i.kind}`)}</span>
-                      {i.mileageKm !== null && (
-                        <span className="tabular-nums">
-                          {t("km", { km: format.number(i.mileageKm) })}
-                        </span>
-                      )}
-                      {i.fuelEighths !== null && <FuelGauge eighths={i.fuelEighths} />}
-                    </span>
-                  ))}
+                  <span className="font-medium">{b.user.name}</span>
+                  <span>
+                    {b.endAt
+                      ? tap("period", { start: when(b.startAt), end: when(b.endAt) })
+                      : tap("periodOpen", { start: when(b.startAt) })}
+                  </span>
+                  <span className="text-muted">{tacc(`status.${b.status}`)}</span>
                 </li>
               ))}
             </ul>
