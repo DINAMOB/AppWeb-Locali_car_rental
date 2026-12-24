@@ -46,25 +46,43 @@ const task = (key: string, kind: AgendaTask["kind"], day: string): AgendaTask =>
         },
       };
 
+// Noon at the agency.
+const now = agencyDateTime(today, "12:00")!;
+const at = (
+  key: string,
+  kind: "departure" | "return",
+  day: string,
+  time: string,
+  done = false,
+): AgendaTask => ({
+  ...(task(key, kind, day) as AgendaTask & { kind: typeof kind }),
+  at: agencyDateTime(day, time)!,
+  done,
+});
+
 const agenda: Agenda = {
   late: [task("a", "lateReturn", "2026-12-20")],
-  today: [task("b", "departure", today)],
+  today: [
+    at("b", "departure", today, "09:00"),
+    at("d", "return", today, "08:00", true),
+    at("e", "return", today, "15:00"),
+  ],
   upcoming: [{ day: "2026-12-30", tasks: [task("c", "return", "2026-12-30")] }],
 };
 
 describe("buildTimeline", () => {
-  it("keeps only the headings with a task, in time order", () => {
-    const { groups, counts } = buildTimeline(agenda, today, null);
+  it("late: today's missed tasks only, never an earlier day's; empty headings left out", () => {
+    const { groups, counts } = buildTimeline(agenda, today, now, null);
     expect(groups.map((g) => [g.key, g.tasks.map((t) => t.key)])).toEqual([
-      ["late", ["a"]],
-      ["today", ["b"]],
+      ["late", ["b"]],
+      ["today", ["d", "e"]],
       ["nextWeek", ["c"]],
     ]);
-    expect(counts).toEqual({ departure: 1, return: 2, appointment: 0 });
+    expect(counts).toEqual({ departure: 1, return: 3, appointment: 0 });
   });
 
-  it("filters, a car not back counting as a return", () => {
-    const { groups } = buildTimeline(agenda, today, "return");
-    expect(groups.flatMap((g) => g.tasks.map((t) => t.key))).toEqual(["a", "c"]);
+  it("filters by kind", () => {
+    const { groups } = buildTimeline(agenda, today, now, "return");
+    expect(groups.flatMap((g) => g.tasks.map((t) => t.key))).toEqual(["d", "e", "c"]);
   });
 });
