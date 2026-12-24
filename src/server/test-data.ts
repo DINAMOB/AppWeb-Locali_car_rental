@@ -409,3 +409,37 @@ export async function purgeTestBooking(actor: AuditActor, bookingId: string): Pr
   if (result.ok) await deleteObjects(keys);
   return result;
 }
+
+/**
+ * Deletes a real booking for good (D64), with its invoices, payments, contract and condition
+ * reports, as a test booking is purged: damages found stay on the car's file. The caller has
+ * checked the DELETE_BOOKINGS grant. Logged with the reference and what went.
+ */
+export async function deleteBookingForGood(
+  actor: AuditActor,
+  bookingId: string,
+): Promise<{ ok: true; reference: string } | { ok: false }> {
+  const keys: string[] = [];
+  const result = await prisma.$transaction(async (tx) => {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: { reference: true },
+    });
+    if (!booking) return { ok: false as const };
+    const counts = await countsFor(tx, [bookingId]);
+    keys.push(...(await deleteBookings(tx, [bookingId], { keepDamages: true })));
+    await logAudit(
+      actor,
+      {
+        action: "booking.delete",
+        targetType: "booking",
+        targetId: bookingId,
+        details: { ...counts, reference: booking.reference },
+      },
+      tx,
+    );
+    return { ok: true as const, reference: booking.reference };
+  }, PURGE_TX);
+  if (result.ok) await deleteObjects(keys);
+  return result;
+}

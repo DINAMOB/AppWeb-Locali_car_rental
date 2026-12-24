@@ -29,6 +29,12 @@ enum AdminPermission {
   AUDIT // audit log
 }
 
+/// Rights beyond the domains, given to a team member by the developer only (D64,
+/// src/lib/special-grants.ts). The developer holds them all.
+enum SpecialGrant {
+  DELETE_BOOKINGS // delete a booking for good, with its invoices and payments
+}
+
 enum Transmission {
   MANUAL
   AUTOMATIC
@@ -153,6 +159,9 @@ model User {
   /// Admin excused from the second factor required in production. Set by the developer only
   /// (/admin/users, staff account), logged (user.twoFactorOptional). Decision D29.
   twoFactorOptional     Boolean           @default(false)
+  /// Special rights given by the developer (D64, /admin/users), logged (user.specialGrant).
+  /// Never declared to Better Auth: the account cannot set them.
+  specialGrants         SpecialGrant[]    @default([])
   /// Marked by the developer as test data (/developer, D48): only such an account can be purged
   /// completely, invoices and contracts included. Never set elsewhere (input: false in auth).
   isTestData            Boolean           @default(false)

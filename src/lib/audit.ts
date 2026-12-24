@@ -68,6 +68,8 @@ export const AUDIT_ACTIONS = [
   "user.passwordReset",
   "user.twoFactorReset",
   "user.twoFactorOptional",
+  "user.specialGrant",
+  "booking.delete",
   "user.sessionsRevoked",
   "license.view",
   "user.view",

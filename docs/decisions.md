@@ -824,3 +824,17 @@ même après un changement de véhicule (D46).
 
 Ni e-mail, ni frais automatiques : une franchise ou des réparations se facturent par les frais de retour (D59). Les
 incidents vont dans l'export RGPD du client (sans le nom du personnel) et partent avec une réservation de test (D48).
+
+### D64. Droits spéciaux donnés par le développeur — Pris (porteur, 24/12/2026)
+
+Au-delà des domaines (`adminPermissions`, rôles d'équipe), certains droits ne se donnent que par le **développeur**,
+à un membre de l'équipe (admin ou propriétaire), dans `/admin/users` (« Gérer le compte ») : `User.specialGrants`
+(`src/lib/special-grants.ts`), jamais déclaré à Better Auth (le compte ne peut pas se l'attribuer), lu en base à chaque
+usage (`hasSpecialGrant`, jamais la session), journalisé (`user.specialGrant`), affiché à toute l'équipe en pastille. Le
+développeur les a tous ; un compte qui n'est plus de l'équipe n'en ouvre aucun.
+
+Premier droit : **supprimer une réservation** (`DELETE_BOOKINGS`). Bouton en bas de la fiche réservation, avec
+confirmation : la réservation part définitivement avec ses factures, paiements, contrat et états des lieux, comme une
+réservation de test (D48, `deleteBookingForGood`) ; les dégâts relevés restent sur la fiche du véhicule, le client reste.
+Journalisé (`booking.delete`, référence et nombres). Conséquence assumée par le porteur : un trou dans la numérotation
+des factures ; pour une vraie location facturée par erreur, l'avoir reste la voie normale.

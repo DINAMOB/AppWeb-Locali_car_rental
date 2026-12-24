@@ -1,3 +1,4 @@
+import { SPECIAL_GRANTS } from "@/lib/special-grants";
 import { PermissionsForm } from "@/components/admin/permissions-form";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { StaffRoleForm } from "@/components/admin/staff-role-form";
@@ -31,6 +32,7 @@ import {
   deleteUnverifiedAction,
   deleteVerifiedNowAction,
   resetTwoFactorAction,
+  setSpecialGrantAction,
   setTwoFactorOptionalAction,
   scheduleDeletionAction,
   revokeSessionsAction,
@@ -186,6 +188,15 @@ async function Team() {
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {/* Visible to the whole team: who is excused from the second factor (D29). */}
+                {/* Visible to the whole team: who holds a special right (D64). */}
+                {u.specialGrants.map((g) => (
+                  <span
+                    key={g}
+                    className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium"
+                  >
+                    {t(`grant.${g}`)}
+                  </span>
+                ))}
                 {u.twoFactorOptional && !u.twoFactorEnabled && (
                   <span className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium">
                     {t("account.twoFactorOptionalBadge")}
@@ -304,6 +315,29 @@ async function Team() {
                               doneLabel={t("account.makeTwoFactorOptionalDone")}
                               action={setTwoFactorOptionalAction.bind(null, u.id, true)}
                             />
+                          )}
+                          {/* Special rights (D64): the developer's call, one switch each. */}
+                          {SPECIAL_GRANTS.map((g) =>
+                            u.specialGrants.includes(g) ? (
+                              <ActionButton
+                                key={g}
+                                label={t("account.grantRemove", { grant: t(`grant.${g}`) })}
+                                doneLabel={t("account.grantRemoved")}
+                                action={setSpecialGrantAction.bind(null, u.id, g, false)}
+                              />
+                            ) : (
+                              <ActionButton
+                                key={g}
+                                variant="danger"
+                                label={t("account.grantGive", { grant: t(`grant.${g}`) })}
+                                confirm={t("account.grantGiveConfirm", {
+                                  name: u.name,
+                                  grant: t(`grant.${g}`),
+                                })}
+                                doneLabel={t("account.grantGiven")}
+                                action={setSpecialGrantAction.bind(null, u.id, g, true)}
+                              />
+                            ),
                           )}
                           <ActionButton
                             variant="danger"

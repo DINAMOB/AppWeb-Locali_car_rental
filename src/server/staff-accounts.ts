@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { holdsGrant, type SpecialGrant } from "@/lib/special-grants";
 import { checkRoleChange, type RoleChangeError } from "./roles";
 
 // What only the developer may do to someone else's account (requireDeveloper in the caller):
@@ -97,4 +98,37 @@ export async function revokeAllSessions(actorId: string, userId: string): Promis
   if (error || !user) return { ok: false, error: error ?? "unknownUser" };
   await prisma.session.deleteMany({ where: { userId } });
   return { ok: true };
+}
+
+/**
+ * Gives (or takes back) a special right to a team member (D64). The developer's call; never to a
+ * customer (it would open nothing, holdsGrant).
+ */
+export async function setSpecialGrant(
+  actorId: string,
+  userId: string,
+  grant: SpecialGrant,
+  on: boolean,
+): Promise<Result> {
+  const { user, error } = await target(actorId, userId);
+  if (error || !user) return { ok: false, error: error ?? "unknownUser" };
+  if (user.role !== "ADMIN" && user.role !== "OWNER") return { ok: false, error: "invalidForm" };
+  const stored = await prisma.user.findUniqueOrThrow({
+    where: { id: userId },
+    select: { specialGrants: true },
+  });
+  const grants = new Set(stored.specialGrants);
+  if (on) grants.add(grant);
+  else grants.delete(grant);
+  await prisma.user.update({ where: { id: userId }, data: { specialGrants: [...grants] } });
+  return { ok: true };
+}
+
+/** Whether this account holds the grant now, read from the database (never from the session). */
+export async function hasSpecialGrant(userId: string, grant: SpecialGrant): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { role: true, specialGrants: true, deletedAt: true },
+  });
+  return !!user && !user.deletedAt && holdsGrant(user, grant);
 }

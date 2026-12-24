@@ -28,6 +28,7 @@ export type AdminActionError =
   | "upcomingAppointments"
   | "noteRequired"
   | "invalidDate"
+  | "forbidden"
   | "descriptionRequired"
   | "paymentNotDue"
   | "balanceChanged"

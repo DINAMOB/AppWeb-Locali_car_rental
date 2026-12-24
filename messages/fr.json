@@ -435,7 +435,8 @@
       "noEmail": "Ce client n'a pas d'adresse e-mail.",
       "nothingToSend": "Rien à envoyer pour l'instant.",
       "invalidDate": "Date ou heure non valide (pas dans le futur).",
-      "descriptionRequired": "Décrivez ce qui s'est passé."
+      "descriptionRequired": "Décrivez ce qui s'est passé.",
+      "forbidden": "Vous n'avez pas ce droit."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -916,7 +917,11 @@
       "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
       "problems": "À régler sur cette réservation",
       "option": "Option {name} : {amount} / jour",
-      "package": "Forfait {name} : {amount}"
+      "package": "Forfait {name} : {amount}",
+      "deleteTitle": "Supprimer la réservation",
+      "deleteHint": "Définitif : la réservation part avec ses factures, paiements, contrat et états des lieux. Les dégâts relevés restent sur la fiche du véhicule. La suppression est inscrite au journal.",
+      "deleteButton": "Supprimer définitivement",
+      "deleteConfirm": "Supprimer définitivement la réservation {reference}, avec ses factures et paiements ? C'est irréversible."
     },
     "account": {
       "manage": "Gérer le compte",
@@ -943,7 +948,12 @@
       "makeTwoFactorOptionalConfirm": "Rendre la double authentification facultative pour {name} ? Son compte pourra ouvrir l'administration avec le seul mot de passe. C'est inscrit au journal d'audit et signalé dans la liste de l'équipe.",
       "makeTwoFactorOptionalDone": "Double authentification facultative pour ce compte.",
       "makeTwoFactorRequired": "Rendre la double authentification obligatoire",
-      "makeTwoFactorRequiredDone": "Obligatoire à nouveau : il devra l'activer à sa prochaine visite de l'administration."
+      "makeTwoFactorRequiredDone": "Obligatoire à nouveau : il devra l'activer à sa prochaine visite de l'administration.",
+      "grantGive": "Donner le droit : {grant}",
+      "grantGiveConfirm": "Donner à {name} le droit « {grant} » ?",
+      "grantGiven": "Droit donné.",
+      "grantRemove": "Retirer le droit : {grant}",
+      "grantRemoved": "Droit retiré."
     },
     "vehicleRemoval": {
       "deleteTitle": "Supprimer ce véhicule",
@@ -1089,7 +1099,10 @@
       "reportedBy": "Déclaré par {name} le {date}.",
       "closedLine": "Clos par {name} le {date} : {note}"
     },
-    "tasks": "Tâches"
+    "tasks": "Tâches",
+    "grant": {
+      "DELETE_BOOKINGS": "Supprimer des réservations"
+    }
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -2637,7 +2650,8 @@
         "approve": "Réservation de nuit validée",
         "partnerOrder": "Bon de commande SAV validé",
         "chargeAdd": "Frais de retour facturés",
-        "chargeRemove": "Frais de retour retirés"
+        "chargeRemove": "Frais de retour retirés",
+        "delete": "Réservation supprimée"
       },
       "license": {
         "verify": "Permis vérifié",
@@ -2656,7 +2670,8 @@
         "delete": "Compte supprimé",
         "deletionScheduled": "Suppression du compte programmée",
         "deletionCancelled": "Suppression du compte annulée",
-        "twoFactorOptional": "Double authentification rendue facultative ou obligatoire"
+        "twoFactorOptional": "Double authentification rendue facultative ou obligatoire",
+        "specialGrant": "Droit spécial donné ou retiré"
       },
       "driver": {
         "lookup": "Recherche de conducteur (ANTAI)",
