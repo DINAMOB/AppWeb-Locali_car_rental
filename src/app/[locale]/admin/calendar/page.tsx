@@ -142,6 +142,7 @@ async function OwnerSections() {
         <h2 id="calendar-shared" className={SECTION_TITLE}>
           {t("shared")}
         </h2>
+        <p className="text-muted text-sm">{t("formerMembers")}</p>
         {typeof access === "string" ? (
           <p role="alert" className="text-danger max-w-2xl">
             {t(`errors.${access}`)}

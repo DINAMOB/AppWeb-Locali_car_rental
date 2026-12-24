@@ -27,6 +27,7 @@ import {
   extendByStaff,
   extensionCustomer,
   recordExtensionPayment,
+  withdrawExtension,
 } from "@/server/extensions";
 import { approveNightBooking, cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
@@ -63,16 +64,20 @@ const isId = (v: unknown) => z.uuid().safeParse(v).success;
 /** Bound to a booking in the page: the full amount, taken when the customer collects the car. */
 export async function recordPaymentAction(
   bookingId: string,
+  expectedCents: number,
   _prev: AdminActionState,
   formData: FormData,
 ): Promise<AdminActionState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
   const method = formData.get("method");
-  if (!isId(bookingId) || !isCounterPaymentMethod(method)) return { error: "invalidForm" };
+  if (!isId(bookingId) || !Number.isSafeInteger(expectedCents) || !isCounterPaymentMethod(method)) {
+    return { error: "invalidForm" };
+  }
   const result = await recordCounterPayment(
     bookingId,
     { method, recordedById: admin.id, recordedByName: admin.name },
     new Date(),
+    expectedCents,
   );
   if (!result.ok) return { error: result.error };
   await logAudit(admin, {
@@ -340,6 +345,21 @@ export async function decideExtensionAction(
   return {};
 }
 
+/** Bound to an extension in the page: billed apart, never paid, withdrawn. */
+export async function withdrawExtensionAction(extensionId: string): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(extensionId)) return { error: "invalidForm" };
+  const result = await withdrawExtension(extensionId, admin.name, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "extension.reject",
+    targetType: "booking",
+    targetId: result.bookingId,
+  });
+  refresh();
+  return {};
+}
+
 /** Bound to an extension in the page: its extra amount, taken on site. */
 export async function recordExtensionPaymentAction(
   extensionId: string,
@@ -369,15 +389,18 @@ export async function recordExtensionPaymentAction(
  * Bound to a booking in the page: staff saw the customer's original licence at the counter and
  * it matches the number on file (D32). Same record as the old verification page.
  */
-export async function verifyBookingLicenseAction(bookingId: string): Promise<AdminActionState> {
+export async function verifyBookingLicenseAction(
+  bookingId: string,
+  seenAt: Date,
+): Promise<AdminActionState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
-  if (!isId(bookingId)) return { error: "invalidForm" };
+  if (!isId(bookingId) || !(seenAt instanceof Date)) return { error: "invalidForm" };
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     select: { userId: true },
   });
   if (!booking) return { error: "invalidForm" };
-  const result = await verifyLicense(admin, booking.userId, new Date());
+  const result = await verifyLicense(admin, booking.userId, new Date(), seenAt);
   if (!result.ok) return { error: result.error };
   await logAudit(admin, {
     action: "license.verify",
@@ -567,7 +590,7 @@ export async function deleteBookingAction(
   if (!z.uuid().safeParse(bookingId).success) return { error: "invalidForm" };
   if (!(await hasSpecialGrant(admin.id, "DELETE_BOOKINGS"))) return { error: "forbidden" };
   const result = await deleteBookingForGood(admin, bookingId);
-  if (!result.ok) return { error: "invalidForm" };
+  if (!result.ok) return { error: result.error };
   // The page's locale, bound there: next/root-params cannot be read in a Server Action.
   return redirect({ href: "/admin/bookings", locale: toLocale(pageLocale) });
 }

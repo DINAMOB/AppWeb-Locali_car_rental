@@ -7,6 +7,7 @@ import {
   type BookingChangeError,
 } from "@/lib/booking-change";
 import { rentalWithoutSeparateExtensions } from "@/lib/extension";
+import { needsNightApproval } from "@/lib/night-hours";
 import { formatCsvAmount, parseInvoiceContent } from "@/lib/invoice";
 import { optionTotalCents } from "@/lib/rental-options";
 import { chargesTotalCents } from "@/lib/return-charges";
@@ -82,6 +83,8 @@ async function reschedule(
         select: {
           reference: true,
           status: true,
+          needsApproval: true,
+          expiresAt: true,
           startAt: true,
           endAt: true,
           vehicleId: true,
@@ -93,7 +96,7 @@ async function reschedule(
           totalCents: true,
           billedToPartner: true,
           inspections: { select: { kind: true } },
-          extensions: { select: { id: true } },
+          extensions: { where: { status: { not: "REJECTED" } }, select: { id: true } },
         },
       });
       if (!b) return { ok: false as const, error: "rescheduleClosed" as const };
@@ -109,6 +112,8 @@ async function reschedule(
         rate !== null && rate.dailyRateCents !== b.dailyRateCents,
       );
       if (error) return { ok: false as const, error };
+      // The partner's rate is the one agreed with it (D34, /admin/partner), never typed here.
+      if (rate && b.billedToPartner) return { ok: false as const, error: "invalidRate" as const };
 
       await lockVehicle(tx, b.vehicleId);
       if (await hasAppointmentOverlap(tx, b.vehicleId, period.start, period.end)) {
@@ -125,6 +130,14 @@ async function reschedule(
           startAt: period.start,
           endAt: period.end,
           holdUntil: null, // a loan without an end gets one: no hold any more
+          // Moved to the day by staff: nothing left to approve (D62), so no automatic release. A
+          // booking made without an account still waits for its link.
+          ...(b.needsApproval &&
+            !needsNightApproval(period) && {
+              needsApproval: false,
+              approvalDueAt: null,
+              ...(b.expiresAt === null && { status: "CONFIRMED" as const }),
+            }),
           totalCents: price.totalCents,
           discountCents: price.discountCents,
           ...(rate && {
@@ -135,6 +148,9 @@ async function reschedule(
           }),
         },
       });
+      // An offer asked for on the former dates or rate says nothing of these ones. Dropped, not
+      // refused: one still valid is offered again (findAgencyOffer leaves answered ones out).
+      await tx.discountRequest.deleteMany({ where: { bookingId, status: "PENDING" } });
       await addAmendment(tx, bookingId, actor, {
         additionalDriver: null,
         pickupPlace: null,
@@ -239,7 +255,7 @@ async function changeVehicle(
         youngDriver: true,
         vehicle: { select: { brand: true, model: true, plate: true } },
         inspections: { select: { kind: true } },
-        extensions: { select: { id: true } },
+        extensions: { where: { status: { not: "REJECTED" } }, select: { id: true } },
       },
     });
     if (!b) return { ok: false as const, error: "rescheduleClosed" as const };

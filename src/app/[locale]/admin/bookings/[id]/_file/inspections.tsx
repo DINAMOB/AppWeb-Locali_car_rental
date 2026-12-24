@@ -70,7 +70,7 @@ export async function BookingInspections({
             {blocked === "paymentMissing" && payable && (
               <PaymentForm
                 total={formatCents(format, booking.totalCents)}
-                action={recordPaymentAction.bind(null, booking.id)}
+                action={recordPaymentAction.bind(null, booking.id, booking.totalCents)}
               />
             )}
           </>

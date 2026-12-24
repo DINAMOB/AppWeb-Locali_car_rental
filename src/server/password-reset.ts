@@ -32,6 +32,8 @@ export async function applyPasswordReset(
   user: { id: string; emailVerified: boolean },
   hadPassword: boolean,
   now: Date,
+  /** When the link was emailed: a booking made later is not the one it named. */
+  linkSentAt: Date = now,
 ): Promise<string[]> {
   return prisma.$transaction(async (tx) => {
     await tx.user.update({
@@ -44,7 +46,12 @@ export async function applyPasswordReset(
     }
     if (hadPassword) return [];
     const pending = await tx.booking.findMany({
-      where: { userId: user.id, status: "PENDING", expiresAt: { gt: now } },
+      where: {
+        userId: user.id,
+        status: "PENDING",
+        expiresAt: { gt: now },
+        createdAt: { lte: linkSentAt },
+      },
       select: { id: true },
     });
     const ids = pending.map((b) => b.id);
@@ -57,6 +64,30 @@ export async function applyPasswordReset(
         where: { id: { in: ids }, status: "PENDING", needsApproval: true },
         // Proven now: staff's hour to answer starts (D62).
         data: { expiresAt: null, approvalDueAt: nightApprovalDue(now) },
+      });
+    } else if (!user.emailVerified) {
+      // First proof of the address, and every booking made with it lapsed unconfirmed: the driver
+      // details came from a visitor who never proved it (createGuestBooking), not from its owner.
+      await tx.user.updateMany({
+        where: {
+          id: user.id,
+          licenseVerifiedAt: null,
+          bookings: {
+            some: { cancelReason: "notConfirmed" },
+            every: { cancelReason: "notConfirmed" },
+          },
+        },
+        data: {
+          phone: null,
+          birthDate: null,
+          addressLine: null,
+          postalCode: null,
+          city: null,
+          licenseNumber: null,
+          idDocumentNumber: null,
+          licenseIssuedOn: null,
+          licenseExpiresOn: null,
+        },
       });
     }
     return ids;

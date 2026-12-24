@@ -120,7 +120,8 @@ export async function createGuestBooking(
     throw e;
   }
   if (!result.ok) {
-    if (created) await prisma.user.delete({ where: { id: userId } });
+    // Kept when the same form sent twice has just booked with this new account.
+    if (created) await prisma.user.delete({ where: { id: userId } }).catch(() => {});
     return result;
   }
   if (created && input.createAccount) {

@@ -22,7 +22,9 @@ describe("open-ended courtesy booking (SAV)", () => {
   });
 
   it("cannot be rated before its reception", () => {
-    expect(isRateable({ status: "CONFIRMED", endAt: null }, NOW)).toBe(false);
+    expect(
+      isRateable({ status: "CONFIRMED", endAt: null, inspections: [{ kind: "PICKUP" }] }, NOW),
+    ).toBe(false);
   });
 
   it("shows the open-end text in a date range", () => {

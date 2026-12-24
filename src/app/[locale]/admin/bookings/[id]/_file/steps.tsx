@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
@@ -22,8 +22,17 @@ export async function BookingSteps({
   /** May open the vehicle page (FLEET): else that step has no link (no 404). */
   fleet: boolean;
 }) {
-  const [ta, when] = await Promise.all([getTranslations("Admin"), getWhen()]);
+  const [ta, when, format] = await Promise.all([
+    getTranslations("Admin"),
+    getWhen(),
+    getFormatter(),
+  ]);
+  // Date-only values, stored at midnight UTC.
+  const day = (d: Date | null) =>
+    d ? format.dateTime(d, { dateStyle: "short", timeZone: "UTC" }) : ta("bookingFile.notGiven");
   const { licenseVerified, pickedUp, returned, paid, extensionsPaid, vehicleReady } = state;
+  // The account's licence was checked, but the contract names another driver (licenseVerifiedFor).
+  const otherDriver = !licenseVerified && booking.user.licenseVerifiedAt !== null;
   // The day's checklist, same conditions as checkInspectable: nothing hidden at the counter.
   const steps: {
     key: string;
@@ -41,23 +50,38 @@ export async function BookingSteps({
               key: "license",
               label: licenseVerified
                 ? ta("bookingFile.licenseOk")
-                : booking.user.licenseNumber
-                  ? ta("bookingFile.stepLicenseNumber", { number: booking.user.licenseNumber })
-                  : ta("bookingFile.stepLicense"),
+                : otherDriver
+                  ? ta("bookingFile.stepLicenseOtherDriver", {
+                      name: booking.driverName ?? booking.user.name,
+                      number: booking.driverLicenseNumber ?? ta("bookingFile.notGiven"),
+                      birth: day(booking.driverBirthDate),
+                    })
+                  : booking.user.licenseNumber
+                    ? // Everything to compare with the original: the age decides the deposit.
+                      ta("bookingFile.stepLicenseNumber", {
+                        number: booking.user.licenseNumber,
+                        birth: day(booking.user.birthDate),
+                        issued: day(booking.user.licenseIssuedOn),
+                      })
+                    : ta("bookingFile.stepLicense"),
               done: licenseVerified,
               // Checked at the counter (D32): one button, against the original licence.
-              ...(booking.user.licenseNumber
+              ...(booking.user.licenseNumber && !otherDriver
                 ? {
                     action: (
                       <ActionButton
                         variant="primary"
                         label={ta("bookingFile.licenseVerify")}
-                        action={verifyBookingLicenseAction.bind(null, booking.id)}
+                        action={verifyBookingLicenseAction.bind(
+                          null,
+                          booking.id,
+                          booking.user.updatedAt,
+                        )}
                       />
                     ),
                   }
-                : // No number yet (or refused): typed in the driver form of the agency booking
-                  // steps (BOOKINGS right), the customer page only shows it.
+                : // No number yet (or refused, or another driver's): typed in the driver form of the
+                  // agency booking steps (BOOKINGS right), the customer page only shows it.
                   { href: `new?client=${booking.user.id}` }),
             },
             // SAV courtesy car: no deposit, the partner pays at the reception (D34, D40), as

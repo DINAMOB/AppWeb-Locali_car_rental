@@ -114,6 +114,10 @@ export async function decideDiscountRequest(
   now: Date,
 ) {
   return prisma.$transaction(async (tx) => {
+    // One answer at a time: the second one finds the request already decided.
+    await tx.$queryRaw`
+      SELECT b.id FROM "Booking" b JOIN "DiscountRequest" r ON r."bookingId" = b.id
+      WHERE r.id = ${requestId}::uuid FOR UPDATE OF b`;
     const request = await tx.discountRequest.findFirst({
       where: { id: requestId, status: "PENDING" },
       select: {
@@ -219,6 +223,8 @@ export async function applyAgencyOffer(bookingId: string, adminName: string, now
   const offer = await findAgencyOffer(bookingId, now);
   if (!offer) return null;
   return prisma.$transaction(async (tx) => {
+    // recordCounterPayment locks this row without changing it: wait, then look for its invoice.
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
     const { count } = await tx.booking.updateMany({
       where: {
         id: bookingId,

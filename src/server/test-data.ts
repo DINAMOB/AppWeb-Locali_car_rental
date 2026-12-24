@@ -418,14 +418,21 @@ export async function purgeTestBooking(actor: AuditActor, bookingId: string): Pr
 export async function deleteBookingForGood(
   actor: AuditActor,
   bookingId: string,
-): Promise<{ ok: true; reference: string } | { ok: false }> {
+): Promise<
+  { ok: true; reference: string } | { ok: false; error: "invalidForm" | "alreadyPickedUp" }
+> {
   const keys: string[] = [];
   const result = await prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({
       where: { id: bookingId },
-      select: { reference: true },
+      select: { reference: true, inspections: { select: { kind: true } } },
     });
-    if (!booking) return { ok: false as const };
+    if (!booking) return { ok: false as const, error: "invalidForm" as const };
+    // The car is out: received first, or nothing would show it is (operationalVehicle).
+    const kinds = booking.inspections.map((i) => i.kind);
+    if (kinds.includes("PICKUP") && !kinds.includes("RETURN")) {
+      return { ok: false as const, error: "alreadyPickedUp" as const };
+    }
     const counts = await countsFor(tx, [bookingId]);
     keys.push(...(await deleteBookings(tx, [bookingId], { keepDamages: true })));
     await logAudit(

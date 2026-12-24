@@ -86,6 +86,22 @@ export async function withdrawCalendarAccess(
   return null;
 }
 
+/**
+ * Someone left the team: the calendar shared with their account's address is withdrawn. Google
+ * alone knows who has it (D43): one shared with another address is withdrawn by the owner on
+ * /admin/calendar, whose list says so. Never blocks the change of role: a Google error is logged.
+ */
+export async function withdrawFormerMemberCalendar(actor: AuditActor, userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+  const access = await listCalendarAccess();
+  if (!user || typeof access === "string") return;
+  const own = access.filter((a) => a.email.toLowerCase() === user.email.toLowerCase());
+  for (const { ruleId } of own) {
+    const error = await withdrawCalendarAccess(actor, ruleId);
+    if (error) console.error("[calendar] access of a former member not withdrawn:", error);
+  }
+}
+
 /** Owner accepts a request: the address is read from the request, never from the page. */
 export async function grantCalendarRequest(
   actor: AuditActor,
@@ -93,7 +109,7 @@ export async function grantCalendarRequest(
   role: CalendarRole,
 ): Promise<CalendarShareError | "statusChanged" | null> {
   const request = await prisma.calendarAccessRequest.findUnique({
-    where: { id: requestId },
+    where: { id: requestId, user: { role: { not: "CLIENT" } } },
     select: { email: true },
   });
   if (!request) return "statusChanged"; // refused or cancelled meanwhile

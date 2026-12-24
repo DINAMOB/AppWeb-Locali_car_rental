@@ -3,7 +3,12 @@
 import { checkAdminTransition, phaseOf } from "@/lib/booking-status";
 import { isDepositSecured } from "@/lib/deposit";
 import { isExtendable, rentalWithoutSeparateExtensions } from "@/lib/extension";
-import { agencyToday, checkInspectable, type InspectionKind } from "@/lib/fleet-care";
+import {
+  agencyToday,
+  checkInspectable,
+  licenseVerifiedFor,
+  type InspectionKind,
+} from "@/lib/fleet-care";
 import { inspectionCovers } from "@/lib/maintenance";
 import { chargesTotalCents } from "@/lib/return-charges";
 import type { listBookingExtensions } from "@/server/extensions";
@@ -13,10 +18,18 @@ export type BookingFileData = NonNullable<Awaited<ReturnType<typeof getBookingIn
 export type BookingExtensions = Awaited<ReturnType<typeof listBookingExtensions>>;
 
 export function bookingState(booking: BookingFileData, extensions: BookingExtensions, now: Date) {
-  const licenseVerified = booking.user.licenseVerifiedAt !== null;
+  const licenseVerified = licenseVerifiedFor(booking);
   const pickedUp = booking.inspections.some((i) => i.kind === "PICKUP");
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
   const paid = booking.invoices.length > 0;
+  // Rental payments only (an extension billed apart has its own payment and invoice), against
+  // the rental's own total: the booking's, less those extensions, plus the return fees (D59).
+  const paidCents = booking.payments
+    .filter((p) => p.extensionId === null)
+    .reduce((sum, p) => sum + p.amountCents, 0);
+  const rentalTotalCents =
+    rentalWithoutSeparateExtensions(booking, extensions).totalCents +
+    chargesTotalCents(booking.charges);
   const extensionsPaid = !extensions.some(
     (e) => e.status === "APPROVED" && e.billedSeparately && !e.invoice,
   );
@@ -34,7 +47,7 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
         licenseVerified,
         depositSecured: isDepositSecured(booking.depositStatus),
         // A courtesy car is paid by the partner at the reception (same rule as the server).
-        paid: paid || booking.billedToPartner,
+        paid: (paid && paidCents >= rentalTotalCents) || booking.billedToPartner,
         extensionsPaid,
         vehicleInService: booking.vehicle.inService,
         majorDamage: booking.vehicle._count.damages > 0,
@@ -59,24 +72,18 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
       booking.endAt !== null &&
       isExtendable({ status: booking.status, returned }) &&
       !extensions.some((e) => e.status === "REQUESTED"),
-    // Rental payments only (an extension billed apart has its own payment and invoice), against
-    // the rental's own total: the booking's, less those extensions, plus the return fees (D59).
-    paidCents: booking.payments
-      .filter((p) => p.extensionId === null)
-      .reduce((sum, p) => sum + p.amountCents, 0),
-    rentalTotalCents:
-      rentalWithoutSeparateExtensions(booking, extensions).totalCents +
-      chargesTotalCents(booking.charges),
+    paidCents,
+    rentalTotalCents,
     // New dates on a booking never extended (D36); once the car is out, only its return moves.
     reschedulable:
       (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
       !returned &&
-      extensions.length === 0,
+      extensions.every((e) => e.status === "REJECTED"),
     // Another car until the keys go out (D46).
     vehicleChangeable:
       (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
       !pickedUp &&
-      extensions.length === 0,
+      extensions.every((e) => e.status === "REJECTED"),
     active: booking.status === "CONFIRMED" || booking.status === "PENDING",
     cancellable: checkAdminTransition({ status: booking.status, pickedUp }, "CANCELLED") === null,
     phase: phaseOf(booking, now),

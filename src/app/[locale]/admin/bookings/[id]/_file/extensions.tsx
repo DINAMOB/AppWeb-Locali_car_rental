@@ -9,6 +9,7 @@ import {
   decideExtensionAction,
   extendBookingAction,
   recordExtensionPaymentAction,
+  withdrawExtensionAction,
 } from "../actions";
 import type { BookingExtensions, BookingFileData, BookingState } from "./state";
 import { getWhen } from "./when";
@@ -86,11 +87,21 @@ export async function BookingExtensionsBlock({
             (e.invoice ? (
               <p>{ta("extension.paid")}</p>
             ) : (
-              <PaymentForm
-                total={formatCents(format, e.extraCents)}
-                label={ta("extension.pay", { total: formatCents(format, e.extraCents) })}
-                action={recordExtensionPaymentAction.bind(null, e.id)}
-              />
+              booking.status === "CONFIRMED" && (
+                <div className="flex flex-wrap items-end gap-3">
+                  <PaymentForm
+                    total={formatCents(format, e.extraCents)}
+                    label={ta("extension.pay", { total: formatCents(format, e.extraCents) })}
+                    action={recordExtensionPaymentAction.bind(null, e.id)}
+                  />
+                  <ActionButton
+                    variant="danger"
+                    label={ta("extension.withdraw")}
+                    confirm={ta("extension.withdrawConfirm")}
+                    action={withdrawExtensionAction.bind(null, e.id)}
+                  />
+                </div>
+              )
             ))}
         </div>
       ))}

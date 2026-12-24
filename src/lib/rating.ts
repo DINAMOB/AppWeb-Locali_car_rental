@@ -3,10 +3,15 @@ export const MAX_STARS = 5;
 
 /**
  * A booking can be rated by its customer once the rental is over: confirmed (or marked
- * completed) and its return time passed. Pending or cancelled bookings never can.
+ * completed), its return time passed and the keys handed over: a no-show stays CONFIRMED until the
+ * agency cancels it, and never drove the car. Pending or cancelled bookings never can.
  */
-export function isRateable(booking: { status: string; endAt: Date | null }, now: Date): boolean {
+export function isRateable(
+  booking: { status: string; endAt: Date | null; inspections: { kind: string }[] },
+  now: Date,
+): boolean {
   return (
+    booking.inspections.some((i) => i.kind === "PICKUP") &&
     (booking.status === "CONFIRMED" || booking.status === "COMPLETED") &&
     booking.endAt !== null &&
     booking.endAt <= now

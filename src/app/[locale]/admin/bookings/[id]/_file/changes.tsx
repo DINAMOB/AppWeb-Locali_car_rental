@@ -37,6 +37,7 @@ export async function BookingChanges({
         </p>
         <RescheduleForm
           startFixed={pickedUp}
+          rateFixed={booking.billedToPartner}
           action={rescheduleBookingAction.bind(null, booking.id, locale)}
           defaults={{
             start: agencyParts(booking.startAt),

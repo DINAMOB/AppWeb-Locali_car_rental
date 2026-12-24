@@ -9,6 +9,7 @@ import { ACTION_LINK } from "@/components/ui";
 import { documentToken, isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
 import { parseInvoiceContent } from "@/lib/invoice";
+import { maskContractForEmail } from "@/lib/pdf-mask";
 import { getInvoiceContent, getPartnerInvoice } from "@/server/invoices";
 import { getContract } from "@/server/contracts";
 import { listScans } from "@/server/scans";
@@ -58,11 +59,31 @@ async function PartnerInvoice({
   if (!invoice) notFound();
   // The partner gets, together, the invoice, the courtesy car's signed contract and its own
   // order form as scanned at the booking (owner request, D40; meeting of 2026-12-04).
-  const [contract, orders, t] = await Promise.all([
+  const [file, orders, t, tp] = await Promise.all([
     invoice.bookingId ? getContract(invoice.bookingId) : null,
     invoice.bookingId ? listScans({ bookingId: invoice.bookingId }, ["SERVICE_ORDER"]) : [],
     getTranslations("Invoice"),
+    getTranslations("Pdf"),
   ]);
+  // As in the attached PDF (D61): no licence, identity number nor birth date for the partner.
+  const masked =
+    file?.contract?.content &&
+    maskContractForEmail(file.contract.content, file.contract.amendments, tp("withheld"));
+  const contract =
+    file?.contract && masked
+      ? {
+          ...file,
+          contract: {
+            ...file.contract,
+            amendments: masked.amendments,
+            // The page formats this field as a date: left out rather than replaced by a text.
+            content: {
+              ...masked.content,
+              driver: { ...masked.content.driver, birthDate: null },
+            },
+          },
+        }
+      : file;
   return (
     <div className="space-y-12">
       <InvoiceDocument content={parseInvoiceContent(invoice.content)} />

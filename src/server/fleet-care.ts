@@ -1,6 +1,7 @@
 import { isDepositSecured } from "@/lib/deposit";
 import "server-only";
 import { inspectionCovers } from "@/lib/maintenance";
+import { holdsAfter } from "@/lib/open-end";
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +9,7 @@ import {
   agencyToday,
   checkInspectable,
   checkReturnMileage,
+  licenseVerifiedFor,
   type DamageInput,
   type FleetCareError,
   type InspectionInput,
@@ -169,12 +171,17 @@ export async function recordInspection(
         endAt: true,
         depositStatus: true,
         billedToPartner: true,
-        invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true } },
+        driverLicenseNumber: true,
+        driverBirthDate: true,
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { content: true },
+        },
         extensions: {
           where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
           select: { id: true },
         },
-        user: { select: { licenseVerifiedAt: true } },
+        user: { select: { licenseVerifiedAt: true, licenseNumber: true, birthDate: true } },
         vehicle: {
           select: {
             id: true,
@@ -192,18 +199,22 @@ export async function recordInspection(
   // transaction against a concurrent save.
   const check = async (
     booking: Awaited<ReturnType<typeof load>>,
+    db: Prisma.TransactionClient = prisma,
   ): Promise<
     Result & { vehicleId?: string; vehicleHold?: VehicleHold | null; pickupKm?: number }
   > => {
     if (!booking) return { ok: false, error: "notInspectable" };
-    const licenseVerified = booking.user.licenseVerifiedAt !== null;
+    const licenseVerified = licenseVerifiedFor(booking);
     const error = checkInspectable(
       {
         ...booking,
         licenseVerified,
         depositSecured: isDepositSecured(booking.depositStatus),
         // A courtesy car is paid by the partner, invoiced at the reception (D40).
-        paid: booking.billedToPartner || booking.invoices.length > 0,
+        // An invoice corrected upwards says nothing about payment until the balance is taken.
+        paid:
+          booking.billedToPartner ||
+          booking.invoices.some((i) => (i.content as { payment?: unknown }).payment !== null),
         extensionsPaid: booking.extensions.length === 0,
         vehicleInService: booking.vehicle.inService,
         majorDamage: booking.vehicle._count.damages > 0,
@@ -217,6 +228,19 @@ export async function recordInspection(
       kind,
     );
     if (error) return { ok: false, error };
+    // Keys handed over ahead of time: not while the car is promised to someone else before.
+    const now = new Date();
+    if (kind === "PICKUP" && now < booking.startAt) {
+      const promised = await db.booking.count({
+        where: {
+          vehicleId: booking.vehicle.id,
+          status: { in: ["PENDING", "CONFIRMED"] },
+          startAt: { lt: booking.startAt },
+          AND: [holdsAfter(now)],
+        },
+      });
+      if (promised > 0) return { ok: false, error: "vehiclePromised" };
+    }
     const pickup = booking.inspections.find((i) => i.kind === "PICKUP");
     if (kind === "RETURN" && pickup) {
       const mileageError = checkReturnMileage(
@@ -248,6 +272,8 @@ export async function recordInspection(
   try {
     return await withPhotos(files, (photos) =>
       prisma.$transaction(async (tx) => {
+        // The booking first (same order as its other changes): a cancellation cannot slip in.
+        await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
         // The car locked (as createBooking does) before reading its blockers again: two
         // handovers of one car, or a major damage reported meanwhile, cannot both pass.
         const locked = await tx.booking.findUnique({
@@ -255,7 +281,7 @@ export async function recordInspection(
           select: { vehicleId: true },
         });
         if (locked) await lockVehicle(tx, locked.vehicleId);
-        const again = await check(await load(tx));
+        const again = await check(await load(tx), tx);
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
         const { pickupMileageWrong, repriceEarly, afterReturn, ...report } = input;
@@ -337,12 +363,23 @@ export async function recordInspection(
               end && input.repriceEarly && terms._count.extensions === 0
                 ? repriceBooking(terms, { start: terms.startAt, end })
                 : null;
+            // A courtesy car back late, not invoiced yet: the partner pays the real days (D40),
+            // as for a loan without an end. No fee (D59) nor new date is possible afterwards.
+            const late =
+              terms.billedToPartner && terms.invoices.length === 0 && now > terms.endAt
+                ? repriceBooking(terms, { start: terms.startAt, end: now })
+                : null;
             await tx.booking.update({
               where: { id: bookingId },
               data: {
                 status: "COMPLETED",
                 ...(end && { endAt: end, plannedEndAt: terms.endAt }),
                 ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
+                ...(late && {
+                  endAt: now,
+                  totalCents: late.totalCents,
+                  discountCents: late.discountCents,
+                }),
               },
             });
             if (price && !(terms.billedToPartner && terms.invoices.length === 0)) {
@@ -551,6 +588,9 @@ export function getBookingInspections(bookingId: string) {
       totalCents: true,
       dailyRateCents: true,
       dailyRateNote: true,
+      driverName: true,
+      driverLicenseNumber: true,
+      driverBirthDate: true,
       billedToPartner: true,
       serviceOrderNumber: true,
       partnerVehiclePlate: true,
@@ -601,7 +641,10 @@ export function getBookingInspections(bookingId: string) {
           email: true,
           phone: true,
           licenseNumber: true,
+          birthDate: true,
+          licenseIssuedOn: true,
           licenseVerifiedAt: true,
+          updatedAt: true,
         },
       },
       vehicle: {

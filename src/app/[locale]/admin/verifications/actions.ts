@@ -10,10 +10,10 @@ import { rejectLicense, verifyLicense } from "@/server/users";
 const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
 /** Bound to the customer id in the page. The verifier is the signed-in admin. */
-export async function verifyLicenseAction(userId: string): Promise<AdminActionState> {
+export async function verifyLicenseAction(userId: string, seenAt: Date): Promise<AdminActionState> {
   const { user } = await requireAdmin("CUSTOMERS");
-  if (!isId(userId)) return { error: "invalidForm" };
-  const result = await verifyLicense(user, userId, new Date());
+  if (!isId(userId) || !(seenAt instanceof Date)) return { error: "invalidForm" };
+  const result = await verifyLicense(user, userId, new Date(), seenAt);
   if (!result.ok) return { error: result.error };
   await logAudit(user, { action: "license.verify", targetType: "user", targetId: userId });
   refresh();

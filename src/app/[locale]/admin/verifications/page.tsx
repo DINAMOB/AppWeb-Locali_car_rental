@@ -260,7 +260,7 @@ async function PendingList({
                   variant="primary"
                   label={t("licenseCheck.verify")}
                   confirm={t("licenseCheck.verifyConfirm", { name: u.name })}
-                  action={verifyLicenseAction.bind(null, u.id)}
+                  action={verifyLicenseAction.bind(null, u.id, u.updatedAt)}
                 />
                 <ReasonForm
                   label={t("licenseCheck.reject")}

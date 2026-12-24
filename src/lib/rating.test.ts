@@ -4,18 +4,30 @@ import { isRateable, parseStars } from "./rating";
 const NOW = new Date("2026-10-09T06:00:00Z");
 const past = new Date("2026-10-01T06:00:00Z");
 const future = new Date("2026-10-20T06:00:00Z");
+const PICKED_UP = [{ kind: "PICKUP" }];
 
 describe("isRateable", () => {
   it("accepts a finished rental", () => {
-    expect(isRateable({ status: "CONFIRMED", endAt: past }, NOW)).toBe(true);
-    expect(isRateable({ status: "COMPLETED", endAt: past }, NOW)).toBe(true);
+    expect(isRateable({ status: "CONFIRMED", endAt: past, inspections: PICKED_UP }, NOW)).toBe(
+      true,
+    );
+    expect(isRateable({ status: "COMPLETED", endAt: past, inspections: PICKED_UP }, NOW)).toBe(
+      true,
+    );
   });
   it("refuses a rental not over yet", () => {
-    expect(isRateable({ status: "CONFIRMED", endAt: future }, NOW)).toBe(false);
+    expect(isRateable({ status: "CONFIRMED", endAt: future, inspections: PICKED_UP }, NOW)).toBe(
+      false,
+    );
+  });
+  it("refuses a customer who never collected the car", () => {
+    expect(isRateable({ status: "CONFIRMED", endAt: past, inspections: [] }, NOW)).toBe(false);
   });
   it("refuses pending and cancelled bookings", () => {
-    expect(isRateable({ status: "PENDING", endAt: past }, NOW)).toBe(false);
-    expect(isRateable({ status: "CANCELLED", endAt: past }, NOW)).toBe(false);
+    expect(isRateable({ status: "PENDING", endAt: past, inspections: PICKED_UP }, NOW)).toBe(false);
+    expect(isRateable({ status: "CANCELLED", endAt: past, inspections: PICKED_UP }, NOW)).toBe(
+      false,
+    );
   });
 });
 

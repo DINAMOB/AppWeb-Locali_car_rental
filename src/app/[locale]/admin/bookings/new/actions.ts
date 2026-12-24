@@ -34,6 +34,7 @@ import {
 import { agencyEarliestStart, parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
+import { PAPER_RENTALS_EMAIL } from "@/lib/client-email";
 import { createClientAccount, getClient, paperRentalsClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
@@ -154,7 +155,13 @@ export async function saveClientDriverAction(
   if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
   // A customer's file only: never a staff member's (or the owner's) identity and licence.
   const customer = await prisma.user.findFirst({
-    where: { id: userId, role: "CLIENT", deletedAt: null },
+    where: {
+      id: userId,
+      role: "CLIENT",
+      deletedAt: null,
+      // Shared by every paper rental (D28): a driver typed here would be on all their contracts.
+      email: { not: PAPER_RENTALS_EMAIL },
+    },
     select: { id: true },
   });
   if (!customer) throw new Error("Not a customer");

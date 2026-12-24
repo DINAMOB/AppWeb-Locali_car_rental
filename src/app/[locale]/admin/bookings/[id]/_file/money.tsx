@@ -96,7 +96,7 @@ export async function BookingMoney({
           <h2 className={SECTION_TITLE}>{ta("bookingFile.paymentTitle")}</h2>
           <PaymentForm
             total={formatCents(format, booking.totalCents)}
-            action={recordPaymentAction.bind(null, booking.id)}
+            action={recordPaymentAction.bind(null, booking.id, booking.totalCents)}
           />
         </div>
       )}

@@ -31,6 +31,7 @@ export function RescheduleForm({
   defaults,
   labels,
   startFixed = false,
+  rateFixed = false,
 }: {
   action: (prev: RescheduleFormState, formData: FormData) => Promise<RescheduleFormState>;
   defaults: {
@@ -42,6 +43,8 @@ export function RescheduleForm({
   labels: Labels;
   /** The car is out: the departure happened, only the return moves (sent unchanged). */
   startFixed?: boolean;
+  /** Courtesy car: the partner's rate (D34), sent unchanged. */
+  rateFixed?: boolean;
 }) {
   const [state, run, pending] = useActionState(action, {});
   const slots = (time: string) => (TIME_SLOTS.includes(time) ? TIME_SLOTS : [...TIME_SLOTS, time]);
@@ -89,21 +92,25 @@ export function RescheduleForm({
         moment("start", labels.departure, defaults.start)
       )}
       {moment("end", labels.return, defaults.end)}
-      <div className="grid max-w-xl gap-3 sm:grid-cols-[10rem_1fr]">
-        <Field label={labels.rate}>
-          <input
-            name="rate"
-            required
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={defaults.rate}
-            className={FIELD_CONTROL}
-          />
-        </Field>
-        <Field label={labels.rateNote}>
-          <input name="rateNote" maxLength={300} autoComplete="off" className={FIELD_CONTROL} />
-        </Field>
-      </div>
+      {rateFixed ? (
+        <input type="hidden" name="rate" value={defaults.rate} />
+      ) : (
+        <div className="grid max-w-xl gap-3 sm:grid-cols-[10rem_1fr]">
+          <Field label={labels.rate}>
+            <input
+              name="rate"
+              required
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={defaults.rate}
+              className={FIELD_CONTROL}
+            />
+          </Field>
+          <Field label={labels.rateNote}>
+            <input name="rateNote" maxLength={300} autoComplete="off" className={FIELD_CONTROL} />
+          </Field>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
           {labels.submit}

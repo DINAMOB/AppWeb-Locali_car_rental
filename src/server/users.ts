@@ -188,6 +188,7 @@ export async function listPendingLicenseVerifications(q?: string, userId?: strin
       licenseNumber: true,
       licenseIssuedOn: true,
       licenseExpiresOn: true,
+      updatedAt: true,
       // Next rental still to come: the licence to check first is the one leaving soonest.
       bookings: {
         where: { status: { in: ["PENDING", "CONFIRMED"] }, ...endsAfter(new Date()) },
@@ -231,9 +232,17 @@ export async function verifyLicense(
   admin: { id: string; name: string },
   userId: string,
   now: Date,
+  /** User.updatedAt of the page staff read: details saved since then are not verified. */
+  seenAt: Date,
 ): Promise<LicenseResult> {
   const { count } = await prisma.user.updateMany({
-    where: { id: userId, licenseNumber: { not: null }, licenseVerifiedAt: null, deletedAt: null },
+    where: {
+      id: userId,
+      updatedAt: seenAt,
+      licenseNumber: { not: null },
+      licenseVerifiedAt: null,
+      deletedAt: null,
+    },
     data: {
       licenseVerifiedAt: now,
       licenseVerifiedById: admin.id,
@@ -274,12 +283,16 @@ export async function setUserRole(
 ): Promise<{ ok: true; demoted: string[] } | { ok: false; error: RoleChangeError }> {
   const target = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, deletedAt: true, role: true },
+    select: { id: true, deletedAt: true, role: true, emailVerified: true },
   });
   const developer = isDeveloper(actor);
   const error = checkRoleChange(actor.id, target, developer);
   if (error) return { ok: false, error };
   if (role === "OWNER" && !developer) return { ok: false, error: "owner" };
+  // Joining the team: whoever holds the account must have proven its address first.
+  if (role !== "CLIENT" && target?.role === "CLIENT" && !target.emailVerified) {
+    return { ok: false, error: "unverifiedStaff" };
+  }
   return prisma.$transaction(async (tx) => {
     let demoted: string[] = [];
     if (role === "OWNER") {
@@ -302,8 +315,12 @@ export async function setUserRole(
         role,
         adminPermissions: keepsAll ? [...ADMIN_PERMISSIONS] : [],
         staffRoleId: null,
+        // What the developer gave (D64) goes too: only the developer gives it again.
+        ...(role === "CLIENT" && { specialGrants: [] }),
       },
     });
+    // Out of the team: a calendar request still waiting must not be granted later (D43).
+    if (role === "CLIENT") await tx.calendarAccessRequest.deleteMany({ where: { userId } });
     return { ok: true as const, demoted };
   });
 }
@@ -363,7 +380,12 @@ export type DeleteAccountResult =
  *   row stays as an archive. Sign-in methods, sessions and contact details are erased and
  *   the email is freed; the name and licence number stay for invoices and ANTAI requests.
  */
-export async function deleteUserAccount(userId: string, now: Date): Promise<DeleteAccountResult> {
+export async function deleteUserAccount(
+  userId: string,
+  now: Date,
+  /** The retention purge, years later: a forgotten balance must not keep the data for ever. */
+  { evenUnsettled = false } = {},
+): Promise<DeleteAccountResult> {
   // Licence scans: their rows go with the account (cascade or below), their files after the
   // commit (best effort; the purge has no row left to find them by, so they are listed here).
   const scanKeys: string[] = [];
@@ -388,6 +410,33 @@ export async function deleteUserAccount(userId: string, now: Date): Promise<Dele
       where: { userId, status: { in: ["PENDING", "CONFIRMED"] } },
     });
     if (active > 0) return { ok: false, error: "activeBooking" };
+    // Fees after the return (D59) not paid yet, or an accident not closed: still to settle.
+    if (!evenUnsettled) {
+      const ended = await tx.booking.findMany({
+        where: {
+          userId,
+          status: "COMPLETED",
+          OR: [{ charges: { some: {} } }, { incidents: { some: { closedAt: null } } }],
+        },
+        select: {
+          totalCents: true,
+          charges: { select: { amountCents: true } },
+          payments: { select: { amountCents: true } },
+          incidents: { where: { closedAt: null }, select: { id: true } },
+        },
+      });
+      const sum = (rows: { amountCents: number }[]) => rows.reduce((s, r) => s + r.amountCents, 0);
+      const unsettled = ended.some(
+        (b) =>
+          b.incidents.length > 0 ||
+          (b.charges.length > 0 && b.totalCents + sum(b.charges) > sum(b.payments)),
+      );
+      if (unsettled) return { ok: false, error: "activeBooking" };
+    }
+
+    // Reset links and pending code steps hold the user id: left behind, a reset link would give
+    // the archived account a new password.
+    await tx.verification.deleteMany({ where: { value: userId } });
 
     const scans = await tx.scannedDocument.findMany({
       where: { userId, kind: "LICENSE" },

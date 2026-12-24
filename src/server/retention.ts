@@ -163,7 +163,8 @@ async function purgeInactiveAccounts(c: RetentionCutoffs, now: Date, dryRun: boo
         take: BATCH,
       }),
     );
-    for (const id of batch) if ((await deleteUserAccount(id, now)).ok) done++;
+    for (const id of batch)
+      if ((await deleteUserAccount(id, now, { evenUnsettled: true })).ok) done++;
     if (batch.length < BATCH) return done;
     cursor = batch[batch.length - 1];
   }
@@ -464,6 +465,23 @@ async function eraseArchivedAccounts(c: RetentionCutoffs, dryRun: boolean) {
           partnerRepairOrder: null,
           dailyRateNote: null,
         },
+      }),
+      prisma.bookingIncident.updateMany({
+        where: { booking: { userId: { in: batch } } },
+        data: { place: null, description: "", thirdParty: null, policeReport: null },
+      }),
+      // A closed incident keeps a note (BookingIncident_closed_has_note): emptied, not null.
+      prisma.bookingIncident.updateMany({
+        where: { booking: { userId: { in: batch } }, closingNote: { not: null } },
+        data: { closingNote: "" },
+      }),
+      prisma.bookingCharge.updateMany({
+        where: { booking: { userId: { in: batch } } },
+        data: { note: null },
+      }),
+      prisma.cancellationRequest.updateMany({
+        where: { booking: { userId: { in: batch } } },
+        data: { message: null },
       }),
       prisma.user.updateMany({
         where: { id: { in: batch } },
