@@ -838,3 +838,6 @@ dans le calendrier du véhicule (ou « Modifier » dans la liste) ouvre une fen�
 précisions, ou le supprime, qu'il soit à venir, en cours ou passé (`updateAppointment`, `src/server/appointments.ts`,
 journalisé `appointment.update`). Même verrou du véhicule qu'à la pose : la modification est refusée si le nouveau
 créneau touche une réservation en attente ou confirmée, dont la référence est donnée.
+
+Sous le calendrier, l'onglet Agenda liste aussi les réservations du véhicule à venir ou en cours (en attente ou
+confirmées, fin indéterminée comprise), chacune menant à sa fiche (droit Réservations).

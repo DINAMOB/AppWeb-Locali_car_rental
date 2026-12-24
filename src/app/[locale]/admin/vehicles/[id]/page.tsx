@@ -88,7 +88,7 @@ async function VehicleFile({
   const now = new Date();
   const month = parseMonth(query.month) ?? agencyMonth(now);
   const grid = monthGrid(month);
-  const [{ can }, t, ta, tp, tap, tag, tt, format, vehicle, calendar, [maintenance]] =
+  const [{ can }, t, ta, tp, tap, tag, tt, tacc, format, vehicle, calendar, [maintenance]] =
     await Promise.all([
       getAdminAccess(),
       getTranslations("FleetCare"),
@@ -97,6 +97,7 @@ async function VehicleFile({
       getTranslations("Appointments"),
       getTranslations("Agenda"),
       getTranslations("FleetCare.tiles"),
+      getTranslations("Account"),
       getFormatter(),
       getVehicleFile(id),
       getVehicleCalendar(id, grid.from, grid.to, now),
@@ -424,6 +425,40 @@ async function VehicleFile({
             bookings={calendar.bookings}
             appointments={calendar.appointments}
           />
+          {/* The bookings of this car still to come or under way, each opening its file. */}
+          <div className="space-y-3">
+            <h3 className={SUBSECTION_TITLE}>{tap("upcomingBookings")}</h3>
+            {calendar.upcomingBookings.length === 0 ? (
+              <p className="text-muted text-sm">{tap("noUpcomingBookings")}</p>
+            ) : (
+              <ul className="divide-y border-t">
+                {calendar.upcomingBookings.map((b) => (
+                  <li
+                    key={b.id}
+                    className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm"
+                  >
+                    {bookingsRight ? (
+                      <Link
+                        href={`/admin/bookings/${b.id}`}
+                        className="text-link font-mono underline"
+                      >
+                        {b.reference}
+                      </Link>
+                    ) : (
+                      <span className="font-mono">{b.reference}</span>
+                    )}
+                    <span>{b.user.name}</span>
+                    <span>
+                      {b.endAt
+                        ? tap("period", { start: when(b.startAt), end: when(b.endAt) })
+                        : tap("periodOpen", { start: when(b.startAt) })}
+                    </span>
+                    <span className="text-muted">{tacc(`status.${b.status}`)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <div className="space-y-3">
             <h3 className={SUBSECTION_TITLE}>{tap("upcoming")}</h3>
             {calendar.upcoming.length === 0 ? (
