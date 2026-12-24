@@ -1,7 +1,6 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { hasSpecialGrant } from "@/server/staff-accounts";
 import { deleteBookingForGood } from "@/server/test-data";
@@ -560,11 +559,15 @@ export async function setIncidentStatusAction(
  * Deletes the booking for good, with its invoices and payments (D64). Only for an account the
  * developer gave the grant to (read in the database), BOOKINGS right as every action here.
  */
-export async function deleteBookingAction(bookingId: string): Promise<AdminFormState> {
+export async function deleteBookingAction(
+  bookingId: string,
+  pageLocale: string,
+): Promise<AdminFormState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
   if (!z.uuid().safeParse(bookingId).success) return { error: "invalidForm" };
   if (!(await hasSpecialGrant(admin.id, "DELETE_BOOKINGS"))) return { error: "forbidden" };
   const result = await deleteBookingForGood(admin, bookingId);
   if (!result.ok) return { error: "invalidForm" };
-  return redirect({ href: "/admin/bookings", locale: await getLocale() });
+  // The page's locale, bound there: next/root-params cannot be read in a Server Action.
+  return redirect({ href: "/admin/bookings", locale: toLocale(pageLocale) });
 }

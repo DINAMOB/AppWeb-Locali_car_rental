@@ -838,3 +838,14 @@ confirmation : la réservation part définitivement avec ses factures, paiements
 réservation de test (D48, `deleteBookingForGood`) ; les dégâts relevés restent sur la fiche du véhicule, le client reste.
 Journalisé (`booking.delete`, référence et nombres). Conséquence assumée par le porteur : un trou dans la numérotation
 des factures ; pour une vraie location facturée par erreur, l'avoir reste la voie normale.
+
+### D65. Modifier ou supprimer un rendez-vous véhicule, même passé ou en cours — Pris (porteur, 24/12/2026)
+
+Un rendez-vous (« Indisponible », garage…) posé trop long bloquait le véhicule sans recours. Un clic sur le rendez-vous
+dans le calendrier du véhicule (ou « Modifier » dans la liste) ouvre une fenêtre qui en change le type, les dates et les
+précisions, ou le supprime, qu'il soit à venir, en cours ou passé (`updateAppointment`, `src/server/appointments.ts`,
+journalisé `appointment.update`). Même verrou du véhicule qu'à la pose : la modification est refusée si le nouveau
+créneau touche une réservation en attente ou confirmée, dont la référence est donnée.
+
+Sous le calendrier, l'onglet Agenda liste aussi les réservations du véhicule à venir ou en cours (en attente ou
+confirmées, fin indéterminée comprise), chacune menant à sa fiche (droit Réservations).

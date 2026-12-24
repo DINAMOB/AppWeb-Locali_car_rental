@@ -46,6 +46,7 @@ export function VehicleHoldForm({
   trigger,
   triggerLabel,
   running,
+  rented,
 }: {
   action: (state: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   /** The saved value ("IN_SERVICE" or a VehicleHold). */
@@ -58,6 +59,8 @@ export function VehicleHoldForm({
   triggerLabel?: string;
   /** Appointment under way (it shows on the badge before the state): id and translated summary. */
   running?: { id: string; text: string };
+  /** Out with a customer: translated summary. The badge says "Rented" whatever the state. */
+  rented?: string;
 }) {
   const t = useTranslations("Admin");
   const titleId = useId();
@@ -134,6 +137,13 @@ export function VehicleHoldForm({
           </div>
           {/* Without this the badge kept "Unavailable" whatever was saved (owner report
               2026-12-24): a running appointment shows before the state. */}
+          {/* The badge said "Rented" and the dialog "Available, current" (owner report
+              2026-12-24): the rental wins on the badge, the state counts after the return. */}
+          {rented && (
+            <p className="border-info bg-info/10 rounded-control mx-3 mt-3 border px-3 py-2.5 text-sm">
+              {rented}
+            </p>
+          )}
           {running && (
             <div className="border-warning bg-warning/10 rounded-control mx-3 mt-3 space-y-2 border px-3 py-2.5 text-sm">
               <p>{t("vehicleHold.appointmentRunning", { appointment: running.text })}</p>
@@ -180,7 +190,7 @@ export function VehicleHoldForm({
                       {c.label}
                       {c.value === current && (
                         <span className="bg-surface text-muted rounded-full border px-2 text-xs font-normal">
-                          {t("vehicleHold.current")}
+                          {rented ? t("vehicleHold.afterReturn") : t("vehicleHold.current")}
                         </span>
                       )}
                     </span>

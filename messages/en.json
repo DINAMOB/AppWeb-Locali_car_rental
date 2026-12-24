@@ -1035,6 +1035,8 @@
       "change": "{state}, change the state",
       "endAppointment": "End it now: the vehicle is back",
       "appointmentRunning": "Under way: {appointment}. While it lasts, the badge shows it.",
+      "rented": "Rented ({reference}), due back on {date}: the badge shows “Rented” until the return inspection. The state picked here counts after the return.",
+      "afterReturn": "after the return",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
     "returnCharges": {
@@ -1829,7 +1831,7 @@
       "calendar": "Calendar",
       "damages": "Damages",
       "offer": "Price and options",
-      "history": "Inspections",
+      "bookings": "Bookings",
       "papers": "Papers"
     },
     "back": "All vehicles",
@@ -1879,7 +1881,7 @@
     "loggedBy": "Logged by {name}",
     "damageHistory": "History of repaired damage",
     "inspections": "Condition reports",
-    "noInspection": "No condition report for this vehicle.",
+    "noBooking": "No booking for this vehicle.",
     "reportedOn": "Reported on {date}",
     "repairedOn": "repaired on {date}",
     "foundAt": "{kind}, {reference}",
@@ -2692,7 +2694,8 @@
       "appointment": {
         "create": "Vehicle appointment added",
         "delete": "Vehicle appointment deleted",
-        "end": "Vehicle appointment ended early"
+        "end": "Vehicle appointment ended early",
+        "update": "Appointment changed"
       },
       "inspection": {
         "pickup": "Pick-up report (keys handed over)",
@@ -3012,6 +3015,12 @@
     "saved": "Appointment saved.",
     "upcoming": "Upcoming appointments",
     "noUpcoming": "No upcoming appointments.",
+    "upcomingBookings": "Bookings to come and under way",
+    "noUpcomingBookings": "No booking to come.",
+    "periodOpen": "from {start}, end not set",
+    "currentBooking": "Current booking",
+    "nextBooking": "Next booking",
+    "noCurrentBooking": "No booking under way or to come.",
     "delete": "Delete",
     "deleteConfirm": "Delete this appointment? The slot will be bookable again.",
     "createdBy": "added by {name}",
@@ -3021,7 +3030,8 @@
       "invalidDates": "Invalid dates: the end must be after the start.",
       "bookingConflict": "The vehicle is booked during this time ({references}). Cancel or move the booking first, and tell the customer."
     },
-    "monthNav": "Change month"
+    "monthNav": "Change month",
+    "edit": "Change the appointment"
   },
   "Quote": {
     "title": "Your rental",

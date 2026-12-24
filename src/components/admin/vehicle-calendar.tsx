@@ -173,9 +173,12 @@ export async function VehicleCalendar({
                     </span>
                   </Link>
                 ) : (
-                  <p
+                  // A click opens it to change or delete (owner request 2026-12-24).
+                  <Link
                     key={`${e.id}-${week[0].day}`}
-                    className={style}
+                    href={`${href(month)}&appointment=${e.id}`}
+                    scroll={false}
+                    className={`${style} cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-offset-1`}
                     style={place}
                     title={`${t(`kind.${e.appointmentKind}`)} · ${period}`}
                   >
@@ -186,7 +189,7 @@ export async function VehicleCalendar({
                       {", "}
                       {period}
                     </span>
-                  </p>
+                  </Link>
                 );
               })}
             </div>

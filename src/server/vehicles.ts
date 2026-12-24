@@ -371,7 +371,7 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
           status: "CONFIRMED",
           inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
         },
-        select: { id: true, endAt: true },
+        select: { id: true, reference: true, endAt: true },
         take: 1,
       },
     },

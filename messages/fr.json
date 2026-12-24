@@ -1035,6 +1035,8 @@
       "change": "{state}, changer l'état",
       "endAppointment": "Le terminer maintenant : le véhicule est revenu",
       "appointmentRunning": "En cours : {appointment}. Tant qu'il dure, la pastille l'affiche.",
+      "rented": "En location ({reference}), retour prévu le {date} : la pastille affiche « En location » jusqu'à l'état des lieux de retour. L'état choisi ici compte après le retour.",
+      "afterReturn": "après le retour",
       "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
     },
     "returnCharges": {
@@ -1829,7 +1831,7 @@
       "calendar": "Agenda",
       "damages": "Dégâts",
       "offer": "Prix et options",
-      "history": "États des lieux",
+      "bookings": "Réservations",
       "papers": "Papiers"
     },
     "back": "Tous les véhicules",
@@ -1879,7 +1881,7 @@
     "loggedBy": "Saisi par {name}",
     "damageHistory": "Historique des dégâts réparés",
     "inspections": "États des lieux",
-    "noInspection": "Aucun état des lieux pour ce véhicule.",
+    "noBooking": "Aucune réservation pour ce véhicule.",
     "reportedOn": "Signalé le {date}",
     "repairedOn": "réparé le {date}",
     "foundAt": "{kind}, {reference}",
@@ -2692,7 +2694,8 @@
       "appointment": {
         "create": "Rendez-vous véhicule ajouté",
         "delete": "Rendez-vous véhicule supprimé",
-        "end": "Rendez-vous véhicule terminé plus tôt"
+        "end": "Rendez-vous véhicule terminé plus tôt",
+        "update": "Rendez-vous modifié"
       },
       "inspection": {
         "pickup": "État des lieux de départ (remise des clés)",
@@ -3012,6 +3015,12 @@
     "saved": "Rendez-vous enregistré.",
     "upcoming": "Rendez-vous à venir",
     "noUpcoming": "Aucun rendez-vous à venir.",
+    "upcomingBookings": "Réservations à venir et en cours",
+    "noUpcomingBookings": "Aucune réservation à venir.",
+    "periodOpen": "à partir du {start}, fin indéterminée",
+    "currentBooking": "Réservation en cours",
+    "nextBooking": "Prochaine réservation",
+    "noCurrentBooking": "Aucune réservation en cours ni à venir.",
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer ce rendez-vous ? Le créneau redeviendra réservable.",
     "createdBy": "ajouté par {name}",
@@ -3021,7 +3030,8 @@
       "invalidDates": "Dates invalides : la fin doit être après le début.",
       "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
     },
-    "monthNav": "Changer de mois"
+    "monthNav": "Changer de mois",
+    "edit": "Modifier le rendez-vous"
   },
   "Quote": {
     "title": "Votre location",

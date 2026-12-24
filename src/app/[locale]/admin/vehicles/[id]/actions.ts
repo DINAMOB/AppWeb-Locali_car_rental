@@ -14,7 +14,12 @@ import {
 } from "@/lib/fleet-care";
 import { MAX_DAILY_RATE_CENTS } from "@/lib/agency-rate";
 import { parseAppointmentForm, type AppointmentError } from "@/lib/appointments";
-import { createAppointment, deleteAppointment, endAppointmentNow } from "@/server/appointments";
+import {
+  createAppointment,
+  deleteAppointment,
+  endAppointmentNow,
+  updateAppointment,
+} from "@/server/appointments";
 import { logAudit } from "@/server/audit";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin, staffRouteAllowed } from "@/server/auth";
@@ -141,6 +146,45 @@ export async function createAppointmentAction(
     targetType: "vehicle",
     targetId: vehicleId,
     details: { kind: input.value.kind, startAt: input.value.startAt.toISOString() },
+  });
+  refresh();
+  return { saved: true };
+}
+
+/** Deletes from the edit dialog, then back to the calendar of the month shown. */
+export async function deleteAppointmentFromDialogAction(
+  appointmentId: string,
+  back: string,
+  pageLocale: string,
+): Promise<AdminFormState> {
+  const result = await deleteAppointmentAction(appointmentId);
+  if (result.error) return result;
+  // Only a calendar address of this site (built by the page).
+  const target = back.startsWith("/admin/vehicles/") ? back : "/admin/vehicles";
+  return redirect({ href: target, locale: toLocale(pageLocale) });
+}
+
+/** Bound to one appointment in its edit dialog: new kind, dates and notes. */
+export async function updateAppointmentAction(
+  appointmentId: string,
+  _prev: AppointmentState,
+  formData: FormData,
+): Promise<AppointmentState> {
+  const { user } = await requireAdmin("FLEET");
+  if (!isId(appointmentId)) return { error: "invalidForm" };
+  const input = parseAppointmentForm(formData);
+  if (!input.ok) return { error: input.error };
+  const result = await updateAppointment(appointmentId, input.value, new Date());
+  if (!result.ok) return { error: result.error, references: result.references };
+  await logAudit(user, {
+    action: "appointment.update",
+    targetType: "vehicle",
+    targetId: result.vehicleId,
+    details: {
+      kind: input.value.kind,
+      startAt: input.value.startAt.toISOString(),
+      endAt: input.value.endAt.toISOString(),
+    },
   });
   refresh();
   return { saved: true };

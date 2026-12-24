@@ -264,6 +264,12 @@ async function VehicleTable({
         date: formatDateTime(format, v.appointments[0].endAt),
       }),
     },
+    rented:
+      v.bookings[0] &&
+      t("vehicleHold.rented", {
+        reference: v.bookings[0].reference,
+        date: formatDateTime(format, v.bookings[0].endAt ?? openEnd),
+      }),
     action: setVehicleHoldAction.bind(null, v.id),
     choices: holdChoices,
   });

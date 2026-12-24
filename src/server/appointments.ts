@@ -128,6 +128,58 @@ export async function createAppointment(
   });
 }
 
+/**
+ * Changes an appointment: kind, dates, notes (owner request 2026-12-24: an "Unavailable" left too
+ * long blocked every booking). Past or running ones too. Same rule as a new one: refused over a
+ * PENDING or CONFIRMED booking. Returns the vehicle for the audit log.
+ */
+export async function updateAppointment(
+  appointmentId: string,
+  input: AppointmentInput,
+  now: Date,
+): Promise<
+  | { ok: true; vehicleId: string }
+  | { ok: false; error: "bookingConflict" | "invalidForm"; references?: string[] }
+> {
+  await expireStaleBookings(now);
+  const found = await prisma.vehicleAppointment.findUnique({
+    where: { id: appointmentId },
+    select: { vehicleId: true },
+  });
+  if (!found) return { ok: false, error: "invalidForm" };
+  const { vehicleId } = found;
+  return prisma.$transaction(async (tx) => {
+    await lockVehicle(tx, vehicleId);
+    const conflicts = await tx.booking.findMany({
+      where: {
+        vehicleId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+        startAt: { lt: input.endAt },
+        ...holdsAfter(input.startAt),
+      },
+      select: { reference: true },
+      orderBy: { startAt: "asc" },
+    });
+    if (conflicts.length > 0) {
+      return {
+        ok: false as const,
+        error: "bookingConflict" as const,
+        references: conflicts.map((b) => b.reference),
+      };
+    }
+    await tx.vehicleAppointment.update({ where: { id: appointmentId }, data: input });
+    return { ok: true as const, vehicleId };
+  });
+}
+
+/** One appointment, for its edit dialog (the vehicle checked by the caller). */
+export function getAppointment(appointmentId: string, vehicleId: string) {
+  return prisma.vehicleAppointment.findFirst({
+    where: { id: appointmentId, vehicleId },
+    select: { id: true, kind: true, startAt: true, endAt: true, notes: true },
+  });
+}
+
 /** Returns what was deleted (for the audit log), or null if it no longer exists. */
 export async function deleteAppointment(appointmentId: string) {
   const found = await prisma.vehicleAppointment.findUnique({
@@ -157,7 +209,7 @@ export async function endAppointmentNow(appointmentId: string, vehicleId: string
 export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date, now: Date) {
   await expireStaleBookings(now);
   const overlap = { startAt: { lt: to }, endAt: { gt: from } };
-  const [bookings, appointments, upcoming] = await Promise.all([
+  const [bookings, appointments, upcoming, upcomingBookings] = await Promise.all([
     prisma.booking.findMany({
       where: {
         vehicleId,
@@ -193,6 +245,19 @@ export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date
       },
       orderBy: { startAt: "asc" },
     }),
+    // Bookings that still hold the car (running or to come), whatever month is displayed.
+    prisma.booking.findMany({
+      where: { vehicleId, status: { in: ["PENDING", "CONFIRMED"] }, ...endsAfter(now) },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        user: { select: { name: true } },
+      },
+      orderBy: { startAt: "asc" },
+    }),
   ]);
-  return { bookings, appointments, upcoming };
+  return { bookings, appointments, upcoming, upcomingBookings };
 }
