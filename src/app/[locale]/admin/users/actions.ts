@@ -15,10 +15,12 @@ import {
 import {
   resetTwoFactor,
   revokeAllSessions,
+  setSpecialGrant,
   setTwoFactorOptional,
   sendPasswordResetLink,
   updateAccountIdentity,
 } from "@/server/staff-accounts";
+import { SPECIAL_GRANTS, type SpecialGrant } from "@/lib/special-grants";
 import { createStaffRole, deleteStaffRole, updateStaffRole } from "@/server/staff-roles";
 import { setAdminPermissions, setUserRole } from "@/server/users";
 
@@ -268,6 +270,32 @@ export async function cancelDeletionAction(userId: string): Promise<AdminFormSta
   const result = await cancelAccountDeletion(userId);
   if (!result.ok) return { error: result.error };
   await logAudit(user, { action: "user.deletionCancelled", targetType: "user", targetId: userId });
+  refresh();
+  return { done: true };
+}
+
+/** Developer only: gives (on) or takes back a special right of a team member (D64). */
+export async function setSpecialGrantAction(
+  userId: string,
+  grant: SpecialGrant,
+  on: boolean,
+): Promise<AdminFormState> {
+  const { user } = await requireDeveloper();
+  if (
+    !z.uuid().safeParse(userId).success ||
+    !(SPECIAL_GRANTS as readonly string[]).includes(grant) ||
+    typeof on !== "boolean"
+  ) {
+    return { error: "invalidForm" };
+  }
+  const result = await setSpecialGrant(user.id, userId, grant, on);
+  if (!result.ok) return { error: result.error };
+  await logAudit(user, {
+    action: "user.specialGrant",
+    targetType: "user",
+    targetId: userId,
+    details: { grant, on },
+  });
   refresh();
   return { done: true };
 }

@@ -435,7 +435,8 @@
       "noEmail": "This customer has no email address.",
       "nothingToSend": "Nothing to send yet.",
       "invalidDate": "Invalid date or time (not in the future).",
-      "descriptionRequired": "Describe what happened."
+      "descriptionRequired": "Describe what happened.",
+      "forbidden": "You do not have this right."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -916,7 +917,11 @@
       "stepContractAgency": "Contract signed for the agency by {name}, the customer's turn",
       "problems": "To sort out on this booking",
       "option": "Option {name}: {amount} / day",
-      "package": "Package {name}: {amount}"
+      "package": "Package {name}: {amount}",
+      "deleteTitle": "Delete the booking",
+      "deleteHint": "For good: the booking goes with its invoices, payments, contract and condition reports. Damages found stay on the car's file. The deletion is logged.",
+      "deleteButton": "Delete for good",
+      "deleteConfirm": "Delete booking {reference} for good, with its invoices and payments? This cannot be undone."
     },
     "account": {
       "manage": "Manage the account",
@@ -943,7 +948,12 @@
       "makeTwoFactorOptionalConfirm": "Make two-step verification optional for {name}? Their account will open the back office with the password alone. This is logged in the audit log and shown in the team list.",
       "makeTwoFactorOptionalDone": "Two-step verification optional for this account.",
       "makeTwoFactorRequired": "Make two-step verification required",
-      "makeTwoFactorRequiredDone": "Required again: they will have to turn it on at their next visit to the back office."
+      "makeTwoFactorRequiredDone": "Required again: they will have to turn it on at their next visit to the back office.",
+      "grantGive": "Give the right: {grant}",
+      "grantGiveConfirm": "Give {name} the right “{grant}”?",
+      "grantGiven": "Right given.",
+      "grantRemove": "Take back the right: {grant}",
+      "grantRemoved": "Right taken back."
     },
     "vehicleRemoval": {
       "deleteTitle": "Delete this vehicle",
@@ -1089,7 +1099,10 @@
       "reportedBy": "Declared by {name} on {date}.",
       "closedLine": "Closed by {name} on {date}: {note}"
     },
-    "tasks": "Tasks"
+    "tasks": "Tasks",
+    "grant": {
+      "DELETE_BOOKINGS": "Delete bookings"
+    }
   },
   "NotFound": {
     "title": "Page not found",
@@ -2594,7 +2607,8 @@
         "approve": "Night booking accepted",
         "partnerOrder": "After-sales order form validated",
         "chargeAdd": "Return fees charged",
-        "chargeRemove": "Return fees withdrawn"
+        "chargeRemove": "Return fees withdrawn",
+        "delete": "Booking deleted"
       },
       "license": {
         "verify": "Licence verified",
@@ -2613,7 +2627,8 @@
         "delete": "Account deleted",
         "deletionScheduled": "Account deletion scheduled",
         "deletionCancelled": "Account deletion cancelled",
-        "twoFactorOptional": "Two-step verification made optional or required"
+        "twoFactorOptional": "Two-step verification made optional or required",
+        "specialGrant": "Special right given or taken back"
       },
       "driver": {
         "lookup": "Driver lookup (ANTAI)",

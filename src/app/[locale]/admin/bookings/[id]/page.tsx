@@ -12,6 +12,8 @@ import { PhaseBadge } from "@/components/status-badge";
 import { LABEL, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
 import { CANCEL_REASONS } from "@/lib/admin-action";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
+import { ActionButton } from "@/components/admin/action-button";
+import { hasSpecialGrant } from "@/server/staff-accounts";
 import { getPendingCancellation } from "@/server/cancellation-requests";
 import { getContract, getRentalPlaces } from "@/server/contracts";
 import { findAgencyOffer } from "@/server/discount-requests";
@@ -29,7 +31,7 @@ import { BookingRequests } from "./_file/requests";
 import { bookingState } from "./_file/state";
 import { BookingSteps } from "./_file/steps";
 import { getWhen } from "./_file/when";
-import { cancelBookingAction } from "./actions";
+import { cancelBookingAction, deleteBookingAction } from "./actions";
 import { amendContractAction } from "./contract/actions";
 
 // The booking file of the back office. This page reads the booking and lays out its blocks
@@ -55,7 +57,7 @@ async function BookingFile({
   params,
   searchParams,
 }: Pick<PageProps<"/[locale]/admin/bookings/[id]">, "params" | "searchParams">) {
-  await requireAdmin("BOOKINGS");
+  const { user: me } = await requireAdmin("BOOKINGS");
   const [{ id, locale }, { correct }] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound(); // Postgres would throw
   const [{ can: allowed }, ta, tr, tphase, tdocs, when, booking, places] = await Promise.all([
@@ -71,12 +73,14 @@ async function BookingFile({
   if (!booking) notFound();
   await connection(); // "now": what is going on with the booking
   const now = new Date();
-  const [contract, extensions, cancellationRequest, agencyOffer] = await Promise.all([
+  const [contract, extensions, cancellationRequest, agencyOffer, mayDelete] = await Promise.all([
     getContract(booking.id),
     listBookingExtensions(booking.id),
     getPendingCancellation(booking.id),
     // A discount the agency could grant now (owner request), read with the booking's customer.
     findAgencyOffer(booking.id, now),
+    // Given by the developer (D64): delete the booking for good.
+    hasSpecialGrant(me.id, "DELETE_BOOKINGS"),
   ]);
   const state = bookingState(booking, extensions, now);
   const { phase, returned } = state;
@@ -192,6 +196,23 @@ async function BookingFile({
             submit={ta("bookingActions.cancelSubmit")}
             reasons={CANCEL_REASONS.map((r) => ({ value: r, label: tr(`cancel.${r}`) }))}
             action={cancelBookingAction.bind(null, booking.id)}
+          />
+        </section>
+      )}
+      {mayDelete && (
+        <section
+          aria-labelledby="delete-booking"
+          className="border-danger bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5 print:hidden"
+        >
+          <h2 id="delete-booking" className={`${SECTION_TITLE} text-danger`}>
+            {ta("bookingFile.deleteTitle")}
+          </h2>
+          <p className="text-muted text-sm">{ta("bookingFile.deleteHint")}</p>
+          <ActionButton
+            variant="danger"
+            label={ta("bookingFile.deleteButton")}
+            confirm={ta("bookingFile.deleteConfirm", { reference: booking.reference })}
+            action={deleteBookingAction.bind(null, booking.id)}
           />
         </section>
       )}

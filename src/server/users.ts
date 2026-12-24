@@ -73,6 +73,7 @@ export async function listStaff() {
       adminPermissions: true,
       twoFactorEnabled: true,
       twoFactorOptional: true,
+      specialGrants: true,
       staffRole: { select: { id: true, name: true, permissions: true } },
     },
     orderBy: { name: "asc" },
