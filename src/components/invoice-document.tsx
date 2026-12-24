@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { PrintButton } from "@/components/print-button";
 import { ScrollX } from "@/components/scroll-x";
 import { ACTION_LINK, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
@@ -54,6 +54,11 @@ export async function InvoiceDocument({
           <h1 className={PAGE_TITLE}>{t(`kind.${content.kind}`)}</h1>
           <p className="font-mono">{t("number", { number: content.number })}</p>
           <p>{t("issuedOn", { date: date(content.issuedAt) })}</p>
+          {content.dueAt && (
+            <p>
+              {t("fieldLabel", { label: t("meta.due") })} {date(content.dueAt)}
+            </p>
+          )}
           <p className="text-muted font-mono text-sm">
             {t("booking", { reference: booking.reference })}
           </p>
@@ -226,6 +231,30 @@ export async function InvoiceDocument({
         )}
         <p>{t("mentions.service")}</p>
         <p>{t("mentions.vat", { rate })}</p>
+        {/* Between professionals (the after-sales partner): mandatory terms, art. L441-10. */}
+        {content.order && !credit && (
+          <>
+            <p>{t("terms.noEarlyDiscount")}</p>
+            <p>{t("terms.latePenalty")}</p>
+            <p>{t("terms.recoveryFee")}</p>
+          </>
+        )}
+        {content.bank && !credit && (
+          <dl className="bg-surface rounded-card mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 p-4">
+            <dt className="text-foreground col-span-2 mb-1 font-semibold">{t("bank.title")}</dt>
+            {(["beneficiary", "bic", "iban", "intermediaryBic", "reference"] as const).map(
+              (k) =>
+                (content.bank![k] || k === "iban" || k === "bic" || k === "beneficiary") && (
+                  <Fragment key={k}>
+                    <dt>{t(`bank.${k}`)}</dt>
+                    <dd className={content.bank![k] ? "text-foreground" : "text-danger"}>
+                      {content.bank![k] ?? t("toComplete")}
+                    </dd>
+                  </Fragment>
+                ),
+            )}
+          </dl>
+        )}
       </footer>
     </article>
   );

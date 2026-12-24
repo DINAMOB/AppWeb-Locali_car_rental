@@ -105,6 +105,39 @@ export function sampleInvoice(): InvoiceContent {
   });
 }
 
+/** An after-sales partner invoice (D40), still to pay: due date, references and bank details. */
+export function samplePartnerInvoice(): InvoiceContent {
+  return buildInvoiceContent({
+    number: "F-2026-000001",
+    issuedAt: ISSUED,
+    seller: sampleInvoice().seller,
+    buyer: {
+      name: "Garage Exemple",
+      email: "compta@example.com",
+      address: "1 rue de l'Exemple, 97490 Sainte-Clotilde",
+      vatNumber: "FR00123456789",
+    },
+    order: {
+      number: "CAP00000",
+      driver: "Marie Payet",
+      plate: "AB-123-CD",
+      repairOrder: "OR000000",
+    },
+    booking: { reference: "LOC-SAMPLE", startAt: START, endAt: END },
+    vehicle: { brand: "Citroën", model: "C3", plate: "EF-456-GH" },
+    days: 3,
+    dailyRateCents: 3200,
+    totalCents: 9600,
+    bank: {
+      beneficiary: LEGAL_INFO.companyName,
+      iban: "FR76 0000 0000 0000 0000 0000 000",
+      bic: "XXXXFRPPXXX",
+      intermediaryBic: null,
+      reference: null,
+    },
+  });
+}
+
 /** The built-in terms of `locale`, tags reduced to text. */
 export function sampleTerms(locale: Locale) {
   const messages = PDF_MESSAGES[locale];

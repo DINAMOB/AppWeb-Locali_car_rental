@@ -16,7 +16,7 @@ const BRAND_DIR = path.join(process.cwd(), "public", "brand");
  * leave the header empty.
  */
 const logos = new Map<string, Buffer>();
-function logo(name: "logo.png" | "logo-dark.png"): { data: Buffer; format: "png" } {
+export function logo(name: "logo.png" | "logo-dark.png"): { data: Buffer; format: "png" } {
   let data = logos.get(name);
   if (!data) {
     data = readFileSync(path.join(BRAND_DIR, name));
@@ -35,6 +35,7 @@ export function PdfPage({
   locale,
   number,
   sample = false,
+  header = true,
   children,
 }: {
   template: DocumentTemplateContent;
@@ -43,6 +44,8 @@ export function PdfPage({
   number?: string;
   /** Admin preview with fictitious data: says so at the top. */
   sample?: boolean;
+  /** false: no repeated header band, the document draws its own top (invoice layout, 2026-12-24). */
+  header?: boolean;
   children: ReactNode;
 }) {
   const t = pdfTranslator(locale, "Pdf");
@@ -50,25 +53,33 @@ export function PdfPage({
   const footer = template.footer[locale].trim();
   const contact = template.contact.trim();
   return (
-    <Page size="A4" style={[styles.page, pageMargins(contact, footer)]} wrap>
-      <View
-        fixed
-        style={[
-          styles.header,
-          dark ? styles.headerDark : {},
-          { borderBottomWidth: 2, borderBottomColor: PDF_ACCENTS[template.accent].rule },
-        ]}
-      >
-        {template.logo === "none" ? (
-          <View />
-        ) : (
-          // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img.
-          <Image style={styles.logo} src={logo(dark ? "logo-dark.png" : "logo.png")} />
-        )}
-        {contact && (
-          <Text style={[styles.contact, dark ? styles.contactOnDark : {}]}>{pdfText(contact)}</Text>
-        )}
-      </View>
+    <Page
+      size="A4"
+      style={[styles.page, pageMargins(contact, footer), header ? {} : { paddingTop: 40 }]}
+      wrap
+    >
+      {header && (
+        <View
+          fixed
+          style={[
+            styles.header,
+            dark ? styles.headerDark : {},
+            { borderBottomWidth: 2, borderBottomColor: PDF_ACCENTS[template.accent].rule },
+          ]}
+        >
+          {template.logo === "none" ? (
+            <View />
+          ) : (
+            // eslint-disable-next-line jsx-a11y/alt-text -- react-pdf Image, not an HTML img.
+            <Image style={styles.logo} src={logo(dark ? "logo-dark.png" : "logo.png")} />
+          )}
+          {contact && (
+            <Text style={[styles.contact, dark ? styles.contactOnDark : {}]}>
+              {pdfText(contact)}
+            </Text>
+          )}
+        </View>
+      )}
       <View fixed style={styles.footer}>
         {footer && <Text>{pdfText(footer)}</Text>}
         <Text style={styles.mono}>{number ?? " "}</Text>

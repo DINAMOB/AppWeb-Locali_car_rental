@@ -289,3 +289,32 @@ describe("buildInvoiceContent for the after-sales partner (D34)", () => {
     expect(buildInvoiceContent(source).payment).not.toBeNull();
   });
 });
+
+describe("buildInvoiceContent: due date and bank details (layout of 2026-12-24)", () => {
+  const bank = {
+    beneficiary: "Locali",
+    iban: "FR76 0000",
+    bic: "XXXXFRPP",
+    intermediaryBic: null,
+    reference: null,
+  };
+  it("gives a partner invoice 30 days and the bank details", () => {
+    const c = buildInvoiceContent({
+      ...source,
+      order: { number: "CAP90355", driver: "Marie Client" },
+      bank,
+    });
+    expect(c.dueAt).toBe("2026-11-29T06:00:00.000Z");
+    expect(c.bank).toEqual(bank);
+  });
+  it("does the same for a balance due, nothing for a paid invoice or a credit note", () => {
+    expect(buildInvoiceContent({ ...source, paidAt: null, bank }).dueAt).not.toBeNull();
+    const paid = buildInvoiceContent({ ...source, bank });
+    expect(paid.dueAt).toBeNull();
+    expect(paid.bank).toBeNull();
+    const due = buildInvoiceContent({ ...source, paidAt: null, bank });
+    const credit = buildCreditNoteContent(due, "F-2026-000002", new Date());
+    expect(credit.dueAt).toBeNull();
+    expect(credit.bank).toBeNull();
+  });
+});

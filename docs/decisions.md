@@ -740,6 +740,14 @@ de pièce jointe.
 à la page `/terms` du site. Le support durable (L221-13) reste le contrat envoyé à signer, qui reprend le texte
 intégral des CGL figées.
 
+**Mise en page de la facture (24/12/2026, modèle du propriétaire)** : titre et dates à côté du logo, sans bandeau
+d'en-tête ; les deux parties ; les références du partenaire (OR, immatriculation, bon de commande) ; tableau en HT
+(description, quantité, prix unitaire HT, TVA, total HT) ; totaux HT, TVA, TTC ; type de transaction et TVA sur les
+encaissements. Facture restant à payer (partenaire, solde dû) : date d'échéance à 30 jours (`INVOICE_PAYMENT_DAYS`) et
+coordonnées bancaires, saisies dans `/admin/legal` (jamais affichées sur la page Mentions légales) et figées à l'émission
+(`InvoiceContent.dueAt`, `bank`, absents des factures antérieures). Entre professionnels (partenaire) : pas d'escompte,
+pénalités de retard et indemnité de 40 € (art. L441-10 du code de commerce). Pas de numéro de devis : Locali n'en fait pas.
+
 **Contrat envoyé par e-mail** (variante `"email"`, `maskContractForEmail`) : ni numéro de permis, ni numéro de pièce
 d'identité, ni date de naissance (conducteur et conducteur additionnel), remplacés par « Indiqué sur l'original, jamais
 repris dans un e-mail » (`docs/legal.md`). L'adresse et les signatures dessinées restent. Le PDF complet n'est servi

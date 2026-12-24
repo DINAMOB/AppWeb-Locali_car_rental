@@ -24,6 +24,8 @@ export function pdfFormatter(locale: Locale) {
     money: (cents: number) => pdfText(formatCents(format, cents)),
     /** "17 décembre 2026". */
     dateLong: (value: Date) => pdfText(format.dateTime(value, { dateStyle: "long" })),
+    /** "22/12/2026" (invoice dates, owner's model). */
+    dateShort: (value: Date) => pdfText(format.dateTime(value, { dateStyle: "short" })),
     /** A calendar day stored as "YYYY-MM-DD" (a birth date): read and shown in UTC. */
     day: (iso: string) =>
       pdfText(format.dateTime(new Date(iso), { dateStyle: "long", timeZone: "UTC" })),
