@@ -59,7 +59,7 @@ describe("bookingGaps", () => {
       }),
     ).toEqual(["phone", "email", "license"]);
   });
-  it("asks no driver detail of a rental typed in on paper after it began (D28)", () => {
+  it("asks nothing of a rental typed in on paper after it began (D28)", () => {
     const bare = { phone: null, email: "client-x@sans-email.invalid", licenseNumber: null };
     const startAt = new Date("2026-12-20T06:00:00Z");
     expect(
@@ -69,7 +69,7 @@ describe("bookingGaps", () => {
         createdAt: new Date("2026-12-24T06:00:00Z"),
         user: bare,
       }),
-    ).toEqual(["email"]);
+    ).toEqual([]);
     // Typed in at the counter a few minutes after the car left: an ordinary agency booking.
     expect(
       bookingGaps({

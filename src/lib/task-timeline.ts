@@ -49,12 +49,22 @@ export type Timeline = {
   groups: { key: TimelineGroup; tasks: AgendaTask[] }[];
 };
 
-export function buildTimeline(agenda: Agenda, today: string, filter: TaskFilter | null): Timeline {
-  const all = [...agenda.late, ...agenda.today, ...agenda.upcoming.flatMap((d) => d.tasks)];
+/**
+ * "Late" holds only today's tasks whose time has passed and that are not done (owner request
+ * 2026-12-24): what was missed on an earlier day is not on this list (the dashboard's "To handle"
+ * tab keeps it).
+ */
+export function buildTimeline(
+  agenda: Agenda,
+  today: string,
+  now: Date,
+  filter: TaskFilter | null,
+): Timeline {
+  const all = [...agenda.today, ...agenda.upcoming.flatMap((d) => d.tasks)];
   const counts = { departure: 0, return: 0, appointment: 0 };
   for (const task of all) counts[taskFilter(task)] += 1;
   const shown = filter ? all.filter((t) => taskFilter(t) === filter) : all;
-  const late = new Set(agenda.late);
+  const late = new Set(agenda.today.filter((t) => !t.done && t.at < now));
   const byGroup = Object.groupBy(shown, (t) =>
     late.has(t) ? "late" : timelineGroup(agencyDayAndTime(t.at).day, today),
   );

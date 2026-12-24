@@ -3266,7 +3266,6 @@
     "createClient": "Créer le compte client",
     "driverComplete": "Fiche conducteur complète (modifier)",
     "driverIncomplete": "Fiche conducteur à compléter",
-    "driverOptional": "Fiche conducteur (facultative pour une location déjà en cours)",
     "vehicle": "Véhicule",
     "chooseVehicle": "Choisir un véhicule",
     "pickup": "Départ",
@@ -3360,7 +3359,11 @@
       "save": "Enregistrer en brouillon",
       "saved": "Brouillon enregistré.",
       "saveHint": "À reprendre plus tard, sur n'importe quel appareil. Ne bloque pas le véhicule."
-    }
+    },
+    "paperClientNote": "Pas de compte client à créer : la location est enregistrée pour savoir quel véhicule est sorti. Le nom est facultatif.",
+    "paperClientName": "Nom du client",
+    "paperContinue": "Continuer",
+    "paperDefaultName": "Location en cours (contrat papier)"
   },
   "Agenda": {
     "late": "En retard",

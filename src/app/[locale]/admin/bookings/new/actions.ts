@@ -6,6 +6,7 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import type { DriverFormState } from "@/app/[locale]/account/documents/actions";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
 import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
@@ -84,6 +85,31 @@ export async function createClientAction(pageLocale: string, formData: FormData)
     ...kind,
   };
   return redirect({ href: { pathname: "/admin/bookings/new", query }, locale });
+}
+
+/**
+ * A rental already under way (D28), typed in to record which cars are out: no customer account
+ * to find or create (owner request 2026-12-24). A file without email or sign-in is made from the
+ * name typed, or a generic one, so the booking has its customer as every booking does.
+ */
+export async function startPaperRentalAction(pageLocale: string, formData: FormData) {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  const locale = toLocale(pageLocale);
+  const typed = String(formData.get("name") ?? "").trim();
+  const name =
+    typed || (await getTranslations({ locale, namespace: "AgencyBooking" }))("paperDefaultName");
+  const created = await createClientAccount({ name: name.slice(0, 100), email: "" }, locale);
+  if (!created?.id) {
+    return redirect({
+      href: { pathname: "/admin/bookings/new", query: { [PAPER_PARAM]: "1", invalid: "1" } },
+      locale,
+    });
+  }
+  await logAudit(admin, { action: "user.create", targetType: "user", targetId: created.id });
+  return redirect({
+    href: { pathname: "/admin/bookings/new", query: { client: created.id, [PAPER_PARAM]: "1" } },
+    locale,
+  });
 }
 
 /** Bound to the customer in the page. A licence change resets its verification, as usual. */

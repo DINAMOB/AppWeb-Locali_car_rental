@@ -201,7 +201,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
           client={client}
           locale={locale}
           kindQuery={kindParams(kind)}
-          driverOptional={paper}
+          paper={paper}
         />
       </Step>
 

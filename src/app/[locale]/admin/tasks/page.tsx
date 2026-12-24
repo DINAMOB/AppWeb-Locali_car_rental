@@ -62,10 +62,10 @@ async function Tasks({
     ? (type as TaskFilter)
     : null;
   const today = agencyToday(now);
-  const all = buildTimeline(agenda, today, null);
+  const all = buildTimeline(agenda, today, now, null);
   // A filter left empty (nothing of that kind any more): the whole list instead.
   const filter = asked && all.counts[asked] > 0 ? asked : null;
-  const { counts, groups } = filter ? buildTimeline(agenda, today, filter) : all;
+  const { counts, groups } = filter ? buildTimeline(agenda, today, now, filter) : all;
   const total = counts.departure + counts.return + counts.appointment;
   const fleet = can("FLEET");
 
@@ -90,8 +90,8 @@ async function Tasks({
     })),
   ];
 
-  const row = (item: AgendaTask, withDay: boolean) => {
-    const late = item.kind === "lateDeparture" || item.kind === "lateReturn";
+  // `late`: a task of today whose time has passed (the "Late" heading).
+  const row = (item: AgendaTask, withDay: boolean, late: boolean) => {
     const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
     const action =
       item.kind === "appointment"
@@ -184,7 +184,9 @@ async function Tasks({
                 </span>
               </summary>
               <ul className="border-t pb-1">
-                {g.tasks.map((item) => row(item, g.key !== "today" && g.key !== "tomorrow"))}
+                {g.tasks.map((item) =>
+                  row(item, !["late", "today", "tomorrow"].includes(g.key), g.key === "late"),
+                )}
               </ul>
             </details>
           ))}
