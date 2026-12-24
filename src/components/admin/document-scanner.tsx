@@ -1,5 +1,6 @@
 "use client";
 
+import { RemoveCross } from "@/components/fleet-care/photo-picker";
 import { useTranslations } from "next-intl";
 import {
   startTransition,
@@ -338,24 +339,21 @@ export function DocumentScanner({
           {pages.length > 0 && (
             <ol className="flex flex-wrap gap-3" aria-label={t("pagesLabel")}>
               {pages.map((p, i) => (
-                <li key={p.url} className="w-28 space-y-1 text-center text-xs">
+                <li key={p.url} className="relative w-28">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local preview (blob:) */}
                   <img
                     src={p.url}
                     alt={t("pageN", { n: i + 1 })}
                     className="rounded-control w-full border"
                   />
-                  <button
-                    type="button"
+                  <RemoveCross
+                    label={t("removePage", { n: i + 1 })}
+                    disabled={busy}
                     onClick={() => {
                       URL.revokeObjectURL(p.url);
                       setPages((all) => all.filter((x) => x !== p));
                     }}
-                    disabled={busy}
-                    className="text-danger min-h-11 underline"
-                  >
-                    {t("removePage", { n: i + 1 })}
-                  </button>
+                  />
                 </li>
               ))}
             </ol>

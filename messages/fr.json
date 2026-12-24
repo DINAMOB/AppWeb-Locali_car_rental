@@ -1967,7 +1967,8 @@
     "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû.",
     "afterReturn": "État du véhicule après ce retour",
     "afterReturnHint": "Disponible : proposé à la location tout de suite. Sinon il reste hors service jusqu'à ce que vous changiez son état depuis sa fiche.",
-    "notRecorded": "Non relevé"
+    "notRecorded": "Non relevé",
+    "removePhoto": "Retirer la photo {n}"
   },
   "Reasons": {
     "cancel": {

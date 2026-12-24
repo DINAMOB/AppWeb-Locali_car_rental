@@ -1967,7 +1967,8 @@
     "repriceEarly": "Price the days actually used and correct the invoice. Without this box, the agreed price stays due.",
     "afterReturn": "Vehicle state after this return",
     "afterReturnHint": "Available: offered for rent at once. Otherwise it stays out of service until you change its state on its page.",
-    "notRecorded": "Not recorded"
+    "notRecorded": "Not recorded",
+    "removePhoto": "Remove photo {n}"
   },
   "Reasons": {
     "cancel": {

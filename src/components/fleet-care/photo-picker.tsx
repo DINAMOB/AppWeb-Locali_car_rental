@@ -38,16 +38,39 @@ export async function shrink(file: File): Promise<File> {
 export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
   const t = useTranslations("FleetCare");
   const input = useRef<HTMLInputElement>(null);
-  const [previews, setPreviews] = useState<string[]>([]);
+  // The photos in the input, each with its preview URL (blob:).
+  const [previews, setPreviews] = useState<{ file: File; url: string }[]>([]);
   const [tooMany, setTooMany] = useState(false);
+  const shown = useRef(previews);
+  useEffect(() => {
+    shown.current = previews;
+  }, [previews]);
 
-  // Free the preview URLs when they change or the form goes.
-  useEffect(() => () => previews.forEach((url) => URL.revokeObjectURL(url)), [previews]);
+  // Free the preview URLs when the form goes (a removed one is freed at once).
+  useEffect(() => () => shown.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
+
+  /** The input holds exactly these files. */
+  const putBack = (files: File[]) => {
+    const list = new DataTransfer();
+    files.forEach((f) => list.items.add(f));
+    if (input.current) input.current.files = list.files;
+  };
+
+  /** The little cross: that photo leaves the input and the previews. */
+  const remove = (url: string) => {
+    const left = previews.filter((p) => p.url !== url);
+    URL.revokeObjectURL(url);
+    putBack(left.map((p) => p.file));
+    setPreviews(left);
+  };
 
   // React resets the form after a successful action: drop the previews with it.
   useEffect(() => {
     const form = input.current?.form;
-    const clear = () => setPreviews([]);
+    const clear = () => {
+      shown.current.forEach((p) => URL.revokeObjectURL(p.url));
+      setPreviews([]);
+    };
     form?.addEventListener("reset", clear);
     return () => form?.removeEventListener("reset", clear);
   }, []);
@@ -56,6 +79,7 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
     const el = input.current;
     if (!el?.files) return;
     const files = [...el.files];
+    previews.forEach((p) => URL.revokeObjectURL(p.url));
     setTooMany(files.length > MAX_INSPECTION_PHOTOS);
     if (files.length > MAX_INSPECTION_PHOTOS) {
       el.value = "";
@@ -67,10 +91,8 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
       // One after the other: decoding several 10 MB photos at once can kill a phone tab.
       const small: File[] = [];
       for (const file of files) small.push(await shrink(file));
-      const list = new DataTransfer();
-      small.forEach((f) => list.items.add(f));
-      el.files = list.files;
-      setPreviews(small.map((f) => URL.createObjectURL(f)));
+      putBack(small);
+      setPreviews(small.map((file) => ({ file, url: URL.createObjectURL(file) })));
     } catch {
       // Older browsers cannot rewrite the input: the originals are sent, the server checks them.
       setPreviews([]);
@@ -105,15 +127,40 @@ export function PhotoPicker({ onBusy }: { onBusy: (busy: boolean) => void }) {
       </p>
       {previews.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {previews.map((url) => (
-            <li key={url}>
+          {previews.map(({ url }, i) => (
+            <li key={url} className="relative">
               {/* Local preview (blob: URL): next/image cannot optimise it. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={url} alt="" className="rounded-control size-16 object-cover" />
+              <RemoveCross label={t("removePhoto", { n: i + 1 })} onClick={() => remove(url)} />
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+/** Little cross on the corner of a preview: takes that picture out before sending. */
+export function RemoveCross({
+  label,
+  onClick,
+  disabled,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className="bg-background text-foreground shadow-card absolute -top-2 -right-2 inline-flex size-7 items-center justify-center rounded-full border text-base leading-none"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
   );
 }
