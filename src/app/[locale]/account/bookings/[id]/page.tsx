@@ -128,6 +128,8 @@ async function BookingReports({
   // Set by the booking Server Action right after the order, which confirms it at once (D32).
   const justBooked =
     query.booked === "1" && (booking.status === "PENDING" || booking.status === "CONFIRMED");
+  // Night pick-up or return, not accepted by the agency yet (D62).
+  const waitsForStaff = booking.status === "PENDING" && booking.needsApproval;
   const offerValues = (r: { percent: number; totalCents: number; previousTotalCents: number }) => ({
     percent: r.percent,
     total: formatCents(format, r.totalCents),
@@ -147,7 +149,11 @@ async function BookingReports({
         >
           {/* Shown above the page title: a paragraph, not a heading, to keep h1 first. */}
           <p className="font-semibold">{tb("booked.title")}</p>
-          <p>{tb("booked.text", { reference: booking.reference })}</p>
+          <p>
+            {tb(waitsForStaff ? "booked.textNight" : "booked.text", {
+              reference: booking.reference,
+            })}
+          </p>
           <p className="text-sm">{tb("booked.next")}</p>
         </section>
       )}
@@ -176,6 +182,14 @@ async function BookingReports({
         <p className="text-muted text-sm">
           {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
         </p>
+        {waitsForStaff && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
+            {tb("nightNote", {
+              from: RENTAL_POLICY.nightStartHour,
+              to: RENTAL_POLICY.nightEndHour,
+            })}
+          </p>
+        )}
         {inspectionDue && (
           <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
             {ta("inspectionPending")}

@@ -35,6 +35,7 @@ import { VehicleImage } from "@/components/vehicle-image";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { VehicleViewSwitch } from "@/components/admin/vehicle-view-switch";
+import { vehicleGaps } from "@/lib/missing-info";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -148,7 +149,7 @@ async function VehicleTable({
 
   /** Everything that needs attention on one car, worst first. */
   const alertList = (v: (typeof vehicles)[number]) => {
-    const list: { tone: PillTone; text: string }[] = [];
+    const list: { tone: PillTone; text: string; hint?: string }[] = [];
     const out = v.bookings[0];
     if (out && out.endAt && out.endAt < now)
       list.push({ tone: "danger", text: t("vehicleAlerts.lateReturn") });
@@ -171,6 +172,17 @@ async function VehicleTable({
         );
       }
     }
+    // Details missing from the record (photo, inspection date…): to complete, never blocking.
+    const gaps = vehicleGaps(v);
+    if (gaps.length > 0) {
+      list.push({
+        tone: "soon",
+        text: t("missingInfo.label", {
+          items: format.list(gaps.map((g) => t(`missingInfo.vehicle.${g}`))),
+        }),
+        hint: t("missingInfo.hint"),
+      });
+    }
     return list.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
   };
   const pills = (list: ReturnType<typeof alertList>) => {
@@ -185,7 +197,7 @@ async function VehicleTable({
             <AlertPill
               key={p.text}
               tone={p.tone}
-              hint={th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
+              hint={p.hint ?? th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
             >
               {p.text}
             </AlertPill>

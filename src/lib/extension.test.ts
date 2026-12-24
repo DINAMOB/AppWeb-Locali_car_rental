@@ -168,6 +168,11 @@ describe("extensionWithinOnlineLimits", () => {
       false,
     );
   });
+  it("leaves a return at night to the agency (D62)", () => {
+    // 19:00, then 18:59 at La Réunion.
+    expect(extensionWithinOnlineLimits(booking, new Date("2026-12-14T15:00:00Z"), NOW)).toBe(false);
+    expect(extensionWithinOnlineLimits(booking, new Date("2026-12-14T14:59:00Z"), NOW)).toBe(true);
+  });
   it("refuses a return beyond the online horizon", () => {
     // A booking taken far ahead by the agency: short, but past what an online order could reach.
     const far = { startAt: new Date("2028-03-01T05:00:00Z") };

@@ -2,14 +2,26 @@
 // address and back, paid like mileage allowances (IK) plus a flat fee per trip. Pure: the server
 // measures the road distance (src/server/delivery.ts), this only prices it.
 
-export type DeliverySettings = { ratePerKmCents: number; flatFeeCents: number };
+/**
+ * Day prices, and the night ones (owner request 2026-12-24) for a trip made between 19:00 and 07:00
+ * at the agency (same hours as D62, src/lib/night-hours.ts).
+ */
+export type DeliverySettings = {
+  ratePerKmCents: number;
+  flatFeeCents: number;
+  nightRatePerKmCents: number;
+  nightFlatFeeCents: number;
+};
 
 /**
  * One trip per place away from the agency (delivery at the start, collection at the end).
  * `km`: road distance agency → place, one way; null when the address could not be checked by
  * the address API (allowed, D38): that trip costs the flat fee only and staff adjusts the amount.
  */
-export type DeliveryTrip = { km: number | null };
+export type DeliveryTrip = {
+  km: number | null;
+  /** At night: the night prices. */ night?: boolean;
+};
 
 export type DeliveryQuote = {
   feeCents: number;
@@ -23,14 +35,16 @@ export function quoteDelivery(trips: DeliveryTrip[], s: DeliverySettings): Deliv
   let km = 0;
   let unverified = false;
   for (const trip of trips) {
-    feeCents += s.flatFeeCents;
+    const flat = trip.night ? s.nightFlatFeeCents : s.flatFeeCents;
+    const rate = trip.night ? s.nightRatePerKmCents : s.ratePerKmCents;
+    feeCents += flat;
     if (trip.km === null) {
       unverified = true;
       continue;
     }
     const driven = Math.round(trip.km * 2);
     km += driven;
-    feeCents += driven * s.ratePerKmCents;
+    feeCents += driven * rate;
   }
   return { feeCents, km: unverified ? null : km, unverified };
 }

@@ -190,6 +190,8 @@ export async function createAgencyBookingAction(
     places,
     field(DELIVERY_FEE_FIELD),
     field(DELIVERY_QUOTED_FIELD),
+    // Night trips at the night prices (owner request 2026-12-24).
+    { start: search.start, end },
   );
   if (!delivery.ok) return { error: "invalidDeliveryFee" };
 

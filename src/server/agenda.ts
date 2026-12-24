@@ -14,6 +14,8 @@ import { endsAfter } from "@/lib/open-end";
 const DAY_MS = 86_400_000;
 /** Days listed after today on the dashboard. */
 const UPCOMING_DAYS = 7;
+/** Days listed after today on the task list (/admin/tasks): about two months. */
+export const TASK_LIST_DAYS = 62;
 const FEED_DAYS_BACK = 30;
 const FEED_DAYS_AHEAD = 365;
 /** A departure or a return is a moment: shown as a short event in the calendar. */
@@ -21,12 +23,12 @@ const FEED_EVENT_MINUTES = 30;
 
 const vehicleFields = { id: true, brand: true, model: true, plate: true } as const;
 
-/** Staff to-do list. Callers have run requireAdmin(). */
-export async function getAgenda(now: Date) {
+/** Staff to-do list, `days` after today. Callers have run requireAdmin(). */
+export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
   await expireStaleBookings(now);
   const today = agencyToday(now);
   const start = agencyDateTime(today, "00:00")!;
-  const horizon = new Date(start.getTime() + (UPCOMING_DAYS + 1) * DAY_MS);
+  const horizon = new Date(start.getTime() + (days + 1) * DAY_MS);
   const [bookings, appointments] = await Promise.all([
     prisma.booking.findMany({
       where: {
@@ -64,7 +66,7 @@ export async function getAgenda(now: Date) {
     returned: b.inspections.some((i) => i.kind === "RETURN"),
     unconfirmed: b.status === "PENDING",
   }));
-  return buildAgenda(rows, appointments, today, UPCOMING_DAYS);
+  return buildAgenda(rows, appointments, today, days);
 }
 
 /** Maintenance state of the active fleet, or of one vehicle (active or not). */

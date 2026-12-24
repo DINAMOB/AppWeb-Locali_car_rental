@@ -7,6 +7,7 @@ import { BUTTON_PRIMARY, INFO_TERM, INFO_VALUE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { getReceivedBooking } from "@/server/guest-booking";
 
 export async function generateMetadata() {
@@ -100,6 +101,14 @@ async function Received({
           </li>
         ))}
       </ol>
+      {booking?.needsApproval && (
+        <p className="border-accent bg-surface rounded-card border-l-4 px-4 py-3">
+          {tb("nightNote", {
+            from: RENTAL_POLICY.nightStartHour,
+            to: RENTAL_POLICY.nightEndHour,
+          })}
+        </p>
+      )}
       <p className="text-muted text-sm">{t(account ? "spam" : "linkSpam")}</p>
       <Link href={account ? "/sign-in" : "/cars"} className={`${BUTTON_PRIMARY} max-sm:w-full`}>
         {t(account ? "signIn" : "cars")}

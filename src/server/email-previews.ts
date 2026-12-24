@@ -16,6 +16,8 @@ import {
   bookingLinkConfirmEmail,
   bookingConfirmedEmail,
   bookingReceivedEmail,
+  nightBookingApprovedEmail,
+  nightBookingDeclinedEmail,
   changeEmailConfirmationEmail,
   depositReminderEmail,
   discountOfferEmail,
@@ -97,6 +99,8 @@ export function buildEmailPreview(
           discountPercent: 10,
           termsVersion: "2026-11",
           status: "CONFIRMED",
+          expiresAt: null,
+          needsApproval: false,
           vehicle: { brand: "Renault", model: "Clio" },
         },
         seller,
@@ -120,6 +124,19 @@ export function buildEmailPreview(
         repairOrder: "OR-67890",
         reference: REFERENCE,
         driver: NAME,
+      });
+    case "nightBookingDeclined":
+      return nightBookingDeclinedEmail(TO, locale, NAME, {
+        reference: REFERENCE,
+        startAt: new Date(d.start.getTime() + 10 * 3_600_000),
+        endAt: d.end,
+      });
+    case "nightBookingApproved":
+      // 19:00 at La Réunion (15:00 UTC): a night pick-up, as this email is for.
+      return nightBookingApprovedEmail(TO, locale, NAME, {
+        ...booking,
+        startAt: new Date(d.start.getTime() + 10 * 3_600_000),
+        endAt: d.end,
       });
     case "bookingConfirmed":
       return bookingConfirmedEmail(TO, locale, NAME, REFERENCE, BOOKING_ID);

@@ -85,7 +85,13 @@ function periodRules(period: { start: Date; end: Date | null }, now: Date) {
       {
         status: "PENDING" as const,
         OR: [{ billedToPartner: true }, { startAt: { gte: lapseCutoff(now) } }],
-        AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }],
+        AND: [
+          { OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] },
+          // A night booking nobody accepted is over once staff's hour has passed (D62).
+          {
+            OR: [{ needsApproval: false }, { approvalDueAt: null }, { approvalDueAt: { gt: now } }],
+          },
+        ],
       },
     ],
   };

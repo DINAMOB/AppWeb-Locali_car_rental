@@ -37,12 +37,15 @@ type Kind =
   | "guestBookingConfirm"
   | "bookingLinkConfirm"
   | "staffNewBooking"
+  | "staffNightBooking"
   | "staffSignReminder"
   | "accountDeleted"
   | "problemReported"
   | "problemFixed"
   | "bookingConfirmed"
   | "bookingReceived"
+  | "nightBookingApproved"
+  | "nightBookingDeclined"
   | "depositReminder"
   | "depositReminderLast"
   | "depositReminderCounter"
@@ -114,16 +117,16 @@ export const testEmail = (to: string, locale: Locale) => build("test", to, local
 
 /**
  * Internal alert to a staff member (D39, src/server/staff-alerts.ts): a new booking whose contract
- * waits for signatures, or the reminder. Reference, dates and car only, never the customer.
+ * waits for signatures, one for the night to accept (D62), or the reminder. Reference, dates and car only, never the customer.
  */
 export function staffAlertEmail(
   to: string,
   locale: Locale,
-  kind: "newBooking" | "signReminder",
+  kind: "staffNewBooking" | "staffNightBooking" | "staffSignReminder",
   booking: { reference: string; dates: string; car: string; url: string },
 ) {
   return build(
-    kind === "newBooking" ? "staffNewBooking" : "staffSignReminder",
+    kind,
     to,
     locale,
     { reference: booking.reference, date: booking.dates, url: booking.url },
@@ -356,6 +359,9 @@ export function discountOfferEmail(
 /** Same time zone as the site (src/i18n/request.ts): the agency's. */
 const AGENCY_TIME_ZONE = "Indian/Reunion";
 
+/** Figures of the night rule quoted by "statusToApprove" (D62). */
+const NIGHT_HOURS = { from: RENTAL_POLICY.nightStartHour, to: RENTAL_POLICY.nightEndHour };
+
 export type BookingReceivedDetails = {
   id: string;
   reference: string;
@@ -367,8 +373,10 @@ export type BookingReceivedDetails = {
   discountCents: number;
   discountPercent: number | null;
   termsVersion: string | null;
-  /** CONFIRMED at once (D32); PENDING: a guest booking still waiting for its link. */
+  /** CONFIRMED at once (D32); PENDING: waits for its link (guest), for staff (night, D62) or both. */
   status: string;
+  expiresAt: Date | null;
+  needsApproval: boolean;
   vehicle: { brand: string; model: string };
 };
 
@@ -464,7 +472,13 @@ export function bookingReceivedEmail(
             }),
           ]),
       t("deposit", { deposit: formatCents(format, booking.depositCents) }),
-      t(booking.status === "PENDING" ? "statusToConfirm" : "status"),
+      ...(booking.status !== "PENDING"
+        ? [t("status")]
+        : [
+            // Agency bookings PENDING (courtesy car) keep the same sentence as before D62.
+            ...(booking.expiresAt || !booking.needsApproval ? [t("statusToConfirm")] : []),
+            ...(booking.needsApproval ? [t("statusToApprove", NIGHT_HOURS)] : []),
+          ]),
       t("cancellation", {
         hours: RENTAL_POLICY.cancellationNoticeHours,
         percent: RENTAL_POLICY.cancellationFeePercent,
@@ -485,6 +499,72 @@ export function bookingReceivedEmail(
       ...(contact ? [t("contact", { contact })] : []),
       ...(mediator ? [t("mediator", { mediator })] : []),
     ],
+  );
+}
+
+/** Staff accepted a booking for the night (D62): it is confirmed, with the hours agreed. */
+export function nightBookingApprovedEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { id: string; reference: string; startAt: Date; endAt: Date | null },
+) {
+  const t = createTranslator({
+    locale,
+    messages: emailMessages(locale),
+    namespace: "Email.nightBookingApproved",
+  });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  return build(
+    "nightBookingApproved",
+    to,
+    locale,
+    {
+      name,
+      reference: booking.reference,
+      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${booking.id}`,
+    },
+    booking.endAt
+      ? [
+          t("dates", {
+            start: formatDateTime(format, booking.startAt),
+            end: formatDateTime(format, booking.endAt),
+          }),
+        ]
+      : [],
+  );
+}
+
+/** A night booking the agency refused, or did not accept in time (D62): cancelled, nothing due. */
+export function nightBookingDeclinedEmail(
+  to: string,
+  locale: Locale,
+  name: string,
+  booking: { reference: string; startAt: Date; endAt: Date | null },
+) {
+  const t = createTranslator({
+    locale,
+    messages: emailMessages(locale),
+    namespace: "Email.nightBookingDeclined",
+  });
+  const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  return build(
+    "nightBookingDeclined",
+    to,
+    locale,
+    {
+      name,
+      reference: booking.reference,
+      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/cars`,
+    },
+    booking.endAt
+      ? [
+          t("dates", {
+            start: formatDateTime(format, booking.startAt),
+            end: formatDateTime(format, booking.endAt),
+          }),
+        ]
+      : [],
   );
 }
 

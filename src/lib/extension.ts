@@ -2,6 +2,7 @@
 // Error values are translation keys (messages/*.json, Booking.extension.errors and Admin.errors).
 
 import { discountAmountCents } from "./discount";
+import { isNightTime } from "./night-hours";
 import { onlineLatestStart } from "./online-booking-limits";
 import { optionsDailyCents, type OptionUnit } from "./rental-options";
 import { RENTAL_POLICY } from "./rental-policy";
@@ -68,8 +69,9 @@ export function checkNewEnd(
 /**
  * Whether a customer's extension stays within what an online order may take (audit 2026-12-16,
  * securite-2): the whole rental at most RENTAL_POLICY.maxOnlineRentalDays, and a return no later
- * than the latest an online order could have (horizon plus longest rental). Beyond, the extension
- * is not accepted on its own: staff answers the request. Staff extending is never limited.
+ * than the latest an online order could have (horizon plus longest rental), and not at night (D62,
+ * like an online order). Otherwise the extension is not accepted on its own: staff answers the
+ * request. Staff extending is never limited.
  */
 export function extensionWithinOnlineLimits(
   b: Pick<ExtendableBooking, "startAt">,
@@ -78,6 +80,7 @@ export function extensionWithinOnlineLimits(
 ): boolean {
   const maxMs = RENTAL_POLICY.maxOnlineRentalDays * DAY_MS;
   if (newEnd.getTime() - b.startAt.getTime() > maxMs) return false;
+  if (isNightTime(newEnd)) return false;
   return newEnd.getTime() <= onlineLatestStart(now).getTime() + maxMs;
 }
 

@@ -423,6 +423,9 @@ commande », « BC » ou « Dossier » (`findOrderDetails`) ; une proposition qu
   compte et l'agence ajuste le montant.
 - L'agence peut taper un autre montant. Les frais sont dans `totalCents`, jamais remisés, gardés tels quels quand
   les dates changent (`repriceBooking`), et figés sur le contrat (schéma 7) et la facture (ligne DELIVERY, schéma 5).
+- **Tarif de nuit** (porteur, 24/12/2026) : un trajet entre 19 h et 7 h, heure de l'agence (livraison au départ, reprise
+  au retour ; mêmes heures que D62), est compté aux prix de nuit, réglés à part dans `/admin/delivery`. Une fin inconnue
+  (SAV) compte de jour.
 
 ### D39. Alertes à l'équipe : nouvelle réservation, contrat à signer — Pris (porteur, 29/11/2026)
 
@@ -658,7 +661,7 @@ Une réservation prise par l'agence au-delà de la durée en ligne suit la même
 
 ### D58. Sauvegardes chiffrées hors serveur et supervision externe — À valider (audit 16/12/2026)
 
-Complète D5. Chaque nuit, `deploy/backup.sh` garde le dump (14 jours) et l'archive des photos (10 jours) sur le
+Complète D5. Chaque nuit, `deploy/backup.sh` garde le dump (14 jours) et l'archive des photos (1 an) sur le
 serveur, en clair (à côté de la base, rien de plus à voler), et en envoie une copie **chiffrée avec age** dans un
 bucket S3 donné par `.env.ops` (fichier des scripts du serveur, jamais lu par l'application) : `daily/` gardé
 30 jours, `monthly/` (le 1er) 12 mois, par règles de cycle de vie du bucket. Seules les **clés publiques** sont sur
@@ -783,7 +786,9 @@ Une réservation **en ligne** (avec ou sans compte) dont le départ ou le retour
 heure de l'agence, n'est plus confirmée d'office (exception à D32) : elle reste `PENDING` (`Booking.needsApproval`)
 et bloque le véhicule. Sans compte, le client clique d'abord sur son lien. L'agence (droit Réservations) est alertée, puis
 valide en haut de la fiche (`approveNightBooking`, e-mail « réservation de nuit validée ») ou refuse par l'annulation
-habituelle. Sans validation **à l'heure de départ**, `expireStaleBookings` l'annule (motif `notApproved`). Refus ou
+habituelle. Elle a **une heure** à partir de la demande (la commande, ou le clic sur le lien sans compte ;
+`Booking.approvalDueAt`, `RENTAL_POLICY.nightApprovalMinutes`, demande du porteur du 24/12/2026) : sans validation,
+`expireStaleBookings` l'annule (motif `notApproved`). Refus ou
 absence de validation : le client reçoit l'e-mail « réservation indisponible » (seule exception aux e-mails
 d'annulation coupés par D32, demande du porteur du 24/12/2026), sauf s'il a lui-même demandé l'annulation. La règle est annoncée au client avant la commande, sur sa réservation et dans l'e-mail « réservation reçue ».
 
@@ -792,3 +797,20 @@ prolongation en ligne avec un retour de nuit n'est plus acceptée seule : l'agen
 par l'agence ne sont pas concernées. Celles faites en ligne avant cette règle gardent leur état.
 
 À faire : les CGL en vigueur disent encore que la réservation est confirmée dès la commande et que la prolongation est acceptée immédiatement ; publier une nouvelle version.
+
+### D63. Incidents de location — Pris (porteur, 24/12/2026)
+
+L'agence (droit Réservations) déclare sur la fiche réservation un incident de la location : **accident / sinistre**,
+**panne / dépannage** ou **vol / vandalisme** (`BookingIncident`, `src/lib/incident.ts`, `src/server/incidents.ts`).
+Date et heure à l'heure de l'agence, jamais dans le futur ; lieu, description, puis selon le type le tiers (accident),
+le n° de plainte (vol) ou le remorquage (panne). Le client ne déclare rien en ligne : il appelle l'agence.
+
+Suivi : Ouvert → En cours → Clos ; clore demande l'issue (assurance, réparation, véhicule retrouvé…), contrainte
+`BookingIncident_closed_has_note` (migration `booking_incidents`, à recopier si les migrations sont régénérées) ; un
+incident clos peut être rouvert. Changement conditionnel à l'état lu (deux clics = un seul changement), journalisé
+(`incident.report`, `incident.update`). Case « Mettre le véhicule hors service » : état « HS » (D49) dans la même
+transaction, jusqu'à ce que l'agence change l'état. L'incident garde aussi le véhicule (`vehicleId`), pour l'historique
+même après un changement de véhicule (D46).
+
+Ni e-mail, ni frais automatiques : une franchise ou des réparations se facturent par les frais de retour (D59). Les
+incidents vont dans l'export RGPD du client (sans le nom du personnel) et partent avec une réservation de test (D48).

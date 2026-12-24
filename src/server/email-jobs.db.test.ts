@@ -120,6 +120,8 @@ describe("sendDepositReminders", () => {
     stripe.on = true;
     const { id } = await makeCustomer();
     const booking = await book(id, new Date(Date.now() + 12 * 3_600_000), inDays(3));
+    // Twelve hours from now may be at night (D62): accepted by staff, whatever the time of the run.
+    await prisma.booking.update({ where: { id: booking.id }, data: { status: "CONFIRMED" } });
     const now = new Date();
     const [a, b] = await Promise.all([sendDepositReminders(now), sendDepositReminders(now)]);
     expect(a + b).toBe(1);

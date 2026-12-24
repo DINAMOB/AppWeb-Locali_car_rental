@@ -91,7 +91,7 @@ adresse `MAIL_FROM` de ce domaine.
 ## E-mails envoyés
 
 Liste des modèles : `EMAIL_GROUPS` (`src/lib/email-texts.ts`, page `/admin/emails`), plus les alertes internes.
-Depuis D32, ne partent plus : annulation, permis refusé, réponse à une demande de remise, réservation caduque.
+Depuis D32, ne partent plus : annulation, permis refusé, réponse à une demande de remise, réservation caduque (sauf la réservation de nuit non validée, D62).
 
 | E-mail                                                      | Quand                                                                            | Où dans le code                                                | Pièce jointe PDF (D61)                                             |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -103,6 +103,8 @@ Depuis D32, ne partent plus : annulation, permis refusé, réponse à une demand
 | Changement d'adresse à approuver                            | Envoyé à l'ancienne adresse                                                      | `src/lib/auth.ts`                                              | —                                                                  |
 | Code de connexion                                           | Double authentification par e-mail                                               | `src/lib/auth.ts`                                              | —                                                                  |
 | Réservation reçue (confirmation, L221-13)                   | Après une commande en ligne ou prise par l'agence                                | `book/[vehicleId]/actions.ts`, `admin/bookings/new/actions.ts` | CGL du contrat                                                     |
+| Réservation de nuit validée                                 | L'agence valide un départ ou un retour de nuit (D62)                             | `admin/bookings/[id]/actions.ts`                               | —                                                                  |
+| Réservation indisponible (nuit)                             | Refus de l'agence, ou pas de validation à l'heure de départ (D62)                | `src/server/bookings.ts` (`cancelBooking`)                     | —                                                                  |
 | Contrat à signer                                            | L'agence signe et envoie le lien au client                                       | `src/server/booking-documents.ts`                              | Contrat (sans permis ni pièce d'identité)                          |
 | Contrat signé                                               | La seconde signature complète le contrat (client ou agence)                      | `src/server/booking-documents.ts` (`sendSignedContract`)       | Contrat signé, avec ses avenants (sans permis ni pièce d'identité) |
 | Rappel de la veille                                         | Veille du départ (permis original, carte), tâche planifiée, Stripe ou non        | `src/server/deposits.ts` (`sendDepositReminders`)              | —                                                                  |

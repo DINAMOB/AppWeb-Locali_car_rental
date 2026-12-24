@@ -157,6 +157,9 @@ Conséquences :
   l'agence annule à la main (motif `noShow`), jamais d'annulation automatique d'une réservation confirmée.
   Les délais et frais des CGL (non-présentation, annulation, pourcentage) sont dans `RENTAL_POLICY` :
   si les CGL changent, les changer au même endroit.
+- Départ ou retour de nuit (D62, `src/lib/night-hours.ts`, 19 h à 7 h) : en ligne seulement, reste `PENDING`
+  (`needsApproval`) jusqu'à `approveNightBooking` ; sinon annulée une heure après la demande (`approvalDueAt`, `nightApprovalDue`, motif `notApproved`). Tout code qui
+  confirme une réservation en attente doit en tenir compte.
 - La recherche de disponibilité (`listAvailableVehicles`, `src/server/vehicles.ts`) applique
   la même règle que la contrainte : la modifier aux deux endroits ensemble.
 - Les rendez-vous véhicule (`VehicleAppointment` : contrôle technique, garage…) bloquent aussi
@@ -280,12 +283,14 @@ Conséquences :
   (`afterReturn` : En attente, Garage, HS…) ; il reste alors hors service jusqu'à ce que l'agence change son état. Hors service = jamais proposé, pas de remise des clés.
   États du véhicule (D49, `Vehicle.holdReason`, `src/lib/vehicle-state.ts`) : changer `inService` toujours avec `holdReason`
   (contrainte `Vehicle_hold_matches_service`, à recopier si les migrations sont régénérées), via `setVehicleHold`.
+- Incidents (D63, `src/lib/incident.ts`, `src/server/incidents.ts`) : accident, panne, vol, déclarés par l'agence sur la
+  fiche réservation, clos avec leur issue. Mise hors service par `setVehicleHold`, dans la même transaction ; jamais de frais automatiques.
 - Frais de retour (D59, `src/lib/return-charges.ts`, `src/server/return-charges.ts`) : barème du propriétaire (`/admin/return-fees`,
   vide = coupé), proposition seulement, l'agence décide. `BookingCharge` hors `totalCents`, jamais modifié (retiré puis refacturé) ;
   tout calcul du solde ou de la facture rajoute `chargesTotalCents`. Jamais sur un véhicule de courtoisie.
 - Assurance : automatique, toute voiture du site est assurée (D32). `Vehicle.insurance*` reste facultatif et
   copié sur le contrat (schéma 5) ; ni alerte ni blocage.
-- E-mails coupés (D32) : annulation, permis refusé, réponse à une demande de remise. Ne pas les remettre sans
+- E-mails coupés (D32) : annulation (sauf réservation de nuit non validée, D62, envoyée par `cancelBooking`), permis refusé, réponse à une demande de remise. Ne pas les remettre sans
   le demander au porteur.
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`

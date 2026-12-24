@@ -45,6 +45,7 @@ import { getVehicleCalendar } from "@/server/appointments";
 import { getVehicleFile, listKnownGarages } from "@/server/fleet-care";
 import { isStorageConfigured } from "@/server/storage";
 import { vehicleRemovalKind } from "@/server/vehicle-removal";
+import { vehicleGaps } from "@/lib/missing-info";
 import {
   deleteAppointmentAction,
   deleteVehicleAction,
@@ -113,6 +114,7 @@ async function VehicleFile({
     (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
   );
   const when = (d: Date) => formatDateTime(format, d);
+  const gaps = vehicle.retiredAt ? [] : vehicleGaps(vehicle);
   const tab = pickTab(
     query.tab ?? (query.block === "1" || query.month ? "calendar" : undefined),
     TABS,
@@ -240,6 +242,25 @@ async function VehicleFile({
               confirm={tr("restoreConfirm")}
               action={restoreVehicleAction.bind(null, vehicle.id)}
             />
+          </div>
+        )}
+        {/* Details missing from the record: said once at the top, never blocking. */}
+        {gaps.length > 0 && (
+          <div
+            role="note"
+            className={`${PANEL} border-l-warning flex flex-wrap items-center justify-between gap-3 border-l-4 p-4`}
+          >
+            <div className="space-y-1">
+              <p className="font-medium">
+                {ta("missingInfo.label", {
+                  items: format.list(gaps.map((g) => ta(`missingInfo.vehicle.${g}`))),
+                })}
+              </p>
+              <p className="text-muted text-sm">{ta("missingInfo.hint")}</p>
+            </div>
+            <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
+              {ta("missingInfo.fixVehicle")}
+            </Link>
           </div>
         )}
         {!isStorageConfigured() && (

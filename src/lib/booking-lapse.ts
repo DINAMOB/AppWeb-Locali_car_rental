@@ -4,6 +4,8 @@
 // is this far behind, a PENDING booking lapses and the car is free again, so nothing forgotten
 // blocks it for good. The delay is the no-show rule of the rental terms (CGL art. 11: held 1 hour
 // after the planned time). Never a courtesy car (billedToPartner): the agency cancels it by hand.
+// A night booking nobody accepted (needsApproval, D62) does not get that hour: cancelled an hour
+// after the request (Booking.approvalDueAt, expireStaleBookings).
 // CONFIRMED bookings never lapse on their own: staff decides (the dashboard lists late departures).
 
 import { RENTAL_POLICY } from "./rental-policy";

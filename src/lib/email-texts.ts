@@ -20,6 +20,8 @@ export const EMAIL_GROUPS = {
     "guestBookingConfirm",
     "bookingLinkConfirm",
     "bookingReceived",
+    "nightBookingApproved",
+    "nightBookingDeclined",
     "bookingConfirmed",
     "contractToSign",
     "contractSigned",

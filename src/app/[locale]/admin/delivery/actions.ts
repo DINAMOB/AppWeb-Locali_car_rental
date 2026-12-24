@@ -20,20 +20,25 @@ export async function saveDeliverySettingsAction(
   };
   const rate = readDeliveryFee(text("ratePerKm"));
   const flat = readDeliveryFee(text("flatFee"));
+  const nightRate = readDeliveryFee(text("nightRatePerKm"));
+  const nightFlat = readDeliveryFee(text("nightFlatFee"));
+  const ok = (v: unknown, max: number): v is number => typeof v === "number" && v <= max;
   if (
-    typeof rate !== "number" ||
-    typeof flat !== "number" ||
-    rate > MAX_RATE_PER_KM_CENTS ||
-    flat > MAX_FLAT_FEE_CENTS
+    !ok(rate, MAX_RATE_PER_KM_CENTS) ||
+    !ok(flat, MAX_FLAT_FEE_CENTS) ||
+    !ok(nightRate, MAX_RATE_PER_KM_CENTS) ||
+    !ok(nightFlat, MAX_FLAT_FEE_CENTS)
   ) {
     return { error: "invalid" };
   }
-  await saveDeliverySettings({ ratePerKmCents: rate, flatFeeCents: flat });
-  await logAudit(user, {
-    action: "site.delivery",
-    targetType: "site",
-    details: { ratePerKmCents: rate, flatFeeCents: flat },
-  });
+  const settings = {
+    ratePerKmCents: rate,
+    flatFeeCents: flat,
+    nightRatePerKmCents: nightRate,
+    nightFlatFeeCents: nightFlat,
+  };
+  await saveDeliverySettings(settings);
+  await logAudit(user, { action: "site.delivery", targetType: "site", details: settings });
   refresh();
   return { saved: true };
 }

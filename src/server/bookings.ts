@@ -33,12 +33,15 @@ import {
   type PaperStage,
 } from "@/lib/paper-booking";
 import { pickOptions } from "@/lib/rental-options";
+import { needsNightApproval, nightApprovalDue } from "@/lib/night-hours";
 import { onlinePeriodError } from "@/lib/online-booking-limits";
 import { agencyEarliestStart } from "@/lib/rental-search";
 import { quoteRental } from "@/lib/rental-quote";
 import { createContract } from "./contracts";
 import { listVehicleDiscounts } from "./discounts";
 import { listVehicleOptions } from "./rental-options";
+import { sendEmailAfterResponse } from "./email";
+import { emailLocale, nightBookingDeclinedEmail } from "./email-templates";
 import { issueCreditNote, issueInvoice } from "./invoices";
 
 /**
@@ -62,6 +65,8 @@ export function guestBookingExpiry(now: Date, start: Date): Date {
  *   art. 11). Cancelled like staff would (credit note, open requests closed), reason "lapsed",
  *   without any email (D32). Never a courtesy car waiting for the partner's order form (D40):
  *   the agency answers for it and cancels it by hand (same rule in periodRules, vehicles.ts).
+ * - Night booking nobody accepted (needsApproval, D62): cancelled the same way once its hour is
+ *   over (approvalDueAt), reason "notApproved". The customer is told by email (cancelBooking).
  * Returns how many bookings were released.
  */
 export async function expireStaleBookings(now: Date): Promise<number> {
@@ -74,19 +79,24 @@ export async function expireStaleBookings(now: Date): Promise<number> {
     },
   });
   const lapsed = await prisma.booking.findMany({
-    where: { status: "PENDING", billedToPartner: false, startAt: { lt: lapseCutoff(now) } },
-    select: { id: true },
+    where: {
+      status: "PENDING",
+      billedToPartner: false,
+      OR: [
+        { startAt: { lt: lapseCutoff(now) } },
+        { needsApproval: true, expiresAt: null, approvalDueAt: { lte: now } },
+      ],
+    },
+    select: { id: true, needsApproval: true },
     orderBy: { startAt: "asc" },
     take: 50, // the rest goes on the next call
   });
   let cancelled = 0;
-  for (const { id } of lapsed) {
-    // Conditional update inside: two requests at once cancel only once. No email (D32).
-    const result = await cancelBooking(
-      id,
-      { reason: "lapsed" satisfies (typeof CANCEL_REASONS)[number], note: null },
-      now,
-    );
+  for (const { id, needsApproval } of lapsed) {
+    const reason: (typeof CANCEL_REASONS)[number] = needsApproval ? "notApproved" : "lapsed";
+    // Conditional update inside: two requests at once cancel only once. No email (D32), except
+    // for a night booking (cancelBooking).
+    const result = await cancelBooking(id, { reason, note: null }, now);
     if (result.ok) cancelled++;
   }
   return count + cancelled;
@@ -140,6 +150,8 @@ const bookingReceipt = {
   discountPercent: true,
   termsVersion: true,
   status: true,
+  expiresAt: true,
+  needsApproval: true,
   vehicle: { select: { brand: true, model: true } },
   user: { select: { email: true, name: true, locale: true } },
 } as const;
@@ -368,6 +380,10 @@ export async function createBooking(
     return { ok: false, error: "priceChanged" };
   }
 
+  // Ordered online for the night: staff accepts it first (D62). Never an agency booking.
+  const needsApproval =
+    !bookingTerms.createdByStaffName && end !== null && needsNightApproval({ start, end });
+
   const data = {
     vehicleId: vehicle.id,
     userId,
@@ -378,9 +394,13 @@ export async function createBooking(
     // A courtesy car waits for the partner's order form (number, plate and repair order, D40).
     status:
       bookingTerms.expiresAt ||
+      needsApproval ||
       (partner && !(partner.orderNumber && partner.plate && partner.repairOrder))
         ? ("PENDING" as const)
         : ("CONFIRMED" as const),
+    needsApproval,
+    // The hour staff has to answer starts now, or at the click on the link (guest booking).
+    approvalDueAt: needsApproval && !bookingTerms.expiresAt ? nightApprovalDue(now) : null,
     depositStatus: "ON_SITE" as const,
     totalCents: quote.totalCents + deliveryFeeCents,
     deliveryFeeCents,
@@ -526,7 +546,8 @@ export function listAllBookings(filter: BookingFilter = {}) {
     },
     include: {
       vehicle: { select: { brand: true, model: true, plate: true } },
-      user: { select: { name: true, email: true } },
+      // phone and licenseNumber: the "To complete" pill of the list (bookingGaps).
+      user: { select: { name: true, email: true, phone: true, licenseNumber: true } },
       inspections: { select: { kind: true } },
     },
     orderBy: { startAt: "desc" },
@@ -546,6 +567,8 @@ export type CounterPayment = {
 /** Who to tell about a status change: the customer, in their language. */
 const customerOf = {
   reference: true,
+  startAt: true,
+  endAt: true,
   user: { select: { email: true, name: true, locale: true, deletedAt: true } },
 } as const;
 
@@ -554,6 +577,8 @@ const customerOf = {
  * a concurrent change (another admin, the handover report) makes it fail instead of overwriting.
  * Cancelling frees the slot: Booking_no_overlap only covers PENDING and CONFIRMED. Returns the
  * customer to notify.
+ * No email (D32) but one: a night booking the agency refused, or let pass (D62). The customer was
+ * waiting for that answer. Not sent when they asked to cancel themselves.
  */
 export async function cancelBooking(
   bookingId: string,
@@ -576,6 +601,11 @@ export async function cancelBooking(
 
   // Status change and credit note commit together: a cancelled invoiced booking always has one.
   const changed = await prisma.$transaction(async (tx) => {
+    // Read under a lock: an approval at the same moment decides which of the two emails is true.
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const nightRequest = await tx.booking.count({
+      where: { id: bookingId, status: "PENDING", needsApproval: true, expiresAt: null },
+    });
     const { count } = await tx.booking.updateMany({
       where: {
         id: bookingId,
@@ -585,7 +615,7 @@ export async function cancelBooking(
       },
       data: { status: target, cancelledAt: now, cancelReason: why.reason, cancelNote: why.note },
     });
-    if (count !== 1) return false;
+    if (count !== 1) return null;
     await issueCreditNote(tx, bookingId, now); // no-op if it was never invoiced
     // Nothing left to answer on a cancelled booking.
     await tx.discountRequest.updateMany({
@@ -593,18 +623,50 @@ export async function cancelBooking(
       data: { status: "REJECTED", decidedAt: now },
     });
     // The customer asked to cancel: it is done, whatever reason staff picked.
-    await tx.cancellationRequest.updateMany({
+    const asked = await tx.cancellationRequest.updateMany({
       where: { bookingId, status: "PENDING" },
       data: { status: "APPROVED", decidedAt: now, decidedByName: staffName },
     });
-    return true;
+    const byCustomer = asked.count > 0 || why.reason === "customerRequest";
+    return { nightDeclined: nightRequest === 1 && !byCustomer };
   });
   if (!changed) return { ok: false as const, error: "statusChanged" as BookingStatusError };
   const customer = await prisma.booking.findUniqueOrThrow({
     where: { id: bookingId },
     select: customerOf,
   });
+  const { user, ...dates } = customer;
+  if (changed.nightDeclined && !user.deletedAt) {
+    sendEmailAfterResponse({
+      ...nightBookingDeclinedEmail(user.email, emailLocale(user.locale), user.name, dates),
+      bookingId,
+    });
+  }
   return { ok: true as const, booking: customer };
+}
+
+/**
+ * Staff accepts a night booking (D62): confirmed. Only while it waits for that and nothing else:
+ * its address proven (no expiresAt left) and its pick-up still to come. The update is conditional, so a
+ * double click or a cancellation in between changes nothing. Returns the customer to notify.
+ */
+export async function approveNightBooking(bookingId: string, now: Date) {
+  const { count } = await prisma.booking.updateMany({
+    where: {
+      id: bookingId,
+      status: "PENDING",
+      needsApproval: true,
+      expiresAt: null,
+      approvalDueAt: { gt: now },
+    },
+    data: { status: "CONFIRMED" },
+  });
+  if (count !== 1) return { ok: false as const, error: "statusChanged" as BookingStatusError };
+  const booking = await prisma.booking.findUniqueOrThrow({
+    where: { id: bookingId },
+    select: customerOf,
+  });
+  return { ok: true as const, booking };
 }
 
 export type RecordPaymentError = BookingStatusError | "paymentNotDue";

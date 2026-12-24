@@ -9,8 +9,11 @@ import { Link } from "@/i18n/navigation";
 import { formatDateTimeRange } from "@/lib/date-format";
 import { isValidDocumentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
+import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { bookingLinkState } from "@/server/booking-confirmation";
 import { confirmBookingByLinkAction } from "./actions";
+
+const NIGHT_HOURS = { from: RENTAL_POLICY.nightStartHour, to: RENTAL_POLICY.nightEndHour };
 
 export async function generateMetadata() {
   const t = await getTranslations("Booking.linkConfirm");
@@ -65,7 +68,7 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
           action={confirmBookingByLinkAction.bind(null, id, token ?? "", locale)}
           className="space-y-3"
         >
-          <p>{t("intro")}</p>
+          <p>{t(booking.needsApproval ? "introNight" : "intro", NIGHT_HOURS)}</p>
           <button type="submit" className={`${BUTTON_PRIMARY} min-h-14 max-sm:w-full`}>
             {t("button")}
           </button>
@@ -75,7 +78,9 @@ async function Confirm({ params, searchParams }: PageProps<"/[locale]/book/confi
           role="status"
           className="border-accent bg-surface rounded-control border-l-4 px-4 py-3 font-medium"
         >
-          {booking.state === "already" ? t(justConfirmed ? "confirmed" : "already") : t("expired")}
+          {booking.state === "already"
+            ? t(justConfirmed ? "confirmed" : "already")
+            : t(booking.state === "waiting" ? "waiting" : "expired")}
         </p>
       )}
       {booking.state !== "toConfirm" && (

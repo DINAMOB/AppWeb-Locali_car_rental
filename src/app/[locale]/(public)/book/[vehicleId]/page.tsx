@@ -42,6 +42,7 @@ import {
   missingProfileParts,
 } from "@/lib/driver";
 import { formatCents } from "@/lib/money";
+import { needsNightApproval } from "@/lib/night-hours";
 import { onlinePeriodError } from "@/lib/online-booking-limits";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
@@ -325,6 +326,15 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
       <div className="max-w-2xl space-y-3">
         {header}
         <p className="text-muted">{t("intro")}</p>
+        {/* Night pick-up or return (D62): said before the order, staff accepts it first. */}
+        {needsNightApproval(search) && (
+          <p role="status" className="border-accent bg-surface rounded-card border-l-4 px-4 py-3">
+            {t("nightNote", {
+              from: RENTAL_POLICY.nightStartHour,
+              to: RENTAL_POLICY.nightEndHour,
+            })}
+          </p>
+        )}
       </div>
 
       {/* Laptop: what is being bought on the right, in view while the left column (conditions,

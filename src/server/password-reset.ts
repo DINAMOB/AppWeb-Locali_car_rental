@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { nightApprovalDue } from "@/lib/night-hours";
 
 /** Whether the account can sign in with a password: read before a reset writes one. */
 export async function hasPassword(userId: string): Promise<boolean> {
@@ -23,7 +24,9 @@ export async function hasPassword(userId: string): Promise<boolean> {
  *   account with a password never is: anyone can make a booking with its address, and only the
  *   booking's own link (/book/confirm/[id]) confirms that one.
  *
- * Returns the bookings confirmed, for the staff alert.
+ * A night booking (needsApproval, D62) stays PENDING: its address is proven, staff accepts it.
+ *
+ * Returns the bookings confirmed or now waiting for staff, for the staff alert.
  */
 export async function applyPasswordReset(
   user: { id: string; emailVerified: boolean },
@@ -47,8 +50,13 @@ export async function applyPasswordReset(
     const ids = pending.map((b) => b.id);
     if (ids.length > 0) {
       await tx.booking.updateMany({
-        where: { id: { in: ids }, status: "PENDING" },
+        where: { id: { in: ids }, status: "PENDING", needsApproval: false },
         data: { expiresAt: null, status: "CONFIRMED" },
+      });
+      await tx.booking.updateMany({
+        where: { id: { in: ids }, status: "PENDING", needsApproval: true },
+        // Proven now: staff's hour to answer starts (D62).
+        data: { expiresAt: null, approvalDueAt: nightApprovalDue(now) },
       });
     }
     return ids;

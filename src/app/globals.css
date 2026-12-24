@@ -420,6 +420,8 @@ body:has([data-console]):not([data-left-console]) {
   }
 
   body {
+    /* viewport-fit=cover (layout.tsx): an iPhone held sideways keeps the text off the notch. */
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     background: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans), "Segoe UI", system-ui, sans-serif;
