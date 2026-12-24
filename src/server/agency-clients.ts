@@ -4,7 +4,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import { auth } from "@/lib/auth";
 import type { Locale } from "@/i18n/routing";
-import { noEmailAddress } from "@/lib/client-email";
+import { noEmailAddress, PAPER_RENTALS_EMAIL } from "@/lib/client-email";
 import { isValidPhone } from "@/lib/driver-form";
 import { prisma } from "@/lib/prisma";
 import { userIdsByPhone } from "./users";
@@ -108,4 +108,18 @@ export async function createClientAccount(
     }
     throw e;
   }
+}
+
+/**
+ * The customer of every rental already under way (D28): one file without email or sign-in,
+ * made the first time. `name` is used only then.
+ */
+export async function paperRentalsClient(name: string, locale: Locale): Promise<string> {
+  const user = await prisma.user.upsert({
+    where: { email: PAPER_RENTALS_EMAIL },
+    update: {},
+    create: { name, email: PAPER_RENTALS_EMAIL, locale },
+    select: { id: true },
+  });
+  return user.id;
 }

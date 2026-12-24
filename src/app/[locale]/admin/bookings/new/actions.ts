@@ -34,7 +34,7 @@ import {
 import { agencyEarliestStart, parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
 import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
-import { createClientAccount, getClient } from "@/server/agency-clients";
+import { createClientAccount, getClient, paperRentalsClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
 import { sendSignLink, signForAgency } from "@/server/booking-documents";
@@ -88,28 +88,60 @@ export async function createClientAction(pageLocale: string, formData: FormData)
 }
 
 /**
- * A rental already under way (D28), typed in to record which cars are out: no customer account
- * to find or create (owner request 2026-12-24). A file without email or sign-in is made from the
- * name typed, or a generic one, so the booking has its customer as every booking does.
+ * A rental already under way (D28): only the car and its dates (owner request 2026-12-24), to
+ * record which cars are out. No customer to find (the shared file of paper rentals), no driver
+ * details, no readings, no terms box (signed on paper), no price shown. Same createBooking as
+ * every booking: vehicle lock, overlap constraint.
  */
-export async function startPaperRentalAction(pageLocale: string, formData: FormData) {
+export async function createPaperRentalAction(
+  pageLocale: string,
+  _prev: BookingFormState,
+  formData: FormData,
+): Promise<BookingFormState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
   const locale = toLocale(pageLocale);
-  const typed = String(formData.get("name") ?? "").trim();
-  const name =
-    typed || (await getTranslations({ locale, namespace: "AgencyBooking" }))("paperDefaultName");
-  const created = await createClientAccount({ name: name.slice(0, 100), email: "" }, locale);
-  if (!created?.id) {
-    return redirect({
-      href: { pathname: "/admin/bookings/new", query: { [PAPER_PARAM]: "1", invalid: "1" } },
-      locale,
-    });
-  }
-  await logAudit(admin, { action: "user.create", targetType: "user", targetId: created.id });
-  return redirect({
-    href: { pathname: "/admin/bookings/new", query: { client: created.id, [PAPER_PARAM]: "1" } },
+  const now = new Date();
+  const field = (key: string) => {
+    const value = formData.get(key);
+    return typeof value === "string" ? value : undefined;
+  };
+  const vehicleId = field("vehicle") ?? "";
+  if (!isId(vehicleId)) return { error: "vehicleNotFound" };
+  const search = parseRentalSearch(
+    Object.fromEntries(PERIOD_PARAMS.map((key) => [key, field(key)])),
+    new Date(0),
+  );
+  if (search.kind !== "valid") return { error: "invalidDates" };
+  const period = checkPaperPeriod(search.start, search.end, now);
+  if (!period.ok) return { error: period.error };
+  const readings = parsePaperReadings(formData, period.stage);
+  if (!readings.ok) return { error: readings.error };
+  const clientId = await paperRentalsClient(
+    (await getTranslations({ locale, namespace: "AgencyBooking" }))("paperDefaultName"),
     locale,
+  );
+  const result = await createBooking(
+    clientId,
+    vehicleId,
+    { start: search.start, end: search.end },
+    0,
+    {
+      termsVersion: (await getCurrentTerms()).version,
+      termsAcceptedAt: now,
+      createdByStaffName: admin.name,
+      paper: { readings: readings.value, staffId: admin.id },
+    },
+    locale,
+    now,
+  );
+  if (!result.ok) return { error: result.error };
+  await logAudit(admin, {
+    action: "booking.create",
+    targetType: "booking",
+    targetId: result.booking.id,
+    details: { reference: result.booking.reference, paper: true },
   });
+  return redirect({ href: `/admin/bookings/${result.booking.id}`, locale });
 }
 
 /** Bound to the customer in the page. A licence change resets its verification, as usual. */

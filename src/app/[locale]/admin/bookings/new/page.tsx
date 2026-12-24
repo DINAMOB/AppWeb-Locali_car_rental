@@ -8,7 +8,7 @@ import { RATE_PARAM, readAgencyRate } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { DELIVERY_FEE_FIELD, DELIVERY_QUOTED_FIELD } from "@/lib/delivery-fee";
 import { isProfileComplete } from "@/lib/driver";
-import { checkPaperPeriod, PAPER_PARAM } from "@/lib/paper-booking";
+import { checkPaperPeriod } from "@/lib/paper-booking";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
 import {
@@ -25,6 +25,7 @@ import { resolveDelivery } from "@/server/delivery";
 import { listVehicleOptions } from "@/server/rental-options";
 import { getServicePartner } from "@/server/service-partner";
 import { getActiveVehicle, listAvailableVehicles, listBookableVehicles } from "@/server/vehicles";
+import { PaperRental } from "./_steps/paper-rental";
 import { ClientStep, type Client } from "./_steps/client-step";
 import { kindParams, KindPicker, readBookingKind } from "./_steps/kind";
 import { RentalStep } from "./_steps/rental-step";
@@ -189,84 +190,93 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
 
       <KindPicker kind={kind} query={query} />
 
-      {client ? <SaveDraftButton query={draftQuery} /> : <DraftList />}
-
-      <Step number={1} title={t("clientStep")} active={shown === 1} nav={nav(1)}>
-        <ClientStep
-          action={action}
-          q={q}
-          byEmail={byEmail}
-          invalid={!!first(query.invalid)}
-          matches={matches}
-          client={client}
+      {/* Already under way (D28): the car and its dates only, no steps (owner request 2026-12-24). */}
+      {paper ? (
+        <PaperRental
+          vehicles={allVehicles ?? []}
           locale={locale}
-          kindQuery={kindParams(kind)}
-          paper={paper}
+          defaultTime={agencyDefaultTime(now)}
         />
-      </Step>
+      ) : (
+        <>
+          {client ? <SaveDraftButton query={draftQuery} /> : <DraftList />}
 
-      {client && (
-        <Step number={2} title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
-          <RentalStep
-            action={action}
-            clientId={client.id}
-            query={query}
-            vehicles={vehicles}
-            vehicleId={vehicleId}
-            vehicle={vehicle}
-            sav={sav}
-            paper={paper}
-            kindQuery={kindParams(kind)}
-            partner={partner}
-            search={search}
-            paperPeriod={paperPeriod}
-            places={places}
-            feeRaw={feeRaw}
-            delivery={delivery}
-            rateRaw={rateRaw}
-            rate={rate}
-            offeredOptions={offeredOptions}
-            chosenOptions={chosenOptions}
-            defaultTime={agencyDefaultTime(now)}
-            recentTimes={agencyRecentTimes(now)}
-          />
-        </Step>
-      )}
-
-      {client &&
-        vehicle &&
-        (search?.kind === "valid" || search?.kind === "open") &&
-        rate?.ok &&
-        (!delivery || delivery.ok) &&
-        (!sav || partner) &&
-        (!paper || (paperPeriod?.ok ?? false)) && (
-          <Step number={3} title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
-            <AgencySummary
+          <Step number={1} title={t("clientStep")} active={shown === 1} nav={nav(1)}>
+            <ClientStep
+              action={action}
+              q={q}
+              byEmail={byEmail}
+              invalid={!!first(query.invalid)}
+              matches={matches}
               client={client}
-              vehicle={vehicle}
-              search={{ start: search.start, end: search.kind === "open" ? null : search.end }}
-              negotiatedRateCents={rate.cents}
-              partner={partner}
-              delivery={delivery?.ok ? delivery : null}
-              options={chosenOptions}
-              period={{
-                ...periodQuery(query),
-                ...(places?.pickup && { [PLACE_FIELDS.pickup]: places.pickup }),
-                ...(places?.dropoff && { [PLACE_FIELDS.dropoff]: places.dropoff }),
-                ...(places && feeRaw && { [DELIVERY_FEE_FIELD]: feeRaw }),
-                // The fee quoted here, kept by the order if the IGN does not answer then.
-                ...(places &&
-                  !feeRaw &&
-                  delivery?.ok && { [DELIVERY_QUOTED_FIELD]: String(delivery.quotedCents) }),
-                ...(paper && { [PAPER_PARAM]: "1" }),
-                ...(partner && { [PARTNER_PARAM]: "1" }),
-                ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),
-              }}
-              paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
               locale={locale}
+              kindQuery={kindParams(kind)}
             />
           </Step>
-        )}
+
+          {client && (
+            <Step number={2} title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
+              <RentalStep
+                action={action}
+                clientId={client.id}
+                query={query}
+                vehicles={vehicles}
+                vehicleId={vehicleId}
+                vehicle={vehicle}
+                sav={sav}
+                paper={paper}
+                kindQuery={kindParams(kind)}
+                partner={partner}
+                search={search}
+                paperPeriod={paperPeriod}
+                places={places}
+                feeRaw={feeRaw}
+                delivery={delivery}
+                rateRaw={rateRaw}
+                rate={rate}
+                offeredOptions={offeredOptions}
+                chosenOptions={chosenOptions}
+                defaultTime={agencyDefaultTime(now)}
+                recentTimes={agencyRecentTimes(now)}
+              />
+            </Step>
+          )}
+
+          {client &&
+            vehicle &&
+            (search?.kind === "valid" || search?.kind === "open") &&
+            rate?.ok &&
+            (!delivery || delivery.ok) &&
+            (!sav || partner) &&
+            (!paper || (paperPeriod?.ok ?? false)) && (
+              <Step number={3} title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
+                <AgencySummary
+                  client={client}
+                  vehicle={vehicle}
+                  search={{ start: search.start, end: search.kind === "open" ? null : search.end }}
+                  negotiatedRateCents={rate.cents}
+                  partner={partner}
+                  delivery={delivery?.ok ? delivery : null}
+                  options={chosenOptions}
+                  period={{
+                    ...periodQuery(query),
+                    ...(places?.pickup && { [PLACE_FIELDS.pickup]: places.pickup }),
+                    ...(places?.dropoff && { [PLACE_FIELDS.dropoff]: places.dropoff }),
+                    ...(places && feeRaw && { [DELIVERY_FEE_FIELD]: feeRaw }),
+                    // The fee quoted here, kept by the order if the IGN does not answer then.
+                    ...(places &&
+                      !feeRaw &&
+                      delivery?.ok && { [DELIVERY_QUOTED_FIELD]: String(delivery.quotedCents) }),
+                    ...(partner && { [PARTNER_PARAM]: "1" }),
+                    ...(rate.cents !== null && { [RATE_PARAM]: rateRaw }),
+                  }}
+                  paperStage={paperPeriod?.ok ? paperPeriod.stage : null}
+                  locale={locale}
+                />
+              </Step>
+            )}
+        </>
+      )}
     </article>
   );
 }

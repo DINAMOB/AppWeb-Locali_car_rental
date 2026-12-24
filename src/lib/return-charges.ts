@@ -91,8 +91,9 @@ export function proposeReturnCharges(
     endAt: Date | null;
     plannedEndAt: Date | null;
     dailyRateCents: number;
-    pickup: { fuelEighths: number } | null;
-    returned: { fuelEighths: number; createdAt: Date } | null;
+    /** A gauge not typed (null, D28) proposes no fuel fee. */
+    pickup: { fuelEighths: number | null } | null;
+    returned: { fuelEighths: number | null; createdAt: Date } | null;
   },
   s: ReturnChargeSettings,
 ): ChargeProposal[] {
@@ -104,9 +105,11 @@ export function proposeReturnCharges(
           s,
         )
       : null;
-  const fuel = b.pickup
-    ? proposeFuel({ pickupEighths: b.pickup.fuelEighths, returnEighths: b.returned.fuelEighths }, s)
-    : null;
+  const [pickupEighths, returnEighths] = [b.pickup?.fuelEighths ?? null, b.returned.fuelEighths];
+  const fuel =
+    pickupEighths !== null && returnEighths !== null
+      ? proposeFuel({ pickupEighths, returnEighths }, s)
+      : null;
   return [late, fuel].filter((p): p is ChargeProposal => p !== null);
 }
 

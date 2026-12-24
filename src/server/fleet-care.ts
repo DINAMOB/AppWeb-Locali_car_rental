@@ -230,7 +230,7 @@ export async function recordInspection(
       ok: true,
       vehicleId: booking.vehicle.id,
       vehicleHold: booking.vehicle.holdReason,
-      pickupKm: pickup?.mileageKm,
+      pickupKm: pickup?.mileageKm ?? undefined,
     };
   };
   const first = await check(await load());

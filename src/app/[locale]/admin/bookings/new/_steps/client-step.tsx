@@ -16,7 +16,7 @@ import { calendarDay, isProfileComplete } from "@/lib/driver";
 import { PHONE_PATTERN } from "@/lib/driver-form";
 import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
 import type { findClients, getClient } from "@/server/agency-clients";
-import { createClientAction, saveClientDriverAction, startPaperRentalAction } from "../actions";
+import { createClientAction, saveClientDriverAction } from "../actions";
 
 export type Client = NonNullable<Awaited<ReturnType<typeof getClient>>>;
 
@@ -30,7 +30,6 @@ export async function ClientStep({
   client,
   locale,
   kindQuery,
-  paper,
 }: {
   /** Address of this page, where the search form is sent (GET). */
   action: string;
@@ -43,11 +42,6 @@ export async function ClientStep({
   locale: string;
   /** The kind of booking chosen above the steps (SAV, paper): kept by every link and form. */
   kindQuery: Record<string, string>;
-  /**
-   * A rental already under way on paper (D28): no customer account to find or create, no driver
-   * details; a name at most (owner request 2026-12-24).
-   */
-  paper: boolean;
 }) {
   const [t, { Driver, Common }] = await Promise.all([
     getTranslations("AgencyBooking"),
@@ -62,36 +56,6 @@ export async function ClientStep({
   const kindInputs = Object.entries(kindQuery).map(([name, value]) => (
     <input key={name} type="hidden" name={name} value={value} />
   ));
-  if (paper) {
-    return client ? (
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p role="status" className="font-medium">
-          {client.name}
-        </p>
-        <Link href={pageHref()} className={BUTTON_SECONDARY}>
-          {t("changeClient")}
-        </Link>
-      </div>
-    ) : (
-      <form
-        action={startPaperRentalAction.bind(null, locale)}
-        className="bg-surface rounded-card space-y-4 p-4"
-      >
-        <p className="text-muted text-sm">{t("paperClientNote")}</p>
-        <Field label={t("paperClientName")} className="sm:max-w-md">
-          <input name="name" maxLength={100} autoComplete="off" className={FIELD_CONTROL} />
-        </Field>
-        {invalid && (
-          <p role="alert" className="text-danger text-sm">
-            {t("invalidClient")}
-          </p>
-        )}
-        <button type="submit" className={BUTTON_PRIMARY}>
-          {t("paperContinue")}
-        </button>
-      </form>
-    );
-  }
   return (
     <>
       <h3 className={SUBSECTION_TITLE}>{t("searchClient")}</h3>

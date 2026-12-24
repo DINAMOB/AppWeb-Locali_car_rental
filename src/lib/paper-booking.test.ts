@@ -32,7 +32,7 @@ describe("parsePaperReadings", () => {
     [PAPER_FIELDS.pickupFuel]: "8",
   };
 
-  it("needs the departure readings", () => {
+  it("reads the departure readings, wrong ones refused", () => {
     expect(parsePaperReadings(form(pickup), "ongoing")).toEqual({
       ok: true,
       value: {
@@ -48,15 +48,21 @@ describe("parsePaperReadings", () => {
     ).toEqual({ ok: false, error: "paperMileage" });
   });
 
-  it("needs the return readings of a finished rental, never below the departure", () => {
+  it("takes a rental without any reading (car and dates only)", () => {
+    expect(parsePaperReadings(form({}), "finished")).toEqual({
+      ok: true,
+      value: {
+        pickup: { mileageKm: null, fuelEighths: null, licenseChecked: true },
+        dropoff: { mileageKm: null, fuelEighths: null },
+      },
+    });
+  });
+
+  it("reads the return readings of a finished rental, never below the departure", () => {
     const back = { [PAPER_FIELDS.returnKm]: "45620", [PAPER_FIELDS.returnFuel]: "6" };
     expect(parsePaperReadings(form({ ...pickup, ...back }), "finished")).toMatchObject({
       ok: true,
       value: { dropoff: { mileageKm: 45620, fuelEighths: 6 } },
-    });
-    expect(parsePaperReadings(form(pickup), "finished")).toEqual({
-      ok: false,
-      error: "paperMileage",
     });
     expect(
       parsePaperReadings(form({ ...pickup, ...back, [PAPER_FIELDS.returnKm]: "100" }), "finished"),

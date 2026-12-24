@@ -43,11 +43,14 @@ export function isPaperRental(b: { createdAt: Date; startAt: Date }): boolean {
 /** URL and form field that switch the agency booking page to a paper rental. */
 export const PAPER_PARAM = "paper";
 
-/** Readings copied from the paper condition report. */
+/**
+ * Readings copied from the paper condition report. Each may be left out (null): the rental is
+ * recorded with the car and its dates only (owner request 2026-12-24).
+ */
 export type PaperReadings = {
-  pickup: { mileageKm: number; fuelEighths: number; licenseChecked: true };
+  pickup: { mileageKm: number | null; fuelEighths: number | null; licenseChecked: true };
   /** Only when the rental is finished. */
-  dropoff: { mileageKm: number; fuelEighths: number } | null;
+  dropoff: { mileageKm: number | null; fuelEighths: number | null } | null;
 };
 
 /** Form names of the paper fields (BookingForm children on the summary). */
@@ -58,10 +61,12 @@ export const PAPER_FIELDS = {
   returnFuel: "paperReturnFuel",
 } as const;
 
+/** Empty: not typed (null). Anything else must be a whole number up to `max` (else NaN). */
 const wholeNumber = (v: FormDataEntryValue | null, max: number) => {
-  if (typeof v !== "string" || !/^\d+$/.test(v.trim())) return null;
+  if (typeof v !== "string" || !v.trim()) return null;
+  if (!/^\d+$/.test(v.trim())) return Number.NaN;
   const n = Number(v.trim());
-  return n <= max ? n : null;
+  return n <= max ? n : Number.NaN;
 };
 
 export function parsePaperReadings(
@@ -70,16 +75,18 @@ export function parsePaperReadings(
 ): { ok: true; value: PaperReadings } | { ok: false; error: PaperError } {
   const pickupKm = wholeNumber(form.get(PAPER_FIELDS.pickupKm), MAX_KM);
   const pickupFuel = wholeNumber(form.get(PAPER_FIELDS.pickupFuel), 8);
-  if (pickupKm === null) return { ok: false, error: "paperMileage" };
-  if (pickupFuel === null) return { ok: false, error: "paperFuel" };
+  if (Number.isNaN(pickupKm)) return { ok: false, error: "paperMileage" };
+  if (Number.isNaN(pickupFuel)) return { ok: false, error: "paperFuel" };
   // The licence is checked with the booking's "Verify" button, the only licence check (D32).
   const pickup = { mileageKm: pickupKm, fuelEighths: pickupFuel, licenseChecked: true as const };
   if (stage === "ongoing") return { ok: true, value: { pickup, dropoff: null } };
 
   const returnKm = wholeNumber(form.get(PAPER_FIELDS.returnKm), MAX_KM);
   const returnFuel = wholeNumber(form.get(PAPER_FIELDS.returnFuel), 8);
-  if (returnKm === null) return { ok: false, error: "paperMileage" };
-  if (returnFuel === null) return { ok: false, error: "paperFuel" };
-  if (returnKm < pickupKm) return { ok: false, error: "paperReturnMileage" };
+  if (Number.isNaN(returnKm)) return { ok: false, error: "paperMileage" };
+  if (Number.isNaN(returnFuel)) return { ok: false, error: "paperFuel" };
+  if (returnKm !== null && pickupKm !== null && returnKm < pickupKm) {
+    return { ok: false, error: "paperReturnMileage" };
+  }
   return { ok: true, value: { pickup, dropoff: { mileageKm: returnKm, fuelEighths: returnFuel } } };
 }

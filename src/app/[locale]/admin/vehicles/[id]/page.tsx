@@ -560,10 +560,12 @@ async function VehicleFile({
                   {b.inspections.map((i) => (
                     <span key={i.kind} className="inline-flex flex-wrap items-center gap-2">
                       <span className={`${LABEL} text-muted`}>{t(`kind.${i.kind}`)}</span>
-                      <span className="tabular-nums">
-                        {t("km", { km: format.number(i.mileageKm) })}
-                      </span>
-                      <FuelGauge eighths={i.fuelEighths} />
+                      {i.mileageKm !== null && (
+                        <span className="tabular-nums">
+                          {t("km", { km: format.number(i.mileageKm) })}
+                        </span>
+                      )}
+                      {i.fuelEighths !== null && <FuelGauge eighths={i.fuelEighths} />}
                     </span>
                   ))}
                 </li>
