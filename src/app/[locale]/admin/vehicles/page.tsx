@@ -5,7 +5,8 @@ import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { formatDateTime } from "@/lib/date-format";
-import { fleetGroup, vehicleState } from "@/lib/vehicle-state";
+import { VEHICLE_HOLDS, fleetGroup, holdState, vehicleState } from "@/lib/vehicle-state";
+import { setVehicleHoldAction } from "./[id]/actions";
 import { BUTTON_PRIMARY } from "@/components/ui";
 import { ConsolePageHead, FILTER_BAR, PANEL } from "@/components/admin/console-panel";
 import { Link } from "@/i18n/navigation";
@@ -236,6 +237,17 @@ async function VehicleTable({
       : null;
     return { state, detail, group };
   };
+  // The state badge opens the state dialog, as on the vehicle page (owner request 2026-12-24).
+  const holdChoices = (["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
+    const s = value === "IN_SERVICE" ? "available" : holdState(value);
+    return { value, state: s, label: t(`vehicleState.${s}`), hint: th(`vehicleState.${s}`) };
+  });
+  const change = (v: (typeof vehicles)[number]) => ({
+    current: v.holdReason ?? "IN_SERVICE",
+    visible: v.active,
+    action: setVehicleHoldAction.bind(null, v.id),
+    choices: holdChoices,
+  });
   const all = vehicles.map((v) => ({ v, alerts: alertList(v), ...situation(v) }));
   const match = (k: VehicleStateFilter, r: (typeof all)[number]) =>
     matchesState(k, { state: r.state, alerts: r.alerts.length, group: r.group });
@@ -367,6 +379,7 @@ async function VehicleTable({
                     state={state}
                     label={t(`vehicleState.${state}`)}
                     detail={detail}
+                    change={change(v)}
                   />
                 </div>
                 <div className="relative z-10">{pills(alerts)}</div>
@@ -404,6 +417,7 @@ async function VehicleTable({
                         state={state}
                         label={t(`vehicleState.${state}`)}
                         detail={detail}
+                        change={change(v)}
                       />
                     </span>
                   </div>
@@ -455,6 +469,7 @@ async function VehicleTable({
                   state={state}
                   label={t(`vehicleState.${state}`)}
                   detail={detail}
+                  change={change(v)}
                 />,
                 pills(alerts),
               ])}

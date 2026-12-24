@@ -132,6 +132,19 @@ async function VehicleFile({
         : null,
   });
 
+  // The state dialog, opened by the badge or the "Change state" button (not once retired).
+  const holdChange = vehicle.retiredAt
+    ? undefined
+    : {
+        current: hold ?? "IN_SERVICE",
+        visible: vehicle.active,
+        action: setVehicleHoldAction.bind(null, vehicle.id),
+        choices: (["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
+          const s = value === "IN_SERVICE" ? "available" : holdState(value);
+          return { value, state: s, label: ta(`vehicleState.${s}`), hint: th(s) };
+        }),
+      };
+
   const place = (d: { part: CarPart | null; location: string }) =>
     [d.part && t(`parts.${d.part}`), d.location].filter(Boolean).join(" · ");
   const open = vehicle.damages.filter((d) => !d.repair);
@@ -181,7 +194,11 @@ async function VehicleFile({
                   {vehicle.plate}
                 </span>
                 <span className="text-muted tabular-nums">{vehicle.year}</span>
-                <VehicleStateBadge state={state} label={ta(`vehicleState.${state}`)} />
+                <VehicleStateBadge
+                  state={state}
+                  label={ta(`vehicleState.${state}`)}
+                  change={holdChange}
+                />
               </p>
             </div>
             {/* Phones: three equal buttons across the panel, smaller than elsewhere. */}
@@ -195,16 +212,7 @@ async function VehicleFile({
                   {tp("openPlanning")}
                 </Link>
               )}
-              {!vehicle.retiredAt && (
-                <VehicleHoldForm
-                  current={hold ?? "IN_SERVICE"}
-                  action={setVehicleHoldAction.bind(null, vehicle.id)}
-                  choices={(["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
-                    const s = value === "IN_SERVICE" ? "available" : holdState(value);
-                    return { value, state: s, label: ta(`vehicleState.${s}`), hint: th(s) };
-                  })}
-                />
-              )}
+              {holdChange && <VehicleHoldForm {...holdChange} />}
             </div>
           </div>
         </div>

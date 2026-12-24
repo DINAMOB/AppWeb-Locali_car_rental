@@ -406,6 +406,18 @@ export async function setVehicleHold(
   return count === 1;
 }
 
+/**
+ * Shown on the site or not (Vehicle.active), from the state dialog. A car that left the fleet
+ * stays hidden (restore it instead). Returns whether it changed.
+ */
+export async function setVehicleVisible(vehicleId: string, visible: boolean) {
+  const { count } = await prisma.vehicle.updateMany({
+    where: { id: vehicleId, retiredAt: null, active: !visible },
+    data: { active: visible },
+  });
+  return count === 1;
+}
+
 export type SaveVehicleResult = { ok: true; id: string } | { ok: false; error: VehicleFormError };
 
 const isPlateTaken = (e: unknown) =>

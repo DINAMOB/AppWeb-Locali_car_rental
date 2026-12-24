@@ -20,7 +20,7 @@ import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin, staffRouteAllowed } from "@/server/auth";
 import { notFound } from "next/navigation";
 import { logRepair, recordInspection, reportDamage } from "@/server/fleet-care";
-import { setDailyRate, setVehicleHold } from "@/server/vehicles";
+import { setDailyRate, setVehicleHold, setVehicleVisible } from "@/server/vehicles";
 import { VEHICLE_HOLDS } from "@/lib/vehicle-state";
 import { deleteVehicle, restoreVehicle, retireVehicle } from "@/server/vehicle-removal";
 import { redirect } from "@/i18n/navigation";
@@ -171,17 +171,38 @@ export async function setVehicleHoldAction(
 ): Promise<AdminFormState> {
   const { user } = await requireAdmin("FLEET");
   const parsed = z
-    .object({ vehicleId: z.uuid(), hold: z.enum([...VEHICLE_HOLDS, "IN_SERVICE"]) })
-    .safeParse({ vehicleId, hold: form.get("hold") });
+    .object({
+      vehicleId: z.uuid(),
+      hold: z.enum([...VEHICLE_HOLDS, "IN_SERVICE"]).optional(),
+      // "Shown on the site" (Vehicle.active), in the same dialog: absent = unchanged.
+      visible: z.enum(["on", "off"]).optional(),
+    })
+    .safeParse({
+      vehicleId,
+      hold: form.get("hold") ?? undefined,
+      visible: form.get("visible") ?? undefined,
+    });
   if (!parsed.success) return { error: "invalidForm" };
-  const hold = parsed.data.hold === "IN_SERVICE" ? null : parsed.data.hold;
-  if (!(await setVehicleHold(vehicleId, hold))) return { error: "statusChanged" };
-  await logAudit(user, {
-    action: hold ? "vehicle.hold" : "vehicle.release",
-    targetType: "vehicle",
-    targetId: vehicleId,
-    ...(hold && { details: { hold } }),
-  });
+  const { hold: picked, visible } = parsed.data;
+  if (picked) {
+    const hold = picked === "IN_SERVICE" ? null : picked;
+    if (!(await setVehicleHold(vehicleId, hold))) return { error: "statusChanged" };
+    await logAudit(user, {
+      action: hold ? "vehicle.hold" : "vehicle.release",
+      targetType: "vehicle",
+      targetId: vehicleId,
+      ...(hold && { details: { hold } }),
+    });
+  }
+  if (visible) {
+    if (!(await setVehicleVisible(vehicleId, visible === "on"))) return { error: "statusChanged" };
+    await logAudit(user, {
+      action: "vehicle.update",
+      targetType: "vehicle",
+      targetId: vehicleId,
+      details: { fields: ["active"], active: visible === "on" },
+    });
+  }
   refresh();
   return { done: true };
 }

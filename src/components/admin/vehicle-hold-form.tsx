@@ -1,7 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import type { AdminFormState } from "@/lib/admin-action";
 import type { VehicleState } from "@/lib/vehicle-state";
@@ -25,24 +33,36 @@ export type VehicleHoldChoice = {
 };
 
 /**
- * What keeps the car in (D49): one button opens a dialog where the agency ticks a state and
- * saves. Labels and hints come translated from the page. "Rented" is not offered: the
- * handover says it.
+ * What keeps the car in (D49), and whether the site shows it: a button opens a dialog where the
+ * agency ticks a state and saves. Labels and hints come translated from the page. "Rented" is
+ * not offered: the handover says it. `trigger`: the state badge itself opens the dialog (owner
+ * request 2026-12-24: tapping "Unavailable" only showed a tooltip).
  */
 export function VehicleHoldForm({
   action,
   current,
+  visible,
   choices,
+  trigger,
+  triggerLabel,
 }: {
   action: (state: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   /** The saved value ("IN_SERVICE" or a VehicleHold). */
   current: string;
+  /** Vehicle.active: shown on the site. */
+  visible: boolean;
   choices: VehicleHoldChoice[];
+  trigger?: ReactNode;
+  /** Read by screen readers on the badge trigger, e.g. "Unavailable, change the state". */
+  triggerLabel?: string;
 }) {
   const t = useTranslations("Admin");
+  const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const [state, formAction, pending] = useActionState(action, {});
   const [picked, setPicked] = useState(current);
+  const [shown, setShown] = useState(visible);
+  const unchanged = picked === current && shown === visible;
 
   // Saved: the page refreshes with the new badge, the dialog closes.
   useEffect(() => {
@@ -51,17 +71,31 @@ export function VehicleHoldForm({
 
   const open = () => {
     setPicked(current);
+    setShown(visible);
     dialog.current?.showModal();
   };
 
   return (
     <>
-      <button type="button" data-tour="vehicle-hold" onClick={open} className={BUTTON_SECONDARY}>
-        {t("vehicleHold.open")}
-      </button>
+      {trigger ? (
+        <button
+          type="button"
+          onClick={open}
+          aria-label={triggerLabel}
+          aria-haspopup="dialog"
+          // Above a row's stretched link (lists): the badge opens the dialog, not the car.
+          className="relative z-10 rounded-full"
+        >
+          {trigger}
+        </button>
+      ) : (
+        <button type="button" data-tour="vehicle-hold" onClick={open} className={BUTTON_SECONDARY}>
+          {t("vehicleHold.open")}
+        </button>
+      )}
       <dialog
         ref={dialog}
-        aria-labelledby="vehicle-hold-title"
+        aria-labelledby={titleId}
         // Click on the backdrop (the dialog itself, outside its content) closes it.
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
@@ -71,18 +105,23 @@ export function VehicleHoldForm({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (picked === current) return dialog.current?.close();
+            if (unchanged) return dialog.current?.close();
             // Back in service: offered to customers again, so the agency checks it is ready.
-            if (picked === "IN_SERVICE" && !window.confirm(t("vehicleHold.releaseConfirm"))) {
+            if (
+              picked !== current &&
+              picked === "IN_SERVICE" &&
+              !window.confirm(t("vehicleHold.releaseConfirm"))
+            ) {
               return;
             }
             const data = new FormData();
-            data.set("hold", picked);
+            if (picked !== current) data.set("hold", picked);
+            if (shown !== visible) data.set("visible", shown ? "on" : "off");
             startTransition(() => formAction(data));
           }}
         >
           <div className="space-y-1 border-b px-5 py-4">
-            <h2 id="vehicle-hold-title" className="text-lg font-semibold">
+            <h2 id={titleId} className="text-lg font-semibold">
               {t("vehicleHold.title")}
             </h2>
             <p className="text-muted text-sm">{t("vehicleHold.intro")}</p>
@@ -125,6 +164,20 @@ export function VehicleHoldForm({
               );
             })}
           </fieldset>
+          <label className="flex cursor-pointer items-start gap-3 border-t px-6 py-3">
+            <input
+              type="checkbox"
+              checked={shown}
+              onChange={(e) => setShown(e.target.checked)}
+              className="accent-primary mt-1 size-4 shrink-0"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block font-medium">{t("vehicleHold.visible")}</span>
+              <span className="text-muted mt-0.5 block text-sm">
+                {t("vehicleHold.visibleHint")}
+              </span>
+            </span>
+          </label>
           {state.error && (
             <p role="alert" className="text-danger px-5 pb-2 text-sm">
               {t(`errors.${state.error}`)}
@@ -140,7 +193,7 @@ export function VehicleHoldForm({
             </button>
             <button
               type="submit"
-              disabled={pending || picked === current}
+              disabled={pending || unchanged}
               aria-busy={pending}
               className={BUTTON_PRIMARY}
             >
