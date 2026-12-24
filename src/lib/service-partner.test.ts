@@ -71,6 +71,35 @@ describe("readPlate", () => {
 });
 
 describe("findOrderDetails", () => {
+  it("reads the CFAO subcontracting order form by its shapes", () => {
+    // As tesseract gives it: labels and values in two blocks, a VIN and a model code around.
+    const text = [
+      "Bon de Commande de Sous Traitance 30. novembre 2026",
+      "CFAO MOBILITY RUN Page 1",
+      "Société prenant en charge le véhicule 300542",
+      "Numero de Sous Traitance CAP89999",
+      "Nom LOCALI",
+      "Code Postal/Ville 97490STE CLOTI STE CLOTILDE",
+      "N° D'OR OR352660 - HL-598-RV",
+      "Description de l'intervention Travaux Extérieurs Location",
+      "No. du Contact CO126453",
+      "Date commande 30/11/26",
+      "VIN N° Immat. N° Modèle Modèle Kilométrage Type",
+      "VR7BAHPY0SE073548 HL-598-RV C4-MA-145-A-H C4 MAX HYBRIDE 145 BA - 31 000",
+    ].join("\n");
+    expect(findOrderDetails(text)).toEqual({
+      orderNumber: "CAP89999",
+      plate: "HL-598-RV",
+      repairOrder: "OR352660",
+    });
+  });
+  it("fixes the digits the reading confuses, plate beside the OR first", () => {
+    expect(findOrderDetails("CAP 8999O\nN° D'OR\nOR35266O — GE 101 AE\nAB-123-CD")).toEqual({
+      orderNumber: "CAP89990",
+      plate: "GE-101-AE",
+      repairOrder: "OR352660",
+    });
+  });
   it("reads the order number after its label and the plate", () => {
     const text =
       "CITROEN SAINT-DENIS\nBon de commande N° : 784512\nVéhicule : C3 immat. GE 101 AE\n";

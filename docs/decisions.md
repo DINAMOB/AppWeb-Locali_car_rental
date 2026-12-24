@@ -726,7 +726,7 @@ intégrée ne sait pas écrire l'espace fine insécable de `Intl` (remplacée pa
 
 **E-mails avec pièce jointe** (le lien reste) : contrat à signer et nouveau
 « contrat signé » (envoyé quand la seconde signature complète le document, avenants compris), facture du client (avec
-l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (la facture seule : le
+l'avoir après une correction, désormais envoyée au client aussi), facture du partenaire SAV (la facture et la photo du bon de commande, depuis le 24/12/2026 ; le
 contrat signé porte des données du conducteur et reste derrière le lien). Les pièces jointes sont fabriquées au
 moment de l'envoi, dans `after()` (`Email.attachments`, fonction paresseuse) : la page n'attend jamais un PDF. Si la
 fabrication échoue ou dépasse 8 Mo, l'e-mail part **sans** pièce jointe (le lien suffit) et le serveur trace
@@ -776,3 +776,19 @@ Si l'orange de la charte change, les changer avec (`docs/charte-graphique.md`).
 Écartés : PDF fabriqué par un navigateur sans tête (Chromium dans l'image, lourd), PDF stocké à l'émission (un
 fichier de plus à sauvegarder et purger, alors que le contenu figé suffit à le refaire), modification d'un document
 émis depuis l'espace (interdit : avoir ou avenant).
+
+### D62. Départ ou retour de nuit : validation par l'agence — Pris (porteur, 24/12/2026)
+
+Une réservation **en ligne** (avec ou sans compte) dont le départ ou le retour tombe entre 19 h (inclus) et 7 h (exclu),
+heure de l'agence, n'est plus confirmée d'office (exception à D32) : elle reste `PENDING` (`Booking.needsApproval`)
+et bloque le véhicule. Sans compte, le client clique d'abord sur son lien. L'agence (droit Réservations) est alertée, puis
+valide en haut de la fiche (`approveNightBooking`, e-mail « réservation de nuit validée ») ou refuse par l'annulation
+habituelle. Sans validation **à l'heure de départ**, `expireStaleBookings` l'annule (motif `notApproved`). Refus ou
+absence de validation : le client reçoit l'e-mail « réservation indisponible » (seule exception aux e-mails
+d'annulation coupés par D32, demande du porteur du 24/12/2026), sauf s'il a lui-même demandé l'annulation. La règle est annoncée au client avant la commande, sur sa réservation et dans l'e-mail « réservation reçue ».
+
+Horaires : `RENTAL_POLICY.nightStartHour` et `nightEndHour` ; règle pure dans `src/lib/night-hours.ts`. Une
+prolongation en ligne avec un retour de nuit n'est plus acceptée seule : l'agence répond (D57). Les réservations prises
+par l'agence ne sont pas concernées. Celles faites en ligne avant cette règle gardent leur état.
+
+À faire : les CGL en vigueur disent encore que la réservation est confirmée dès la commande et que la prolongation est acceptée immédiatement ; publier une nouvelle version.

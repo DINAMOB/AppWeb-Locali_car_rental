@@ -5,7 +5,7 @@ import { hasRealEmail } from "@/lib/client-email";
 import { prisma } from "@/lib/prisma";
 import { logAudit } from "./audit";
 import { getContract, signatureContext, signContract } from "./contracts";
-import { contractAttachment, invoiceAttachments } from "./document-emails";
+import { contractAttachment, invoiceAttachments, orderScanAttachments } from "./document-emails";
 import { sendEmailAfterResponse } from "./email";
 import {
   contractSignedEmail,
@@ -193,8 +193,12 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
       driver: booking.driverName ?? booking.user.name,
     }),
     bookingId,
-    // The invoice only: the signed contract holds driver data, it stays behind the link (D61).
-    attachments: invoiceAttachments([invoice.id], locale),
+    // The invoice and the photo of the partner's order form; the signed contract holds driver
+    // data, it stays behind the link (D61).
+    attachments: async () => [
+      ...(await invoiceAttachments([invoice.id], locale)()),
+      ...(await orderScanAttachments(bookingId)()),
+    ],
   });
   return true;
 }
