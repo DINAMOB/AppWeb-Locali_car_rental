@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 
+import { StaffToConsole } from "@/components/staff-to-console";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { endOrOpen } from "@/lib/open-end";
 import { Suspense } from "react";
@@ -22,9 +23,13 @@ export async function generateMetadata() {
 
 export default function AccountPage() {
   return (
-    <Suspense fallback={<Loading />}>
-      <Dashboard />
-    </Suspense>
+    <>
+      {/* A team member is sent to the back office (two separate environments). */}
+      <StaffToConsole />
+      <Suspense fallback={<Loading />}>
+        <Dashboard />
+      </Suspense>
+    </>
   );
 }
 

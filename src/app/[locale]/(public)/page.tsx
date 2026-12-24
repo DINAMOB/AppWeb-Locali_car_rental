@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
+import { StaffToConsole } from "@/components/staff-to-console";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -62,6 +63,8 @@ export default function HomePage({ searchParams }: Props) {
 
   return (
     <>
+      {/* A team member is sent to the back office (two separate environments). */}
+      <StaffToConsole />
       <Suspense fallback={null}>
         <StaffToBackOffice searchParams={searchParams} />
       </Suspense>

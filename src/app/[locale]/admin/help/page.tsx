@@ -41,11 +41,6 @@ async function Guide() {
       <NextIntlClientProvider messages={{ HelpSearch }}>
         <HelpSections sections={t.raw("admin.sections") as HelpSection[]} />
       </NextIntlClientProvider>
-      {/* What customers read, to answer them with the same words. */}
-      <Link href="/help" className={ACTION_LINK}>
-        {t("admin.customerHelp")}
-        <span aria-hidden="true">→</span>
-      </Link>
     </article>
   );
 }
