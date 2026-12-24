@@ -1026,16 +1026,16 @@
     "vehicleHold": {
       "open": "Changer l'état",
       "title": "État du véhicule",
-      "intro": "Hors de « Disponible », le véhicule n'est plus proposé aux clients et ses clés ne peuvent pas être remises.",
+      "intro": "Hors « Disponible » : pas proposé aux clients, clés bloquées.",
       "cancel": "Annuler",
       "save": "Enregistrer",
       "current": "actuel",
       "visible": "Affiché sur le site",
-      "visibleHint": "Décoché : masqué du site, les clients ne le voient pas. Ses réservations ne sont pas annulées.",
+      "visibleHint": "Décoché : masqué du site, réservations gardées.",
       "change": "{state}, changer l'état",
       "endAppointment": "Le terminer maintenant : le véhicule est revenu",
       "appointmentRunning": "En cours : {appointment}. Tant qu'il dure, la pastille l'affiche.",
-      "rented": "En location ({reference}), retour prévu le {date} : la pastille affiche « En location » jusqu'à l'état des lieux de retour. L'état choisi ici compte après le retour.",
+      "rented": "En location ({reference}) jusqu'au {date}. L'état choisi s'applique au retour.",
       "afterReturn": "après le retour",
       "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
     },
@@ -4181,13 +4181,13 @@
     },
     "vehicleState": {
       "rented": "Clés remises à un client, état des lieux de retour pas encore fait.",
-      "waiting": "Rendu, à nettoyer et contrôler : à remettre en service. Pas proposé aux clients.",
-      "garage": "Au garage (réparation, révision) : pas proposé aux clients.",
-      "technicalInspection": "Au contrôle technique, ou contrôle technique dépassé : ne doit pas sortir.",
-      "unavailable": "Indisponible pour une autre raison : pas proposé aux clients.",
-      "outOfOrder": "Hors service (panne, dégât majeur) : ne doit pas sortir.",
+      "waiting": "À nettoyer et contrôler.",
+      "garage": "Réparation ou révision.",
+      "technicalInspection": "Contrôle technique en cours ou dépassé.",
+      "unavailable": "Pour une autre raison.",
+      "outOfOrder": "Panne ou dégât majeur.",
       "hidden": "Masqué du site : les clients ne le voient pas et ne peuvent pas le réserver.",
-      "available": "Prêt à partir et proposé aux clients."
+      "available": "Proposé aux clients."
     },
     "summaryBlocking": "Véhicules avec au moins un problème qui empêche de les louer ou qui demande d'agir tout de suite (retard, dégât majeur, contrôle technique ou révision dépassés, assurance manquante).",
     "summaryToPlan": "Véhicules avec une échéance à prévoir, sans urgence : contrôle technique ou révision bientôt, dégât mineur à réparer, assurance qui arrive à terme.",
@@ -4813,10 +4813,13 @@
       "orderNumber": "N° de bon de commande",
       "plate": "Immatriculation du véhicule du client",
       "repairOrder": "N° d'ordre de réparation",
-      "scan": "Scanner le bon de commande",
+      "scan": "Importer le bon (photo ou PDF)",
       "reading": "Lecture du bon…",
       "read": "Bon lu : vérifiez le numéro, l'immatriculation et l'ordre de réparation.",
-      "readFailed": "Lecture impossible : tapez le numéro, l'immatriculation et l'ordre de réparation."
+      "readFailed": "Lecture impossible : tapez le numéro, l'immatriculation et l'ordre de réparation.",
+      "photo": "Prendre en photo",
+      "imported": "Bon importé : tapez le numéro, l'immatriculation et l'ordre de réparation.",
+      "badFile": "Ce fichier ne peut pas être gardé : prenez le bon en photo ou importez une photo ou une capture d'écran (PDF simple de 15 Mo au plus)."
     },
     "errors": {
       "orderNumberRequired": "Indiquez le numéro du bon de commande.",

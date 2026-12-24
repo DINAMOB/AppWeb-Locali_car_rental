@@ -28,7 +28,7 @@ export function kindParams(kind: BookingKind): Record<string, string> {
   return kind === "paper" ? { [PAPER_PARAM]: "1" } : kind === "sav" ? { [PARTNER_PARAM]: "1" } : {};
 }
 
-/** Same page, another kind: what was typed (customer, car, dates) is kept. */
+/** Same page, another kind: what was typed (customer, car, dates) is kept, step 2 open. */
 function kindHref(query: Query, kind: BookingKind) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
@@ -36,6 +36,9 @@ function kindHref(query: Query, kind: BookingKind) {
     for (const v of Array.isArray(value) ? value : [value]) params.append(key, v);
   }
   for (const [key, value] of Object.entries(kindParams(kind))) params.set(key, value);
+  // Customer already chosen: back to the rental step, where the car, dates and price change with
+  // the kind. Without it the phone jumped to the summary, the car fixed (owner report 2026-12-24).
+  if (params.has("client") && kind !== "paper") params.set(STEP_PARAM, "2");
   const search = params.toString();
   return search ? `/admin/bookings/new?${search}` : "/admin/bookings/new";
 }

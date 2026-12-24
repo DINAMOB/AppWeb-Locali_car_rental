@@ -1026,16 +1026,16 @@
     "vehicleHold": {
       "open": "Change state",
       "title": "Vehicle state",
-      "intro": "Unless “Available”, the vehicle is not offered to customers and its keys cannot be handed over.",
+      "intro": "Unless “Available”: not offered to customers, keys blocked.",
       "cancel": "Cancel",
       "save": "Save",
       "current": "current",
       "visible": "Shown on the site",
-      "visibleHint": "Unticked: hidden from the site, customers do not see it. Its bookings are not cancelled.",
+      "visibleHint": "Unticked: hidden from the site, bookings kept.",
       "change": "{state}, change the state",
       "endAppointment": "End it now: the vehicle is back",
       "appointmentRunning": "Under way: {appointment}. While it lasts, the badge shows it.",
-      "rented": "Rented ({reference}), due back on {date}: the badge shows “Rented” until the return inspection. The state picked here counts after the return.",
+      "rented": "Rented ({reference}) until {date}. The state picked applies on return.",
       "afterReturn": "after the return",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
@@ -4181,13 +4181,13 @@
     },
     "vehicleState": {
       "rented": "Keys handed to a customer, return report not done yet.",
-      "waiting": "Returned, to clean and check: put it back in service. Not offered to customers.",
-      "garage": "At the garage (repair, servicing): not offered to customers.",
-      "technicalInspection": "At the technical inspection, or inspection overdue: must not go out.",
-      "unavailable": "Unavailable for another reason: not offered to customers.",
-      "outOfOrder": "Out of order (breakdown, major damage): must not go out.",
+      "waiting": "To clean and check.",
+      "garage": "Repair or servicing.",
+      "technicalInspection": "Technical inspection under way or overdue.",
+      "unavailable": "For another reason.",
+      "outOfOrder": "Breakdown or major damage.",
       "hidden": "Hidden from the site: customers neither see nor book it.",
-      "available": "Ready to go and offered to customers."
+      "available": "Offered to customers."
     },
     "summaryBlocking": "Vehicles with at least one problem that stops renting them or needs action now (late return, major damage, inspection or service overdue, missing insurance).",
     "summaryToPlan": "Vehicles with something to plan, not urgent: inspection or service soon, minor damage to repair, insurance ending.",
@@ -4813,10 +4813,13 @@
       "orderNumber": "Order form number",
       "plate": "Plate of the customer's car",
       "repairOrder": "Repair order number",
-      "scan": "Scan the order form",
+      "scan": "Import the order form (photo or PDF)",
       "reading": "Reading the order form…",
       "read": "Order form read: check the number, the plate and the repair order.",
-      "readFailed": "Could not read it: type the number, the plate and the repair order."
+      "readFailed": "Could not read it: type the number, the plate and the repair order.",
+      "photo": "Take a photo",
+      "imported": "Order form imported: type the number, the plate and the repair order.",
+      "badFile": "This file cannot be kept: take a photo of the order form or import a photo or a screenshot (plain PDF of 15 MB at most)."
     },
     "errors": {
       "orderNumberRequired": "Give the order form number.",
