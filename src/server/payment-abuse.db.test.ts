@@ -156,6 +156,15 @@ describe("keys", () => {
 });
 
 describe("extension", () => {
+  it("keeps the discount of the booking, even past its longest duration (owner's decision)", async () => {
+    await prisma.discount.create({
+      data: { name: "Short", percent: 50, minDays: 1, maxDays: 2 },
+    });
+    const id = await book(inDays(2), inDays(4), {}, 4000);
+    expect(await extend(id, inDays(12))).toEqual({ sent: true });
+    expect(await load(id)).toMatchObject({ endAt: inDays(12), totalCents: 20_000 });
+  });
+
   it("never paid can be withdrawn once, a paid one cannot", async () => {
     const id = await book(inDays(1), inDays(2));
     await payAtCounter(id);

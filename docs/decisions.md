@@ -902,4 +902,5 @@ Tests : `account-links`, `booking-abuse`, `payment-abuse`, `staff-abuse`, `partn
 
 **Ordre des verrous** : la réservation (`FOR UPDATE`), puis le véhicule (`lockVehicle`). L'inverse crée des interblocages.
 
-Reste au porteur : une remise limitée à une durée maximale suit aujourd'hui une prolongation qui la dépasse (CGL art. 12).
+**Remise et prolongation** — Pris (porteur, 24/12/2026) : la remise d'une réservation vaut pour toute la location,
+prolongation comprise, même quand la remise est limitée à une durée que la prolongation dépasse (CGL art. 12).
