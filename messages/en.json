@@ -995,6 +995,8 @@
       "visible": "Shown on the site",
       "visibleHint": "Unticked: hidden from the site, customers do not see it. Its bookings are not cancelled.",
       "change": "{state}, change the state",
+      "endAppointment": "End it now: the vehicle is back",
+      "appointmentRunning": "Under way: {appointment}. While it lasts, the badge shows it.",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
     "returnCharges": {
@@ -2531,7 +2533,8 @@
       },
       "appointment": {
         "create": "Vehicle appointment added",
-        "delete": "Vehicle appointment deleted"
+        "delete": "Vehicle appointment deleted",
+        "end": "Vehicle appointment ended early"
       },
       "inspection": {
         "pickup": "Pick-up report (keys handed over)",

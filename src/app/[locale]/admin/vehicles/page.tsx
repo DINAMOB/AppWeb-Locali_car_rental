@@ -245,6 +245,13 @@ async function VehicleTable({
   const change = (v: (typeof vehicles)[number]) => ({
     current: v.holdReason ?? "IN_SERVICE",
     visible: v.active,
+    running: v.appointments[0] && {
+      id: v.appointments[0].id,
+      text: t("vehicleState.backOn", {
+        kind: ta(v.appointments[0].kind),
+        date: formatDateTime(format, v.appointments[0].endAt),
+      }),
+    },
     action: setVehicleHoldAction.bind(null, v.id),
     choices: holdChoices,
   });

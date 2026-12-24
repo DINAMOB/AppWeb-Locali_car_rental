@@ -20,6 +20,7 @@ export const AUDIT_ACTIONS = [
   "option.disable",
   "appointment.create",
   "appointment.delete",
+  "appointment.end",
   "inspection.pickup",
   "inspection.return",
   "damage.report",
