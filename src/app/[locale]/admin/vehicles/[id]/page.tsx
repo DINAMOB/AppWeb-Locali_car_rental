@@ -120,11 +120,14 @@ async function VehicleFile({
   const tc = await getTranslations("Cars");
   // What the car is doing now, same badge as the fleet list.
   const hold = maintenance?.holdReason ?? vehicle.holdReason;
+  // From the list of what is not over yet, not the displayed month: on another month the
+  // running appointment was missed and the badge disagreed with the list.
+  const running = calendar.upcoming.find((a) => a.startAt <= now);
   const state = vehicleState({
     active: vehicle.active,
     hold,
     out: !!current,
-    appointment: calendar.appointments.find((a) => a.startAt <= now && a.endAt > now)?.kind,
+    appointment: running?.kind,
     blocker: maintenance?.majorDamage
       ? "majorDamage"
       : maintenance?.alerts.some((a) => a.kind === "inspection" && a.overdue)
@@ -138,6 +141,13 @@ async function VehicleFile({
     : {
         current: hold ?? "IN_SERVICE",
         visible: vehicle.active,
+        running: running && {
+          id: running.id,
+          text: ta("vehicleState.backOn", {
+            kind: tap(`kind.${running.kind}`),
+            date: when(running.endAt),
+          }),
+        },
         action: setVehicleHoldAction.bind(null, vehicle.id),
         choices: (["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
           const s = value === "IN_SERVICE" ? "available" : holdState(value);

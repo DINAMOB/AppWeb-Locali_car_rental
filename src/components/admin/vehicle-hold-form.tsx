@@ -45,6 +45,7 @@ export function VehicleHoldForm({
   choices,
   trigger,
   triggerLabel,
+  running,
 }: {
   action: (state: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   /** The saved value ("IN_SERVICE" or a VehicleHold). */
@@ -55,6 +56,8 @@ export function VehicleHoldForm({
   trigger?: ReactNode;
   /** Read by screen readers on the badge trigger, e.g. "Unavailable, change the state". */
   triggerLabel?: string;
+  /** Appointment under way (it shows on the badge before the state): id and translated summary. */
+  running?: { id: string; text: string };
 }) {
   const t = useTranslations("Admin");
   const titleId = useId();
@@ -62,7 +65,8 @@ export function VehicleHoldForm({
   const [state, formAction, pending] = useActionState(action, {});
   const [picked, setPicked] = useState(current);
   const [shown, setShown] = useState(visible);
-  const unchanged = picked === current && shown === visible;
+  const [endNow, setEndNow] = useState(false);
+  const unchanged = picked === current && shown === visible && !endNow;
 
   // Saved: the page refreshes with the new badge, the dialog closes.
   useEffect(() => {
@@ -72,6 +76,7 @@ export function VehicleHoldForm({
   const open = () => {
     setPicked(current);
     setShown(visible);
+    setEndNow(false);
     dialog.current?.showModal();
   };
 
@@ -117,6 +122,7 @@ export function VehicleHoldForm({
             const data = new FormData();
             if (picked !== current) data.set("hold", picked);
             if (shown !== visible) data.set("visible", shown ? "on" : "off");
+            if (endNow && running) data.set("endAppointment", running.id);
             startTransition(() => formAction(data));
           }}
         >
@@ -126,6 +132,22 @@ export function VehicleHoldForm({
             </h2>
             <p className="text-muted text-sm">{t("vehicleHold.intro")}</p>
           </div>
+          {/* Without this the badge kept "Unavailable" whatever was saved (owner report
+              2026-12-24): a running appointment shows before the state. */}
+          {running && (
+            <div className="border-warning bg-warning/10 rounded-control mx-3 mt-3 space-y-2 border px-3 py-2.5 text-sm">
+              <p>{t("vehicleHold.appointmentRunning", { appointment: running.text })}</p>
+              <label className="flex cursor-pointer items-start gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  checked={endNow}
+                  onChange={(e) => setEndNow(e.target.checked)}
+                  className="accent-primary mt-1 size-4 shrink-0"
+                />
+                {t("vehicleHold.endAppointment")}
+              </label>
+            </div>
+          )}
           <fieldset className="max-h-[60svh] overflow-y-auto px-3 py-3">
             <legend className="sr-only">{t("vehicleHold.title")}</legend>
             {choices.map((c) => {
@@ -142,7 +164,11 @@ export function VehicleHoldForm({
                     name="hold"
                     value={c.value}
                     checked={checked}
-                    onChange={() => setPicked(c.value)}
+                    onChange={() => {
+                      setPicked(c.value);
+                      // "Available" while an appointment runs: it must end, or nothing shows.
+                      if (c.value === "IN_SERVICE" && running) setEndNow(true);
+                    }}
                     className="accent-primary mt-1 size-4 shrink-0"
                   />
                   <span className="min-w-0 flex-1">

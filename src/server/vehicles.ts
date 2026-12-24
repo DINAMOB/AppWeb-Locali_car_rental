@@ -356,7 +356,7 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
       // At the garage right now (an appointment running): the "at the garage" badge.
       appointments: {
         where: { startAt: { lte: new Date() }, endAt: { gt: new Date() } },
-        select: { kind: true, endAt: true },
+        select: { id: true, kind: true, endAt: true },
         take: 1,
       },
       // Out with a customer now (same rule as operationalVehicle): the "rented" badge.

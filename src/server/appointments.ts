@@ -139,6 +139,20 @@ export async function deleteAppointment(appointmentId: string) {
   return found;
 }
 
+/**
+ * Ends now an appointment under way (state dialog: the car came back early). Its start stays,
+ * so the history keeps it. Returns what was ended, or null if it is not running any more.
+ */
+export async function endAppointmentNow(appointmentId: string, vehicleId: string, now: Date) {
+  const found = await prisma.vehicleAppointment.findFirst({
+    where: { id: appointmentId, vehicleId, startAt: { lt: now }, endAt: { gt: now } },
+    select: { id: true, kind: true, endAt: true },
+  });
+  if (!found) return null;
+  await prisma.vehicleAppointment.update({ where: { id: found.id }, data: { endAt: now } });
+  return found;
+}
+
 /** What occupies one vehicle in [from, to): bookings that hold or held it, and appointments. */
 export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date, now: Date) {
   await expireStaleBookings(now);

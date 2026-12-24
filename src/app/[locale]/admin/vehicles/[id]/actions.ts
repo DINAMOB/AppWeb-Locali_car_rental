@@ -14,7 +14,7 @@ import {
 } from "@/lib/fleet-care";
 import { MAX_DAILY_RATE_CENTS } from "@/lib/agency-rate";
 import { parseAppointmentForm, type AppointmentError } from "@/lib/appointments";
-import { createAppointment, deleteAppointment } from "@/server/appointments";
+import { createAppointment, deleteAppointment, endAppointmentNow } from "@/server/appointments";
 import { logAudit } from "@/server/audit";
 import type { AdminActionState, AdminFormState } from "@/lib/admin-action";
 import { requireAdmin, staffRouteAllowed } from "@/server/auth";
@@ -176,14 +176,27 @@ export async function setVehicleHoldAction(
       hold: z.enum([...VEHICLE_HOLDS, "IN_SERVICE"]).optional(),
       // "Shown on the site" (Vehicle.active), in the same dialog: absent = unchanged.
       visible: z.enum(["on", "off"]).optional(),
+      // The appointment under way (garage, inspection, unavailable), ended now: it shows first.
+      endAppointment: z.uuid().optional(),
     })
     .safeParse({
       vehicleId,
       hold: form.get("hold") ?? undefined,
       visible: form.get("visible") ?? undefined,
+      endAppointment: form.get("endAppointment") ?? undefined,
     });
   if (!parsed.success) return { error: "invalidForm" };
-  const { hold: picked, visible } = parsed.data;
+  const { hold: picked, visible, endAppointment } = parsed.data;
+  if (endAppointment) {
+    const ended = await endAppointmentNow(endAppointment, vehicleId, new Date());
+    if (!ended) return { error: "statusChanged" };
+    await logAudit(user, {
+      action: "appointment.end",
+      targetType: "vehicle",
+      targetId: vehicleId,
+      details: { kind: ended.kind, plannedEndAt: ended.endAt.toISOString() },
+    });
+  }
   if (picked) {
     const hold = picked === "IN_SERVICE" ? null : picked;
     if (!(await setVehicleHold(vehicleId, hold))) return { error: "statusChanged" };
