@@ -6,6 +6,7 @@ import { getAdminAccess } from "@/server/auth";
 export type ConsoleIconName =
   | "dashboard"
   | "planning"
+  | "tasks"
   | "bookings"
   | "vehicles"
   | "discounts"
@@ -79,6 +80,7 @@ export async function listAdminSectionGroups(): Promise<AdminSectionGroup[]> {
       label: tg("daily"),
       items: [
         ...item(true, "/admin", t("dashboard"), "dashboard"),
+        ...item(can("BOOKINGS"), "/admin/tasks", t("tasks"), "tasks"),
         ...item(can("BOOKINGS"), "/admin/planning", tplanning("title"), "planning"),
         ...item(can("BOOKINGS"), "/admin/bookings", t("bookings"), "bookings"),
         ...item(can("BOOKINGS"), "/admin/sav", tsav("title"), "sav"),

@@ -7,7 +7,7 @@ import { HOME_VIEW_PARAM } from "@/lib/home-view";
 // The base both bars share (public site and back office, admin/console-nav.tsx): fixed at the
 // bottom, phones only.
 export const TAB_BAR =
-  "bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid border-t pb-[env(safe-area-inset-bottom)] md:hidden print:hidden";
+  "bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden print:hidden";
 export const TAB =
   "flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-medium tracking-[0.04em] uppercase";
 /** A tab that is a page: orange top border and blue text when it is the current one. */
@@ -18,6 +18,7 @@ export const TAB_ICONS = {
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0",
   calendar: "M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4",
   bookings: "M4 6.5h16V20H4zM4 10.5h16M8 14h3M8 17h6M8.5 3.5v4M15.5 3.5v4",
+  tasks: "M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2",
   menu: "M4 7h16M4 12h16M4 17h16",
   admin: "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
 } as const;

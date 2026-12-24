@@ -13,7 +13,7 @@ import { emailMessages } from "./email-texts";
 
 /**
  * Alerts to the agency staff who take bookings (D39): a new booking whose contract waits to be
- * signed, and a reminder when it is still not signed by both sides. By email always, and on the
+ * signed (or, for the night, to be accepted first: D62), and a reminder when it is still not signed by both sides. By email always, and on the
  * phones where they turned alerts on (Web Push, when the VAPID keys are set).
  *
  * Only the reference, the car and the dates go out: never the customer's name or phone (a push
@@ -70,6 +70,8 @@ async function bookingFacts(bookingId: string) {
       reference: true,
       startAt: true,
       endAt: true,
+      status: true,
+      needsApproval: true,
       vehicle: { select: { brand: true, model: true, plate: true } },
     },
   });
@@ -89,6 +91,13 @@ export function alertStaff(kind: StaffAlert, bookingId: string): void {
 async function sendAlert(kind: StaffAlert, bookingId: string) {
   const [booking, staff] = await Promise.all([bookingFacts(bookingId), bookingStaff()]);
   if (!booking || staff.length === 0) return;
+  // A night booking asks for a decision, not for a signature (D62).
+  const template =
+    kind === "signReminder"
+      ? "staffSignReminder"
+      : booking.needsApproval && booking.status === "PENDING"
+        ? "staffNightBooking"
+        : "staffNewBooking";
   const site = env.BETTER_AUTH_URL.replace(/\/$/, "");
   const car = `${booking.vehicle.brand} ${booking.vehicle.model} · ${booking.vehicle.plate}`;
 
@@ -103,7 +112,7 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
         ),
     );
     return {
-      ...staffAlertEmail(s.email, locale, kind, {
+      ...staffAlertEmail(s.email, locale, template, {
         reference: booking.reference,
         dates,
         car,
@@ -125,9 +134,7 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
         namespace: "Email",
       });
       const payload = JSON.stringify({
-        title: t(kind === "newBooking" ? "staffNewBooking.push" : "staffSignReminder.push", {
-          reference: booking.reference,
-        }),
+        title: t(`${template}.push`, { reference: booking.reference }),
         body: car,
         url: `/${locale}/admin/bookings/${booking.id}`,
         tag: `booking-${booking.id}`,
@@ -157,8 +164,9 @@ async function sendAlert(kind: StaffAlert, bookingId: string) {
 export async function sendSignReminders(now: Date): Promise<number> {
   const due = await prisma.booking.findMany({
     where: {
-      // A booking still waiting for its emailed link (expiresAt) is not the agency's yet.
-      OR: [{ status: "CONFIRMED" }, { status: "PENDING", expiresAt: null }],
+      // A booking still waiting for its emailed link (expiresAt) is not the agency's yet, and
+      // a night booking is accepted before anyone signs (D62).
+      OR: [{ status: "CONFIRMED" }, { status: "PENDING", expiresAt: null, needsApproval: false }],
       signReminderSentAt: null,
       createdAt: { lte: new Date(now.getTime() - SIGN_REMINDER_AFTER_MS) },
       startAt: { gt: now },

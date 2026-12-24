@@ -253,6 +253,7 @@ async function deleteBookings(
   await tx.invoice.deleteMany({ where: inBookings });
   await tx.payment.deleteMany({ where: inBookings });
   await tx.bookingCharge.deleteMany({ where: inBookings });
+  await tx.bookingIncident.deleteMany({ where: inBookings });
   await tx.bookingExtension.deleteMany({ where: inBookings });
   await tx.emailLog.deleteMany({ where: inBookings });
   // Contract: its amendments and signatures cascade.

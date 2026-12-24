@@ -77,6 +77,22 @@ export async function exportUserData(userId: string, now: Date) {
             select: { kind: true, amountCents: true, quantity: true, note: true, createdAt: true },
             orderBy: { createdAt: "asc" },
           },
+          // Incidents of the rental (D63): what happened, never who of the staff wrote it.
+          incidents: {
+            select: {
+              kind: true,
+              status: true,
+              occurredAt: true,
+              place: true,
+              description: true,
+              thirdParty: true,
+              policeReport: true,
+              towed: true,
+              closedAt: true,
+              closingNote: true,
+            },
+            orderBy: { occurredAt: "asc" },
+          },
           invoices: {
             select: { number: true, kind: true, issuedAt: true, totalCents: true },
             orderBy: { issuedAt: "asc" },

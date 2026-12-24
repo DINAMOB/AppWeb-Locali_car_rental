@@ -148,8 +148,9 @@ export function ConsoleNav({
 
   const all = groups.flatMap((g) => g.items);
   const hasBookings = all.some((i) => i.href === "/admin/bookings");
-  // A page the Bookings tab does not cover (the dashboard included): the Menu tab stands for it.
-  const inMenu = !(hasBookings && isCurrent("/admin/bookings", pathname));
+  // A page the Tasks tab does not cover (the dashboard and the bookings included): the Menu tab
+  // stands for it.
+  const inMenu = !(hasBookings && isCurrent("/admin/tasks", pathname));
 
   return (
     <>
@@ -190,7 +191,7 @@ export function ConsoleNav({
       {/* Small screens: the side menu gives way to a bottom bar on the public site's base. */}
       <nav
         aria-label={tb("label")}
-        // Five columns on a phone: sentence case, so "Réservations" fits its fifth of the width.
+        // Five columns on a phone: sentence case, so every label fits its fifth of the width.
         className={`${TAB_BAR} ${hasBookings ? "grid-cols-5 [&>*]:tracking-normal [&>*]:normal-case" : "grid-cols-3"}`}
       >
         {/* Home: the client home (owner request 2026-12-11); the dashboard is in the Menu. */}
@@ -198,22 +199,19 @@ export function ConsoleNav({
           <TabIcon d={TAB_ICONS.home} />
           {tb("home")}
         </Link>
+        {/* Tasks (owner request 2026-12-24): in place of the Bookings tab, which is in the Menu. */}
         {hasBookings && (
           <Link
-            href="/admin/bookings"
-            aria-current={
-              isCurrent("/admin/bookings", pathname) && pathname !== "/admin/bookings/new"
-                ? "page"
-                : undefined
-            }
+            href="/admin/tasks"
+            aria-current={isCurrent("/admin/tasks", pathname) ? "page" : undefined}
             className={TAB_LINK}
           >
-            <TabIcon d={TAB_ICONS.bookings} />
-            {t("bookings")}
+            <TabIcon d={TAB_ICONS.tasks} />
+            {t("tasks")}
           </Link>
         )}
         {/* New booking (owner request 2026-12-11): in the middle of the bar rather than floating
-            over the page, where it covered figures. Same right as the Bookings tab. */}
+            over the page, where it covered figures. Same right as the Tasks tab. */}
         {hasBookings && (
           <Link
             href="/admin/bookings/new"

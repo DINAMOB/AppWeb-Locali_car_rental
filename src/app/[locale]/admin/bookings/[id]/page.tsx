@@ -20,8 +20,10 @@ import { getBookingInspections } from "@/server/fleet-care";
 import { listReplacementVehicles } from "@/server/vehicles";
 import { BookingEmails } from "./_file/emails";
 import { BookingFacts } from "./_file/facts";
+import { BookingIncidents } from "./_file/incidents";
 import { BookingInspections } from "./_file/inspections";
 import { BookingMoney } from "./_file/money";
+import { NightApproval } from "./_file/night-approval";
 import { BookingProblems } from "./_file/problems";
 import { BookingRequests } from "./_file/requests";
 import { bookingState } from "./_file/state";
@@ -105,6 +107,7 @@ async function BookingFile({
           </div>
           <PhaseBadge phase={phase} label={tphase(phase)} />
         </div>
+        <NightApproval booking={booking} />
         <BookingProblems
           booking={booking}
           state={state}
@@ -165,6 +168,8 @@ async function BookingFile({
       <ContractCard href={`/admin/bookings/${booking.id}/contract`} file={contract} side="agency" />
 
       <BookingInspections booking={booking} state={state} now={now} fleet={allowed("FLEET")} />
+      {/* Accident, breakdown, theft or vandalism during the rental (D63). */}
+      <BookingIncidents booking={booking} now={now} />
       <BookingEmails bookingId={booking.id} />
       {state.cancellable && (
         <section
@@ -174,7 +179,14 @@ async function BookingFile({
           <h2 id="cancel" className={`${SECTION_TITLE} text-danger scroll-mt-24`}>
             {ta("bookingFile.cancelTitle")}
           </h2>
-          <p className="text-muted text-sm">{ta("bookingFile.cancelHint")}</p>
+          <p className="text-muted text-sm">
+            {ta(
+              // A night booking still to accept is the one cancellation the customer is emailed (D62).
+              booking.status === "PENDING" && booking.needsApproval && !booking.expiresAt
+                ? "bookingFile.cancelHintNight"
+                : "bookingFile.cancelHint",
+            )}
+          </p>
           <ReasonForm
             label={ta("bookingActions.cancel")}
             submit={ta("bookingActions.cancelSubmit")}

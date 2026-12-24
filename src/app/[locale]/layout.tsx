@@ -46,6 +46,9 @@ const barlowCondensed = Barlow_Condensed({
 /** Browser bar colour: the header's night band (--color-inverse), the same in both themes. */
 export const viewport: Viewport = {
   themeColor: "#0e141a",
+  // iPhone: without it every env(safe-area-inset-*) is 0, and the tab bar sat under the home
+  // indicator and in the rounded corners (owner report 2026-12-24). Sides: body padding below.
+  viewportFit: "cover",
 };
 
 export function generateStaticParams() {

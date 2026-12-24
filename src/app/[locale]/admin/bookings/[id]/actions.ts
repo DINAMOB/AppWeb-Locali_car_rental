@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { INCIDENT_STATUSES, parseIncidentForm, type IncidentStatus } from "@/lib/incident";
+import { reportIncident, setIncidentStatus } from "@/server/incidents";
 import { z } from "zod";
 import {
   CANCEL_REASONS,
@@ -23,10 +25,14 @@ import {
   extensionCustomer,
   recordExtensionPayment,
 } from "@/server/extensions";
-import { cancelBooking, recordCounterPayment } from "@/server/bookings";
+import { approveNightBooking, cancelBooking, recordCounterPayment } from "@/server/bookings";
 import { allowOnSiteDeposit, captureDeposit, releaseDeposit } from "@/server/deposits";
 import { sendEmailAfterResponse } from "@/server/email";
-import { emailLocale, extensionDecidedEmail } from "@/server/email-templates";
+import {
+  emailLocale,
+  extensionDecidedEmail,
+  nightBookingApprovedEmail,
+} from "@/server/email-templates";
 import { toLocale } from "@/i18n/routing";
 import { sendInvoiceToCustomer, sendPartnerInvoice } from "@/server/booking-documents";
 import { readNewDailyRate } from "@/lib/booking-change";
@@ -194,6 +200,32 @@ export async function captureDepositAction(
   return {};
 }
 
+/** Bound in the page: staff accepts an online booking for the night (D62); the customer is told. */
+export async function approveNightBookingAction(bookingId: string): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  const result = await approveNightBooking(bookingId, new Date());
+  if (!result.ok) return { error: result.error };
+  const { user, ...booking } = result.booking;
+  await logAudit(admin, {
+    action: "booking.approve",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { reference: booking.reference },
+  });
+  if (!user.deletedAt) {
+    sendEmailAfterResponse({
+      ...nightBookingApprovedEmail(user.email, emailLocale(user.locale), user.name, {
+        id: bookingId,
+        ...booking,
+      }),
+      bookingId,
+    });
+  }
+  refresh();
+  return {};
+}
+
 /** Bound to a booking in the page; the reason (and note) come from the form. */
 export async function cancelBookingAction(
   bookingId: string,
@@ -243,6 +275,7 @@ async function cancelAndNotify(
     details: { reference, reason: why.reason },
   });
   // No email (D32): the agency tells the customer itself, most bookings are made at the counter.
+  // Only a night booking still to accept gets one, sent by cancelBooking (D62).
   refresh();
   return {};
 }
@@ -469,4 +502,52 @@ export async function correctInvoiceAction(
   });
   refresh();
   return {};
+}
+
+/** A rental incident (D63): accident, breakdown, theft or vandalism. Staff only, audited. */
+export async function reportIncidentAction(
+  bookingId: string,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!z.uuid().safeParse(bookingId).success) return { error: "invalidForm" };
+  const input = parseIncidentForm(formData, new Date());
+  if (!input.ok) return { error: input.error };
+  const result = await reportIncident(admin, bookingId, input.value);
+  if (!result.ok)
+    return { error: result.error === "unknownBooking" ? "invalidForm" : result.error };
+  refresh();
+  return { done: true };
+}
+
+/** Moves an incident on; closing it needs its outcome (note). */
+export async function setIncidentStatusAction(
+  bookingId: string,
+  incidentId: string,
+  to: IncidentStatus,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (
+    !z.uuid().safeParse(bookingId).success ||
+    !z.uuid().safeParse(incidentId).success ||
+    !(INCIDENT_STATUSES as readonly string[]).includes(to)
+  ) {
+    return { error: "invalidForm" };
+  }
+  const note = formData.get("note");
+  const result = await setIncidentStatus(
+    admin,
+    bookingId,
+    incidentId,
+    to,
+    typeof note === "string" ? note : null,
+    new Date(),
+  );
+  if (!result.ok)
+    return { error: result.error === "unknownBooking" ? "invalidForm" : result.error };
+  refresh();
+  return { done: true };
 }

@@ -538,7 +538,7 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
  * Where a task is done: its booking, or the vehicle's calendar for an appointment. Without the
  * fleet right the vehicle page is a 404: the planning shows the appointment instead.
  */
-function taskHref(item: AgendaTask, fleet: boolean) {
+export function taskHref(item: AgendaTask, fleet: boolean) {
   if (item.kind !== "appointment") return `/admin/bookings/${item.booking.id}`;
   return fleet
     ? `/admin/vehicles/${item.appointment.vehicle.id}?tab=calendar`

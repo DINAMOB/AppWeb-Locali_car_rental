@@ -9,6 +9,7 @@ import {
   type DeliverySettings,
   type DeliveryTrip,
 } from "@/lib/delivery-fee";
+import { isNightTime } from "@/lib/night-hours";
 import { prisma } from "@/lib/prisma";
 
 /** IGN road routing (Géoplateforme), free and without a key, like the address search. */
@@ -85,11 +86,18 @@ export async function distanceFromAgencyKm(address: string): Promise<number | nu
 export async function getDeliverySettings(): Promise<DeliverySettings> {
   const s = await prisma.siteSettings.findUnique({
     where: { id: 1 },
-    select: { deliveryRatePerKmCents: true, deliveryFlatFeeCents: true },
+    select: {
+      deliveryRatePerKmCents: true,
+      deliveryFlatFeeCents: true,
+      deliveryNightRatePerKmCents: true,
+      deliveryNightFlatFeeCents: true,
+    },
   });
   return {
     ratePerKmCents: s?.deliveryRatePerKmCents ?? 60,
     flatFeeCents: s?.deliveryFlatFeeCents ?? 1500,
+    nightRatePerKmCents: s?.deliveryNightRatePerKmCents ?? 60,
+    nightFlatFeeCents: s?.deliveryNightFlatFeeCents ?? 1500,
   };
 }
 
@@ -97,30 +105,44 @@ export async function getDeliverySettings(): Promise<DeliverySettings> {
 export async function saveDeliverySettings(s: DeliverySettings) {
   await prisma.siteSettings.upsert({
     where: { id: 1 },
-    create: {
-      id: 1,
-      deliveryRatePerKmCents: s.ratePerKmCents,
-      deliveryFlatFeeCents: s.flatFeeCents,
-    },
-    update: {
-      deliveryRatePerKmCents: s.ratePerKmCents,
-      deliveryFlatFeeCents: s.flatFeeCents,
-    },
+    create: { id: 1, ...columns(s) },
+    update: columns(s),
   });
 }
+
+const columns = (s: DeliverySettings) => ({
+  deliveryRatePerKmCents: s.ratePerKmCents,
+  deliveryFlatFeeCents: s.flatFeeCents,
+  deliveryNightRatePerKmCents: s.nightRatePerKmCents,
+  deliveryNightFlatFeeCents: s.nightFlatFeeCents,
+});
 
 /** Each place typed (delivery, collection) is one trip; empty = at the agency, free. */
 export type PlaceCheck = { place: string; km: number | null };
 
+/**
+ * `period`: when the trips are made, the delivery at the start and the collection at the end. A
+ * trip at night is priced at the night rates; an unknown end (SAV loan) counts as by day.
+ */
 export async function quotePlaces(
   places: { pickup: string | null; dropoff: string | null } | null,
+  period?: { start: Date; end: Date | null },
 ): Promise<{ quote: DeliveryQuote; checks: PlaceCheck[] }> {
-  const typed = [places?.pickup, places?.dropoff].filter((p): p is string => !!p);
-  const [settings, checks] = await Promise.all([
+  const typed = [
+    { place: places?.pickup, at: period?.start ?? null },
+    { place: places?.dropoff, at: period?.end ?? null },
+  ].filter((p): p is { place: string; at: Date | null } => !!p.place);
+  const [settings, measured] = await Promise.all([
     getDeliverySettings(),
-    Promise.all(typed.map(async (place) => ({ place, km: await distanceFromAgencyKm(place) }))),
+    Promise.all(
+      typed.map(async ({ place, at }) => ({ place, at, km: await distanceFromAgencyKm(place) })),
+    ),
   ]);
-  const trips: DeliveryTrip[] = checks.map(({ km }) => ({ km }));
+  const checks: PlaceCheck[] = measured.map(({ place, km }) => ({ place, km }));
+  const trips: DeliveryTrip[] = measured.map(({ km, at }) => ({
+    km,
+    night: at !== null && isNightTime(at),
+  }));
   return { quote: quoteDelivery(trips, settings), checks };
 }
 
@@ -133,6 +155,7 @@ export async function resolveDelivery(
   places: { pickup: string | null; dropoff: string | null } | null,
   typedFee: string | undefined,
   quotedFee?: string,
+  period?: { start: Date; end: Date | null },
 ): Promise<
   | {
       ok: true;
@@ -145,7 +168,7 @@ export async function resolveDelivery(
   if (!places) return { ok: true, delivery: null, checks: [], quotedCents: 0 };
   const typed = readDeliveryFee(typedFee);
   if (typed === "invalid") return { ok: false };
-  const { quote, checks } = await quotePlaces(places);
+  const { quote, checks } = await quotePlaces(places, period);
   return {
     ok: true,
     delivery: {

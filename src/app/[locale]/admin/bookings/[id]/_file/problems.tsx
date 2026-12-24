@@ -1,5 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { bookingGaps } from "@/lib/missing-info";
 import { formatCents } from "@/lib/money";
 import type { getPendingCancellation } from "@/server/cancellation-requests";
 import { listScans } from "@/server/scans";
@@ -104,6 +105,17 @@ export async function BookingProblems({
   };
   if (blocker && blockerHref[blocker]) {
     problems.push({ key: "handover", label: t(`errors.${blocker}`), href: blockerHref[blocker] });
+  }
+  // Customer details missing (phone, email, licence): completed on the customer record.
+  const gaps = bookingGaps(booking);
+  if (gaps.length > 0) {
+    problems.push({
+      key: "missingInfo",
+      label: ta("missingInfo.label", {
+        items: format.list(gaps.map((g) => ta(`missingInfo.booking.${g}`))),
+      }),
+      href: `/admin/users/${booking.user.id}`,
+    });
   }
   if (problems.length === 0) return null;
 

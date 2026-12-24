@@ -25,7 +25,8 @@ export async function confirmBookingByLinkAction(
     return redirect({ href: "/", locale });
   }
   const result = await confirmBookingByLink(bookingId, new Date());
-  if (result === "confirmed") alertStaff("newBooking", bookingId);
+  // "toApprove": a night booking, staff are asked to accept it (D62).
+  if (result === "confirmed" || result === "toApprove") alertStaff("newBooking", bookingId);
   return redirect({
     href: `/book/confirm/${bookingId}?t=${encodeURIComponent(token)}&result=${result}`,
     locale,

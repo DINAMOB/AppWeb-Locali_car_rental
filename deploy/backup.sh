@@ -94,14 +94,15 @@ db_file="$dir/locali-$stamp.dump"
 dump_database "$db_file"
 find "$dir" -maxdepth 1 -name 'locali-2*.dump' -mtime +14 -delete
 
-# 2. Photos kept on this server (STORAGE_DIR volume): 7 archives kept here. Nearly empty when the
+# 2. Photos kept on this server (STORAGE_DIR volume): one year of archives kept here (owner request
+# 2026-12-24; watch the disk: one full archive a night). Nearly empty when the
 # photos are in a bucket. Read through the app container: if it is down (deploy, crash), the
 # database copy still leaves tonight and the run fails at the end (monitor alerted).
 photos_file="$dir/locali-photos-$stamp.tar.gz"
 photos_failed=0
 if dc exec -T app tar -C /data/photos -czf - . >"$photos_file.part"; then
   mv "$photos_file.part" "$photos_file"
-  find "$dir" -maxdepth 1 -name 'locali-photos-*.tar.gz' -mtime +7 -delete
+  find "$dir" -maxdepth 1 -name 'locali-photos-*.tar.gz' -mtime +365 -delete
   log "photos $(basename "$photos_file") $(du -h "$photos_file" | cut -f1)"
 else
   rm -f "$photos_file.part"

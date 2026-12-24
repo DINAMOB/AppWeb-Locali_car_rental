@@ -123,7 +123,18 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   // Courtesy car: the trip to the partner's garage is free unless staff types a fee (porteur,
   // 11/12/2026); an emptied field asks for the usual quote.
   const feeRaw = first(query[DELIVERY_FEE_FIELD]) ?? (sav ? "0" : "");
-  const delivery = places ? await resolveDelivery(places, feeRaw) : null;
+  const delivery = places
+    ? await resolveDelivery(
+        places,
+        feeRaw,
+        undefined,
+        search?.kind === "valid"
+          ? { start: search.start, end: search.end }
+          : search?.kind === "open"
+            ? { start: search.start, end: null }
+            : undefined,
+      )
+    : null;
 
   const summaryReady = Boolean(
     client &&

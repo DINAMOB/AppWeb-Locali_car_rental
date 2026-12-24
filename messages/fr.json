@@ -433,7 +433,9 @@
       "chargeNotAllowed": "Ces frais ne peuvent plus être facturés ou retirés : la location doit être rendue, payée et ne pas être un véhicule de courtoisie.",
       "chargeExists": "Ces frais sont déjà facturés. Retirez-les d'abord pour en changer le montant.",
       "noEmail": "Ce client n'a pas d'adresse e-mail.",
-      "nothingToSend": "Rien à envoyer pour l'instant."
+      "nothingToSend": "Rien à envoyer pour l'instant.",
+      "invalidDate": "Date ou heure non valide (pas dans le futur).",
+      "descriptionRequired": "Décrivez ce qui s'est passé."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -785,6 +787,24 @@
       "summaryBlocking": "{count, plural, one {# véhicule bloqué ou en retard} other {# véhicules bloqués ou en retard}}",
       "summaryToPlan": "{count, plural, one {# à planifier} other {# à planifier}}"
     },
+    "missingInfo": {
+      "short": "À compléter",
+      "label": "À compléter : {items}",
+      "hint": "Des informations manquent sur cette fiche. Rien n'est bloqué : complétez-la quand vous pouvez.",
+      "vehicle": {
+        "photo": "photo",
+        "plate": "plaque à vérifier",
+        "technicalInspection": "date du CT",
+        "mileage": "kilométrage"
+      },
+      "booking": {
+        "phone": "téléphone du client",
+        "email": "e-mail du client",
+        "license": "n° de permis"
+      },
+      "fixVehicle": "Compléter la fiche",
+      "fixCustomer": "Compléter la fiche du client"
+    },
     "vehicleSearch": {
       "quick": "Filtrer par état",
       "moreFilters": "Filtres",
@@ -820,6 +840,13 @@
       "submit": "Rechercher"
     },
     "bookingPageTitle": "Détail de la réservation",
+    "nightApproval": {
+      "title": "Réservation de nuit à valider",
+      "text": "Départ ou retour entre {from} h et {to} h. Sans validation avant {deadline} (une heure après la demande), la réservation est annulée automatiquement. Le client est prévenu par e-mail dans tous les cas.",
+      "waitingLink": "Le client n'a pas encore cliqué sur le lien reçu par e-mail : vous pourrez valider ensuite.",
+      "approve": "Valider la réservation",
+      "refuse": "Refuser"
+    },
     "bookingFile": {
       "title": "Réservation {reference}",
       "customer": "Client",
@@ -843,6 +870,7 @@
       "depositTitle": "Caution",
       "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
+      "cancelHintNight": "Le client reçoit un e-mail « Réservation indisponible », sauf si le motif est « Annulation demandée par le client ».",
       "cancelHint": "Aucun e-mail n'est envoyé au client : prévenez-le vous-même. Un avoir est émis si la location était facturée ; aucun remboursement n'est automatique.",
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "Permis n° {number}",
@@ -1020,7 +1048,48 @@
         "invalid": "Un montant n'est pas valide (tolérance : 0 à 1 440 minutes).",
         "saved": "Barème enregistré."
       }
-    }
+    },
+    "incidents": {
+      "title": "Incidents",
+      "none": "Aucun incident déclaré sur cette location.",
+      "report": "Déclarer un incident",
+      "kind": "Type",
+      "kinds": {
+        "ACCIDENT": "Accident / sinistre",
+        "BREAKDOWN": "Panne / dépannage",
+        "THEFT": "Vol / vandalisme"
+      },
+      "statuses": {
+        "OPEN": "Ouvert",
+        "IN_PROGRESS": "En cours",
+        "CLOSED": "Clos"
+      },
+      "to": {
+        "IN_PROGRESS": "Passer en cours",
+        "CLOSED": "Clore"
+      },
+      "reopen": "Rouvrir",
+      "date": "Date",
+      "time": "Heure",
+      "place": "Lieu",
+      "description": "Ce qui s'est passé",
+      "thirdParty": "Tiers",
+      "thirdPartyHint": "Nom, assureur et immatriculation de l'autre partie.",
+      "policeReport": "N° de dépôt de plainte",
+      "towed": "Véhicule remorqué",
+      "holdVehicle": "Mettre le véhicule hors service",
+      "holdVehicleHint": "Il n'est plus proposé ni remis à un client jusqu'à ce que vous changiez son état.",
+      "save": "Enregistrer l'incident",
+      "cancel": "Annuler",
+      "closingNote": "Issue (assurance, réparation, véhicule retrouvé…)",
+      "placeLine": "Lieu : {place}",
+      "thirdPartyLine": "Tiers : {value}",
+      "policeReportLine": "Plainte n° {value}",
+      "towedLine": "Véhicule remorqué.",
+      "reportedBy": "Déclaré par {name} le {date}.",
+      "closedLine": "Clos par {name} le {date} : {note}"
+    },
+    "tasks": "Tâches"
   },
   "NotFound": {
     "title": "Page introuvable",
@@ -1532,6 +1601,7 @@
       "total": "Total TTC : {total}, à régler au comptoir de l'agence à la récupération du véhicule. Kilométrage illimité, sans frais de réservation.",
       "deposit": "Caution : {deposit}, non débitée : une empreinte sur votre carte bancaire, prise au comptoir à la remise du véhicule. Elle est libérée après le retour.",
       "status": "Statut : confirmée. La caution et le paiement se font au comptoir, à la remise du véhicule.",
+      "statusToApprove": "Départ ou retour entre {from} h et {to} h : la réservation doit être validée par l'agence. Sa réponse vous sera envoyée par e-mail. Sans réponse de l'agence dans l'heure qui suit la demande, elle est annulée, sans frais.",
       "statusToConfirm": "Statut : à confirmer, par le lien reçu dans l'autre e-mail. Sans ce clic, la réservation sera annulée.",
       "terms": "Vous avez accepté les conditions générales de location, version {version}, à lire sur notre site : {url}. Votre contrat de location en reprend le texte complet.",
       "noWithdrawal": "La location de voiture à des dates déterminées n'ouvre pas de droit de rétractation (article L221-28, 12° du code de la consommation) ; les conditions d'annulation des conditions générales s'appliquent.",
@@ -1543,6 +1613,22 @@
       "contact": "Contact de l'agence : {contact}.",
       "mediator": "Médiateur de la consommation, en cas de litige non résolu avec l'agence : {mediator}.",
       "datesOpen": "Départ le {start}, retour indéterminé : jusqu'à la restitution du véhicule."
+    },
+    "nightBookingDeclined": {
+      "subject": "Réservation {reference} indisponible",
+      "title": "Réservation indisponible",
+      "body": "Bonjour {name}, votre réservation {reference} n'est malheureusement pas disponible aux horaires demandés. Elle est annulée : ne vous déplacez pas.",
+      "dates": "Dates demandées : du {start} au {end} (heure de La Réunion).",
+      "note": "Aucun frais ne vous est demandé. Vous pouvez réserver à nouveau avec un départ et un retour en journée, ou appeler l'agence.",
+      "button": "Voir les véhicules"
+    },
+    "nightBookingApproved": {
+      "subject": "Votre réservation {reference} est confirmée",
+      "title": "Réservation validée par l'agence",
+      "body": "Bonjour {name}, l'agence a validé votre réservation {reference}. Elle est confirmée.",
+      "dates": "Du {start} au {end} (heure de La Réunion).",
+      "note": "Présentez-vous à l'heure prévue avec votre permis de conduire original, une pièce d'identité et votre carte bancaire : la caution et le paiement se font à la remise du véhicule.",
+      "button": "Voir ma réservation"
     },
     "bookingConfirmed": {
       "subject": "Votre réservation {reference} est confirmée",
@@ -1708,6 +1794,13 @@
       "button": "Ouvrir la réservation",
       "push": "Nouvelle réservation {reference} : contrat à signer"
     },
+    "staffNightBooking": {
+      "subject": "Réservation de nuit {reference} : à valider",
+      "title": "Réservation de nuit à valider",
+      "body": "Réservation {reference}, du {date}. Le départ ou le retour est de nuit : sans validation dans l'heure qui suit la demande, elle sera annulée.",
+      "button": "Valider ou refuser",
+      "push": "Réservation de nuit {reference} : à valider"
+    },
     "staffSignReminder": {
       "subject": "Rappel : contrat {reference} pas encore signé",
       "title": "Contrat en attente de signature",
@@ -1868,6 +1961,7 @@
       "licenseInvalid": "Permis de conduire non valable",
       "other": "Autre motif",
       "notConfirmed": "Réservation sans compte non confirmée à temps",
+      "notApproved": "Départ ou retour de nuit non validé par l'agence",
       "lapsed": "Réservation caduque : caution non déposée au départ",
       "noShow": "Client absent au départ (non-présentation)"
     },
@@ -2017,9 +2111,11 @@
       "signInToBook": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
       "tooManyAttempts": "Trop de réservations envoyées depuis cette connexion. Réessayez dans une heure ou appelez l'agence."
     },
+    "nightNote": "Départ ou retour entre {from} h et {to} h : la réservation doit d'abord être validée par l'agence. Sans réponse de l'agence dans l'heure qui suit la demande, elle est annulée, sans frais.",
     "booked": {
       "title": "Réservation reçue",
       "text": "Votre réservation {reference} est enregistrée. Elle est confirmée ; un récapitulatif vous a été envoyé par e-mail.",
+      "textNight": "Votre réservation {reference} est enregistrée, mais pas encore confirmée : l'agence doit la valider. Un récapitulatif vous a été envoyé par e-mail.",
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et votre carte bancaire : le total se règle à la récupération du véhicule."
     },
     "chooseDatesLink": "Choisir mes dates",
@@ -2137,6 +2233,8 @@
     "linkConfirm": {
       "title": "Confirmer ma réservation",
       "intro": "Un clic pour confirmer : le véhicule vous est réservé. Paiement et caution au comptoir.",
+      "introNight": "Un clic pour confirmer votre adresse. Le départ ou le retour étant entre {from} h et {to} h, l'agence doit ensuite valider la réservation : sans validation, elle est annulée, sans frais.",
+      "waiting": "Merci, votre demande est transmise à l'agence. Sa réponse vous sera envoyée par e-mail. Sans réponse de l'agence dans l'heure qui suit la demande, la réservation est annulée, sans frais.",
       "button": "Confirmer ma réservation",
       "confirmed": "C'est confirmé, merci ! Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir, à la remise des clés.",
       "already": "Cette réservation est déjà confirmée. Rien d'autre à faire.",
@@ -2492,6 +2590,7 @@
         "depositCapture": "Caution retenue",
         "reschedule": "Dates modifiées",
         "changeVehicle": "Véhicule changé",
+        "approve": "Réservation de nuit validée",
         "partnerOrder": "Bon de commande SAV validé",
         "chargeAdd": "Frais de retour facturés",
         "chargeRemove": "Frais de retour retirés"
@@ -2610,6 +2709,10 @@
         "publish": "Modèle des documents publié",
         "resend": "Document renvoyé avec son PDF",
         "pdf": "PDF d'un document consulté"
+      },
+      "incident": {
+        "report": "Incident déclaré",
+        "update": "Incident mis à jour"
       }
     },
     "targets": {
@@ -3478,7 +3581,7 @@
           "items": [
             {
               "q": "Une réservation arrive",
-              "a": "Elle est « Confirmée » dès sa création et bloque le véhicule ; la caution se prend au comptoir. Seule une réservation faite en ligne reste « En attente » jusqu'à ce que le client clique sur le lien reçu par e-mail : sans ce clic dans les 20 minutes, elle est annulée (« non confirmée à temps »). Une alerte (e-mail, notification) prévient l'équipe."
+              "a": "Elle est « Confirmée » dès sa création et bloque le véhicule ; la caution se prend au comptoir. Seule une réservation faite en ligne reste « En attente » jusqu'à ce que le client clique sur le lien reçu par e-mail : sans ce clic dans les 20 minutes, elle est annulée (« non confirmée à temps »). Une alerte (e-mail, notification) prévient l'équipe. Une réservation en ligne dont le départ ou le retour est entre 19 h et 7 h attend votre validation, en haut de sa fiche : sans elle dans l'heure qui suit la demande, la réservation est annulée."
             },
             {
               "q": "Prendre une réservation au comptoir ou par téléphone",
@@ -4072,6 +4175,8 @@
       "guestBookingConfirm": "Réservation sans compte : confirmation",
       "bookingLinkConfirm": "Réservation sans compte : confirmation par lien",
       "bookingReceived": "Réservation reçue (confirmation de commande)",
+      "nightBookingApproved": "Réservation de nuit validée",
+      "nightBookingDeclined": "Réservation de nuit indisponible",
       "bookingConfirmed": "Réservation confirmée",
       "depositReminder": "Rappel de caution",
       "depositReminderLast": "Dernier rappel de caution",
@@ -4119,6 +4224,7 @@
       "noteLine": "Ligne « Précision de l'agence »",
       "depositReminderDetails": "Rappel de caution : montant et départ",
       "depositReminderLapse": "Rappel de caution : date limite",
+      "statusToApprove": "Statut : à valider par l'agence (départ ou retour de nuit)",
       "statusToConfirm": "Statut : à confirmer (réservation sans compte)",
       "datesOpen": "Dates : retour indéterminé",
       "details": "Numéro et total de la facture",
@@ -4588,7 +4694,11 @@
     "save": "Enregistrer",
     "saved": "Enregistré.",
     "invalid": "Montants non valides (en euros, au plus 5 € le km et 200 € de forfait).",
-    "example": "Exemple avec ces prix : Saint-Denis → Saint-Paul, environ {km} km aller-retour : {price}."
+    "example": "Exemple avec ces prix : Saint-Denis → Saint-Paul, environ {km} km aller-retour : {price}.",
+    "day": "De jour",
+    "night": "De nuit",
+    "nightHint": "Livraison ou reprise entre 19 h et 7 h (heure de l'agence) : ces prix remplacent ceux de jour pour ce trajet.",
+    "nightExample": "Exemple de nuit ({from} h – {to} h) : environ {km} km aller-retour : {price}."
   },
   "StaffAlerts": {
     "enable": "Activer les alertes",
@@ -4788,5 +4898,26 @@
     },
     "signatureAt": "Signé électroniquement par {name} le {date}",
     "noSignature": "Pas encore signé"
+  },
+  "Tasks": {
+    "title": "Tâches",
+    "lead": "Départs, retours et rendez-vous, du plus urgent au plus lointain ({days} jours).",
+    "empty": "Aucune tâche pour le moment.",
+    "filters": {
+      "label": "Filtrer les tâches",
+      "all": "Tout",
+      "departure": "Départs",
+      "return": "Retours",
+      "appointment": "Rendez-vous"
+    },
+    "groups": {
+      "late": "En retard",
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain",
+      "thisWeek": "Plus tard cette semaine",
+      "nextWeek": "La semaine prochaine",
+      "thisMonth": "Plus tard ce mois-ci",
+      "later": "Plus tard"
+    }
   }
 }

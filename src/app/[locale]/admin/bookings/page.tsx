@@ -32,6 +32,8 @@ import { formatCents } from "@/lib/money";
 import { requireAdmin } from "@/server/auth";
 import { BOOKING_LIST_LIMIT, listAllBookings } from "@/server/bookings";
 import { formatDateTime, formatDateTimeRange } from "@/lib/date-format";
+import { AlertPill } from "@/components/admin/alert-pill";
+import { bookingGaps } from "@/lib/missing-info";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -97,6 +99,22 @@ async function BookingTable({
   };
   const tp = await getTranslations("BookingPhase");
   const openEnd = (await getTranslations("Common"))("openEnd");
+  // Customer details missing on a booking to come or under way: a pill, the list in its tip.
+  // On a phone the card is a link: the list is said in the pill, no focusable tip inside it.
+  const toComplete = (b: (typeof bookings)[number], tip: boolean) => {
+    const gaps = bookingGaps(b);
+    if (gaps.length === 0) return null;
+    const full = t("missingInfo.label", {
+      items: format.list(gaps.map((g) => t(`missingInfo.booking.${g}`))),
+    });
+    return tip ? (
+      <AlertPill tone="soon" hint={full}>
+        {t("missingInfo.short")}
+      </AlertPill>
+    ) : (
+      <span className="text-warning block text-sm">{full}</span>
+    );
+  };
   // Start and end on their own lines: a range wraps unevenly in a narrow column.
   const range = (start: Date, end: Date | null) => (
     <>
@@ -175,6 +193,7 @@ async function BookingTable({
                       <PhaseBadge phase={phase} label={tp(phase)} />
                     </span>
                     <span className="block font-medium">{b.user.name}</span>
+                    {toComplete(b, false)}
                     <span className="text-muted block text-sm">
                       {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plate}
                     </span>
@@ -215,7 +234,12 @@ async function BookingTable({
                 range(b.startAt, b.endAt),
                 (() => {
                   const phase = phaseOf(b, now);
-                  return <PhaseBadge key="status" phase={phase} label={tp(phase)} />;
+                  return (
+                    <span key="status" className="flex flex-wrap items-center gap-1.5">
+                      <PhaseBadge phase={phase} label={tp(phase)} />
+                      {toComplete(b, true)}
+                    </span>
+                  );
                 })(),
                 formatCents(format, b.totalCents),
                 b.inspections.map((i) => tf(`kind.${i.kind}`)).join(" · ") || "—",

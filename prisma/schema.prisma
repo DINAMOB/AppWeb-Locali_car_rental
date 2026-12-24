@@ -339,6 +339,7 @@ model Vehicle {
   scans         ScannedDocument[]
   options       RentalOption[]
   globalOptions VehicleRentalOption[]
+  incidents     BookingIncident[]
 
   @@index([category])
   @@index([fuel])
@@ -403,6 +404,12 @@ model Booking {
   /// Unpaid booking released after this instant (src/server/bookings.ts, expireStaleBookings).
   /// Null: no automatic expiry (payment at the counter, confirmed by staff).
   expiresAt               DateTime?     @db.Timestamptz(3)
+  /// Ordered online with a pick-up or a return at night (D62, src/lib/night-hours.ts): stays PENDING
+  /// until staff accepts it, cancelled at the pick-up time otherwise. Kept once decided.
+  needsApproval           Boolean       @default(false)
+  /// Night booking waiting for staff: cancelled at this instant if nobody accepted it, one hour
+  /// after the request (order, or click on the emailed link). Null otherwise.
+  approvalDueAt           DateTime?     @db.Timestamptz(3)
   termsVersion            String?
   termsAcceptedAt         DateTime?     @db.Timestamptz(3)
   /// Staff member who took the booking (counter, phone) and recorded the customer's acceptance
@@ -451,6 +458,7 @@ model Booking {
   options              BookingOption[]
   charges              BookingCharge[]
   emailLogs            EmailLog[]
+  incidents            BookingIncident[]
 
   @@index([vehicleId, startAt])
   @@index([userId])
@@ -544,6 +552,52 @@ model BookingCharge {
   booking Booking @relation(fields: [bookingId], references: [id])
 
   @@unique([bookingId, kind])
+}
+
+enum IncidentKind {
+  ACCIDENT
+  BREAKDOWN
+  /// Theft or vandalism.
+  THEFT
+}
+
+enum IncidentStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+/// Something that happened to the car during a rental (D63): accident, breakdown, theft or
+/// vandalism, declared by staff on the booking and followed until closed. Never by the customer.
+/// Staff names are copies, like AuditLog.actorName.
+model BookingIncident {
+  id            String         @id @default(uuid()) @db.Uuid
+  bookingId     String         @db.Uuid
+  /// Copy of booking.vehicleId at declaration (the car it happened to).
+  vehicleId     String         @db.Uuid
+  kind          IncidentKind
+  status        IncidentStatus @default(OPEN)
+  occurredAt    DateTime       @db.Timestamptz(3)
+  place         String?
+  description   String
+  /// Accident: the other party (name, insurer, plate), as typed.
+  thirdParty    String?
+  /// Theft or vandalism: police report number.
+  policeReport  String?
+  /// Breakdown: the car had to be towed.
+  towed         Boolean        @default(false)
+  createdByName String
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  closedAt      DateTime?      @db.Timestamptz(3)
+  closedByName  String?
+  /// How it ended (insurer's answer, repair, car found…), required to close.
+  closingNote   String?
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([bookingId])
+  @@index([status, occurredAt])
 }
 
 /// Star rating of a finished rental: one per booking, only by its customer (verified rating).
@@ -847,26 +901,29 @@ model ProblemReport {
 /// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
 /// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
 model SiteSettings {
-  id                     Int       @id @default(1)
-  maintenance            Boolean   @default(false)
-  maintenanceSince       DateTime? @db.Timestamptz(3)
+  id                          Int       @id @default(1)
+  maintenance                 Boolean   @default(false)
+  maintenanceSince            DateTime? @db.Timestamptz(3)
   /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
-  deliveryRatePerKmCents Int       @default(60)
-  deliveryFlatFeeCents   Int       @default(1500)
+  deliveryRatePerKmCents      Int       @default(60)
+  deliveryFlatFeeCents        Int       @default(1500)
+  /// Night prices (19:00 to 07:00 at the agency), set apart from the day ones (owner request 2026-12-24).
+  deliveryNightRatePerKmCents Int       @default(60)
+  deliveryNightFlatFeeCents   Int       @default(1500)
   /// Return fees (D59), set by the owner; null = no fee proposed. Late return: free for this many
   /// minutes after the planned end, then per started hour, capped at the daily rate per day.
-  lateReturnGraceMinutes Int       @default(0)
-  lateReturnHourCents    Int?
+  lateReturnGraceMinutes      Int       @default(0)
+  lateReturnHourCents         Int?
   /// Fuel (or battery) missing at the return, per eighth of the gauge, plus a flat service fee.
-  fuelEighthCents        Int?
-  fuelServiceFeeCents    Int?
+  fuelEighthCents             Int?
+  fuelServiceFeeCents         Int?
   /// Locali's signature for the agency (owner request): drawn once by the owner (SVG path, 1000x400),
   /// put on every contract signed for the agency. Contracts already signed keep their own copy.
-  agencySignature        String?
-  agencySignatureByName  String?
-  agencySignatureAt      DateTime? @db.Timestamptz(3)
-  updatedByName          String?
-  updatedAt              DateTime  @updatedAt @db.Timestamptz(3)
+  agencySignature             String?
+  agencySignatureByName       String?
+  agencySignatureAt           DateTime? @db.Timestamptz(3)
+  updatedByName               String?
+  updatedAt                   DateTime  @updatedAt @db.Timestamptz(3)
 }
 
 /// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied

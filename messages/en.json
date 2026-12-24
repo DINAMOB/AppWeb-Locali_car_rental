@@ -433,7 +433,9 @@
       "chargeNotAllowed": "These fees can no longer be charged or withdrawn: the rental must be returned and paid, and not a courtesy car.",
       "chargeExists": "These fees are already charged. Withdraw them first to change the amount.",
       "noEmail": "This customer has no email address.",
-      "nothingToSend": "Nothing to send yet."
+      "nothingToSend": "Nothing to send yet.",
+      "invalidDate": "Invalid date or time (not in the future).",
+      "descriptionRequired": "Describe what happened."
     },
     "bookingActions": {
       "cancel": "Cancel booking",
@@ -785,6 +787,24 @@
       "summaryBlocking": "{count, plural, one {# vehicle blocked or overdue} other {# vehicles blocked or overdue}}",
       "summaryToPlan": "{count} to plan"
     },
+    "missingInfo": {
+      "short": "To complete",
+      "label": "To complete: {items}",
+      "hint": "Some details are missing from this record. Nothing is blocked: fill them in when you can.",
+      "vehicle": {
+        "photo": "photo",
+        "plate": "plate to check",
+        "technicalInspection": "inspection date",
+        "mileage": "mileage"
+      },
+      "booking": {
+        "phone": "customer phone",
+        "email": "customer email",
+        "license": "licence number"
+      },
+      "fixVehicle": "Complete the record",
+      "fixCustomer": "Complete the customer record"
+    },
     "vehicleSearch": {
       "quick": "Filter by state",
       "moreFilters": "Filters",
@@ -820,6 +840,13 @@
       "submit": "Search"
     },
     "bookingPageTitle": "Booking details",
+    "nightApproval": {
+      "title": "Night booking to accept",
+      "text": "Pick-up or return between {from}:00 and {to}:00. If it is not accepted by {deadline} (one hour after the request), the booking is cancelled automatically. The customer is told by email either way.",
+      "waitingLink": "The customer has not clicked the emailed link yet: you can accept it afterwards.",
+      "approve": "Accept the booking",
+      "refuse": "Refuse"
+    },
     "bookingFile": {
       "title": "Booking {reference}",
       "customer": "Customer",
@@ -843,6 +870,7 @@
       "depositTitle": "Deposit",
       "paymentTitle": "Payment",
       "cancelTitle": "Cancel the booking",
+      "cancelHintNight": "The customer gets a “Booking unavailable” email, unless the reason is “Cancellation requested by the customer”.",
       "cancelHint": "No email is sent to the customer: tell them yourself. A credit note is issued if the rental was invoiced; no refund is automatic.",
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "Licence no. {number}",
@@ -1020,7 +1048,48 @@
         "invalid": "An amount is not valid (grace period: 0 to 1,440 minutes).",
         "saved": "Scale saved."
       }
-    }
+    },
+    "incidents": {
+      "title": "Incidents",
+      "none": "No incident declared on this rental.",
+      "report": "Declare an incident",
+      "kind": "Type",
+      "kinds": {
+        "ACCIDENT": "Accident / claim",
+        "BREAKDOWN": "Breakdown / towing",
+        "THEFT": "Theft / vandalism"
+      },
+      "statuses": {
+        "OPEN": "Open",
+        "IN_PROGRESS": "In progress",
+        "CLOSED": "Closed"
+      },
+      "to": {
+        "IN_PROGRESS": "Mark in progress",
+        "CLOSED": "Close"
+      },
+      "reopen": "Reopen",
+      "date": "Date",
+      "time": "Time",
+      "place": "Place",
+      "description": "What happened",
+      "thirdParty": "Other party",
+      "thirdPartyHint": "Name, insurer and plate of the other party.",
+      "policeReport": "Police report no.",
+      "towed": "Vehicle towed",
+      "holdVehicle": "Take the vehicle out of service",
+      "holdVehicleHint": "It is no longer offered nor handed over until you change its state.",
+      "save": "Save the incident",
+      "cancel": "Cancel",
+      "closingNote": "Outcome (insurer, repair, car found…)",
+      "placeLine": "Place: {place}",
+      "thirdPartyLine": "Other party: {value}",
+      "policeReportLine": "Police report no. {value}",
+      "towedLine": "Vehicle towed.",
+      "reportedBy": "Declared by {name} on {date}.",
+      "closedLine": "Closed by {name} on {date}: {note}"
+    },
+    "tasks": "Tasks"
   },
   "NotFound": {
     "title": "Page not found",
@@ -1532,6 +1601,7 @@
       "total": "Total incl. taxes: {total}, to be paid at the agency counter when you collect the vehicle. Unlimited mileage, no booking fee.",
       "deposit": "Deposit: {deposit}, not charged: a hold on your bank card, taken at the counter when you collect the car. It is released after the return.",
       "status": "Status: confirmed. The deposit and the payment are taken at the counter, when you collect the car.",
+      "statusToApprove": "Pick-up or return between {from}:00 and {to}:00: the agency must accept the booking. Its answer will be emailed to you. If the agency does not answer within an hour of the request, it is cancelled, free of charge.",
       "statusToConfirm": "Status: to confirm, with the link in the other email. Without that click, the booking will be cancelled.",
       "terms": "You accepted the rental terms and conditions, version {version}, available on our website: {url}. Your rental contract includes their full text.",
       "noWithdrawal": "Car rental on fixed dates carries no right of withdrawal (article L221-28, 12° of the French Consumer Code); the cancellation conditions of the rental terms apply.",
@@ -1543,6 +1613,22 @@
       "contact": "Agency contact: {contact}.",
       "mediator": "Consumer mediator, for a dispute not settled with the agency: {mediator}.",
       "datesOpen": "Pick-up on {start}, open-ended: until the car is returned."
+    },
+    "nightBookingDeclined": {
+      "subject": "Booking {reference} unavailable",
+      "title": "Booking unavailable",
+      "body": "Hello {name}, unfortunately your booking {reference} is not available at the times requested. It is cancelled: please do not travel to the agency.",
+      "dates": "Dates requested: from {start} to {end} (Réunion time).",
+      "note": "Nothing is charged. You can book again with a daytime pick-up and return, or call the agency.",
+      "button": "See the cars"
+    },
+    "nightBookingApproved": {
+      "subject": "Your booking {reference} is confirmed",
+      "title": "Booking accepted by the agency",
+      "body": "Hello {name}, the agency has accepted your booking {reference}. It is confirmed.",
+      "dates": "From {start} to {end} (Réunion time).",
+      "note": "Come at the agreed time with your original driving licence, an ID and your bank card: the deposit and the payment are taken at the handover.",
+      "button": "See my booking"
     },
     "bookingConfirmed": {
       "subject": "Your booking {reference} is confirmed",
@@ -1708,6 +1794,13 @@
       "button": "Open the booking",
       "push": "New booking {reference}: contract to sign"
     },
+    "staffNightBooking": {
+      "subject": "Night booking {reference}: to accept",
+      "title": "Night booking to accept",
+      "body": "Booking {reference}, {date}. The pick-up or return is at night: if nobody accepts it within an hour of the request, it will be cancelled.",
+      "button": "Accept or refuse",
+      "push": "Night booking {reference}: to accept"
+    },
     "staffSignReminder": {
       "subject": "Reminder: contract {reference} not signed yet",
       "title": "Contract waiting for signatures",
@@ -1868,6 +1961,7 @@
       "licenseInvalid": "Driving licence not valid",
       "other": "Other reason",
       "notConfirmed": "Booking without an account not confirmed in time",
+      "notApproved": "Night pick-up or return not accepted by the agency",
       "lapsed": "Booking lapsed: no deposit at pick-up time",
       "noShow": "Customer did not show up"
     },
@@ -2017,9 +2111,11 @@
       "signInToBook": "This email address already has an account: sign in to book (your car and dates are kept).",
       "tooManyAttempts": "Too many bookings sent from this connection. Try again in an hour or call the agency."
     },
+    "nightNote": "Pick-up or return between {from}:00 and {to}:00: the agency must accept the booking first. If the agency does not answer within an hour of the request, it is cancelled, free of charge.",
     "booked": {
       "title": "Booking received",
       "text": "Your booking {reference} is recorded. It is confirmed; a summary has been sent to you by email.",
+      "textNight": "Your booking {reference} is recorded but not confirmed yet: the agency must accept it. A summary has been sent to you by email.",
       "next": "On the day of pick-up, come to the counter with your original driving licence, an ID and your bank card: the total is paid when you collect the vehicle."
     },
     "chooseDatesLink": "Choose my dates",
@@ -2137,6 +2233,8 @@
     "linkConfirm": {
       "title": "Confirm my booking",
       "intro": "One click to confirm: the car is held for you. Payment and deposit at the counter.",
+      "introNight": "One click to confirm your address. As the pick-up or return is between {from}:00 and {to}:00, the agency must then accept the booking: otherwise it is cancelled, free of charge.",
+      "waiting": "Thank you, your request has been sent to the agency. Its answer will be emailed to you. If the agency does not answer within an hour of the request, the booking is cancelled, free of charge.",
       "button": "Confirm my booking",
       "confirmed": "Confirmed, thank you! The contract to sign will be emailed to you. Payment and deposit at the counter, at the handover.",
       "already": "This booking is already confirmed. Nothing else to do.",
@@ -2492,6 +2590,7 @@
         "depositCapture": "Deposit kept",
         "reschedule": "Dates changed",
         "changeVehicle": "Vehicle changed",
+        "approve": "Night booking accepted",
         "partnerOrder": "After-sales order form validated",
         "chargeAdd": "Return fees charged",
         "chargeRemove": "Return fees withdrawn"
@@ -2610,6 +2709,10 @@
         "publish": "Document template published",
         "resend": "Document sent again with its PDF",
         "pdf": "Document PDF viewed"
+      },
+      "incident": {
+        "report": "Incident declared",
+        "update": "Incident updated"
       }
     },
     "targets": {
@@ -3478,7 +3581,7 @@
           "items": [
             {
               "q": "A booking comes in",
-              "a": "It is “Confirmed” as soon as it is made and blocks the car; the deposit is taken at the counter. Only an online booking stays “Pending” until the customer clicks the link in their email: without that click within 20 minutes, it is cancelled (“not confirmed in time”). An alert (email, notification) tells the team."
+              "a": "It is “Confirmed” as soon as it is made and blocks the car; the deposit is taken at the counter. Only an online booking stays “Pending” until the customer clicks the link in their email: without that click within 20 minutes, it is cancelled (“not confirmed in time”). An alert (email, notification) tells the team. An online booking with a pick-up or return between 7 p.m. and 7 a.m. waits for you to accept it, at the top of its page: otherwise it is cancelled an hour after the request."
             },
             {
               "q": "Booking at the counter or by phone",
@@ -4072,6 +4175,8 @@
       "guestBookingConfirm": "Booking without an account: confirmation",
       "bookingLinkConfirm": "Booking without an account: confirmation by link",
       "bookingReceived": "Booking received (order confirmation)",
+      "nightBookingApproved": "Night booking accepted",
+      "nightBookingDeclined": "Night booking unavailable",
       "bookingConfirmed": "Booking confirmed",
       "depositReminder": "Deposit reminder",
       "depositReminderLast": "Last deposit reminder",
@@ -4119,6 +4224,7 @@
       "noteLine": "“Note from the agency” line",
       "depositReminderDetails": "Deposit reminder: amount and departure",
       "depositReminderLapse": "Deposit reminder: deadline",
+      "statusToApprove": "Status: to be accepted by the agency (night pick-up or return)",
       "statusToConfirm": "Status: to confirm (booking without an account)",
       "datesOpen": "Dates: open-ended return",
       "details": "Invoice number and total",
@@ -4588,7 +4694,11 @@
     "save": "Save",
     "saved": "Saved.",
     "invalid": "Invalid amounts (in euros, at most €5 per km and a €200 flat fee).",
-    "example": "Example with these prices: Saint-Denis → Saint-Paul, about {km} km there and back: {price}."
+    "example": "Example with these prices: Saint-Denis → Saint-Paul, about {km} km there and back: {price}.",
+    "day": "By day",
+    "night": "At night",
+    "nightHint": "Delivery or collection between 7 p.m. and 7 a.m. (agency time): these prices replace the day ones for that trip.",
+    "nightExample": "Night example ({from}:00 – {to}:00): about {km} km there and back: {price}."
   },
   "StaffAlerts": {
     "enable": "Turn alerts on",
@@ -4788,5 +4898,26 @@
     },
     "signatureAt": "Signed electronically by {name} on {date}",
     "noSignature": "Not signed yet"
+  },
+  "Tasks": {
+    "title": "Tasks",
+    "lead": "Departures, returns and appointments, from the most urgent to the furthest ({days} days).",
+    "empty": "No task for now.",
+    "filters": {
+      "label": "Filter the tasks",
+      "all": "All",
+      "departure": "Departures",
+      "return": "Returns",
+      "appointment": "Appointments"
+    },
+    "groups": {
+      "late": "Late",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "thisWeek": "Later this week",
+      "nextWeek": "Next week",
+      "thisMonth": "Later this month",
+      "later": "Later"
+    }
   }
 }

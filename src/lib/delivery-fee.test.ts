@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { keptQuotedFee, MAX_DELIVERY_FEE_CENTS, quoteDelivery } from "./delivery-fee";
 
-const settings = { ratePerKmCents: 60, flatFeeCents: 1500 };
+const settings = {
+  ratePerKmCents: 60,
+  flatFeeCents: 1500,
+  nightRatePerKmCents: 90,
+  nightFlatFeeCents: 2500,
+};
 
 describe("quoteDelivery", () => {
+  it("prices a night trip at the night rates, each trip on its own", () => {
+    // 28 km one way: 56 km driven. Day: 15 € + 56 × 0,60 €; night: 25 € + 56 × 0,90 €.
+    expect(quoteDelivery([{ km: 28, night: true }], settings).feeCents).toBe(2500 + 56 * 90);
+    expect(quoteDelivery([{ km: 28 }, { km: 28, night: true }], settings).feeCents).toBe(
+      1500 + 56 * 60 + 2500 + 56 * 90,
+    );
+    expect(quoteDelivery([{ km: null, night: true }], settings).feeCents).toBe(2500);
+  });
   it("is free at the agency", () => {
     expect(quoteDelivery([], settings)).toEqual({ feeCents: 0, km: 0, unverified: false });
   });

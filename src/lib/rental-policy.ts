@@ -28,6 +28,17 @@ export const RENTAL_POLICY = {
   maxOnlineRentalDays: 60,
   /** How far ahead a pick-up may be ordered online. */
   onlineHorizonMonths: 12,
+  /**
+   * Agency hours between which an online pick-up or return must be accepted by staff (D62): from
+   * nightStartHour, up to nightEndHour the next morning (src/lib/night-hours.ts).
+   */
+  nightStartHour: 19,
+  nightEndHour: 7,
+  /**
+   * Time staff has to accept or refuse a night booking (D62), from the request: the order, or the
+   * click on the emailed link of a booking made without an account. Then it is cancelled.
+   */
+  nightApprovalMinutes: 60,
   /** CGL art. 11: a booking is held this long after the planned pick-up, then it is a no-show. */
   noShowGraceHours: 1,
   /** CGL art. 11: the customer cancels at the latest this long before the pick-up… */

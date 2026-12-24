@@ -63,9 +63,12 @@ export const summaryTotal = (
 
 const DAY = 24 * 3_600_000;
 
-/** Midnight UTC, `days` from today: far enough to book, the same every run of a test. */
+/**
+ * 06:00 UTC, `days` from today: far enough to book, the same every run of a test. 10:00 at the
+ * agency, never at night: an online booking is confirmed at once (D62).
+ */
 export function inDays(days: number, hours = 0): Date {
   const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
+  today.setUTCHours(6, 0, 0, 0);
   return new Date(today.getTime() + days * DAY + hours * 3_600_000);
 }

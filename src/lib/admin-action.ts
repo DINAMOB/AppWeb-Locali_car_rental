@@ -27,6 +27,8 @@ export type AdminActionError =
   | "openBookings"
   | "upcomingAppointments"
   | "noteRequired"
+  | "invalidDate"
+  | "descriptionRequired"
   | "paymentNotDue"
   | "balanceChanged"
   | "depositNotHeld"
@@ -57,6 +59,7 @@ export const CANCEL_REASONS = [
   "paymentMissing",
   "notConfirmed",
   "lapsed",
+  "notApproved",
   "noShow",
   "vehicleUnavailable",
   "licenseInvalid",

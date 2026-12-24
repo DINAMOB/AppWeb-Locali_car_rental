@@ -164,6 +164,7 @@ export async function getReceivedBooking(bookingId: string, token: string | unde
       startAt: true,
       endAt: true,
       totalCents: true,
+      needsApproval: true,
       vehicle: { select: { brand: true, model: true } },
     },
   });

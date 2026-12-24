@@ -153,7 +153,7 @@ Outils : `sudo apt install age rclone`.
 
 1. un `pg_dump` de la base, relu pour vérifier qu'il est lisible, gardé **14 jours** dans
    `/srv/locali-backups` (en clair : il est à côté de la base, rien de plus à voler) ;
-2. une archive des photos gardées sur le serveur (presque vide quand elles sont dans un bucket), 7 jours ;
+2. une archive des photos gardées sur le serveur (presque vide quand elles sont dans un bucket), **1 an** (une archive complète par nuit : surveiller la place disque) ;
 3. une copie de chacun **chiffrée avec age** (clé publique), envoyée dans un bucket S3 **d'un autre
    fournisseur ou d'une autre région que le serveur** : `daily/` chaque nuit, `monthly/` le 1er du mois ;
 4. un battement vers la supervision : réussite, ou `/fail` au moindre échec (copie hors serveur non
