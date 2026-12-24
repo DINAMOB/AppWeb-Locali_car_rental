@@ -921,7 +921,16 @@
       "deleteTitle": "Delete the booking",
       "deleteHint": "For good: the booking goes with its invoices, payments, contract and condition reports. Damages found stay on the car's file. The deletion is logged.",
       "deleteButton": "Delete for good",
-      "deleteConfirm": "Delete booking {reference} for good, with its invoices and payments? This cannot be undone."
+      "deleteConfirm": "Delete booking {reference} for good, with its invoices and payments? This cannot be undone.",
+      "finish": "End the rental",
+      "missing": {
+        "title": "Careful, something is missing:",
+        "orderNumber": "Order form number",
+        "repairOrder": "Repair order number",
+        "plate": "Plate of the customer's car",
+        "contract": "Contract not signed by the customer yet",
+        "extensions": "Extension not paid yet"
+      }
     },
     "account": {
       "manage": "Manage the account",

@@ -1,8 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionButton } from "@/components/admin/action-button";
-import { SECTION_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, SECTION_TITLE } from "@/components/ui";
 import { isDepositSecured, needsDeposit } from "@/lib/deposit";
+import { isPaperRental } from "@/lib/paper-booking";
 import type { getContract } from "@/server/contracts";
 import { allowOnSiteDepositAction, verifyBookingLicenseAction } from "../actions";
 import type { BookingFileData, BookingState } from "./state";
@@ -127,11 +128,31 @@ export async function BookingSteps({
                 key: "return",
                 label: ta("bookingFile.stepReturn", { date: when(booking.endAt) }),
                 done: false,
-                href: "#inspection-RETURN",
+                // No "Go" link: the "End the rental" button below leads there.
               },
             ]
           : [];
   if (steps.length === 0) return null;
+
+  // The car is out: one button ends the rental by its return inspection, whatever the kind
+  // (simple, SAV, paper), and what is still missing is said first (owner request 2026-12-24).
+  const ending = pickedUp && !returned;
+  const missing = ending
+    ? [
+        ...(booking.billedToPartner
+          ? [
+              !booking.serviceOrderNumber && ta("bookingFile.missing.orderNumber"),
+              !booking.partnerRepairOrder && ta("bookingFile.missing.repairOrder"),
+              !booking.partnerVehiclePlate && ta("bookingFile.missing.plate"),
+            ]
+          : []),
+        // A paper rental's contract was signed on paper (D28).
+        !isPaperRental(booking) &&
+          !contract?.signatures.customer &&
+          ta("bookingFile.missing.contract"),
+        !extensionsPaid && ta("bookingFile.missing.extensions"),
+      ].filter((m): m is string => typeof m === "string")
+    : [];
 
   return (
     <section
@@ -186,6 +207,23 @@ export async function BookingSteps({
           );
         })}
       </ol>
+      {ending && (
+        <div className="space-y-3 border-t pt-3">
+          {missing.length > 0 && (
+            <div className="border-warning rounded-control space-y-1 border-l-4 py-1 pl-3 text-sm">
+              <p className="font-semibold">{ta("bookingFile.missing.title")}</p>
+              <ul className="list-disc pl-5">
+                {missing.map((m) => (
+                  <li key={m}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <a href="#inspection-RETURN" className={BUTTON_PRIMARY}>
+            {ta("bookingFile.finish")}
+          </a>
+        </div>
+      )}
     </section>
   );
 }

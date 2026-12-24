@@ -921,7 +921,16 @@
       "deleteTitle": "Supprimer la réservation",
       "deleteHint": "Définitif : la réservation part avec ses factures, paiements, contrat et états des lieux. Les dégâts relevés restent sur la fiche du véhicule. La suppression est inscrite au journal.",
       "deleteButton": "Supprimer définitivement",
-      "deleteConfirm": "Supprimer définitivement la réservation {reference}, avec ses factures et paiements ? C'est irréversible."
+      "deleteConfirm": "Supprimer définitivement la réservation {reference}, avec ses factures et paiements ? C'est irréversible.",
+      "finish": "Terminer la location",
+      "missing": {
+        "title": "Attention, pièce manquante :",
+        "orderNumber": "N° de bon de commande",
+        "repairOrder": "N° d'ordre de réparation",
+        "plate": "Immatriculation du véhicule du client",
+        "contract": "Contrat pas encore signé par le client",
+        "extensions": "Prolongation pas encore payée"
+      }
     },
     "account": {
       "manage": "Gérer le compte",
