@@ -2378,7 +2378,7 @@
     },
     "paidOnline": "Payée en ligne par carte bancaire le {date}.",
     "fieldLabel": "{label} :",
-    "buyerVat": "TVA : {number}",
+    "buyerVat": "Numéro de TVA : {number}",
     "orderNumber": "Bon de commande : {number}",
     "orderDriver": "Véhicule de courtoisie prêté à : {name}",
     "orderPlate": "Véhicule du client en réparation : {plate}",
@@ -2408,7 +2408,7 @@
     "table": {
       "description": "Description",
       "quantity": "Qté",
-      "unitNet": "Prix unitaire HT",
+      "unitNet": "Prix unitaire",
       "vatRate": "TVA (%)",
       "net": "Total HT"
     },
@@ -2419,8 +2419,8 @@
       "totalCredit": "Total TTC à déduire"
     },
     "terms": {
-      "transaction": "Type de transaction : services (location de véhicule sans chauffeur).",
-      "vatOnReceipts": "Conditions de paiement de la TVA : sur les encaissements.",
+      "transaction": "Type de transaction : Services",
+      "vatOnReceipts": "Conditions de paiement de la TVA : Sur les encaissements",
       "noEarlyDiscount": "Pas d'escompte accordé pour paiement anticipé.",
       "latePenalty": "En cas de non-paiement à la date d'échéance, des pénalités calculées à trois fois le taux d'intérêt légal seront appliquées.",
       "recoveryFee": "Tout retard de paiement entraînera une indemnité forfaitaire pour frais de recouvrement de 40 €."
@@ -4973,7 +4973,8 @@
       "notice": "Exemple — document fictif"
     },
     "signatureAt": "Signé électroniquement par {name} le {date}",
-    "noSignature": "Pas encore signé"
+    "noSignature": "Pas encore signé",
+    "numberAndPage": "{number} · {page}/{total}"
   },
   "Tasks": {
     "title": "Tâches",

@@ -2378,7 +2378,7 @@
     },
     "paidOnline": "Paid online by bank card on {date}.",
     "fieldLabel": "{label}:",
-    "buyerVat": "VAT: {number}",
+    "buyerVat": "VAT number: {number}",
     "orderNumber": "Purchase order: {number}",
     "orderDriver": "Courtesy car lent to: {name}",
     "orderPlate": "Customer car in repair: {plate}",
@@ -2408,7 +2408,7 @@
     "table": {
       "description": "Description",
       "quantity": "Qty",
-      "unitNet": "Unit price excl. VAT",
+      "unitNet": "Unit price",
       "vatRate": "VAT (%)",
       "net": "Total excl. VAT"
     },
@@ -2419,8 +2419,8 @@
       "totalCredit": "Total incl. VAT to deduct"
     },
     "terms": {
-      "transaction": "Type of transaction: services (vehicle rental without driver).",
-      "vatOnReceipts": "VAT payment terms: on receipts.",
+      "transaction": "Type of transaction: Services",
+      "vatOnReceipts": "VAT payment terms: On receipts",
       "noEarlyDiscount": "No discount for early payment.",
       "latePenalty": "If unpaid by the due date, penalties of three times the legal interest rate will apply.",
       "recoveryFee": "Any late payment incurs a fixed recovery fee of €40."
@@ -4973,7 +4973,8 @@
       "notice": "Sample — fictitious document"
     },
     "signatureAt": "Signed electronically by {name} on {date}",
-    "noSignature": "Not signed yet"
+    "noSignature": "Not signed yet",
+    "numberAndPage": "{number} · {page}/{total}"
   },
   "Tasks": {
     "title": "Tasks",

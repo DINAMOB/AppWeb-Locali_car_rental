@@ -224,7 +224,9 @@ export async function InvoiceDocument({
                 : t("paidAtCounter", { date: date(content.payment.paidAt) })}
           </p>
         )}
-        {content.order && !credit && <p className="text-foreground">{t("payOnInvoice")}</p>}
+        {content.order && !credit && !content.dueAt && (
+          <p className="text-foreground">{t("payOnInvoice")}</p>
+        )}
         {/* Corrected after a change of dates or price, the balance not taken yet (D36). */}
         {!content.payment && !content.order && !credit && (
           <p className="text-foreground">{t("balanceDue")}</p>
