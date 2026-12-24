@@ -992,6 +992,9 @@
       "cancel": "Annuler",
       "save": "Enregistrer",
       "current": "actuel",
+      "visible": "Affiché sur le site",
+      "visibleHint": "Décoché : masqué du site, les clients ne le voient pas. Ses réservations ne sont pas annulées.",
+      "change": "{state}, changer l'état",
       "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
     },
     "returnCharges": {

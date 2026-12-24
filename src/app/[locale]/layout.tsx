@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
 import { PublicTabBar } from "@/components/public-tab-bar";
 import { TipLayer } from "@/components/tip-layer";
+import { KeyboardCloseFix } from "@/components/keyboard-close-fix";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
@@ -123,6 +124,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             <PublicTabBar />
           </Suspense>
           <TipLayer />
+          <KeyboardCloseFix />
         </NextIntlClientProvider>
       </body>
     </html>

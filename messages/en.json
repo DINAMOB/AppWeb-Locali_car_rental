@@ -992,6 +992,9 @@
       "cancel": "Cancel",
       "save": "Save",
       "current": "current",
+      "visible": "Shown on the site",
+      "visibleHint": "Unticked: hidden from the site, customers do not see it. Its bookings are not cancelled.",
+      "change": "{state}, change the state",
       "releaseConfirm": "Put this vehicle back in service? It will be offered to customers again: check it is clean and inspected."
     },
     "returnCharges": {
