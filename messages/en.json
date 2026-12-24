@@ -3223,7 +3223,6 @@
     "createClient": "Create the customer account",
     "driverComplete": "Driver details complete (edit)",
     "driverIncomplete": "Driver details to complete",
-    "driverOptional": "Driver details (optional for a rental already under way)",
     "vehicle": "Vehicle",
     "chooseVehicle": "Choose a vehicle",
     "pickup": "Pick-up",
@@ -3317,7 +3316,11 @@
       "save": "Save as draft",
       "saved": "Draft saved.",
       "saveHint": "To resume later, on any device. Does not hold the vehicle."
-    }
+    },
+    "paperClientNote": "No customer account to create: the rental is recorded to know which car is out. The name is optional.",
+    "paperClientName": "Customer name",
+    "paperContinue": "Continue",
+    "paperDefaultName": "Rental under way (paper contract)"
   },
   "Agenda": {
     "late": "Overdue",

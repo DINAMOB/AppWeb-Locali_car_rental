@@ -37,8 +37,8 @@ export function vehicleGaps(v: {
 /**
  * Only for a booking still to come or under way: an archived one is not worth completing.
  * The customer's details are what the agency needs to reach them and to hand the keys over.
- * A rental already under way on paper (D28) asks for no driver detail (owner request
- * 2026-12-24): neither phone nor licence.
+ * A rental already under way on paper (D28) only records which car is out (owner request
+ * 2026-12-24): nothing to complete.
  */
 export function bookingGaps(b: {
   status: string;
@@ -47,10 +47,10 @@ export function bookingGaps(b: {
   user: { phone: string | null; email: string; licenseNumber: string | null };
 }): BookingGap[] {
   if (b.status !== "PENDING" && b.status !== "CONFIRMED") return [];
-  const paper = isPaperRental(b);
+  if (isPaperRental(b)) return [];
   const gaps: BookingGap[] = [];
-  if (!paper && !b.user.phone?.trim()) gaps.push("phone");
+  if (!b.user.phone?.trim()) gaps.push("phone");
   if (!hasRealEmail(b.user.email)) gaps.push("email");
-  if (!paper && !b.user.licenseNumber?.trim()) gaps.push("license");
+  if (!b.user.licenseNumber?.trim()) gaps.push("license");
   return gaps;
 }
