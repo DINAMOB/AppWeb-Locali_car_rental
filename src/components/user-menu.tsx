@@ -1,11 +1,12 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { getSession, staffRouteAllowed } from "@/server/auth";
-import { vapidPublicKey } from "@/server/staff-alerts";
+import { getSession } from "@/server/auth";
+import { staffPushKey } from "@/server/staff-push";
 import { isAdmin, isDeveloper } from "@/server/roles";
 import { ProfileMenu } from "./profile-menu";
-import { BUTTON_PRIMARY_SMALL, NAV_LINK } from "./ui";
+import { LineIcon } from "./line-icon";
+import { NAV_LINK } from "./ui";
 
 /**
  * Right of the header. Signed in: the rentals ("My bookings"), the back office for staff, and
@@ -16,23 +17,20 @@ export async function UserMenu() {
 
   if (!session) {
     return (
-      <>
-        <Link href="/sign-in" className={NAV_LINK}>
-          {t("signIn")}
-        </Link>
-        {/* Phones: no room in the header; the sign-in page links to sign-up. */}
-        <Link href="/sign-up" className={`${BUTTON_PRIMARY_SMALL} max-sm:hidden`}>
-          {t("signUp")}
-        </Link>
-      </>
+      // One entry: the sign-in page also leads to sign-up. Phones: the "My account" tab.
+      <Link
+        href="/account"
+        className="rounded-control border-field hover:border-foreground inline-flex min-h-11 items-center gap-2 border px-4 text-[0.9375rem] font-semibold transition-colors max-md:hidden"
+      >
+        <LineIcon name="user" className="size-5" />
+        {t("account")}
+      </Link>
     );
   }
 
   const staff = isAdmin(session.user);
   // Booking alerts (D39) in the profile menu: staff who take bookings, when the server has the keys.
-  const publicKey = vapidPublicKey();
-  const pushKey =
-    staff && publicKey && (await staffRouteAllowed(session, ["BOOKINGS"])) ? publicKey : null;
+  const pushKey = await staffPushKey(session);
   const { Nav, StaffAlerts } = await getMessages();
   return (
     <>

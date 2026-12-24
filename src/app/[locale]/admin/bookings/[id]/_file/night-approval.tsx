@@ -16,7 +16,7 @@ export async function NightApproval({ booking }: { booking: BookingFileData }) {
   return (
     <section
       aria-labelledby="night-approval"
-      className="border-warning bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 max-md:-order-2 sm:p-5"
+      className="border-warning bg-background rounded-card shadow-card space-y-3 border-2 p-4 sm:p-5"
     >
       <h2 id="night-approval" className={SECTION_TITLE}>
         {ta("nightApproval.title")}

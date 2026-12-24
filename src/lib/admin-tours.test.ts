@@ -76,7 +76,6 @@ describe("tour targets", () => {
   })(fileURLToPath(new URL("..", import.meta.url)));
   /** Marks built from a template in the screens: the template written there. */
   const TEMPLATES: Record<string, string> = {
-    "license-seen": "`${s.key}-seen`",
     "inspection-PICKUP": "`inspection-${kind}`",
     "inspection-RETURN": "`inspection-${kind}`",
   };

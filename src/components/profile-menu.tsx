@@ -31,12 +31,15 @@ export function ProfileMenu({
   email,
   staff,
   pushKey,
+  upwards = false,
 }: {
   name: string;
   email: string;
   staff: boolean;
   /** Booking alerts on this device (D39): staff with the Bookings right only. */
   pushKey: string | null;
+  /** At the foot of the back office menu: the panel opens above the button. */
+  upwards?: boolean;
 }) {
   const t = useTranslations("Nav");
   const [open, setOpen] = useState(false);
@@ -77,7 +80,6 @@ export function ProfileMenu({
       ]
     : [
         { href: "/account", label: t("account"), hint: t("menu.accountHint") },
-        { href: "/account/bookings", label: t("bookings") },
         { href: "/account/profile", label: t("menu.profile"), hint: t("menu.profileHint") },
         { href: "/account/security", label: t("menu.security"), hint: t("menu.securityHint") },
         { href: "/account/documents", label: t("menu.documents"), hint: t("menu.documentsHint") },
@@ -103,7 +105,7 @@ export function ProfileMenu({
           setOpen(!shown);
           setOpenedOn(pathname);
         }}
-        className="rounded-control hover:bg-surface flex min-h-11 items-center gap-2 px-1.5 sm:pr-3"
+        className={`rounded-control hover:bg-surface flex min-h-11 items-center gap-2 px-1.5 ${upwards ? "w-full pr-3" : "sm:pr-3"}`}
       >
         <span
           aria-hidden="true"
@@ -112,12 +114,20 @@ export function ProfileMenu({
           {initials(name)}
         </span>
         {/* Named by what it shows (voice control: "click Camille"); phones show only initials. */}
-        <span className="max-w-32 truncate text-sm font-medium max-sm:sr-only">{firstName}</span>
+        <span
+          className={
+            upwards
+              ? "min-w-0 flex-1 truncate text-left text-sm font-semibold group-data-folded/nav:sr-only"
+              : "max-w-32 truncate text-sm font-medium max-sm:sr-only"
+          }
+        >
+          {upwards ? name : firstName}
+        </span>
         <span className="sr-only">, {t("menu.open")}</span>
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
-          className={`size-4 motion-safe:transition-transform max-sm:hidden ${shown ? "rotate-180" : ""}`}
+          className={`size-4 shrink-0 motion-safe:transition-transform ${upwards ? "group-data-folded/nav:hidden" : "max-sm:hidden"} ${shown === upwards ? "" : "rotate-180"}`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -129,7 +139,7 @@ export function ProfileMenu({
         id={menuId}
         hidden={!shown}
         // Phones: the button is not at the screen edge; the menu spans the width under the header.
-        className="bg-background shadow-raised rounded-card absolute right-0 z-50 mt-2 w-72 border py-2 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"
+        className={`bg-background shadow-raised rounded-card absolute z-50 w-72 border py-2 ${upwards ? "bottom-full left-0 mb-2 max-md:static max-md:mt-2 max-md:mb-0 max-md:w-auto max-md:shadow-none" : "right-0 mt-2 max-sm:fixed max-sm:inset-x-4 max-sm:top-16 max-sm:mt-0 max-sm:w-auto"}`}
       >
         <div className="border-b px-4 pb-3">
           <p className="truncate font-semibold">{name}</p>
@@ -144,7 +154,7 @@ export function ProfileMenu({
                 className={`${ITEM} flex-col !items-start justify-center py-2`}
               >
                 <span>{l.label}</span>
-                {l.hint && <span className="text-muted text-xs font-normal">{l.hint}</span>}
+                {l.hint && <span className="text-muted text-sm font-normal">{l.hint}</span>}
               </Link>
             </li>
           ))}

@@ -88,127 +88,153 @@ export function DriverForm({
   );
 }
 
+type FieldsProps = {
+  values: Partial<DriverFormValues>;
+  /** Classes of the group's title: the booking page has larger ones. */
+  legend?: string;
+  /** Fields as wide as the page's column, two by two (booking page). */
+  wide?: boolean;
+};
+const LEGEND = "mb-4 text-lg font-semibold";
+
 /**
- * Contact and licence fields, without their form: the driver form here, and the booking page of a
- * visitor without an account (same names, same validation, src/lib/driver-form.ts).
+ * Contact, licence and identity fields, without their form: the driver form here, and the booking
+ * page of a visitor without an account (same names, same validation, src/lib/driver-form.ts).
  */
-export function DriverFields({ values }: { values: Partial<DriverFormValues> }) {
-  const t = useTranslations("Driver");
+export function DriverFields(props: FieldsProps) {
   return (
     <>
-      <fieldset className="space-y-4">
-        <legend className="mb-4 text-lg">{t("contact")}</legend>
-        <div className={FIELD_ROW.twoMedium}>
-          <Field label={t("phone")}>
-            <input
-              name="phone"
-              type="tel"
-              required
-              maxLength={30}
-              pattern={PHONE_PATTERN}
-              autoComplete="tel"
-              defaultValue={values.phone ?? ""}
-              className={INPUT}
-            />
-          </Field>
-          <Field label={t("birthDate")}>
-            {/* Opens 18 years back: the minimum age to drive, the usual answer is around there. */}
-            <DateField
-              name="birthDate"
-              required
-              min="today-110y"
-              max="today-16y"
-              openYearsBack={18}
-              className={FIELD_PICKER}
-              defaultValue={values.birthDate ?? ""}
-            />
-          </Field>
-        </div>
-        <Field label={t("addressLine")}>
-          <AddressField defaultValue={values.addressLine ?? ""} className={INPUT} />
-        </Field>
-        <div className={FIELD_ROW.postalCityCountry}>
-          <Field label={t("postalCode")}>
-            <CommuneField
-              kind="postcode"
-              defaultValue={values.postalCode ?? ""}
-              className={INPUT}
-            />
-          </Field>
-          <Field label={t("city")}>
-            <CommuneField kind="city" defaultValue={values.city ?? ""} className={INPUT} />
-          </Field>
-          <Field label={t("country")}>
-            <CountryField
-              name="country"
-              required
-              maxLength={60}
-              autoComplete="country-name"
-              defaultValue={values.country ?? "France"}
-              className={INPUT}
-            />
-          </Field>
-        </div>
-      </fieldset>
-
-      <fieldset className="space-y-4">
-        <legend className="mb-4 text-lg">{t("license")}</legend>
-        <Field
-          label={t("licenseNumber")}
-          hint={t("licenseNumberHint")}
-          className={FIELD_WIDTH.medium}
-        >
-          <input
-            name="licenseNumber"
-            maxLength={30}
-            pattern={DOCUMENT_NUMBER_PATTERN}
-            spellCheck={false}
-            autoComplete="off"
-            defaultValue={values.licenseNumber ?? ""}
-            className={`${INPUT} font-mono uppercase`}
-          />
-        </Field>
-        <div className={FIELD_ROW.twoMedium}>
-          <Field label={t("licenseIssuedOn")} hint={t("licenseIssuedOnHint")}>
-            <DateField
-              name="licenseIssuedOn"
-              required
-              max="today"
-              after="birthDate"
-              className={FIELD_PICKER}
-              defaultValue={values.licenseIssuedOn ?? ""}
-            />
-          </Field>
-          <Field label={t("licenseExpiresOn")} hint={t("licenseExpiresOnHint")}>
-            <DateField
-              name="licenseExpiresOn"
-              after="licenseIssuedOn"
-              afterStrict
-              className={FIELD_PICKER}
-              defaultValue={values.licenseExpiresOn ?? ""}
-            />
-          </Field>
-        </div>
-      </fieldset>
-
-      <fieldset className="space-y-4">
-        <legend className="mb-4 text-lg">{t("idDocument")}</legend>
-        <Field
-          label={t("idDocumentNumber")}
-          hint={t("idDocumentNumberHint")}
-          className={FIELD_WIDTH.medium}
-        >
-          <input
-            name="idDocumentNumber"
-            maxLength={30}
-            pattern={DOCUMENT_NUMBER_PATTERN}
-            autoComplete="off"
-            spellCheck={false}
-            defaultValue={values.idDocumentNumber ?? ""}
-            className={`${INPUT} font-mono uppercase`}
-          />
-        </Field>
-      </fieldset>
+      <ContactFields {...props} />
+      <LicenseFields {...props} />
+      <IdentityFields {...props} />
     </>
+  );
+}
+
+/** Phone, birth date, address. */
+export function ContactFields({ values, legend = LEGEND, wide }: FieldsProps) {
+  const t = useTranslations("Driver");
+  return (
+    <fieldset className="space-y-4">
+      <legend className={legend}>{t("contact")}</legend>
+      <div className={wide ? "grid gap-4 sm:grid-cols-2" : FIELD_ROW.twoMedium}>
+        <Field label={t("phone")}>
+          <input
+            name="phone"
+            type="tel"
+            required
+            maxLength={30}
+            pattern={PHONE_PATTERN}
+            autoComplete="tel"
+            defaultValue={values.phone ?? ""}
+            className={INPUT}
+          />
+        </Field>
+        <Field label={t("birthDate")}>
+          {/* Opens 18 years back: the minimum age to drive, the usual answer is around there. */}
+          <DateField
+            name="birthDate"
+            required
+            min="today-110y"
+            max="today-16y"
+            openYearsBack={18}
+            className={FIELD_PICKER}
+            defaultValue={values.birthDate ?? ""}
+          />
+        </Field>
+      </div>
+      <Field label={t("addressLine")}>
+        <AddressField defaultValue={values.addressLine ?? ""} className={INPUT} />
+      </Field>
+      <div className={FIELD_ROW.postalCityCountry}>
+        <Field label={t("postalCode")}>
+          <CommuneField kind="postcode" defaultValue={values.postalCode ?? ""} className={INPUT} />
+        </Field>
+        <Field label={t("city")}>
+          <CommuneField kind="city" defaultValue={values.city ?? ""} className={INPUT} />
+        </Field>
+        <Field label={t("country")}>
+          <CountryField
+            name="country"
+            required
+            maxLength={60}
+            autoComplete="country-name"
+            defaultValue={values.country ?? "France"}
+            className={INPUT}
+          />
+        </Field>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Number and dates of the licence. */
+export function LicenseFields({ values, legend = LEGEND, wide }: FieldsProps) {
+  const t = useTranslations("Driver");
+  return (
+    <fieldset className="space-y-4">
+      <legend className={legend}>{t("license")}</legend>
+      <Field
+        label={t("licenseNumber")}
+        hint={t("licenseNumberHint")}
+        className={wide ? "sm:max-w-[calc(50%-0.5rem)]" : FIELD_WIDTH.medium}
+      >
+        <input
+          name="licenseNumber"
+          maxLength={30}
+          pattern={DOCUMENT_NUMBER_PATTERN}
+          spellCheck={false}
+          autoComplete="off"
+          defaultValue={values.licenseNumber ?? ""}
+          className={`${INPUT} font-mono uppercase`}
+        />
+      </Field>
+      <div className={wide ? "grid gap-4 sm:grid-cols-2" : FIELD_ROW.twoMedium}>
+        <Field label={t("licenseIssuedOn")} hint={t("licenseIssuedOnHint")}>
+          <DateField
+            name="licenseIssuedOn"
+            required
+            max="today"
+            after="birthDate"
+            className={FIELD_PICKER}
+            defaultValue={values.licenseIssuedOn ?? ""}
+          />
+        </Field>
+        <Field label={t("licenseExpiresOn")} hint={t("licenseExpiresOnHint")}>
+          <DateField
+            name="licenseExpiresOn"
+            after="licenseIssuedOn"
+            afterStrict
+            className={FIELD_PICKER}
+            defaultValue={values.licenseExpiresOn ?? ""}
+          />
+        </Field>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Number of the identity document. */
+export function IdentityFields({ values, legend = LEGEND, wide }: FieldsProps) {
+  const t = useTranslations("Driver");
+  return (
+    <fieldset className="space-y-4">
+      <legend className={legend}>{t("idDocument")}</legend>
+      <Field
+        label={t("idDocumentNumber")}
+        hint={t("idDocumentNumberHint")}
+        className={wide ? "sm:max-w-[calc(50%-0.5rem)]" : FIELD_WIDTH.medium}
+      >
+        <input
+          name="idDocumentNumber"
+          maxLength={30}
+          pattern={DOCUMENT_NUMBER_PATTERN}
+          autoComplete="off"
+          spellCheck={false}
+          defaultValue={values.idDocumentNumber ?? ""}
+          className={`${INPUT} font-mono uppercase`}
+        />
+      </Field>
+    </fieldset>
   );
 }

@@ -125,7 +125,7 @@ async function Tasks({
               {item.booking.customer.phone && (
                 <a
                   href={`tel:${item.booking.customer.phone}`}
-                  className={`${ROW_LINK} inline-flex items-center gap-1`}
+                  className={`${ROW_LINK} inline-flex items-center gap-1 max-md:min-h-11`}
                 >
                   <PhoneIcon />
                   {item.booking.customer.phone}
@@ -161,9 +161,7 @@ async function Tasks({
         <h1 className={PAGE_TITLE}>{t("title")}</h1>
         <p className="text-muted">{t("lead", { days: TASK_LIST_DAYS })}</p>
       </header>
-      {total > 0 && (
-        <TabLinks tabs={tabs} current={filter ?? "all"} label={t("filters.label")} look="pills" />
-      )}
+      {total > 0 && <TabLinks tabs={tabs} current={filter ?? "all"} label={t("filters.label")} />}
       {groups.length === 0 ? (
         <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
           {t("empty")}

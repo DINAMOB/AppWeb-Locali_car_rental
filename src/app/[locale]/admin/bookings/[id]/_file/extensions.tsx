@@ -48,7 +48,7 @@ export async function BookingExtensionsBlock({
     <details
       id="extensions"
       open={extensions.length > 0}
-      className="scroll-mt-24 space-y-3 border-t pt-4 text-sm"
+      className="scroll-mt-24 border-t pt-4 text-sm open:space-y-3"
     >
       <summary className={`${DISCLOSURE} text-base`}>{ta("extension.title")}</summary>
       {extensions.map((e) => (

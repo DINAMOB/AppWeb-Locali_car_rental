@@ -12,14 +12,14 @@ export const NAV_LINK =
  * every other button, so a pair of actions (Accept / Refuse) reads as one family.
  */
 export const BUTTON_PRIMARY =
-  "bg-primary text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-sm font-semibold transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
+  "bg-primary text-primary-foreground rounded-control shadow-card hover:shadow-raised inline-flex min-h-12 items-center justify-center gap-2 px-6 text-base leading-tight font-semibold transition motion-safe:hover:-translate-y-px disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted disabled:shadow-none motion-safe:disabled:translate-y-0";
 
 /**
  * Secondary action: outlined, quieter than the primary one. Disabled = muted text, never
  * opacity (docs/charte-graphique.md).
  */
 export const BUTTON_SECONDARY =
-  "rounded-control border border-field bg-field-background inline-flex min-h-12 items-center justify-center gap-2 px-4 text-sm font-medium transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted disabled:hover:border-field";
+  "rounded-control border border-field bg-field-background inline-flex min-h-12 items-center justify-center gap-2 px-4 text-[0.9375rem] leading-tight font-semibold transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:text-muted disabled:hover:border-field";
 
 /** Destructive or irreversible action (cancel, capture, delete): secondary shape, danger text. */
 export const BUTTON_DANGER = `${BUTTON_SECONDARY} text-danger hover:border-danger`;
@@ -43,12 +43,33 @@ export const BUTTON_PILL =
 export const DISCLOSURE =
   "flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold transition-colors hover:text-link [&::-webkit-details-marker]:hidden after:grid after:size-8 after:shrink-0 after:place-items-center after:rounded-full after:border after:border-field after:text-lg after:leading-none after:font-normal after:content-['+'] hover:after:border-current [[open]>&]:after:content-['−']";
 
-/** Field title, category, small heading: capitals with wide letter spacing. */
-export const LABEL = "text-xs font-semibold tracking-[0.06em] uppercase";
+/** Small heading, category, column title: sentence case, never under 14 px (mockup 2026-12-24). */
+export const LABEL = "text-sm font-medium";
+
+/** Small capitals above a title: the home page and its search panel only (owner's choice). */
+export const EYEBROW = "text-sm font-semibold tracking-[0.06em] uppercase";
 
 /** Link with an underline that withdraws on hover ("← All cars", "See the whole fleet"). */
 export const ACTION_LINK =
   "relative inline-flex items-baseline gap-2 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-[''] bg-[linear-gradient(currentColor,currentColor)] bg-[length:100%_1px] bg-[position:0_100%] bg-no-repeat pb-0.5 text-sm font-medium transition-[background-size,color] duration-300 ease-brand hover:bg-[length:0_1px] hover:bg-[position:100%_100%] hover:text-link";
+
+/** One tab of the customer account (account-tabs.tsx), and its sign-out button. */
+export const ACCOUNT_TAB =
+  "text-muted hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:border-accent -mb-px inline-flex min-h-12 items-center border-b-3 border-transparent px-3 text-[0.9375rem] font-medium whitespace-nowrap transition-colors aria-[current=page]:font-semibold";
+
+/**
+ * Phones: the action of a back office page, held at the bottom of the screen above the tab bar,
+ * within reach of the thumb. From md up it stays where it is written.
+ */
+export const PHONE_ACTION =
+  "max-md:bg-background max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:px-5 max-md:py-3 max-md:[&_form]:w-full max-md:[&_a]:w-full max-md:[&_button]:w-full";
+
+/** Phones: a page's own top bar in place of the site header (phone-bar.tsx, booking-flow.tsx). */
+export const PHONE_BAR =
+  "bg-inverse text-foreground dark-island sticky top-0 z-40 mx-[calc(50%-50vw)] -mt-8 flex min-h-14 items-center gap-1 px-5 pt-[env(safe-area-inset-top)] md:hidden print:hidden";
+/** Its back arrow. */
+export const PHONE_BACK =
+  "rounded-control -ml-3 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center";
 
 /**
  * Page title of the account, sign-in and booking pages, in the showroom's condensed capitals.

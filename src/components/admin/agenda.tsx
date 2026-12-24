@@ -18,13 +18,13 @@ import {
   ROW_LINK,
   KindTag,
   Plate,
-  KeyIcon,
-  ReturnIcon,
-  WrenchIcon,
   PhoneIcon,
   CheckIcon,
   AlertIcon,
 } from "./agenda-parts";
+import { FleetStrip } from "./fleet-strip";
+import { LateReturn } from "./late-return";
+import { TodayBoard } from "./today-board";
 
 /**
  * Staff dashboard: what is late, today's movements on a day ruler, the fleet's alerts and the
@@ -33,6 +33,8 @@ import {
  */
 /** How many rows a block of the overview tab shows before "see all". */
 const SUMMARY_ITEMS = 3;
+/** Late cars said on the "Today" tab; the others are one tap away, in "To handle". */
+const LATE_ITEMS = 3;
 
 /** Which part of the dashboard a tab shows (admin/page.tsx). */
 export type AgendaPart = "today" | "priority" | "summary";
@@ -105,7 +107,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               {item.booking.customer.phone && (
                 <a
                   href={`tel:${item.booking.customer.phone}`}
-                  className={`${ROW_LINK} inline-flex items-center gap-1`}
+                  className={`${ROW_LINK} inline-flex items-center gap-1 max-md:min-h-11`}
                 >
                   <PhoneIcon />
                   {item.booking.customer.phone}
@@ -217,26 +219,10 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
     })),
   ];
 
-  // The "Today" tab: one column per kind of work.
-  const columns = [
-    {
-      key: "departure",
-      title: t("columns.departures"),
-      icon: <KeyIcon />,
-      tasks: agenda.today.filter((i) => i.kind === "departure"),
-    },
-    {
-      key: "return",
-      title: t("columns.returns"),
-      icon: <ReturnIcon />,
-      tasks: agenda.today.filter((i) => i.kind === "return"),
-    },
-    {
-      key: "appointment",
-      title: t("columns.appointments"),
-      icon: <WrenchIcon />,
-      tasks: agenda.today.filter((i) => i.kind === "appointment"),
-    },
+  // Cars not back: before today, or today past their hour. Said first on the "Today" tab.
+  const overdue = [
+    ...lateReturns,
+    ...agenda.today.filter((i) => i.kind === "return" && !i.done && i.at < now),
   ];
 
   const feed = env.CALENDAR_FEED_SECRET
@@ -246,19 +232,26 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   const synced = googleCalendarConfigured() ? googleCalendarStatus() : null;
 
   return (
-    <div className="space-y-6 md:space-y-8">
-      {/* Today: a reminder line towards the "To handle" tab, never the full list twice. */}
-      {part === "today" && urgent > 0 && (
-        <p className="border-danger bg-background rounded-card shadow-card flex flex-wrap items-center justify-between gap-3 border border-l-4 p-3 sm:px-4">
-          <span className="text-danger flex items-center gap-2 font-semibold">
-            <AlertIcon />
-            {t("toHandle", { count: urgent })}
-          </span>
-          <Link href="/admin?tab=priority" className={ROW_ACTION_URGENT}>
-            {t("seePriorities")}
-          </Link>
-        </p>
+    <div className="space-y-4 md:space-y-5">
+      {part === "today" && overdue.length > 0 && (
+        <div className="space-y-2.5">
+          {overdue
+            .slice(0, LATE_ITEMS)
+            .map(
+              (i) =>
+                i.kind !== "appointment" && (
+                  <LateReturn key={i.key} booking={i.booking} dueAt={i.at} now={now} />
+                ),
+            )}
+          {overdue.length > LATE_ITEMS && (
+            <Link href="/admin?tab=priority" className={ACTION_LINK}>
+              {t("seePriorities")}
+            </Link>
+          )}
+        </div>
       )}
+      {part === "today" && <FleetStrip now={now} />}
+      {part === "today" && <TodayBoard tasks={agenda.today} now={now} />}
       {part === "summary" && (
         <div className="grid items-start gap-8 2xl:grid-cols-2">
           <section
@@ -317,7 +310,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
       {part === "priority" && urgent > 0 && (
         <section
           aria-labelledby="to-handle"
-          className="border-danger bg-background rounded-card shadow-card space-y-3 border border-l-4 p-4 sm:p-5"
+          className="border-danger bg-background rounded-card shadow-card space-y-3 border-2 p-4 sm:p-5"
         >
           <h2 id="to-handle" className={`${SECTION_TITLE} text-danger flex items-center gap-2`}>
             <AlertIcon />
@@ -328,84 +321,6 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               <PriorityRow {...p} key={p.key} />
             ))}
           </ul>
-        </section>
-      )}
-
-      {part === "today" && (
-        <section
-          aria-labelledby="today"
-          className="bg-background rounded-card shadow-card border-l-accent space-y-5 border border-l-4 p-4 sm:p-5"
-        >
-          <h2 id="today" className={`${SECTION_TITLE} flex flex-wrap items-baseline gap-x-3`}>
-            {t("today", { count: open })}
-            <span className="text-muted text-base font-normal first-letter:uppercase">
-              {format.dateTime(now, { dateStyle: "full" })}
-            </span>
-          </h2>
-          {agenda.today.length === 0 ? (
-            <p className="text-muted">{t("nothingToday")}</p>
-          ) : (
-            // One column per kind of work, each task a card: time, state, car, customer, action.
-            // Still to do first, done ones greyed at the bottom of their column.
-            <div className="grid items-start gap-6 lg:grid-cols-3">
-              {columns.map((col) => {
-                const doneCount = col.tasks.filter((i) => i.done).length;
-                return (
-                  <section
-                    key={col.key}
-                    aria-labelledby={`col-${col.key}`}
-                    className="bg-surface rounded-card space-y-3 border p-3 sm:p-4"
-                  >
-                    <h3
-                      id={`col-${col.key}`}
-                      className="flex items-baseline justify-between gap-3 font-semibold"
-                    >
-                      <span className="flex items-center gap-2">
-                        {col.icon}
-                        {col.title}
-                      </span>
-                      <span className="text-muted text-sm font-normal tabular-nums">
-                        {col.key === "appointment"
-                          ? t("planned", { count: col.tasks.length })
-                          : t("doneOf", { done: doneCount, total: col.tasks.length })}
-                      </span>
-                    </h3>
-                    {col.tasks.length === 0 ? (
-                      <p className="text-muted text-sm">{t("noneInColumn")}</p>
-                    ) : (
-                      <ul className="space-y-2">
-                        {[...col.tasks]
-                          .sort((a, b) => Number(a.done) - Number(b.done))
-                          .map((item) => (
-                            <TodayCard
-                              key={item.key}
-                              item={item}
-                              fleet={fleet}
-                              time={time(item.at)}
-                              labels={{
-                                done: t("done"),
-                                todo: t("todo"),
-                                unconfirmed: t("unconfirmed"),
-                                action:
-                                  item.kind === "appointment"
-                                    ? t("action.appointment")
-                                    : item.kind === "departure"
-                                      ? t("action.departure")
-                                      : t("action.return"),
-                                kind:
-                                  item.kind === "appointment"
-                                    ? tKind(item.appointment.kind as never)
-                                    : null,
-                              }}
-                            />
-                          ))}
-                      </ul>
-                    )}
-                  </section>
-                );
-              })}
-            </div>
-          )}
         </section>
       )}
 
@@ -461,7 +376,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             ) : feed ? (
               <>
                 <p className="text-sm">{t("calendarHelp")}</p>
-                <p className="bg-surface rounded-card overflow-x-auto p-3 font-mono text-xs whitespace-nowrap">
+                <p className="bg-surface rounded-card overflow-x-auto p-3 font-mono text-sm whitespace-nowrap">
                   {feed}
                 </p>
                 <p className="text-muted text-sm">{t("calendarSecret")}</p>
@@ -501,10 +416,8 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
   return (
     <li className="bg-surface rounded-card space-y-2 p-3 sm:p-4">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-semibold">
-          {label}
-        </span>
-        <span className="text-muted text-xs">{when}</span>
+        <span className="text-danger text-sm font-semibold">{label}</span>
+        <span className="text-muted text-sm">{when}</span>
       </p>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-semibold">
@@ -517,7 +430,7 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
         {customer.phone && (
           <a
             href={`tel:${customer.phone}`}
-            className={`${ROW_LINK} inline-flex items-center gap-1`}
+            className={`${ROW_LINK} inline-flex items-center gap-1 max-md:min-h-11`}
           >
             <PhoneIcon />
             {customer.phone}
@@ -526,7 +439,7 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
       </p>
       {note && <p className="text-danger text-sm font-medium">{note}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <span className="text-muted font-mono text-xs">{reference}</span>
+        <span className="text-muted font-mono text-sm">{reference}</span>
         <Link href={href} className={ROW_ACTION_URGENT}>
           {action}
         </Link>
@@ -543,82 +456,4 @@ export function taskHref(item: AgendaTask, fleet: boolean) {
   return fleet
     ? `/admin/vehicles/${item.appointment.vehicle.id}?tab=calendar`
     : "/admin/planning?view=garage";
-}
-
-/** One task of the day in the "Today" tab: big time and state, then the car, the customer, the action. */
-function TodayCard({
-  item,
-  fleet,
-  time,
-  labels,
-}: {
-  item: AgendaTask;
-  fleet: boolean;
-  time: string;
-  labels: {
-    done: string;
-    todo: string;
-    unconfirmed: string;
-    action: string;
-    /** Appointment kind (garage, inspection…), null for a booking. */
-    kind: string | null;
-  };
-}) {
-  const vehicle = item.kind === "appointment" ? item.appointment.vehicle : item.booking.vehicle;
-  const href = taskHref(item, fleet);
-  const unconfirmed = item.kind === "departure" && !item.done && item.booking.unconfirmed;
-  return (
-    <li
-      className={`bg-background rounded-card space-y-2 border p-3 ${item.done ? "text-muted" : ""} ${unconfirmed ? "border-danger" : ""}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-2xl font-semibold tabular-nums ${item.done ? "line-through" : ""}`}>
-          {time}
-        </span>
-        {item.done ? (
-          <span className="inline-flex items-center gap-1 text-sm font-medium">
-            <CheckIcon />
-            {labels.done}
-          </span>
-        ) : unconfirmed ? (
-          <span className="border-danger text-danger rounded-full border px-2 py-0.5 text-xs font-medium">
-            {labels.unconfirmed}
-          </span>
-        ) : (
-          <span className="border-accent rounded-full border px-2 py-0.5 text-xs font-medium">
-            {labels.todo}
-          </span>
-        )}
-      </div>
-      <p className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">
-          {vehicle.brand} {vehicle.model}
-        </span>
-        <Plate>{vehicle.plate}</Plate>
-        {item.kind !== "appointment" && (
-          <span className="text-muted font-mono text-xs">{item.booking.reference}</span>
-        )}
-      </p>
-      {labels.kind && <p className="text-sm">{labels.kind}</p>}
-      {item.kind !== "appointment" && (
-        <p className="flex flex-wrap items-center gap-x-3 text-sm">
-          <span>{item.booking.customer.name}</span>
-          {item.booking.customer.phone && (
-            <a
-              href={`tel:${item.booking.customer.phone}`}
-              className={`${ROW_LINK} inline-flex items-center gap-1`}
-            >
-              <PhoneIcon />
-              {item.booking.customer.phone}
-            </a>
-          )}
-        </p>
-      )}
-      {!item.done && (
-        <Link href={href} className={`${ROW_ACTION} w-full justify-center`}>
-          {labels.action}
-        </Link>
-      )}
-    </li>
-  );
 }

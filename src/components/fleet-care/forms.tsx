@@ -12,14 +12,13 @@ import {
 } from "react";
 import {
   logRepairAction,
-  recordInspectionAction,
   reportDamageAction,
   type FleetCareState,
 } from "@/app/[locale]/admin/vehicles/[id]/actions";
 import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER, LABEL } from "@/components/ui";
 import { Field } from "@/components/field";
 import { useFieldError } from "@/lib/form-errors";
-import { DAMAGE_SEVERITIES, FUEL_EIGHTHS_MAX, type InspectionKind } from "@/lib/fleet-care";
+import { DAMAGE_SEVERITIES } from "@/lib/fleet-care";
 import { CAR_PARTS, type CarPart } from "@/lib/damage-plan";
 import { DamagePlan } from "./damage-plan";
 import { MAX_INSPECTION_PHOTOS } from "@/lib/uploads";
@@ -33,8 +32,6 @@ const INPUT = FIELD_CONTROL;
 
 /** The field behind each refusal of the actions (absent from a form: nothing happens). */
 const ERROR_FIELDS = {
-  invalidMileage: "mileageKm",
-  mileageBelowPickup: "mileageKm",
   invalidCost: "cost",
   damagePlaceMissing: "part",
 };
@@ -103,100 +100,6 @@ function FleetCareForm({
   );
 }
 
-/** Handover or return report of one booking. */
-export function InspectionForm({
-  bookingId,
-  kind,
-  plannedEnd,
-  afterReturnChoices = [],
-  afterReturnDefault = "",
-}: {
-  bookingId: string;
-  kind: InspectionKind;
-  /** Return before the planned end (D36): that end, formatted. */
-  plannedEnd?: string;
-  /** Return only: the states the car may be left in, "" (available) first (D53). */
-  afterReturnChoices?: { value: string; label: string }[];
-  /** Return only: the hold staff set during the rental (HS, garage…), kept unless changed. */
-  afterReturnDefault?: string;
-}) {
-  const t = useTranslations("FleetCare");
-  const [state, action, pending] = useActionState<FleetCareState, FormData>(
-    recordInspectionAction.bind(null, bookingId, kind),
-    {},
-  );
-  return (
-    <FleetCareForm
-      action={action}
-      state={state}
-      pending={pending}
-      submit={t(kind === "PICKUP" ? "savePickup" : "saveReturn")}
-      // The return closes the rental and takes the car out of service until staff puts it back.
-      confirm={kind === "RETURN" ? t("returnConfirm") : undefined}
-    >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("mileage")}>
-          <input
-            name="mileageKm"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            required
-            autoComplete="off"
-            className={`${INPUT} tabular-nums`}
-          />
-        </Field>
-        <Field label={t("fuel")}>
-          <select name="fuelEighths" defaultValue={FUEL_EIGHTHS_MAX} className={INPUT}>
-            {Array.from({ length: FUEL_EIGHTHS_MAX + 1 }, (_, n) => FUEL_EIGHTHS_MAX - n).map(
-              (n) => (
-                <option key={n} value={n}>
-                  {t("fuelLevel", { n, max: FUEL_EIGHTHS_MAX })}
-                </option>
-              ),
-            )}
-          </select>
-        </Field>
-      </div>
-      <Field label={t("notes")}>
-        <textarea name="notes" rows={3} maxLength={2000} className={INPUT} />
-      </Field>
-      {/* A typo at handover must never stop the car from coming back: staff says so. */}
-      {kind === "RETURN" && state.error === "mileageBelowPickup" && (
-        <label className="border-danger flex items-start gap-3 border-l-4 py-2 pl-4 text-sm">
-          <input type="checkbox" name="pickupMileageWrong" className="mt-0.5 size-5 shrink-0" />
-          <span>{t("pickupMileageWrong")}</span>
-        </label>
-      )}
-      {plannedEnd && (
-        <div className="border-accent space-y-2 border-l-4 py-2 pl-4 text-sm">
-          <p className="font-medium">{t("earlyReturn", { date: plannedEnd })}</p>
-          <label className="flex items-start gap-3">
-            <input type="checkbox" name="repriceEarly" className="mt-0.5 size-5 shrink-0" />
-            <span>{t("repriceEarly")}</span>
-          </label>
-        </div>
-      )}
-      {/* State after the return (D53): available by default, or the hold set during the rental;
-          staff holds the car back when needed. */}
-      {kind === "RETURN" && afterReturnChoices.length > 0 && (
-        <div id="after-return">
-          <Field label={t("afterReturn")}>
-            <select name="afterReturn" defaultValue={afterReturnDefault} className={INPUT}>
-              {afterReturnChoices.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <p className="text-muted mt-1 text-sm">{t("afterReturnHint")}</p>
-        </div>
-      )}
-      {kind === "RETURN" && <p className="text-sm">{t("returnCloses")}</p>}
-    </FleetCareForm>
-  );
-}
-
 /**
  * Part of the car: a tap on the plan picks the part and the spot, the list does the same
  * without a spot (keyboard, screen readers, the interior). Emptied with the form once saved.
@@ -230,7 +133,7 @@ function PartPicker() {
             setSpot([x, y]);
           }}
         />
-        <figcaption className="text-muted text-center text-xs">{t("planCaption")}</figcaption>
+        <figcaption className="text-muted text-center text-sm">{t("planCaption")}</figcaption>
       </figure>
       <div className="space-y-2">
         <p className="text-sm">{t("planHint")}</p>

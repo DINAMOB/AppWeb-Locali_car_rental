@@ -31,7 +31,7 @@ inclinés. Ni mangue, ni crème, ni dégradé. Les règles détaillées et le co
 
 Teintes techniques : `#5D666E` (texte secondaire), `#A3231A` (erreurs).
 
-Codes d'état (back-office : pastilles, planning, tuiles du tableau de bord) :
+Codes d'état (états, planning, tuiles du tableau de bord) :
 
 | État                              | Jeton     | Clair     | Sombre    |
 | --------------------------------- | --------- | --------- | --------- |
@@ -43,6 +43,11 @@ Codes d'état (back-office : pastilles, planning, tuiles du tableau de bord) :
 En texte ou contour (`text-success`, `border-info`), en aplat avec `*-foreground`
 (`bg-info text-info-foreground`), en fond léger (`bg-warning/10`, fond seulement, jamais sur le
 texte). Le mot dit toujours l'état : la couleur ne fait que trier d'un coup d'œil.
+
+Un état s'écrit **icône + mot de la couleur, sans pastille ni fond** (`PhaseBadge`, `VehicleStateBadge`,
+`AlertPill`, `StatusBadge`). Sur le planning, la barre dit l'état par sa forme autant que par sa couleur :
+pleine quand la voiture est réservée ou dehors (rouge en retard, encre en location, bleu confirmée),
+détourée quand elle attend ou ne peut pas sortir (ambre en attente, gris au garage, rouge hors service).
 
 ### Rôles et jetons
 
@@ -144,7 +149,7 @@ cookie, rien à déclarer dans la politique de confidentialité).
 | Prix                                     | `text-4xl` (carte) à `text-5xl` (fiche), `tabular-nums`     |
 | Texte courant                            | taille par défaut (16 px)                                   |
 | Texte d'appoint, tableaux                | `text-sm`                                                   |
-| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-xs`, capitales, demi-gras         |
+| Étiquette (catégorie, intitulé de champ) | `LABEL` (`ui.ts`) : `text-sm`, graisse moyenne              |
 
 Les `h1` sont en Barlow Condensed 800, en capitales (réglé dans `globals.css`) ; les autres
 titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres : un `<em>` porte
@@ -153,8 +158,7 @@ titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres :
 ### Règles
 
 - Une seule taille de titre par niveau : ne pas inventer de `text-[22px]`.
-- Texte courant jamais sous 14 px (`text-sm`) ; `text-xs` réservé aux étiquettes en capitales
-  et aux mentions sous un prix.
+- Aucun texte sous 14 px (`text-sm`) : pas de `text-xs`. Cible tactile : 44 px au moins.
 - Montants, dates et heures passent par le formateur next-intl (`formatCents`, `format.dateTime`),
   jamais construits à la main.
 
@@ -174,6 +178,9 @@ titres en Poppins 600, légèrement resserrés. Pas d'italique dans les titres :
 - **Carte véhicule** (`VehicleCard`) : carte crème arrondie, catégorie, nom en capitales, la
   voiture posée sur le fond de la carte, caractéristiques en pastilles, prix en grand et flèche
   orange ronde. Ombre au survol. Toute la carte est cliquable.
+- **Téléphone** : une barre encre remplace l'en-tête du site (`PhoneBar` : retour et titre), les longs
+  formulaires avancent par étapes (`BookingFlow`, `InspectionFlow`) et l'action de l'étape reste en bas
+  de l'écran (`PHONE_ACTION`) ; les filtres s'ouvrent dans une feuille (`Sheet`).
 - **Bouton détouré** (`BUTTON_PILL`) : pastille bordée de la couleur du texte, sur les cartes
   sombres ou orange.
 - **Lien d'action** (`ACTION_LINK`) : souligné, le trait se retire au survol.

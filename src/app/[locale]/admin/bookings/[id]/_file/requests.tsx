@@ -36,7 +36,7 @@ export async function BookingRequests({
         <section
           id="cancel-request"
           aria-labelledby="cancel-request-title"
-          className="border-l-danger bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
+          className="border-danger bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border-2 p-4 sm:p-5"
         >
           <h2 id="cancel-request-title" className={SECTION_TITLE}>
             {ta("cancelRequest.title")}
@@ -79,7 +79,7 @@ export async function BookingRequests({
         <section
           id="discount-request"
           aria-labelledby="discount-request-title"
-          className="border-l-warning bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
+          className="border-warning bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border-2 p-4 sm:p-5"
         >
           <h2 id="discount-request-title" className={SECTION_TITLE}>
             {ta("bookingActions.discountRequestTitle")}
@@ -124,7 +124,7 @@ export async function BookingRequests({
         <section
           id="discount-offer"
           aria-labelledby="discount-offer-title"
-          className="border-l-info bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border border-l-4 p-4 sm:p-5"
+          className="border-info bg-background rounded-card shadow-card scroll-mt-24 space-y-3 border-2 p-4 sm:p-5"
         >
           <h2 id="discount-offer-title" className={SECTION_TITLE}>
             {ta("bookingActions.offerTitle")}

@@ -1,23 +1,23 @@
 import { getTranslations } from "next-intl/server";
 import type { ComponentProps } from "react";
+import { LineIcon, type LineIconName } from "@/components/line-icon";
 import { Tip } from "@/components/tip";
 import { VehicleHoldForm } from "@/components/admin/vehicle-hold-form";
 import type { VehicleState } from "@/lib/vehicle-state";
 
 /**
- * Same family as StatusBadge, D42 codes: green = free or out (filled when out), blue = waiting
- * after a return, amber = away or unavailable (dashed while at a garage or the inspection),
- * red = out of order, grey = hidden. The text always says the state, colour is only a cue.
+ * An icon, the state in words and a colour (D42), the same codes as the planning: green = free,
+ * blue = out, amber = waiting or away, red = out of order, grey = hidden from the site.
  */
-const STYLE: Record<VehicleState, string> = {
-  available: "border-success text-success bg-success/10",
-  rented: "bg-success text-success-foreground border-transparent",
-  waiting: "border-info text-info bg-info/10",
-  garage: "border-warning border-dashed text-warning bg-warning/10",
-  technicalInspection: "border-warning border-dashed text-warning bg-warning/10",
-  unavailable: "border-warning text-warning bg-warning/10",
-  outOfOrder: "border-danger text-danger bg-danger/10",
-  hidden: "bg-surface text-muted border-transparent",
+const STYLE: Record<VehicleState, { look: string; icon: LineIconName }> = {
+  available: { look: "text-success", icon: "check" },
+  rented: { look: "text-info", icon: "car" },
+  waiting: { look: "text-warning", icon: "wait" },
+  garage: { look: "text-warning", icon: "wrench" },
+  technicalInspection: { look: "text-warning", icon: "wrench" },
+  unavailable: { look: "text-warning", icon: "blocked" },
+  outOfOrder: { look: "text-danger", icon: "blocked" },
+  hidden: { look: "text-muted", icon: "lock" },
 };
 
 /**
@@ -41,15 +41,11 @@ export async function VehicleStateBadge({
   ]);
   const pill = (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STYLE[state]} ${change ? "min-h-7 cursor-pointer hover:underline" : ""}`}
+      className={`inline-flex items-center gap-2 text-[0.9375rem] font-semibold whitespace-nowrap ${STYLE[state].look} ${change ? "min-h-8 cursor-pointer hover:underline" : ""}`}
     >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      <LineIcon name={STYLE[state].icon} className="size-5" />
       {label}
-      {change && (
-        <span aria-hidden="true" className="-mr-0.5 text-[0.65rem]">
-          ▾
-        </span>
-      )}
+      {change && <LineIcon name="chevronDown" className="size-4" />}
     </span>
   );
   return (
@@ -61,7 +57,7 @@ export async function VehicleStateBadge({
           {pill}
         </Tip>
       )}
-      {detail && <span className="text-muted text-xs whitespace-nowrap">{detail}</span>}
+      {detail && <span className="text-muted text-sm">{detail}</span>}
     </span>
   );
 }

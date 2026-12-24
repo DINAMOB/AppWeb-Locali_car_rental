@@ -9,9 +9,9 @@ import { HOME_VIEW_PARAM } from "@/lib/home-view";
 export const TAB_BAR =
   "bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden print:hidden";
 export const TAB =
-  "flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-xs font-medium tracking-[0.04em] uppercase";
-/** A tab that is a page: orange top border and blue text when it is the current one. */
-export const TAB_LINK = `${TAB} text-muted aria-[current=page]:border-accent aria-[current=page]:text-link aria-[current=page]:font-semibold`;
+  "flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-sm leading-tight font-medium";
+/** A tab that is a page: orange top border and ink text when it is the current one. */
+export const TAB_LINK = `${TAB} text-muted aria-[current=page]:border-accent aria-[current=page]:text-foreground aria-[current=page]:font-semibold`;
 
 export const TAB_ICONS = {
   home: "M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5",

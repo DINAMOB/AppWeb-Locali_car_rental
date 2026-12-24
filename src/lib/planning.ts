@@ -41,6 +41,10 @@ export type PlanningParams = {
   view: PlanningView;
   /** Show the discounts running in the period (?discounts=1). */
   discounts: boolean;
+  /** Phones: one day at a time (the usual question) or the grid, car by car. */
+  by: "day" | "car";
+  /** Day shown one at a time, inside the window: today when it is there. */
+  day: string;
 };
 
 const DAY_MS = 86_400_000;
@@ -116,20 +120,62 @@ export function bookingSpan(
   return { first, length: last - first + 1, clippedStart, clippedEnd };
 }
 
+/** Shortest bar drawn, in days: a rental of a few hours stays readable and easy to hit. */
+const MIN_BAR = 0.6;
+
+export type PlanningBar = BookingSpan & {
+  /** Ends of the bar in days from the start of the window, hours included (2.5 = noon, day 3). */
+  from: number;
+  to: number;
+  /** Empty part of the covered cells before and after the bar, 0 to 1 of their width. */
+  before: number;
+  after: number;
+};
+
 /**
- * Lane (sub-row) of each span, so two bars sharing a day cell (one returned at 10:00, the
- * next picked up at 14:00) are stacked instead of drawn on top of each other. Spans must be
- * sorted by `first`. Returns the lane of each span and the number of lanes (at least 1).
+ * A bar drawn at its hours inside the day cells it covers, or null when it misses the window: a
+ * car back at 10:00 and out again at 14:00 shows two bars in the same day, side by side.
  */
-export function assignLanes(spans: { first: number; length: number }[]): {
+export function planningBar(
+  window: { start: string; days: number },
+  startAt: Date,
+  endAt: Date,
+): PlanningBar | null {
+  const span = bookingSpan(window, startAt, endAt);
+  if (!span) return null;
+  const origin = planningBounds(window.start, window.days).from.getTime();
+  const at = (d: Date) => Math.min(window.days, Math.max(0, (d.getTime() - origin) / DAY_MS));
+  let from = at(startAt);
+  let to = at(endAt);
+  if (to - from < MIN_BAR) to = Math.min(window.days, from + MIN_BAR);
+  if (to - from < MIN_BAR) from = Math.max(0, to - MIN_BAR);
+  const first = Math.floor(from);
+  const length = Math.max(1, Math.ceil(to) - first);
+  return {
+    ...span,
+    first,
+    length,
+    from,
+    to,
+    before: (from - first) / length,
+    after: (first + length - to) / length,
+  };
+}
+
+/**
+ * Lane (sub-row) of each bar: bars that overlap are stacked instead of drawn on top of each
+ * other. Bars must be sorted by `from`. Returns the lane of each and how many there are (one at
+ * least).
+ */
+export function assignLanes(bars: { from: number; to: number }[]): {
   lanes: number[];
   count: number;
 } {
-  const ends: number[] = []; // last day index used, per lane
-  const lanes = spans.map((s) => {
-    let lane = ends.findIndex((end) => end < s.first);
+  const ends: number[] = []; // where each lane is taken up to
+  const lanes = bars.map((b) => {
+    let lane = ends.findIndex((end) => end <= b.from);
     if (lane === -1) lane = ends.length;
-    ends[lane] = s.first + s.length - 1;
+    ends[lane] = b.to;
     return lane;
   });
   return { lanes, count: Math.max(1, ends.length) };
@@ -150,15 +196,21 @@ export function parsePlanningParams(
   params: Record<string, string | string[] | undefined>,
   now: Date,
 ): PlanningParams {
-  const start = first(params.start);
-  const days = Number(first(params.days));
+  const asked = first(params.start);
+  const today = agencyToday(now);
+  const start = asked && isDay(asked) ? asked : today;
+  const days =
+    PLANNING_SPANS.find((s) => s === Number(first(params.days))) ?? DEFAULT_PLANNING_SPAN;
+  const inWindow = (d: string | undefined): d is string =>
+    d !== undefined && isDay(d) && d >= start && d < addDays(start, days);
+  const day = first(params.day);
   const { category, fuel } = raw.parse({
     category: first(params.category),
     fuel: first(params.fuel),
   });
   return {
-    start: start && isDay(start) ? start : agencyToday(now),
-    days: PLANNING_SPANS.find((s) => s === days) ?? DEFAULT_PLANNING_SPAN,
+    start,
+    days,
     category,
     fuel,
     showInactive: first(params.showInactive) === "1",
@@ -169,6 +221,8 @@ export function parsePlanningParams(
       PLANNING_VIEWS.find((v) => v === first(params.view)) ??
       (first(params.busyOnly) === "1" ? "busy" : "all"),
     discounts: first(params.discounts) === "1",
+    by: first(params.by) === "car" ? "car" : "day",
+    day: inWindow(day) ? day : inWindow(today) ? today : start,
   };
 }
 
@@ -210,6 +264,9 @@ export function planningQuery(
     days?: PlanningSpan;
     view?: PlanningView;
     discounts?: boolean;
+    by?: PlanningParams["by"];
+    /** Left out by default: another period opens on its own first day. */
+    day?: string;
   } = {},
 ): string {
   const discounts = override.discounts ?? params.discounts;
@@ -226,6 +283,8 @@ export function planningQuery(
   if (params.q) q.set("q", params.q);
   if (view !== "all") q.set("view", view);
   if (discounts) q.set("discounts", "1");
+  if ((override.by ?? params.by) === "car") q.set("by", "car");
+  if (override.day) q.set("day", override.day);
   const s = q.toString();
   return s ? `?${s}` : "";
 }

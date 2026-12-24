@@ -56,7 +56,7 @@ export async function DraftList() {
                       : t("from", { start: formatDateTime(format, start) })}
                   </p>
                 )}
-                <p className="text-muted text-xs">
+                <p className="text-muted text-sm">
                   {t("savedBy", { name: d.savedByName, date: formatDateTime(format, d.updatedAt) })}
                 </p>
               </div>
@@ -91,7 +91,7 @@ export async function SaveDraftButton({ query }: { query: string }) {
         doneLabel={t("saved")}
         action={saveBookingDraftAction.bind(null, query)}
       />
-      <span className="text-muted text-xs">{t("saveHint")}</span>
+      <span className="text-muted text-sm">{t("saveHint")}</span>
     </div>
   );
 }

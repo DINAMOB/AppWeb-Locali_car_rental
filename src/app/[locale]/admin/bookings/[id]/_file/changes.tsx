@@ -28,9 +28,10 @@ export async function BookingChanges({
   const [ta, format] = await Promise.all([getTranslations("Admin"), getFormatter()]);
   return (
     <>
-      <details id="reschedule" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
+      <details className="border-t pt-4 text-[0.9375rem] open:space-y-3">
         <summary className={`${DISCLOSURE} text-base`}>{ta("bookingFile.rescheduleTitle")}</summary>
-        <p className="text-muted">
+        {/* The id inside the fold: a link to it opens the fold. */}
+        <p id="reschedule" className="text-muted scroll-mt-36">
           {ta(pickedUp ? "bookingFile.rescheduleOutHint" : "bookingFile.rescheduleHint", {
             rate: formatCents(format, booking.dailyRateCents),
           })}
@@ -76,11 +77,13 @@ export async function BookingChanges({
         />
       </details>
       {!pickedUp && (
-        <details id="change-vehicle" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
+        <details className="border-t pt-4 text-[0.9375rem] open:space-y-3">
           <summary className={`${DISCLOSURE} text-base`}>
             {ta("bookingFile.changeVehicleTitle")}
           </summary>
-          <p className="text-muted">{ta("bookingFile.changeVehicleHint")}</p>
+          <p id="change-vehicle" className="text-muted scroll-mt-36">
+            {ta("bookingFile.changeVehicleHint")}
+          </p>
           <VehicleChangeForm
             action={changeBookingVehicleAction.bind(null, booking.id, locale)}
             vehicles={replacements.map((v) => ({

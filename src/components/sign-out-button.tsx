@@ -1,10 +1,19 @@
 "use client";
 
 import { useLocale } from "next-intl";
+import { LineIcon } from "./line-icon";
 import { NAV_LINK } from "./ui";
 
 /** `className`: another look where it stands alone (account page on a phone: a full button). */
-export function SignOutButton({ label, className }: { label: string; className?: string }) {
+export function SignOutButton({
+  label,
+  className,
+  icon = false,
+}: {
+  label: string;
+  className?: string;
+  icon?: boolean;
+}) {
   const locale = useLocale();
   return (
     <button
@@ -19,6 +28,7 @@ export function SignOutButton({ label, className }: { label: string; className?:
         window.location.assign(`/${locale}`);
       }}
     >
+      {icon && <LineIcon name="signOut" />}
       {label}
     </button>
   );

@@ -44,12 +44,13 @@ export function KindTag({
   );
 }
 
-/** Registration plate drawn as one: framed, with the band on the left. */
-export function Plate({ children }: { children: ReactNode }) {
+/** Registration plate, framed: what staff looks for in the car park. `large` on phones. */
+export function Plate({ children, large = false }: { children: ReactNode; large?: boolean }) {
   return (
-    <span className="border-foreground bg-background inline-flex items-stretch overflow-hidden rounded-[4px] border font-mono text-xs leading-none font-medium tracking-wide">
-      <span className="bg-selected w-1.5" />
-      <span className="px-1.5 py-1">{children}</span>
+    <span
+      className={`border-foreground bg-background text-foreground inline-block rounded-[6px] border font-mono leading-none font-medium tracking-wide whitespace-nowrap ${large ? "px-2 py-1.5 text-base" : "px-1.5 py-1 text-sm"}`}
+    >
+      {children}
     </span>
   );
 }

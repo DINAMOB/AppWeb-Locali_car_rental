@@ -186,6 +186,8 @@ export function DateTimeField({
 
   function close(returnFocus = true) {
     setOpen(false);
+    // The fleet list searches again once the panel closes (fleet-search.tsx).
+    dateInput.current?.dispatchEvent(new Event("datepanelclose", { bubbles: true }));
     if (returnFocus) trigger.current?.focus();
   }
 

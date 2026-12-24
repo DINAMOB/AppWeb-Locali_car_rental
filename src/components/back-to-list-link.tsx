@@ -12,15 +12,18 @@ import { periodQuery } from "@/lib/booking-link";
  */
 export function BackToListLink({
   className,
+  label,
   children,
 }: {
   className: string;
+  /** Accessible name, when the link shows only an arrow. */
+  label?: string;
   children: ReactNode;
 }) {
   const params = useSearchParams();
   const query = periodQuery(Object.fromEntries(params.entries()));
   return (
-    <Link href={{ pathname: "/cars", query }} className={className}>
+    <Link href={{ pathname: "/cars", query }} className={className} aria-label={label}>
       {children}
     </Link>
   );

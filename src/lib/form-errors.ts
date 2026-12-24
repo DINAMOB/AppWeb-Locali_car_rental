@@ -21,7 +21,8 @@ export function showFieldError(form: HTMLFormElement | null, name: string | unde
   };
   box.addEventListener("input", clear);
   box.addEventListener("change", clear);
-  box.scrollIntoView({ block: "center", behavior: "smooth" });
+  // At once: a smooth scroll is cut short when the page renders again after the answer.
+  box.scrollIntoView({ block: "center" });
   const focusable = box.matches("input, select, textarea, button")
     ? box
     : box.querySelector<HTMLElement>(

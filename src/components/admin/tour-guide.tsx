@@ -186,7 +186,7 @@ export function TourGuide() {
         aria-labelledby={titleId}
         className="bg-background rounded-card shadow-raised border-t-accent fixed inset-x-4 bottom-4 z-[60] space-y-2 border border-t-4 p-4 sm:left-auto sm:max-w-md print:hidden"
       >
-        <p className="text-muted text-xs">
+        <p className="text-muted text-sm">
           {t("guide")} · {t("counter", { n: state.at + 1, total })}
         </p>
         <h2 id={titleId} className={SECTION_TITLE}>
@@ -265,7 +265,7 @@ export function TourGuide() {
             : "fixed inset-x-4 bottom-4 sm:mx-auto sm:max-w-lg"
         }`}
       >
-        <p className="text-muted text-xs">
+        <p className="text-muted text-sm">
           {t("guide")} · {t("counter", { n: state.at + 1, total })}
         </p>
         <h2 id={titleId} ref={heading} tabIndex={-1} className={`${SECTION_TITLE} outline-none`}>

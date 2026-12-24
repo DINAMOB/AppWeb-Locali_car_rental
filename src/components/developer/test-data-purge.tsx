@@ -74,11 +74,7 @@ export async function TestDataPurge({ q, outcome }: { q: string; outcome?: strin
         <div className="min-w-0 space-y-0.5">
           <p className="flex flex-wrap items-center gap-2 font-medium">
             {title}
-            {marked && (
-              <span className="border-warning text-warning bg-warning/10 rounded-full border px-2 py-0.5 text-xs font-semibold">
-                {t("badge")}
-              </span>
-            )}
+            {marked && <span className="text-warning text-sm font-semibold">{t("badge")}</span>}
           </p>
           <p className="text-muted text-sm break-all">{detail}</p>
         </div>

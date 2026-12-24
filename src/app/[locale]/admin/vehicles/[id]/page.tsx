@@ -232,7 +232,7 @@ async function VehicleFile({
               </p>
             </div>
             {/* Phones: three equal buttons across the panel, smaller than elsewhere. */}
-            <div className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-3 max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-xs">
+            <div className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-3 max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-sm">
               <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
                 {ta("vehicleForm.edit")}
               </Link>
@@ -294,7 +294,6 @@ async function VehicleFile({
       {/* One task per tab (owner request, D52): the file used to be one long scroll. Each tab
           has its own address (?tab=), so the planning and the dashboard link straight to it. */}
       <TabLinks
-        look="pills"
         tour="vehicle-tabs"
         label={t("tabs.label")}
         current={tab}
@@ -518,7 +517,7 @@ async function VehicleFile({
                     <span>{tap("period", { start: when(a.startAt), end: when(a.endAt) })}</span>
                     {a.notes && <span className="text-muted">{a.notes}</span>}
                     {a.createdBy && (
-                      <span className="text-muted text-xs">
+                      <span className="text-muted text-sm">
                         {tap("createdBy", { name: a.createdBy.name })}
                       </span>
                     )}
@@ -610,7 +609,7 @@ async function VehicleFile({
                       </p>
                     )}
                     {r.createdBy && (
-                      <p className="text-muted text-xs">
+                      <p className="text-muted text-sm">
                         {t("loggedBy", { name: r.createdBy.name })}
                       </p>
                     )}
@@ -769,12 +768,12 @@ async function VehicleDiscounts({
               <span className="font-medium">{d.name}</span>
               <span className="text-muted text-sm">{scope(d)}</span>
               {d.code && (
-                <span className="rounded-control border px-2 py-0.5 font-mono text-xs">
+                <span className="rounded-control border px-2 py-0.5 font-mono text-sm">
                   {d.code}
                 </span>
               )}
               {d.user && (
-                <span className="rounded-control border px-2 py-0.5 text-xs">
+                <span className="rounded-control border px-2 py-0.5 text-sm">
                   {t("cardPersonal", { name: d.user.name })}
                 </span>
               )}
@@ -840,7 +839,7 @@ async function VehicleOptions({ vehicleId }: { vehicleId: string }) {
                   <span className="font-medium">{o.name}</span>
                   <span className="tabular-nums">{perDay(o.dailyRateCents)}</span>
                   {!o.active && (
-                    <span className="rounded-control border px-2 py-0.5 text-xs">
+                    <span className="rounded-control border px-2 py-0.5 text-sm">
                       {t("inactive")}
                     </span>
                   )}
@@ -898,7 +897,7 @@ function InfoIcon() {
   return (
     <span
       aria-hidden="true"
-      className="text-muted grid size-5 place-items-center rounded-full border text-xs font-semibold"
+      className="text-muted grid size-5 place-items-center rounded-full border text-sm font-semibold"
     >
       i
     </span>

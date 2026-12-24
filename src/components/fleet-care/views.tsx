@@ -60,14 +60,12 @@ export function SeverityBadge({ severity }: { severity: DamageSeverity }) {
   const marks = { MINOR: "●", MODERATE: "●●", MAJOR: "●●●" } as const;
   // D42: red blocks the car, amber is to plan, a minor mark stays neutral.
   const tone = {
-    MINOR: "border-line text-muted",
-    MODERATE: "border-warning text-warning bg-warning/10",
-    MAJOR: "border-danger text-danger bg-danger/10",
+    MINOR: "text-muted",
+    MODERATE: "text-warning",
+    MAJOR: "text-danger",
   } as const;
   return (
-    <span
-      className={`${LABEL} inline-flex items-center gap-1.5 rounded-full border px-3 py-1 ${tone[severity]}`}
-    >
+    <span className={`${LABEL} inline-flex items-center gap-1.5 ${tone[severity]}`}>
       <span aria-hidden="true">{marks[severity]}</span>
       {t(severity)}
     </span>
@@ -108,7 +106,7 @@ export function DamageItem({
           {n !== undefined && (
             <span
               aria-hidden="true"
-              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${damage.severity === "MAJOR" ? "bg-danger text-danger-foreground" : "bg-selected text-selected-foreground"}`}
+              className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-sm font-bold ${damage.severity === "MAJOR" ? "bg-danger text-danger-foreground" : "bg-selected text-selected-foreground"}`}
             >
               {n}
             </span>
@@ -118,7 +116,7 @@ export function DamageItem({
         <SeverityBadge severity={damage.severity} />
       </div>
       <p className="text-sm whitespace-pre-line">{damage.description}</p>
-      {meta && <p className="text-muted text-xs">{meta}</p>}
+      {meta && <p className="text-muted text-sm">{meta}</p>}
       <PhotoGrid photos={damage.photos} />
     </article>
   );
@@ -146,7 +144,7 @@ export function DamageList<D extends DamageView>({
             marks={marks}
             damaged={damages.flatMap((d) => (d.part ? [d.part] : []))}
           />
-          <figcaption className="text-muted text-center text-xs">{t("planCaption")}</figcaption>
+          <figcaption className="text-muted text-center text-sm">{t("planCaption")}</figcaption>
         </figure>
       )}
       <div className={`space-y-4 ${marks.length > 0 ? "" : "sm:col-span-2"}`}>

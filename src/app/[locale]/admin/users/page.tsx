@@ -78,7 +78,6 @@ async function Tabs({
   return (
     <div className="space-y-5">
       <TabLinks
-        look="pills"
         label={t("users")}
         current={tab}
         tabs={visible.map((k) => ({
@@ -105,7 +104,7 @@ const SUMMARY_BUTTON =
 
 /** Small tag for one right ("Bookings and planning"). */
 function RightTag({ children }: { children: React.ReactNode }) {
-  return <span className="bg-surface rounded-control px-2 py-0.5 text-xs">{children}</span>;
+  return <span className="bg-surface rounded-control px-2 py-0.5 text-sm">{children}</span>;
 }
 
 /** Initials in a round badge: tells members apart at a glance. */
@@ -176,29 +175,18 @@ async function Team() {
                   </p>
                   <p className="text-muted text-sm wrap-anywhere">{u.email}</p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                    u.role === "OWNER"
-                      ? "bg-selected text-selected-foreground border-transparent"
-                      : "border-accent"
-                  }`}
-                >
-                  {roleLabel}
-                </span>
+                <span className="shrink-0 text-sm font-semibold">{roleLabel}</span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {/* Visible to the whole team: who is excused from the second factor (D29). */}
                 {/* Visible to the whole team: who holds a special right (D64). */}
                 {u.specialGrants.map((g) => (
-                  <span
-                    key={g}
-                    className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium"
-                  >
+                  <span key={g} className="text-danger text-sm font-semibold">
                     {t(`grant.${g}`)}
                   </span>
                 ))}
                 {u.twoFactorOptional && !u.twoFactorEnabled && (
-                  <span className="border-danger text-danger bg-danger/10 rounded-full border px-2.5 py-0.5 text-xs font-medium">
+                  <span className="text-danger text-sm font-semibold">
                     {t("account.twoFactorOptionalBadge")}
                   </span>
                 )}
@@ -494,14 +482,12 @@ async function Customers({
                     <ClientEmail email={u.email} />
                   </p>
                   {(!u.emailVerified || u.deletionScheduledAt) && (
-                    <p className="mt-1 flex flex-wrap gap-2 text-xs">
+                    <p className="mt-1 flex flex-wrap gap-2 text-sm">
                       {!u.emailVerified && (
-                        <span className="border-warning text-warning bg-warning/10 rounded-full border border-dashed px-2 py-0.5">
-                          {t("customers.unverified")}
-                        </span>
+                        <span className="text-warning">{t("customers.unverified")}</span>
                       )}
                       {u.deletionScheduledAt && (
-                        <span className="border-danger text-danger bg-danger/10 rounded-full border px-2 py-0.5 font-medium">
+                        <span className="text-danger font-semibold">
                           {t("customers.deletionOn", {
                             date: formatDateTime(format, u.deletionScheduledAt),
                           })}

@@ -60,7 +60,6 @@ async function EmailList({
   return (
     <div className="space-y-5">
       <TabLinks
-        look="pills"
         label={t("title")}
         current={tab}
         tabs={TABS.map((g) => ({
@@ -82,9 +81,7 @@ async function EmailList({
               </span>
               <span className="flex shrink-0 items-center gap-3">
                 {isChanged(page) && (
-                  <span className="border-info text-info bg-info/10 shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium">
-                    {t("changed")}
-                  </span>
+                  <span className="text-info shrink-0 text-sm font-semibold">{t("changed")}</span>
                 )}
                 <span aria-hidden="true" className="text-muted">
                   ›

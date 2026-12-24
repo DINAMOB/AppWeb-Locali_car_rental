@@ -17,16 +17,16 @@ export async function SettingsHeader({ current }: { current: SettingsTab }) {
 // State colours of the charter (D42), as on the booking badges: green = done, amber = to do.
 type Tone = "good" | "warn" | "neutral";
 const TONE: Record<Tone, string> = {
-  good: "border-success text-success bg-success/10",
-  warn: "border-warning text-warning bg-warning/10",
-  neutral: "border-line text-muted",
+  good: "text-success",
+  warn: "text-warning",
+  neutral: "text-muted",
 };
 
 /** State of a topic in a few words: "Verified", "Off", "2 keys". Text always says it. */
 export function StatePill({ tone, children }: { tone: Tone; children: ReactNode }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${TONE[tone]}`}
+      className={`inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${TONE[tone]}`}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
       {children}
@@ -75,7 +75,7 @@ export function Checklist({ items }: { items: { label: string; done: boolean; no
         <li key={i.label} className="flex items-start gap-2 text-sm">
           <span
             aria-hidden="true"
-            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+            className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
               i.done ? "bg-success text-success-foreground" : "border-warning text-warning border"
             }`}
           >

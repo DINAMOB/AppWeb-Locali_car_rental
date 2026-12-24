@@ -24,7 +24,7 @@ export async function MaintenanceSwitch() {
       // D42: red while the site is closed to customers, green when open.
       <span
         key="state"
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${state.on ? "border-danger text-danger bg-danger/10" : "border-success text-success bg-success/10"}`}
+        className={`inline-flex items-center gap-1.5 text-sm font-semibold ${state.on ? "text-danger" : "text-success"}`}
       >
         <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
         {t(state.on ? "on" : "off")}

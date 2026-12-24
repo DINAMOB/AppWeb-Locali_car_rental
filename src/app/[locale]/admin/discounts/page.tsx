@@ -132,7 +132,6 @@ async function Discounts({
 
   const tabs = (
     <TabLinks
-      look="pills"
       label={t("title")}
       current={tab}
       tabs={[
@@ -268,7 +267,7 @@ async function Discounts({
                       {/* D42: green = running, grey = ended or switched off. */}
                       <Tip text={th(`discount.${statusKey(d)}`)} focusable align="start">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${running ? "border-success text-success bg-success/10" : "border-line text-muted"}`}
+                          className={`inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${running ? "text-success" : "text-muted"}`}
                         >
                           <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                           {status(d)}
@@ -276,27 +275,27 @@ async function Discounts({
                       </Tip>
                       {d.code ? (
                         <Tip text={th("discount.code")} focusable>
-                          <span className="rounded-control border px-2 py-0.5 text-xs">
+                          <span className="rounded-control border px-2 py-0.5 text-sm">
                             {t("cardCode")}{" "}
                             <span className="font-mono font-semibold">{d.code}</span>
                           </span>
                         </Tip>
                       ) : (
                         <Tip text={th("discount.auto")} focusable>
-                          <span className="text-muted rounded-control border px-2 py-0.5 text-xs">
+                          <span className="text-muted rounded-control border px-2 py-0.5 text-sm">
                             {t("noCode")}
                           </span>
                         </Tip>
                       )}
                       {d.user && (
-                        <span className="rounded-control border px-2 py-0.5 text-xs">
+                        <span className="rounded-control border px-2 py-0.5 text-sm">
                           {t("cardPersonal", { name: d.user.name })}
                         </span>
                       )}
                     </div>
                     {/* The rule in one sentence, the way a customer would hear it. */}
                     <p className="text-sm first-letter:uppercase">{rule(d)}.</p>
-                    <p className="text-muted text-xs">
+                    <p className="text-muted text-sm">
                       {t("bookingsCount", { count: d._count.bookings })}
                       {d.announcedAt && ` · ${t("announcedOn", { date: day(d.announcedAt) })}`}
                     </p>

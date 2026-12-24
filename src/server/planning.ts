@@ -68,7 +68,7 @@ export async function getPlanning(filter: {
           status: true,
           startAt: true,
           endAt: true,
-          user: { select: { name: true } },
+          user: { select: { name: true, phone: true } },
           inspections: { select: { kind: true } },
         },
       },

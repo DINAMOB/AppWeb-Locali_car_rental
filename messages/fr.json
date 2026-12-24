@@ -22,16 +22,16 @@
       "confirm": "Valider"
     },
     "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers ».",
-    "openEnd": "Fin indéterminée"
+    "openEnd": "Fin indéterminée",
+    "back": "Retour",
+    "close": "Fermer"
   },
   "Nav": {
     "home": "Accueil",
     "cars": "Voitures",
     "account": "Mon compte",
     "admin": "Administration",
-    "signIn": "Connexion",
-    "signUp": "Inscription",
-    "signOut": "Déconnexion",
+    "signOut": "Se déconnecter",
     "language": "Langue",
     "logoAlt": "Locali, location de véhicules à La Réunion",
     "theme": {
@@ -84,39 +84,31 @@
     "tag": "Location de véhicules · La Réunion",
     "photoPlace": "Boucan Canot, Saint-Gilles-les-Bains",
     "fleet": {
-      "label": "La flotte",
       "intro": "Libres dans les prochaines 24 heures. Choisissez vos dates pour voir le prix total.",
-      "previous": "Véhicules précédents",
-      "next": "Véhicules suivants",
-      "seeAll": "Voir toute la flotte"
+      "previous": "Voitures précédentes",
+      "next": "Voitures suivantes",
+      "seeAll": "Voir toutes les voitures"
     },
     "steps": {
-      "label": "Comment ça marche",
       "title": "Trois étapes, sans surprise",
       "dates": {
         "title": "Choisissez vos dates",
-        "text": "Le prix total s'affiche tout de suite, remise comprise."
+        "text": "Le prix total s'affiche tout de suite, options comprises."
       },
       "book": {
         "title": "Réservez en ligne",
-        "text": "Choisissez votre voiture et confirmez. La caution est une empreinte sur votre carte, non débitée : en ligne quelques jours avant le départ, ou au comptoir."
+        "text": "Avec ou sans compte. Rien n'est payé sur le site."
       },
       "pay": {
         "title": "Réglez à l'agence",
-        "text": "Vous payez la location au comptoir, à la remise des clés."
+        "text": "Vous payez au départ. La caution est une empreinte de carte, non débitée."
       }
     },
     "scrollCue": "Découvrir",
     "categories": {
-      "label": "Par type",
       "title": "Quel véhicule pour votre séjour ?",
       "from": "dès {price} / jour",
       "count": "{count, plural, one {# véhicule} other {# véhicules}}"
-    },
-    "closing": {
-      "title": "Prêt à prendre <em>la route</em> ?",
-      "text": "Choisissez vos dates : vous voyez tout de suite les voitures libres et leur prix total.",
-      "button": "Voir les voitures"
     }
   },
   "Cars": {
@@ -128,7 +120,7 @@
       "MANUAL": "Manuelle",
       "AUTOMATIC": "Automatique"
     },
-    "back": "Retour à la liste",
+    "back": "Toutes les voitures",
     "category": {
       "CITY": "Citadine",
       "COMPACT": "Compacte",
@@ -147,18 +139,21 @@
       "none": "Pas encore de note.",
       "verified": "Notes vérifiées : seuls les clients qui ont loué ce véhicule peuvent le noter, une fois la location terminée."
     },
-    "label": "La flotte",
     "dayUnit": "par jour",
     "spec": {
       "year": "Année",
       "seats": "Places",
       "transmission": "Boîte",
       "fuel": "Énergie",
-      "deposit": "Caution"
+      "deposit": "Caution",
+      "mileage": "Kilométrage"
     },
-    "deposit": "Caution {amount}",
     "unlimitedKm": "Km illimités",
-    "listHeading": "Véhicules proposés"
+    "listHeading": "Voitures proposées",
+    "specLine": "{transmission}, {fuel}, {seats}",
+    "specs": "Caractéristiques",
+    "depositTitle": "Caution, non débitée",
+    "depositText": "Une empreinte prise sur votre carte bancaire à l'agence, au départ. Elle n'est pas débitée, et elle est libérée après le retour s'il n'y a rien à retenir."
   },
   "Auth": {
     "signInTitle": "Connexion",
@@ -240,7 +235,6 @@
   "Account": {
     "title": "Mon compte",
     "welcome": "Bonjour {name}",
-    "dashboard": "Tableau de bord",
     "bookings": "Mes réservations",
     "documents": "Mes documents",
     "profile": "Mon profil",
@@ -327,20 +321,38 @@
         "failed": "Le changement n'a pas abouti. Réessayez dans quelques minutes."
       }
     },
-    "upcoming": "À venir et en cours",
-    "past": "Passées",
-    "nextBooking": "Votre prochaine location",
     "browseCars": "Voir les véhicules disponibles",
     "signContract": "Signer mon contrat",
-    "currentBooking": "Votre location en cours",
-    "returnDue": "Retour prévu le {date}, à l'agence.",
-    "returnOverdue": "Le retour était prévu le {date}. Rapportez le véhicule ou appelez l'agence au plus vite.",
     "bookingPageTitle": "Ma réservation",
-    "todayBooking": "Votre départ d'aujourd'hui",
     "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
     "confirmEmailLink": "Renvoyer le lien",
     "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire.",
-    "bookingIssuedOn": "Réservation émise le {date}"
+    "bookingIssuedOn": "Réservation émise le {date}",
+    "next": {
+      "pickup": "{days, plural, =0 {Départ aujourd'hui} =1 {Départ demain} other {Départ dans # jours}}",
+      "return": "{days, plural, =0 {Retour aujourd'hui} =1 {Retour demain} other {Retour dans # jours}}",
+      "start": "Départ",
+      "end": "Retour",
+      "toPay": "À régler à l'agence",
+      "paid": "Réglé à l'agence",
+      "deposit": "Caution {amount}, non débitée",
+      "extend": "Prolonger",
+      "contract": "Voir le contrat",
+      "cancel": "Annuler la réservation",
+      "due": "Reste à régler à l'agence"
+    },
+    "bring": {
+      "title": "À apporter",
+      "license": "Votre permis de conduire original",
+      "identity": "Votre pièce d'identité",
+      "card": "Une carte bancaire à votre nom, pour la caution"
+    },
+    "agencyMeeting": "Rendez-vous à l'agence",
+    "agencyTitle": "Agence de Saint-Denis",
+    "others": "Mes autres réservations",
+    "seeInvoice": "Voir la facture",
+    "seeDetail": "Voir le détail",
+    "noUpcoming": "Pas de location à venir."
   },
   "Admin": {
     "title": "Administration",
@@ -586,7 +598,7 @@
     "payment": {
       "methodLabel": "Payé par",
       "choose": "Choisir",
-      "submit": "Encaisser {total} (récupération du véhicule)",
+      "submit": "Encaisser {total}",
       "recorded": "Payé sur place le {date} : {amount}, {method}. Enregistré par {name}.",
       "method": {
         "CARD": "Carte bancaire",
@@ -601,7 +613,13 @@
       "refundSubmit": "Rembourser {total} au client",
       "balanceConfirm": "Encaisser le solde de {total} ({method}) ?",
       "refundConfirm": "Enregistrer le remboursement de {total} ({method}) au client ?",
-      "confirm": "Encaisser {total} ({method}) ? La facture sera émise : elle ne pourra plus être modifiée."
+      "confirm": "Encaisser {total} ({method}) ? La facture sera émise : elle ne pourra plus être modifiée.",
+      "tile": {
+        "CARD": "Carte",
+        "CASH": "Espèces",
+        "CHECK": "Chèque",
+        "TRANSFER": "Virement"
+      }
     },
     "deposit": {
       "status": {
@@ -778,7 +796,6 @@
     "menuExpand": "Déployer le menu",
     "breadcrumb": "Fil d'Ariane",
     "vehicleAlerts": {
-      "column": "À surveiller",
       "ok": "RAS",
       "lateReturn": "Retour en retard",
       "majorDamage": "Dégât majeur : immobilisé",
@@ -791,7 +808,13 @@
       "insuranceExpired": "Assurance expirée",
       "insuranceDue": "Assurance jusqu'au {date}",
       "summaryBlocking": "{count, plural, one {# véhicule bloqué ou en retard} other {# véhicules bloqués ou en retard}}",
-      "summaryToPlan": "{count, plural, one {# à planifier} other {# à planifier}}"
+      "summaryToPlan": "{count, plural, one {# à planifier} other {# à planifier}}",
+      "serviceIn": "Révision dans {km} km",
+      "inspectionOn": "Contrôle technique le {date}",
+      "km": "{km} km",
+      "dueColumn": "Prochaine échéance",
+      "odometer": "Compteur",
+      "perDay": "{price} / jour"
     },
     "missingInfo": {
       "short": "À compléter",
@@ -856,25 +879,13 @@
     "bookingFile": {
       "title": "Réservation {reference}",
       "customer": "Client",
-      "dates": "Départ et retour",
       "vehicle": "Véhicule",
-      "amounts": "Montant",
-      "rateAndDeposit": "{rate} / jour · caution {deposit}",
+      "amounts": "Montants",
       "stepsPickup": "Avant de remettre les clés",
       "stepsReturn": "Pendant la location",
-      "doIt": "Y aller",
-      "stepDone": "fait",
-      "stepNext": "prochaine étape",
-      "stepLicense": "Permis vérifié",
-      "stepDeposit": "Caution déposée",
-      "stepPayment": "Location encaissée",
-      "stepVehicle": "Véhicule en service et assuré",
-      "stepPickup": "État des lieux de départ (remise des clés)",
-      "stepOut": "Clés remises",
-      "stepExtensions": "Prolongations réglées",
-      "stepReturn": "Retour et état des lieux ({date})",
+      "stepDone": "Fait",
+      "stepNext": "Étape suivante",
       "depositTitle": "Caution",
-      "paymentTitle": "Encaissement",
       "cancelTitle": "Annuler la réservation",
       "cancelHintNight": "Le client reçoit un e-mail « Réservation indisponible », sauf si le motif est « Annulation demandée par le client ».",
       "cancelHint": "Aucun e-mail n'est envoyé au client : prévenez-le vous-même. Un avoir est émis si la location était facturée ; aucun remboursement n'est automatique.",
@@ -884,9 +895,7 @@
       "notGiven": "non renseigné",
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
       "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire à la réception, bon de commande {order}, véhicule du client {plate}. Sans caution.",
-      "licenseVerify": "Vérifier",
-      "licenseOk": "Permis : OK",
-      "stepContract": "Contrat signé (agence puis client)",
+      "licenseVerify": "J'ai vérifié l'original",
       "departure": "Départ",
       "return": "Retour",
       "plannedEnd": "Fin prévue : {date} (retour anticipé)",
@@ -913,7 +922,6 @@
       "balanceRefund": "Encaissé : {paid}. Total actuel : {total}. À rembourser au client : {diff}.",
       "flightNumber": "N° de vol",
       "customerNote": "Remarques du client",
-      "delivery": "Livraison et reprise : {amount}",
       "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi.",
       "issuedOn": "Réservation émise le {date}",
       "rescheduleRate": "Prix par jour (€)",
@@ -923,8 +931,6 @@
       "partnerOrderScanMissing": "Bon de commande sans photo : ajoutez-la, elle accompagne la facture du partenaire.",
       "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
       "problems": "À régler sur cette réservation",
-      "option": "Option {name} : {amount} / jour",
-      "package": "Forfait {name} : {amount}",
       "deleteTitle": "Supprimer la réservation",
       "deleteHint": "Définitif : la réservation part avec ses factures, paiements, contrat et états des lieux. Les dégâts relevés restent sur la fiche du véhicule. La suppression est inscrite au journal.",
       "deleteButton": "Supprimer définitivement",
@@ -937,7 +943,65 @@
         "plate": "Immatriculation du véhicule du client",
         "contract": "Contrat pas encore signé par le client",
         "extensions": "Prolongation pas encore payée"
-      }
+      },
+      "todo": {
+        "license": "Vérifier le permis",
+        "deposit": "Prendre la caution",
+        "payment": "Encaisser la location",
+        "vehicle": "Préparer le véhicule",
+        "contract": "Faire signer le contrat",
+        "pickup": "État des lieux de départ",
+        "extensions": "Encaisser la prolongation",
+        "return": "Retour et état des lieux"
+      },
+      "done": {
+        "license": "Permis vérifié",
+        "deposit": "Caution déposée",
+        "payment": "Location encaissée",
+        "vehicle": "Véhicule prêt",
+        "contract": "Contrat signé",
+        "out": "Clés remises"
+      },
+      "stepTodo": "À faire",
+      "stepsDone": "{done, plural, =0 {Aucune étape faite} one {# étape faite} other {# étapes faites}} sur {total}",
+      "licenseCheckedOn": "Vérifié le {date}",
+      "licenseMissing": "Le n° de permis n'est pas encore renseigné : relevez-le sur l'original.",
+      "licenseFill": "Compléter le permis",
+      "paidOn": "{amount}, {method}, le {date}",
+      "paymentAfterConfirm": "Possible quand la réservation est confirmée",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "openOther": "Ouvrir la location {reference}",
+      "openVehicle": "Ouvrir la fiche du véhicule",
+      "seeExtensions": "Voir la prolongation",
+      "returnExpected": "Attendu : {date}",
+      "pickupAfter": "{count, plural, one {Possible quand l'autre étape est faite} other {Possible quand les # autres étapes sont faites}}",
+      "startPickup": "Commencer l'état des lieux",
+      "todayAt": "Aujourd'hui à {time}",
+      "untilReturn": ", retour {date}",
+      "toPay": "{amount} à payer",
+      "rentalLine": "Location, {count, plural, one {# jour} other {# jours}} à {rate}",
+      "rentalOpen": "Location, {rate} par jour",
+      "deliveryLine": "Livraison et reprise",
+      "discountLine": "Remise de {percent} %",
+      "otherLine": "Frais de retour et prolongations",
+      "totalLine": "Total TTC",
+      "paidLine": "Encaissé",
+      "dueLine": "Reste à payer",
+      "refundLine": "À rembourser",
+      "call": "Appeler",
+      "write": "Écrire",
+      "phone": "Téléphone",
+      "age": "Âge",
+      "licenseSince": "Permis depuis",
+      "years": "{count, plural, one {# an} other {# ans}}",
+      "driver": "Conducteur",
+      "notes": "À savoir",
+      "seeContract": "Voir le contrat",
+      "edit": "Modifier",
+      "cancelShort": "Annuler",
+      "seeBalance": "Voir le reste à payer",
+      "driverKind": "Conducteur",
+      "youngDriver": "Jeune conducteur"
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1135,26 +1199,24 @@
     "hours": "Heures",
     "minutes": "Minutes",
     "fuel": "Énergie",
-    "category": "Type de véhicule",
-    "all": "Tous",
+    "category": "Catégorie",
+    "all": "Toutes",
     "submit": "Voir les voitures disponibles",
     "update": "Mettre à jour",
-    "results": "{count, plural, =0 {Aucun véhicule libre} one {# véhicule libre} other {# véhicules libres}} sur ces dates",
-    "fleetCount": "{count, plural, =0 {Aucun véhicule} one {# véhicule} other {# véhicules}}",
+    "results": "{count, plural, =0 {Aucune voiture libre} one {# voiture libre} other {# voitures libres}} à ces dates",
+    "fleetCount": "{count, plural, =0 {Aucune voiture} one {# voiture} other {# voitures}}",
     "total": "{price} pour {days, plural, one {# jour} other {# jours}}",
-    "noneOnDates": "Aucun véhicule n'est libre sur ces dates. Essayez d'autres dates ou une autre catégorie.",
     "errors": {
       "invalidDates": "Indiquez une date de départ et une date de retour.",
       "endBeforeStart": "Le retour doit être après le départ.",
       "startInPast": "Le départ ne peut pas être dans le passé."
     },
-    "filters": "Votre recherche",
-    "transmission": "Boîte de vitesses",
+    "filters": "Filtres",
+    "transmission": "Boîte",
     "headline": "Vos dates, et c'est parti",
     "forDays": "pour {days, plural, one {# jour} other {# jours}}",
     "checkVehicle": "Voir le prix et la disponibilité",
     "discounted": "remise {percent} %",
-    "filtersActive": "Votre recherche ({count})",
     "chooseDate": "Choisir une date",
     "previousMonth": "Mois précédent",
     "nextMonth": "Mois suivant",
@@ -1164,6 +1226,29 @@
       "title": "Vos dates",
       "edit": "Modifier",
       "submit": "Voir les voitures"
+    },
+    "dates": "Vos dates",
+    "editDates": "modifier les dates",
+    "confirmDates": "Valider ces dates",
+    "filter": "Filtrer",
+    "clear": "Effacer les filtres",
+    "clearAll": "Tout effacer",
+    "loading": "Recherche des voitures libres…",
+    "see": "Voir {count, plural, one {# voiture} other {# voitures}}",
+    "noMatch": {
+      "title": "Aucune voiture avec ces filtres",
+      "text": "Des voitures sont libres à vos dates, mais pas avec ce choix.",
+      "textNoDates": "Nous avons des voitures, mais pas avec ce choix.",
+      "short": "Aucune voiture avec ce choix"
+    },
+    "none": {
+      "title": "Aucune voiture libre à ces dates",
+      "text": "Du {from} au {to}, toutes nos voitures sont prises.",
+      "alternatives": "En décalant un peu, il en reste :",
+      "range": "Du {from} au {to}",
+      "count": "{count, plural, one {# voiture libre} other {# voitures libres}}",
+      "fixed": "Vos dates sont fixes ?",
+      "call": "Appelez l'agence, {phone}"
     }
   },
   "Tabs": {
@@ -1177,12 +1262,10 @@
   "Footer": {
     "tagline": "La location de voiture, simplement.",
     "site": "Le site",
-    "book": "Réserver",
-    "account": "Mon espace",
-    "fleet": "Flotte",
-    "chooseCar": "Choisir un véhicule",
+    "account": "Mon compte",
+    "fleet": "Voitures",
     "trackBooking": "Suivre ma réservation",
-    "region": "Location de véhicules — La Réunion",
+    "region": "Locali, location de véhicules à La Réunion",
     "legal": "Mentions légales",
     "terms": "Conditions de location",
     "privacy": "Confidentialité",
@@ -1985,7 +2068,49 @@
     "afterReturn": "État du véhicule après ce retour",
     "afterReturnHint": "Disponible : proposé à la location tout de suite. Sinon il reste hors service jusqu'à ce que vous changiez son état depuis sa fiche.",
     "notRecorded": "Non relevé",
-    "removePhoto": "Retirer la photo {n}"
+    "removePhoto": "Retirer la photo {n}",
+    "flow": {
+      "title": "État des lieux",
+      "step": "Étape {n} sur {total}",
+      "previous": "Étape précédente",
+      "toPhotos": "Continuer : les photos",
+      "toDamage": "Continuer : les dégâts",
+      "toReview": "Continuer : vérifier",
+      "skipPhotos": "{count, plural, one {Continuer, il manque # photo} other {Continuer, il manque # photos}}",
+      "fuelFull": "{level}, plein",
+      "fuelEmpty": "{level}, vide",
+      "less": "Moins",
+      "more": "Plus",
+      "photosTitle": "Photos",
+      "photosCount": "{n} sur {total}",
+      "shots": {
+        "front": "Avant",
+        "rear": "Arrière",
+        "left": "Côté gauche",
+        "right": "Côté droit",
+        "inside": "Intérieur",
+        "odometer": "Compteur",
+        "extra": "Autre photo"
+      },
+      "damageTitle": "Dégâts",
+      "damageHint": "Touchez l'endroit abîmé sur le plan. L'avant est en haut.",
+      "damageAdd": "Ajouter un dégât depuis la liste",
+      "damageConfirm": "Ajouter ce dégât",
+      "damageCancel": "Annuler",
+      "damageRemove": "Retirer le dégât {n}",
+      "damageExample": "Rayure de 10 cm",
+      "damageNew": "{severity}, nouveau. {description}",
+      "damageKnown": "{description}. Déjà noté le {date}",
+      "damageCount": "{fresh, plural, =0 {Aucun nouveau} one {# nouveau} other {# nouveaux}}{known, plural, =0 {} one {, # déjà noté} other {, # déjà notés}}",
+      "reviewTitle": "À faire relire au client",
+      "lastReading": "Dernier relevé : {km} km",
+      "pickupReading": "Relevé au départ : {km} km",
+      "backToBooking": "Retour à la réservation",
+      "short": {
+        "PICKUP": "Départ",
+        "RETURN": "Retour"
+      }
+    }
   },
   "Reasons": {
     "cancel": {
@@ -2020,7 +2145,7 @@
     "postalCode": "Code postal",
     "city": "Ville",
     "country": "Pays",
-    "license": "Permis de conduire",
+    "license": "Votre permis",
     "licenseNumber": "Numéro de permis",
     "licenseNumberHint": "Case 5 du permis, ex. 123456789012. Vide : relevé au comptoir.",
     "licenseIssuedOn": "Date d'obtention",
@@ -2066,19 +2191,15 @@
   },
   "Booking": {
     "title": "Votre réservation",
-    "intro": "Rien n'est payé en ligne.",
     "back": "Retour au véhicule",
     "summary": "Récapitulatif",
     "vehicle": "Véhicule",
     "pickup": "Départ",
     "return": "Retour",
     "timeZone": "Heures de l'agence (La Réunion).",
-    "daysBilled": "Jours facturés",
     "days": "{days, plural, one {# jour} other {# jours}}",
     "daysRule": "Toute tranche de 24 h entamée compte pour un jour.",
-    "dailyRate": "Tarif par jour",
     "total": "Total TTC",
-    "totalNote": "Toutes taxes comprises. Kilométrage illimité, sans frais de réservation ni frais cachés.",
     "deposit": "Caution",
     "depositNote": "Non débitée : empreinte sur votre carte bancaire au comptoir, à la remise du véhicule. Libérée après le retour (article 11 des conditions générales).",
     "payment": "Paiement",
@@ -2088,7 +2209,7 @@
     "noWithdrawal": "Pas de droit de rétractation : la location de voiture à des dates déterminées est exclue du délai de rétractation de 14 jours (article L221-28, 12° du code de la consommation). Les conditions d'annulation ci-dessus s'appliquent.",
     "excess": "Franchise d'assurance",
     "excessNote": "Reste à votre charge en cas de sinistre, sauf tiers responsable identifié (article 8 des conditions générales).",
-    "seller": "Loueur :",
+    "seller": "Loueur",
     "mediator": "Médiateur de la consommation : {mediator}.",
     "legalNotice": "Mentions légales du loueur",
     "driver": "Conducteur",
@@ -2153,8 +2274,6 @@
       "next": "Le jour du départ, présentez-vous au comptoir avec votre permis de conduire original, une pièce d'identité et votre carte bancaire : le total se règle à la récupération du véhicule."
     },
     "chooseDatesLink": "Choisir mes dates",
-    "seeFreeCars": "Voir les voitures libres sur ces dates",
-    "toDriverForm": "Remplir mes informations",
     "discount": "Remise {percent} %",
     "offerRequest": {
       "title": "Une nouvelle offre s'applique à votre réservation",
@@ -2212,8 +2331,7 @@
     },
     "conditions": "Conditions",
     "guest": {
-      "title": "Réserver sans compte",
-      "haveAccount": "Vous avez déjà un compte ?",
+      "title": "Sans compte",
       "signIn": "Se connecter",
       "name": "Nom et prénom",
       "email": "Adresse e-mail",
@@ -2223,11 +2341,13 @@
       "help": "Comment ça marche ?",
       "createAccount": "Créer mon compte client",
       "firstName": "Prénom",
-      "lastName": "Nom"
+      "lastName": "Nom",
+      "titleNote": "Un lien par e-mail confirme la réservation",
+      "signInNote": "Vos coordonnées sont déjà remplies"
     },
     "received": {
-      "title": "Réservation enregistrée",
-      "reference": "Référence : {reference}",
+      "title": "Plus qu'un clic dans vos e-mails",
+      "reference": "Référence <code>{reference}</code>.",
       "step1": "Ouvrez l'e-mail « Confirmez votre réservation » que nous venons de vous envoyer.",
       "step2": "Cliquez sur le bouton dans les 20 minutes et choisissez votre mot de passe : la réservation est confirmée.",
       "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
@@ -2236,7 +2356,10 @@
       "linkStep2": "Cliquez sur « Confirmer ma réservation » dans les 20 minutes : le véhicule vous est réservé.",
       "linkStep3": "Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir.",
       "linkSpam": "Rien reçu ? Regardez dans les indésirables, ou appelez l'agence avec votre référence.",
-      "cars": "Voir les véhicules"
+      "cars": "Voir les véhicules",
+      "from": "Du {day} à {time}",
+      "to": "au {day} à {time}",
+      "payAtPickup": "À régler à l'agence, au départ"
     },
     "cancelRequest": {
       "title": "Annuler ma réservation",
@@ -2282,9 +2405,44 @@
       "flat": "{amount} le forfait",
       "flatNote": "Forfait, quelle que soit la durée",
       "apply": "Mettre à jour le prix",
-      "included": "Options comprises",
-      "totalWith": "Total avec : {amount}"
-    }
+      "totalWith": "Total avec : {amount}",
+      "title": "Vos options"
+    },
+    "rentalLine": "Location, {days, plural, one {# jour} other {# jours}} × {price}",
+    "included": "Compris",
+    "mileage": "Kilométrage illimité",
+    "bookingFee": "Frais de réservation",
+    "nothingOnline": "<b>Rien n'est payé en ligne.</b> Vous réglez à l'agence, au départ.",
+    "depositOnline": "<b>Caution {amount}, non débitée.</b> C'est une empreinte de carte prise à l'agence.",
+    "withdrawal": "Rétractation",
+    "extrasTitle": "Votre arrivée",
+    "details": "Vos coordonnées",
+    "licenseChecked": "L'agence vérifie votre permis original au départ.",
+    "steps": {
+      "rental": "votre location",
+      "details": "vos coordonnées",
+      "license": "permis et conditions",
+      "conditions": "conducteur et conditions",
+      "progress": "Étape {step} sur {count} : {title}",
+      "previous": "Étape précédente",
+      "next": "Continuer"
+    },
+    "totalAtAgency": "Total TTC, à l'agence",
+    "payAtAgency": "à régler à l'agence",
+    "payAtCounter": "Le paiement se fait au comptoir, pas ici.",
+    "atPickup": "à l'agence, au départ",
+    "taken": {
+      "title": "Cette {model} vient d'être réservée par quelqu'un d'autre",
+      "text": "Rien n'est perdu : vos coordonnées sont gardées. Choisissez une voiture libre aux mêmes dates.",
+      "nothingLeft": "Il n'y a plus de voiture libre à ces dates. Essayez d'autres dates.",
+      "total": "{amount} au total",
+      "choose": "Choisir",
+      "seeAll": "Voir toutes les voitures libres"
+    },
+    "daysBilled": "Jours facturés",
+    "dailyRate": "Tarif par jour",
+    "totalNote": "Toutes taxes comprises. Kilométrage illimité, sans frais de réservation ni frais cachés.",
+    "rentalLineFlat": "Location, {days, plural, one {# jour} other {# jours}}"
   },
   "Antai": {
     "title": "Conducteurs (ANTAI)",
@@ -2943,7 +3101,6 @@
     "previous": "Période précédente",
     "next": "Période suivante",
     "today": "Aujourd'hui",
-    "todayColumn": "(aujourd'hui)",
     "days": "Durée affichée",
     "daysOption": "{count} jours",
     "category": "Catégorie",
@@ -2951,25 +3108,17 @@
     "any": "Toutes",
     "showInactive": "Inclure les véhicules désactivés",
     "apply": "Afficher",
-    "vehicle": "Véhicule",
     "inactive": "Désactivé",
-    "majorDamage": "{count, plural, one {# dommage majeur} other {# dommages majeurs}}",
     "majorDamageHint": "Ne doit pas sortir avant réparation",
     "count": "{count, plural, =0 {Aucun véhicule} one {# véhicule} other {# véhicules}}",
     "empty": "Aucun véhicule ne correspond à ces filtres.",
     "legend": "Légende",
-    "status": {
-      "PENDING": "En attente",
-      "CONFIRMED": "Confirmée",
-      "COMPLETED": "Terminée"
-    },
-    "clippedHint": "Flèche : la réservation commence avant ou se termine après la période affichée.",
     "bar": "{reference} · {customer} · {status} · du {start} au {end}",
     "startsBefore": "commence avant la période",
     "endsAfter": "se termine après la période",
     "openPlanning": "Voir le planning",
     "search": "Rechercher un véhicule",
-    "searchPlaceholder": "Marque, modèle ou plaque",
+    "searchPlaceholder": "Modèle ou plaque",
     "eventsTitle": "Afficher",
     "events": {
       "CONFIRMED": "Réservations confirmées",
@@ -2980,12 +3129,11 @@
     "busyOnly": "Seulement les véhicules occupés sur la période",
     "allCategories": "Toutes catégories",
     "viewsLabel": "Vues rapides",
-    "daysShort": "{count} j",
     "views": {
       "all": "Tous",
       "busy": "Occupés",
       "free": "Libres",
-      "pending": "En attente de confirmation",
+      "pending": "En attente",
       "garage": "Au garage"
     },
     "showDiscounts": "Afficher les remises",
@@ -2996,11 +3144,36 @@
     "discountsDates": "du {from} au {to}",
     "discountsAlways": "sans limite de dates",
     "discountUpTo": "{count, plural, one {Remise −{percent} %} other {Jusqu’à −{percent} % (# remises)}}",
-    "overdue": "Retour en retard : véhicule toujours dehors",
-    "overdueShort": "En retard",
     "notInService": "À remettre en service",
     "inspectionOverdue": "Contrôle technique dépassé",
-    "block": "Bloquer des dates"
+    "block": "Bloquer des dates",
+    "state": {
+      "OVERDUE": "En retard",
+      "OUT": "En location",
+      "CONFIRMED": "Confirmée",
+      "PENDING": "En attente",
+      "GARAGE": "Au garage",
+      "HOLD": "Hors service",
+      "COMPLETED": "Terminée"
+    },
+    "by": {
+      "label": "Affichage",
+      "day": "Par jour",
+      "car": "Par voiture"
+    },
+    "chooseDay": "Choisir un jour",
+    "todayShort": "auj.",
+    "departures": "Départs",
+    "returns": "Retours",
+    "kept": "Garage et hors service",
+    "freeEvening": "Libres le soir",
+    "givenBack": "Rendue",
+    "garageUntil": "{kind}, jusqu'au {date}",
+    "late": {
+      "minutes": "En retard de {count} min",
+      "hours": "En retard de {count} h",
+      "days": "En retard de {count} j"
+    }
   },
   "Appointments": {
     "title": "Disponibilités",
@@ -3054,25 +3227,22 @@
     "edit": "Modifier le rendez-vous"
   },
   "Quote": {
-    "title": "Votre location",
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "dayUnit": "par jour",
-    "perDay": "{price} / jour",
     "forDays": "pour {days, plural, one {# jour} other {# jours}}",
     "rateLine": "{days, plural, one {# jour} other {# jours}} × {price}",
     "mileage": "Kilométrage illimité",
     "bookingFee": "Frais de réservation",
     "total": "Total TTC",
     "vat": "dont TVA {rate} : {amount}",
-    "deposit": "Caution {amount}, non débitée",
     "details": "Détails du prix",
     "depositNote": "Non débitée : empreinte sur votre carte au comptoir, à la remise du véhicule ; libérée au retour.",
-    "notes": "Toute tranche de 24 h entamée compte pour un jour. Le total se règle au comptoir de l'agence, à la récupération du véhicule.",
+    "notes": "Le total se règle au comptoir de l'agence, à la récupération du véhicule.",
     "checking": "Vérification de la disponibilité…",
-    "available": "Disponible sur ces dates.",
-    "unavailable": "Cette voiture n'est pas disponible sur ces dates.",
+    "available": "Libre à ces dates",
+    "unavailable": "Cette voiture n'est pas libre à ces dates.",
     "unknown": "Disponibilité non vérifiée pour l'instant : elle sera contrôlée à la commande.",
-    "seeOthers": "Voir les voitures libres sur ces dates",
+    "seeOthers": "Voir les voitures libres à ces dates",
     "book": "Réserver",
     "errors": {
       "startTooSoon": "En ligne, le départ doit être au moins 1 h 30 après maintenant. Choisissez une heure plus tardive.",
@@ -3094,10 +3264,22 @@
       "between": " de {min} à {max} jours"
     },
     "youngDriverDeposit": "Moins de {age} ans ou moins de {years} ans de permis : caution de {amount}.",
-    "unavailableShort": "déjà réservée",
-    "myDates": "Mes dates",
+    "myDates": "Vos dates",
     "otherDates": "Autres dates",
-    "offerOn": ", pour un départ le {days}"
+    "offerOn": ", pour un départ le {days}",
+    "options": "Options",
+    "totalWith": "Total avec : {amount}",
+    "dayWith": "{amount} / jour avec",
+    "optionWithDates": "Prix avec vos dates",
+    "included": "Compris",
+    "change": "Modifier",
+    "choose": "Choisir",
+    "close": "Fermer",
+    "confirmDates": "Valider ces dates",
+    "dayRule": "Toute tranche de 24 h entamée compte pour un jour.",
+    "nothingOnline": "Rien à payer en ligne. Vous réglez à l'agence, au départ.",
+    "daysAtAgency": "{days, plural, one {# jour} other {# jours}}, à régler à l'agence",
+    "rateLineFlat": "{days, plural, one {# jour} other {# jours}}"
   },
   "Discounts": {
     "title": "Remises",
@@ -3493,7 +3675,6 @@
     "seeDay": "Voir toute la journée",
     "seeFleet": "Voir les {count} véhicules",
     "doneOf": "{done}/{total} faits",
-    "todo": "À faire",
     "noneInColumn": "Rien de prévu.",
     "columns": {
       "departures": "Départs",
@@ -3519,10 +3700,21 @@
       "damageText": "Dégât majeur non réparé",
       "damageAction": "Voir les dégâts"
     },
-    "planned": "{count, plural, =0 {Aucun} one {# prévu} other {# prévus}}",
     "tasksCount": "{count, plural, one {# tâche} other {# tâches}}",
     "groupRelease": "À remettre en service ({count})",
-    "groupDue": "Échéances : contrôle technique, révision, assurance ({count})"
+    "groupDue": "Échéances : contrôle technique, révision, assurance ({count})",
+    "status": {
+      "keysGiven": "Clés remises à {time}",
+      "givenBack": "Rendue à {time}",
+      "license": "Permis à vérifier",
+      "deposit": "Caution à déposer",
+      "payment": "Location à encaisser",
+      "inspection": "État des lieux à faire"
+    },
+    "movements": "Départs et retours",
+    "continueDeparture": "Continuer le départ",
+    "alreadyDone": "{count, plural, one {# déjà fait} other {# déjà faits}}",
+    "callCustomer": "Appeler {name}"
   },
   "Agency": {
     "label": "L'agence",
@@ -3535,7 +3727,11 @@
     "openStreetMap": "Carte en grand",
     "newTab": " (nouvel onglet)",
     "mapTitle": "Carte de l'emplacement de l'agence Locali",
-    "pickupPlace": "Lieu de récupération"
+    "pickupPlace": "Lieu de récupération",
+    "feature": "Une agence, <em>à Saint-Denis</em>",
+    "islandLabel": "Agence de Saint-Denis",
+    "hours": "Tous les jours de {from} h à {to} h",
+    "call": "Appeler"
   },
   "Help": {
     "title": "Aide",
@@ -4089,7 +4285,6 @@
     "title": "Tableau de bord",
     "detail": "Détail",
     "newBooking": "Nouvelle réservation",
-    "openPlanning": "Planning",
     "fleetNow": "Flotte en ce moment · {total, plural, =0 {aucun véhicule proposé} one {# véhicule proposé} other {# véhicules proposés}}",
     "available": "Disponibles",
     "availableHint": "Prêts à partir",
@@ -4122,7 +4317,9 @@
     "licences": "Permis à vérifier",
     "licencesHint": "Avant le départ des clients",
     "requests": "Demandes clients",
-    "requestsHint": "Annulations et remises demandées"
+    "requestsHint": "Annulations et remises demandées",
+    "search": "Plaque, client, référence",
+    "stoppedShort": "À remettre en service"
   },
   "AccountSettings": {
     "title": "Mes informations",
@@ -4215,7 +4412,6 @@
     "summaryToPlan": "Véhicules avec une échéance à prévoir, sans urgence : contrôle technique ou révision bientôt, dégât mineur à réparer, assurance qui arrive à terme.",
     "alertDanger": "Urgent : à régler avant de louer ce véhicule.",
     "alertSoon": "À prévoir : pas bloquant pour le moment.",
-    "alertOk": "Rien à signaler sur ce véhicule.",
     "filter": {
       "all": "Tous les véhicules de la recherche.",
       "available": "Prêts à partir et proposés aux clients.",
@@ -5076,5 +5272,13 @@
       "previewing": "Vous voyez le site en tant que client.",
       "backToConsole": "Revenir au back-office"
     }
+  },
+  "Late": {
+    "minutes": "Retour en retard de {count} min",
+    "hours": "Retour en retard de {count} h",
+    "days": "Retour en retard de {count, plural, one {# jour} other {# jours}}",
+    "expected": "{name}, attendu {date}.",
+    "call": "Appeler",
+    "record": "Saisir le retour"
   }
 }

@@ -535,6 +535,11 @@ export function listUserBookings(userId: string) {
       rating: { select: { stars: true } },
       _count: { select: { inspections: true } },
       inspections: { select: { kind: true } },
+      // The booking's invoice in force: a voided one has been replaced (D36).
+      invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true }, take: 1 },
+      // Paid is what was cashed against the total, never "an invoice exists": the price may have
+      // changed since, or only an extension have been billed.
+      payments: { select: { amountCents: true } },
     },
     orderBy: { startAt: "desc" },
   });

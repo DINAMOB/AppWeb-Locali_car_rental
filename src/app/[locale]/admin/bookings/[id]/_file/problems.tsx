@@ -1,4 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import { LineIcon } from "@/components/line-icon";
 import { Link } from "@/i18n/navigation";
 import { bookingGaps } from "@/lib/missing-info";
 import { formatCents } from "@/lib/money";
@@ -32,11 +33,9 @@ export async function BookingProblems({
       ? listScans({ bookingId: booking.id }, ["SERVICE_ORDER"])
       : null,
   ]);
-  const { phase, active, pickedUp, inspectionValid, nextKind, nextBlocker: blocker } = state;
+  const { phase, active, pickedUp, inspectionValid, nextBlocker: blocker } = state;
   const problems: { key: string; label: string; href: string }[] = [];
-  if (phase === "overdue") {
-    problems.push({ key: "overdue", label: tphase("overdue"), href: "#inspection-RETURN" });
-  }
+  // A late return has its own card at the top of the page (LateReturn).
   if (phase === "noShow")
     problems.push({ key: "noShow", label: tphase("noShow"), href: "#cancel" });
   const vehiclePage = fleet ? `/admin/vehicles/${booking.vehicle.id}` : "#steps";
@@ -63,7 +62,7 @@ export async function BookingProblems({
   } else if (active && !pickedUp && !booking.vehicle.inService) {
     problems.push({
       key: "vehicle",
-      label: ta("bookingFile.stepVehicle"),
+      label: t("errors.vehicleNotReady"),
       href: vehiclePage,
     });
   }
@@ -97,11 +96,11 @@ export async function BookingProblems({
       href: "#discount-request",
     });
   }
+  // Licence, deposit and payment are the open step just below: not said twice. Paid already, but
+  // the price rose since: the rest is asked in the amounts, further down.
   const blockerHref: Partial<Record<NonNullable<typeof blocker>, string>> = {
-    licenseNotVerified: "#steps",
-    depositMissing: "#deposit",
-    paymentMissing: `#inspection-${nextKind}`,
     extensionUnpaid: "#extensions",
+    ...(state.paid && { paymentMissing: "#balance" }),
   };
   if (blocker && blockerHref[blocker]) {
     problems.push({ key: "handover", label: t(`errors.${blocker}`), href: blockerHref[blocker] });
@@ -122,13 +121,13 @@ export async function BookingProblems({
   return (
     <section
       aria-labelledby="problems"
-      className="border-danger bg-background rounded-card shadow-card border border-l-4 p-4 max-md:-order-2 sm:p-5"
+      className="border-danger bg-background rounded-card shadow-card border-2 px-4 py-3 sm:px-5"
     >
       <h2 id="problems" className="text-danger flex items-center gap-2 font-semibold">
-        <span aria-hidden="true">⚠</span>
+        <LineIcon name="alert" />
         {ta("bookingFile.problems")}
       </h2>
-      <ul className="mt-2 divide-y">
+      <ul className="mt-1 divide-y">
         {problems.map((p) => (
           <li key={p.key}>
             {/* Anchors jump within the page; the vehicle page is another page. */}
@@ -138,7 +137,7 @@ export async function BookingProblems({
                 className="hover:text-link flex min-h-11 items-center justify-between gap-3 py-2 font-medium"
               >
                 {p.label}
-                <span aria-hidden="true">→</span>
+                <LineIcon name="arrowRight" className="size-5" />
               </a>
             ) : (
               <Link
@@ -146,7 +145,7 @@ export async function BookingProblems({
                 className="hover:text-link flex min-h-11 items-center justify-between gap-3 py-2 font-medium"
               >
                 {p.label}
-                <span aria-hidden="true">→</span>
+                <LineIcon name="arrowRight" className="size-5" />
               </Link>
             )}
           </li>

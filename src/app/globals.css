@@ -247,8 +247,9 @@
  * own menu. Not once the console is left: Next keeps it in the document, hidden, and the public
  * site kept its grey ground and lost its footer after a visit to the back office (LeftBehindFlag).
  */
-/* The "+" new booking (admin/new-booking-fab.tsx) belongs to the back office only. */
-body:not(:has([data-console])) [data-new-booking] {
+/* The back office has its own menu, logo and account included (admin/console-nav.tsx): no site
+   header over it. The developer space, without that menu, keeps the header. */
+body:has([data-console-nav]):not([data-left-console]) [data-site-header] {
   display: none;
 }
 
@@ -258,7 +259,7 @@ body:has([data-console]):not([data-left-console]) {
   /* Work pages: plain bold sentence-case titles, not the showroom's condensed capitals. */
   & #main h1 {
     font-family: var(--font-sans), system-ui, sans-serif;
-    font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+    font-size: clamp(1.375rem, 1.1rem + 1vw, 1.875rem);
     font-weight: 600;
     text-transform: none;
     letter-spacing: -0.025em;
@@ -272,15 +273,39 @@ body:has([data-console]):not([data-left-console]) {
     max-width: none;
     padding-inline: clamp(1rem, 3vw, 2.5rem);
     padding-top: 1.5rem;
-    /* Phones only: the figures come first. */
+    /* Phones: under the status bar of an installed app, the site header being gone. */
     @media (width < 48rem) {
-      padding-top: 0.75rem;
+      padding-top: max(0.75rem, env(safe-area-inset-top));
     }
-    /* From md up the side menu docks to the left edge, under the header: no page gutter, the
-       content column brings its own (admin/layout.tsx). */
+    /* From md up the side menu docks to the left edge: no page gutter, the content column brings
+       its own (admin/layout.tsx). */
     @media (width >= 48rem) {
       padding: 0;
     }
+  }
+}
+
+/* A page with its own top bar on a phone (phone-bar.tsx): the site header gives way to it. The
+   :not(): Next keeps the page just left in the document, hidden (inline display: none), and its
+   bar must no longer count (see LeftBehindFlag). */
+@media (width < 48rem) {
+  body:has([data-phone-bar]:not([style*="display: none"], [style*="display: none"] *))
+    [data-site-header] {
+    display: none;
+  }
+}
+/* The report filled in beside the car (inspection-flow.tsx) has its own bar too. */
+@media (width < 48rem) {
+  body:has([data-inspection-flow]:not([style*="display: none"], [style*="display: none"] *))
+    [data-console-tabs] {
+    display: none;
+  }
+}
+/* The booking steps end on their own bar (total, next step): the tab bar would cover it. */
+@media (width < 64rem) {
+  body:has([data-booking-flow]:not([style*="display: none"], [style*="display: none"] *))
+    [data-public-tabs] {
+    display: none;
   }
 }
 
@@ -525,8 +550,8 @@ body:has([data-console]):not([data-left-console]) {
     position: relative;
     display: block;
     min-width: 0;
-    min-height: 3.5rem;
-    padding: 0.375rem 0.75rem;
+    min-height: 3.625rem;
+    padding: 0.375rem 0.875rem;
     border: 1px solid var(--color-field);
     border-radius: var(--radius-control);
     background-color: var(--color-field-background);
@@ -542,8 +567,8 @@ body:has([data-console]):not([data-left-console]) {
   }
   .field-label {
     display: block;
-    font-size: 0.75rem;
-    line-height: 1rem;
+    font-size: 0.875rem;
+    line-height: 1.125rem;
     font-weight: 500;
     color: var(--color-muted);
   }
@@ -604,19 +629,11 @@ body:has([data-console]):not([data-left-console]) {
   }
 }
 
-/* Bars at the foot of the screen: the footer leaves room for them, under the tab bar's 3.5rem
-   on a phone. Home page (sticky-search-bar.tsx, 7.5rem) and /cars below lg (rental-search-form.tsx,
-   4.25rem). Unlayered: it must win over the footer's own padding utility. */
+/* A bar at the foot of the screen: the footer leaves room for it, under the tab bar's 3.5rem
+   on a phone. Home page (sticky-search-bar.tsx, 7.5rem). Unlayered: it must win over the footer's
+   own padding utility. */
 @media (width < 48rem) {
   html:has([data-sticky-search]) [data-site-footer] {
     padding-bottom: calc(11rem + env(safe-area-inset-bottom));
-  }
-  html:has([data-fleet-search]) [data-site-footer] {
-    padding-bottom: calc(8rem + env(safe-area-inset-bottom));
-  }
-}
-@media (48rem <= width < 64rem) {
-  html:has([data-fleet-search]) [data-site-footer] {
-    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }

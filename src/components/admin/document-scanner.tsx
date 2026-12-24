@@ -373,7 +373,7 @@ export function DocumentScanner({
               type="button"
               onClick={() => photoInput.current?.click()}
               disabled={busy || pages.length >= MAX_SCAN_PAGES}
-              className={pages.length === 0 ? BUTTON_PRIMARY : BUTTON_SECONDARY}
+              className={BUTTON_SECONDARY}
             >
               {working ? t("processing") : pages.length === 0 ? t("start") : t("addPage")}
             </button>

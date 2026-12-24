@@ -19,8 +19,10 @@ import {
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { Link } from "@/i18n/navigation";
-import { BUTTON_PRIMARY, PAGE_TITLE } from "@/components/ui";
-import { BOTTOM_DOCK } from "@/components/tab-links";
+import { BUTTON_PRIMARY } from "@/components/ui";
+import { ConsolePageHead } from "@/components/admin/console-panel";
+import { FilterChips } from "@/components/admin/filter-chips";
+import { LineIcon } from "@/components/line-icon";
 import {
   BOOKING_STATUSES,
   dayValues,
@@ -46,17 +48,20 @@ export default async function AdminBookingsPage({
   const t = await getTranslations("Admin");
   return (
     <section className="space-y-4 md:space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className={PAGE_TITLE}>{t("bookings")}</h1>
-        {/* Phones: the "+" of the bottom bar does it. */}
-        <Link
-          href="/admin/bookings/new"
-          className={`${BUTTON_PRIMARY} max-md:hidden`}
-          data-tour="new-booking"
-        >
-          {t("newBooking")}
-        </Link>
-      </div>
+      <ConsolePageHead
+        title={t("bookings")}
+        actions={
+          // Phones: the "+" of the bottom bar does it.
+          <Link
+            href="/admin/bookings/new"
+            className={`${BUTTON_PRIMARY} max-md:hidden`}
+            data-tour="new-booking"
+          >
+            <LineIcon name="plus" className="size-5" />
+            {t("newBooking")}
+          </Link>
+        }
+      />
       <Suspense fallback={<Loading />}>
         <BookingTable searchParams={searchParams} />
       </Suspense>
@@ -141,36 +146,17 @@ async function BookingTable({
         {group !== "all" && <input type="hidden" name="group" value={group} />}
       </FilterForm>
       {/* Quick filters by what is going on: one click, the count on each (as for the vehicles). */}
-      <nav
-        aria-label={t("bookingGroups.label")}
-        // Phones: docked at the bottom like the tabs of the other pages (owner request 2026-12-11).
-        className={`-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0 ${BOTTOM_DOCK}`}
-      >
-        <div className="bg-background md:shadow-card md:rounded-card inline-flex min-w-max gap-1 md:border md:p-1">
-          {BOOKING_GROUPS.map((g) => {
-            const active = group === g;
-            return (
-              <Link
-                key={g}
-                href={groupHref(g)}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-control inline-flex min-h-10 items-center gap-2 px-3 text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-selected text-selected-foreground font-semibold max-md:border max-md:border-transparent"
-                    : "text-muted hover:bg-surface hover:text-foreground max-md:border-field max-md:text-foreground max-md:border"
-                } ${g === "toHandle" && counts.toHandle > 0 && !active ? "text-danger" : ""}`}
-              >
-                <span>{t(`bookingGroups.${g}`)}</span>
-                <span
-                  className={`rounded-full px-2 text-xs tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-surface"}`}
-                >
-                  {counts[g]}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <FilterChips
+        label={t("bookingGroups.label")}
+        chips={BOOKING_GROUPS.map((g) => ({
+          key: g,
+          label: t(`bookingGroups.${g}`),
+          href: groupHref(g),
+          count: counts[g],
+          active: group === g,
+          alert: g === "toHandle" && counts.toHandle > 0,
+        }))}
+      />
       <ResultCount count={bookings.length} capped={BOOKING_LIST_LIMIT} />
       {bookings.length === 0 ? (
         <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
@@ -195,7 +181,8 @@ async function BookingTable({
                     <span className="block font-medium">{b.user.name}</span>
                     {toComplete(b, false)}
                     <span className="text-muted block text-sm">
-                      {b.vehicle.brand} {b.vehicle.model} · {b.vehicle.plate}
+                      {b.vehicle.brand} {b.vehicle.model}{" "}
+                      <span className="font-mono whitespace-nowrap">{b.vehicle.plate}</span>
                     </span>
                     <span className="flex items-baseline justify-between gap-2 text-sm">
                       <span>{formatDateTimeRange(format, b.startAt, b.endAt ?? openEnd)}</span>
@@ -229,7 +216,12 @@ async function BookingTable({
                 >
                   {b.reference}
                 </Link>,
-                `${b.vehicle.brand} ${b.vehicle.model} · ${b.vehicle.plate}`,
+                <span key="car">
+                  {b.vehicle.brand} {b.vehicle.model}{" "}
+                  <span className="text-muted block font-mono whitespace-nowrap">
+                    {b.vehicle.plate}
+                  </span>
+                </span>,
                 b.user.name,
                 range(b.startAt, b.endAt),
                 (() => {

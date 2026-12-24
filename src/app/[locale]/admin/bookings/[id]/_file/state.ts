@@ -109,5 +109,9 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
 
 export type BookingState = ReturnType<typeof bookingState>;
 
+/** Until the keys go out, the deposit and the payment are steps of the checklist. */
+export const depositInSteps = (booking: BookingFileData, state: BookingState) =>
+  state.active && !state.pickedUp && !booking.billedToPartner;
+
 /** A block of the booking file: white panel on the console ground. */
 export const PANEL_CLASS = "bg-background rounded-card shadow-card border p-4 sm:p-5";

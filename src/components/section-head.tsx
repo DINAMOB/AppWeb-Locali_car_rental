@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LABEL } from "./ui";
+import { EYEBROW } from "./ui";
 
 /**
  * Section opening (DESIGN.md, "Plein phare"): small label, title in heavy condensed capitals,
@@ -14,7 +14,7 @@ export function SectionHead({
   compact = false,
   ruled = true,
 }: {
-  label: string;
+  label?: string;
   title: ReactNode;
   intro?: ReactNode;
   as?: "h1" | "h2";
@@ -24,7 +24,7 @@ export function SectionHead({
 }) {
   return (
     <div className={ruled ? "border-t pt-6" : undefined}>
-      <p className={`${LABEL} text-muted ${compact ? "mb-2" : "mb-3"}`}>{label}</p>
+      {label && <p className={`${EYEBROW} text-muted ${compact ? "mb-2" : "mb-3"}`}>{label}</p>}
       <Heading
         className={
           compact

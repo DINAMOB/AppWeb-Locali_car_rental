@@ -1,56 +1,60 @@
 import { getTranslations } from "next-intl/server";
+import { LineIcon, type LineIconName } from "./line-icon";
 import { Tip } from "./tip";
 import type { BookingStatus } from "@/generated/prisma/enums";
 import type { BookingPhase } from "@/lib/booking-status";
 
 /**
- * Same codes as the planning (vehicle-calendar.tsx): dashed amber = waiting, blue = confirmed,
- * green = out, red = late.
- * The text always says the status: colour is never the only clue (docs/charte-graphique.md).
+ * An icon, the status in words and a colour, the same codes as the planning (bar.tsx): amber =
+ * waiting, blue = confirmed, ink = out, red = late. The text always says the status: colour is
+ * never the only clue (docs/charte-graphique.md).
  */
-const STYLE: Record<BookingStatus, string> = {
-  PENDING: "border-warning border-dashed text-warning bg-warning/10",
-  CONFIRMED: "border-info text-info bg-info/10",
-  COMPLETED: "bg-surface text-muted border-transparent",
-  CANCELLED: "border-danger text-danger",
+type Look = { look: string; icon: LineIconName };
+
+const STYLE: Record<BookingStatus, Look> = {
+  PENDING: { look: "text-warning", icon: "wait" },
+  CONFIRMED: { look: "text-info", icon: "check" },
+  COMPLETED: { look: "text-muted", icon: "tick" },
+  CANCELLED: { look: "text-danger", icon: "blocked" },
 };
 
-/** Booking status as a small pill. `label` is the translated status (Account.status.*). */
-export function StatusBadge({ status, label }: { status: BookingStatus; label: string }) {
+const PHASE_STYLE: Record<BookingPhase, Look> = {
+  pending: { look: "text-warning", icon: "wait" },
+  upcoming: { look: "text-info", icon: "check" },
+  pickupToday: { look: "text-info", icon: "out" },
+  ongoing: { look: "text-foreground", icon: "car" },
+  returnToday: { look: "text-foreground", icon: "back" },
+  overdue: { look: "text-danger", icon: "alert" },
+  noShow: { look: "text-danger", icon: "alert" },
+  completed: { look: "text-muted", icon: "tick" },
+  cancelled: { look: "text-muted", icon: "blocked" },
+};
+
+function State({ look, icon, label }: Look & { label: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STYLE[status]}`}
+      className={`inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold whitespace-nowrap ${look}`}
     >
+      <LineIcon name={icon} className="size-5" />
       {label}
     </span>
   );
 }
 
-const PHASE_STYLE: Record<BookingPhase, string> = {
-  pending: "border-warning border-dashed text-warning bg-warning/10",
-  upcoming: "border-info text-info",
-  pickupToday: "border-info text-info bg-info/10 font-semibold",
-  ongoing: "border-success text-success bg-success/10",
-  returnToday: "border-success text-success bg-success/10 font-semibold",
-  overdue: "border-danger text-danger bg-danger/10 font-semibold",
-  noShow: "border-danger text-danger",
-  completed: "bg-surface text-muted border-transparent",
-  cancelled: "border-line text-muted line-through",
-};
+/** Booking status. `label` is the translated status (Account.status.*). */
+export function StatusBadge({ status, label }: { status: BookingStatus; label: string }) {
+  return <State {...STYLE[status]} label={label} />;
+}
 
 /**
- * What is going on with a booking (bookingPhase: to come, today, out, late…), one pill used on
- * every list and page, staff and customer side. `label`: translated (BookingPhase.*).
+ * What is going on with a booking (bookingPhase: to come, today, out, late…), the same on every
+ * list and page, staff and customer side. `label`: translated (BookingPhase.*).
  */
 export async function PhaseBadge({ phase, label }: { phase: BookingPhase; label: string }) {
   const t = await getTranslations("Hints.phase");
   return (
     <Tip text={t(phase)}>
-      <span
-        className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${PHASE_STYLE[phase]}`}
-      >
-        {label}
-      </span>
+      <State {...PHASE_STYLE[phase]} label={label} />
     </Tip>
   );
 }

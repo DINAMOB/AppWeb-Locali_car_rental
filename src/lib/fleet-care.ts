@@ -18,6 +18,10 @@ export type DamageSeverity = (typeof DAMAGE_SEVERITIES)[number];
 
 export type InspectionKind = "PICKUP" | "RETURN";
 
+/** The page where staff fills in the report: `/admin/bookings/<id>/inspection/pickup|return`. */
+export const inspectionHref = (bookingId: string, kind: InspectionKind) =>
+  `/admin/bookings/${bookingId}/inspection/${kind === "PICKUP" ? "pickup" : "return"}`;
+
 export type FleetCareError =
   | "invalidForm"
   | "damagePlaceMissing"
@@ -178,6 +182,39 @@ export function parseDamageForm(
     ok: true,
     value: { ...v, markX: marked ? v.markX : null, markY: marked ? v.markY : null },
   };
+}
+
+/** Beyond this a report is no longer a walk round the car. */
+const MAX_REPORT_DAMAGES = 20;
+
+/**
+ * New damage noted while walking round the car, sent with the report as one JSON field: each one
+ * goes through the same checks as the damage form.
+ */
+export function parseReportDamages(
+  formData: FormData,
+): { ok: true; value: DamageInput[] } | { ok: false; error: FleetCareError } {
+  const raw = field(formData, "damages");
+  if (!raw) return { ok: true, value: [] };
+  let list: unknown;
+  try {
+    list = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "invalidForm" };
+  }
+  if (!Array.isArray(list) || list.length > MAX_REPORT_DAMAGES) {
+    return { ok: false, error: "invalidForm" };
+  }
+  const value: DamageInput[] = [];
+  for (const item of list) {
+    if (typeof item !== "object" || item === null) return { ok: false, error: "invalidForm" };
+    const form = new FormData();
+    for (const [k, v] of Object.entries(item)) if (v !== null) form.set(k, String(v));
+    const damage = parseDamageForm(form);
+    if (!damage.ok) return damage;
+    value.push(damage.value);
+  }
+  return { ok: true, value };
 }
 
 export type RepairInput = {

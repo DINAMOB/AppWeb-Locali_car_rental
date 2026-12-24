@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { TermsDialog } from "./terms-dialog";
 import type { ReactNode } from "react";
+import { LineIcon } from "@/components/line-icon";
 import { LegalSection } from "@/components/legal-page";
 import { PrintButton } from "@/components/print-button";
 import { SignatureImage } from "@/components/signature-image";
@@ -12,6 +13,7 @@ import {
   INFO_VALUE,
   LABEL,
   PAGE_TITLE,
+  PHONE_ACTION,
   SECTION_TITLE,
   SUBSECTION_TITLE,
 } from "@/components/ui";
@@ -247,7 +249,7 @@ export async function ContractDocument({
                         date: formatDateTime(format, signature.signedAt),
                       })}
                       {signature.witnessName && (
-                        <span className="text-muted block text-xs font-normal">
+                        <span className="text-muted block text-sm font-normal">
                           {t("signature.signedOnSite", { witness: signature.witnessName })}
                         </span>
                       )}
@@ -440,7 +442,7 @@ async function ContractBody({
                       ? null
                       : formatCents(format, c.insurance.excessCents),
                   )}
-                  <span className="text-muted block text-xs">{t("insurance.excessNote")}</span>
+                  <span className="text-muted block text-sm">{t("insurance.excessNote")}</span>
                 </>,
               ],
             ]}
@@ -456,7 +458,7 @@ async function ContractBody({
               t("period.end"),
               <>
                 {c.period.endAt ? instant(c.period.endAt) : t("period.openEnd")}
-                <span className="text-muted block text-xs">{t("period.timeZone")}</span>
+                <span className="text-muted block text-sm">{t("period.timeZone")}</span>
               </>,
             ],
             [
@@ -503,7 +505,7 @@ async function ContractBody({
               o.name,
               <>
                 {formatCents(format, o.totalCents)}
-                <span className="text-muted block text-xs">
+                <span className="text-muted block text-sm">
                   {o.unit === "RENTAL"
                     ? t("price.optionFlat")
                     : t("price.optionPerDay", {
@@ -522,7 +524,7 @@ async function ContractBody({
                     ? t("price.totalAtReturn")
                     : formatCents(format, c.price.totalCents)}
                 </span>
-                <span className="text-muted block text-xs">{c.notes.totalNote}</span>
+                <span className="text-muted block text-sm">{c.notes.totalNote}</span>
               </>,
             ],
             [t("price.payment"), c.notes.paymentNote],
@@ -530,9 +532,9 @@ async function ContractBody({
               t("price.deposit"),
               <>
                 {formatCents(format, c.price.depositCents)}
-                <span className="text-muted block text-xs">{c.notes.depositNote}</span>
+                <span className="text-muted block text-sm">{c.notes.depositNote}</span>
                 {c.price.youngDriverDeposit && (
-                  <span className="text-muted block text-xs">{t("price.youngDriver")}</span>
+                  <span className="text-muted block text-sm">{t("price.youngDriver")}</span>
                 )}
               </>,
             ],
@@ -630,10 +632,16 @@ export async function ContractCard({
   href,
   file,
   side,
+  bare = false,
+  docked = false,
 }: {
   href: string;
   file: ContractFile | null;
   side: "customer" | "agency";
+  /** Without the frame and the title: inside a step of the booking file. */
+  bare?: boolean;
+  /** The page's next step: on phones its button stays at the bottom of the screen. */
+  docked?: boolean;
 }) {
   const [t, format] = await Promise.all([getTranslations("Contract.card"), getFormatter()]);
   if (!file?.contract) return null;
@@ -642,31 +650,21 @@ export async function ContractCard({
   const status = (who: "customer" | "agency") => {
     const s = signatures[who];
     return s ? (
-      <span className="text-sm">
-        <span aria-hidden="true" className="text-link mr-1">
-          ✓
-        </span>
+      <span className="text-success inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold">
+        <LineIcon name="check" className="size-5" />
         {t("signedOn", { date: formatDateTime(format, s.signedAt) })}
       </span>
     ) : (
       <span
-        className={`text-sm font-medium ${canSign ? "border-accent rounded-full border border-dashed px-2.5 py-0.5" : "text-muted"}`}
+        className={`inline-flex items-center gap-1.5 text-[0.9375rem] font-semibold ${canSign ? "text-warning" : "text-muted"}`}
       >
+        <LineIcon name="wait" className="size-5" />
         {t(canSign ? "toSign" : "notSigned")}
       </span>
     );
   };
-  return (
-    <section
-      aria-labelledby="contract-card"
-      className={`rounded-card space-y-4 border p-4 sm:p-5 ${toSign ? "border-accent border-l-4" : ""}`}
-    >
-      <div className="space-y-1">
-        <h2 id="contract-card" className={SECTION_TITLE}>
-          {t("title")}
-        </h2>
-        <p className="text-muted text-sm">{t(toSign ? `intro.${side}` : "introDone")}</p>
-      </div>
+  const content = (
+    <>
       <dl className="grid gap-2 sm:grid-cols-2">
         {(["customer", "agency"] as const).map((who) => (
           <div key={who} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -675,9 +673,27 @@ export async function ContractCard({
           </div>
         ))}
       </dl>
-      <Link href={href} className={toSign ? BUTTON_PRIMARY : BUTTON_SECONDARY}>
-        {t(toSign ? `sign.${side}` : "open")}
-      </Link>
+      <div className={docked ? PHONE_ACTION : ""}>
+        <Link href={href} className={toSign ? BUTTON_PRIMARY : BUTTON_SECONDARY}>
+          <LineIcon name="document" className="size-5" />
+          {t(toSign ? `sign.${side}` : "open")}
+        </Link>
+      </div>
+    </>
+  );
+  if (bare) return <div className="space-y-4">{content}</div>;
+  return (
+    <section
+      aria-labelledby="contract-card"
+      className="bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-5"
+    >
+      <div className="space-y-1">
+        <h2 id="contract-card" className={SECTION_TITLE}>
+          {t("title")}
+        </h2>
+        <p className="text-muted text-sm">{t(toSign ? `intro.${side}` : "introDone")}</p>
+      </div>
+      {content}
     </section>
   );
 }

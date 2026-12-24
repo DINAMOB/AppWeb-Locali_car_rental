@@ -1,161 +1,134 @@
 import { getFormatter, getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { Plate } from "@/components/admin/agenda-parts";
 import { ClientEmail } from "@/components/admin/client-email";
+import { PhoneFold } from "@/components/admin/phone-fold";
 import { ScanSection } from "@/components/admin/scan-section";
-import { VehicleImage } from "@/components/vehicle-image";
+import { LineIcon } from "@/components/line-icon";
 import { RentalPlaces } from "@/components/rental-places";
-import { LABEL } from "@/components/ui";
+import { BUTTON_SECONDARY } from "@/components/ui";
+import { VehicleImage } from "@/components/vehicle-image";
 import { Link } from "@/i18n/navigation";
 import type { CANCEL_REASONS } from "@/lib/admin-action";
+import { hasRealEmail } from "@/lib/client-email";
 import { formatDateTime } from "@/lib/date-format";
+import { fullYears } from "@/lib/driver";
+import { agencyToday } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
+import { optionTotalCents } from "@/lib/rental-options";
+import { rentalDays } from "@/lib/rental-search";
 import type { getRentalPlaces } from "@/server/contracts";
-import type { BookingFileData } from "./state";
+import { PANEL_CLASS, type BookingFileData, type BookingState } from "./state";
 import { getWhen } from "./when";
 
-/** Who, when, which car, how much; then the partner's order, the customer's note, who cancelled. */
-export async function BookingFacts({
+/** Whole years from a calendar day (midnight UTC) to today at the agency. */
+const yearsSince = (d: Date, today: string) => fullYears(d.toISOString().slice(0, 10), today);
+
+type Places = Awaited<ReturnType<typeof getRentalPlaces>>;
+
+/** When and where, on one line; phones: the car and its plate first, what one goes out to find. */
+export async function BookingSummary({
   booking,
   places,
-  fleet,
+  now,
 }: {
   booking: BookingFileData;
-  places: Awaited<ReturnType<typeof getRentalPlaces>>;
-  /** May open the vehicle page (FLEET): else the car's name without a link (no 404). */
-  fleet: boolean;
+  places: Places;
+  now: Date;
 }) {
-  const [ta, tr, format, when] = await Promise.all([
+  const [ta, tc, format] = await Promise.all([
+    getTranslations("Admin.bookingFile"),
+    getTranslations("Common"),
+    getFormatter(),
+  ]);
+  const today = agencyToday(now);
+  const moment = (d: Date | null) =>
+    d === null
+      ? tc("openEnd")
+      : agencyToday(d) === today
+        ? ta("todayAt", { time: format.dateTime(d, { timeStyle: "short", hourCycle: "h23" }) })
+        : format.dateTime(d, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23",
+          });
+  const planned = booking.plannedEndAt && (
+    <p className="text-muted text-sm">
+      {ta("plannedEnd", { date: formatDateTime(format, booking.plannedEndAt) })}
+    </p>
+  );
+  const line = <span aria-hidden="true" className="bg-line h-px flex-1" />;
+  return (
+    <>
+      <div className={`${PANEL_CLASS} flex items-center gap-x-8 max-md:hidden lg:px-6`}>
+        <dl className="flex flex-1 items-center gap-x-8">
+          <div>
+            <dt className="text-muted text-[0.9375rem]">{ta("departure")}</dt>
+            <dd className="text-lg font-semibold first-letter:uppercase">
+              {moment(booking.startAt)}
+            </dd>
+          </div>
+          <div className="flex flex-1 items-center gap-3">
+            {line}
+            {booking.endAt && (
+              <dd className="font-semibold whitespace-nowrap">
+                {ta("days", { count: rentalDays(booking.startAt, booking.endAt) })}
+              </dd>
+            )}
+            {line}
+          </div>
+          <div>
+            <dt className="text-muted text-[0.9375rem]">{ta("return")}</dt>
+            <dd className="text-lg font-semibold first-letter:uppercase">
+              {moment(booking.endAt)}
+            </dd>
+          </div>
+        </dl>
+        <div className="flex max-w-72 items-center gap-2.5 border-l pl-6">
+          <LineIcon name="pin" className="text-muted" />
+          <div>
+            <RentalPlaces places={places} />
+            {planned}
+          </div>
+        </div>
+      </div>
+      <div className={`${PANEL_CLASS} space-y-1.5 md:hidden`}>
+        <p className="flex items-center justify-between gap-3">
+          <span className="text-lg font-semibold">
+            {booking.vehicle.brand} {booking.vehicle.model}
+          </span>
+          <Plate large>{booking.vehicle.plate}</Plate>
+        </p>
+        <p>
+          <span className="font-semibold first-letter:uppercase">{moment(booking.startAt)}</span>
+          {ta("untilReturn", { date: moment(booking.endAt) })}
+        </p>
+        <p className="text-muted">{booking.user.name}</p>
+        <RentalPlaces places={places} />
+        {planned}
+      </div>
+    </>
+  );
+}
+
+/** The partner's order, then why the booking was cancelled. */
+export async function BookingNotices({ booking }: { booking: BookingFileData }) {
+  const [ta, tr, format] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Reasons"),
     getFormatter(),
-    getWhen(),
   ]);
   return (
     <>
-      {/* Who, when, which car, how much: one grid, each fact under its label. */}
-      <dl
-        className={`bg-background rounded-card shadow-card grid gap-x-6 gap-y-4 border p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-4 lg:divide-x lg:[&>div:not(:first-child)]:pl-6`}
-      >
-        <div className="min-w-0">
-          <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.customer")}</dt>
-          <dd className="font-medium">
-            <Link
-              href={`/admin/users/${booking.user.id}`}
-              className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
-            >
-              {booking.user.name}
-            </Link>
-          </dd>
-          {booking.user.phone && (
-            <dd>
-              <a
-                href={`tel:${booking.user.phone.replace(/\s+/g, "")}`}
-                className="text-link inline-block py-1 text-sm underline"
-              >
-                {booking.user.phone}
-              </a>
-            </dd>
-          )}
-          <dd className="text-muted text-sm break-all">
-            <ClientEmail email={booking.user.email} />
-          </dd>
-        </div>
-        <div>
-          <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.dates")}</dt>
-          {/* Departure and return on two aligned rows: same label column, same date column. */}
-          <dd className="grid grid-cols-[auto_1fr] gap-x-2 font-medium tabular-nums">
-            <span className="text-muted text-sm font-normal">{ta("bookingFile.departure")}</span>
-            <span>{when(booking.startAt)}</span>
-            <span className="text-muted text-sm font-normal">{ta("bookingFile.return")}</span>
-            <span>{when(booking.endAt)}</span>
-          </dd>
-          {booking.plannedEndAt && (
-            <dd className="text-muted text-sm">
-              {ta("bookingFile.plannedEnd", { date: when(booking.plannedEndAt) })}
-            </dd>
-          )}
-          <RentalPlaces places={places} as="dd" />
-        </div>
-        <div>
-          <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.vehicle")}</dt>
-          <dd className="mb-2 w-40">
-            <VehicleImage
-              src={booking.vehicle.imageUrl}
-              sizes="10rem"
-              kind={booking.vehicle.category}
-            />
-          </dd>
-          <dd className="font-medium">
-            {fleet ? (
-              <Link
-                href={`/admin/vehicles/${booking.vehicle.id}`}
-                className="text-link inline-block py-0.5 underline-offset-2 hover:underline"
-              >
-                {booking.vehicle.brand} {booking.vehicle.model}
-              </Link>
-            ) : (
-              <span className="inline-block py-0.5">
-                {booking.vehicle.brand} {booking.vehicle.model}
-              </span>
-            )}
-          </dd>
-          <dd>
-            <span className="border-foreground mt-1 inline-block rounded-[4px] border-2 px-1.5 font-mono text-xs font-semibold">
-              {booking.vehicle.plate}
-            </span>
-          </dd>
-        </div>
-        <div>
-          <dt className={`${LABEL} text-muted mb-1`}>{ta("bookingFile.amounts")}</dt>
-          <dd className="text-2xl font-bold tracking-tight tabular-nums">
-            {formatCents(format, booking.totalCents)}
-          </dd>
-          <dd className="text-muted text-sm tabular-nums">
-            {ta("bookingFile.rateAndDeposit", {
-              rate: formatCents(format, booking.dailyRateCents),
-              deposit: formatCents(format, booking.depositCents),
-            })}
-          </dd>
-          {booking.dailyRateNote && (
-            <dd className="text-sm">
-              {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
-            </dd>
-          )}
-          {booking.options.map((o) => (
-            <dd key={o.name} className="text-sm">
-              {ta(o.unit === "RENTAL" ? "bookingFile.package" : "bookingFile.option", {
-                name: o.name,
-                amount: formatCents(format, o.dailyRateCents),
-              })}
-            </dd>
-          ))}
-          {booking.deliveryFeeCents > 0 && (
-            <dd className="text-sm">
-              {ta("bookingFile.delivery", {
-                amount: formatCents(format, booking.deliveryFeeCents),
-              })}
-              {booking.deliveryUnverified && (
-                <span className="text-muted block text-xs">
-                  {ta("bookingFile.deliveryUnverified")}
-                </span>
-              )}
-            </dd>
-          )}
-          {booking.discountPercent !== null && (
-            <dd className="text-sm">
-              {ta("bookingActions.discount", {
-                percent: booking.discountPercent,
-                amount: formatCents(format, booking.discountCents),
-              })}
-            </dd>
-          )}
-        </div>
-      </dl>
       {booking.billedToPartner && (
         // Order form in: confirmed (blue); still awaited: pending (amber), D42.
         <div
           id="partner-order"
-          className={`bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border border-l-4 p-4 sm:p-5 ${
-            booking.serviceOrderNumber ? "border-l-info" : "border-l-warning"
+          className={`bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border-2 p-4 sm:p-5 ${
+            booking.serviceOrderNumber ? "border-info" : "border-warning"
           }`}
         >
           <p className="text-sm font-medium">
@@ -175,27 +148,6 @@ export async function BookingFacts({
           <ScanSection kind="SERVICE_ORDER" targetId={booking.id} level={3} collapsible />
         </div>
       )}
-      {(booking.flightNumber || booking.customerNote) && (
-        <dl className="bg-background rounded-card shadow-card space-y-2 border p-3 text-sm sm:px-4">
-          {booking.flightNumber && (
-            <div className="flex flex-wrap gap-x-2">
-              <dt className="text-muted">{ta("bookingFile.flightNumber")}</dt>
-              <dd className="font-mono font-semibold">{booking.flightNumber}</dd>
-            </div>
-          )}
-          {booking.customerNote && (
-            <div>
-              <dt className="text-muted">{ta("bookingFile.customerNote")}</dt>
-              <dd className="whitespace-pre-line">{booking.customerNote}</dd>
-            </div>
-          )}
-        </dl>
-      )}
-      {booking.createdByStaffName && (
-        <p className="text-muted text-sm">
-          {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
-        </p>
-      )}
       {booking.cancelledAt && booking.cancelReason && (
         <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
           {ta("bookingActions.cancelledOn", {
@@ -208,5 +160,243 @@ export async function BookingFacts({
         </p>
       )}
     </>
+  );
+}
+
+function Row({ term, children, strong }: { term: string; children: ReactNode; strong?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-1 text-[0.9375rem]">
+      <dt className={strong ?? "text-muted"}>{term}</dt>
+      <dd className={`text-right tabular-nums ${strong ?? "font-medium"}`}>{children}</dd>
+    </div>
+  );
+}
+
+/** Beside the steps: who, which car, how much. */
+export async function BookingSide({
+  booking,
+  state,
+  mileageKm,
+  now,
+  fleet,
+}: {
+  booking: BookingFileData;
+  state: BookingState;
+  /** Last odometer reading known; null: none. */
+  mileageKm: number | null;
+  now: Date;
+  /** May open the vehicle page (FLEET): else the car's name without a link (no 404). */
+  fleet: boolean;
+}) {
+  const [ta, t, format, when] = await Promise.all([
+    getTranslations("Admin"),
+    getTranslations("FleetCare"),
+    getFormatter(),
+    getWhen(),
+  ]);
+  const { user, vehicle } = booking;
+  const dayOf = (d: Date) => format.dateTime(d, { dateStyle: "long", timeZone: "UTC" });
+  const today = agencyToday(now);
+  const days = booking.endAt && rentalDays(booking.startAt, booking.endAt);
+  const optionLines = (d: number) =>
+    booking.options.map((o) => ({ name: o.name, cents: optionTotalCents(o, d) }));
+  // The rental alone: the total less what is listed beside it (never days × rate, see pricing).
+  const rentalFor = (d: number) =>
+    booking.totalCents +
+    booking.discountCents -
+    booking.deliveryFeeCents -
+    optionLines(d).reduce((sum, o) => sum + o.cents, 0);
+  // Days the total was made of: the dates may have moved since (early return at the same price,
+  // extension billed apart). Not found: no number of days is claimed.
+  const planned = booking.plannedEndAt && rentalDays(booking.startAt, booking.plannedEndAt);
+  const longest = Math.max(days ?? 0, planned ?? 0);
+  const billedDays = [days ?? 0, ...Array.from({ length: longest }, (_, i) => longest - i)].find(
+    (d) => d > 0 && rentalFor(d) === d * booking.dailyRateCents,
+  );
+  const options = optionLines(billedDays ?? days ?? 1);
+  const rentalCents = rentalFor(billedDays ?? days ?? 1);
+  const dueCents = state.rentalTotalCents - state.paidCents;
+  const cents = (c: number) => formatCents(format, c);
+  const notes = booking.flightNumber || booking.customerNote || booking.createdByStaffName;
+
+  return (
+    <aside className="space-y-3 md:space-y-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+      <PhoneFold
+        title={ta("bookingFile.amounts")}
+        aside={
+          booking.billedToPartner
+            ? cents(state.rentalTotalCents)
+            : dueCents > 0
+              ? ta("bookingFile.toPay", { amount: cents(dueCents) })
+              : cents(state.rentalTotalCents)
+        }
+      >
+        <dl>
+          <Row
+            term={
+              billedDays
+                ? ta("bookingFile.rentalLine", {
+                    count: billedDays,
+                    rate: cents(booking.dailyRateCents),
+                  })
+                : ta("bookingFile.rentalOpen", { rate: cents(booking.dailyRateCents) })
+            }
+          >
+            {cents(rentalCents)}
+          </Row>
+          {options.map((o) => (
+            <Row key={o.name} term={o.name}>
+              {cents(o.cents)}
+            </Row>
+          ))}
+          {booking.deliveryFeeCents > 0 && (
+            <Row term={ta("bookingFile.deliveryLine")}>{cents(booking.deliveryFeeCents)}</Row>
+          )}
+          {booking.discountPercent !== null && (
+            <Row term={ta("bookingFile.discountLine", { percent: booking.discountPercent })}>
+              {cents(-booking.discountCents)}
+            </Row>
+          )}
+          {state.rentalTotalCents !== booking.totalCents && (
+            <Row term={ta("bookingFile.otherLine")}>
+              {cents(state.rentalTotalCents - booking.totalCents)}
+            </Row>
+          )}
+          <div className="mt-1.5 border-t pt-1.5">
+            <Row term={ta("bookingFile.totalLine")} strong="text-[1.0625rem] font-semibold">
+              {cents(state.rentalTotalCents)}
+            </Row>
+          </div>
+          {!booking.billedToPartner && (
+            <>
+              <Row term={ta("bookingFile.paidLine")}>{cents(state.paidCents)}</Row>
+              {dueCents !== 0 && booking.status !== "CANCELLED" && (
+                <Row
+                  term={ta(dueCents > 0 ? "bookingFile.dueLine" : "bookingFile.refundLine")}
+                  strong="text-warning font-semibold"
+                >
+                  {cents(Math.abs(dueCents))}
+                </Row>
+              )}
+              <Row term={ta("bookingFile.depositTitle")}>{cents(booking.depositCents)}</Row>
+            </>
+          )}
+        </dl>
+        {booking.dailyRateNote && (
+          <p className="text-muted mt-2 text-sm">
+            {ta("bookingFile.negotiatedRate", { note: booking.dailyRateNote })}
+          </p>
+        )}
+        {booking.deliveryUnverified && (
+          <p className="text-muted mt-2 text-sm">{ta("bookingFile.deliveryUnverified")}</p>
+        )}
+      </PhoneFold>
+
+      <PhoneFold title={ta("bookingFile.customer")} aside={user.name}>
+        <p className="text-lg font-semibold">
+          <Link href={`/admin/users/${user.id}`} className="underline-offset-4 hover:underline">
+            {user.name}
+          </Link>
+        </p>
+        <div className="mt-3 flex gap-2 [&>*]:flex-1 [&>*]:px-2">
+          {user.phone && (
+            <a href={`tel:${user.phone.replace(/[^+\d]/g, "")}`} className={BUTTON_SECONDARY}>
+              <LineIcon name="phone" className="size-5" />
+              {ta("bookingFile.call")}
+            </a>
+          )}
+          {hasRealEmail(user.email) && (
+            <a href={`mailto:${user.email}`} className={BUTTON_SECONDARY}>
+              <LineIcon name="mail" className="size-5" />
+              {ta("bookingFile.write")}
+            </a>
+          )}
+        </div>
+        <dl className="mt-3">
+          {user.phone && <Row term={ta("bookingFile.phone")}>{user.phone}</Row>}
+          {user.birthDate && (
+            <Row term={ta("bookingFile.age")}>
+              {ta("bookingFile.years", { count: yearsSince(user.birthDate, today) })}
+            </Row>
+          )}
+          {user.licenseIssuedOn && (
+            <Row term={ta("bookingFile.licenseSince")}>
+              {ta("bookingFile.years", { count: yearsSince(user.licenseIssuedOn, today) })}
+            </Row>
+          )}
+          {booking.youngDriver && (
+            <Row term={ta("bookingFile.driverKind")} strong="text-warning font-semibold">
+              {ta("bookingFile.youngDriver")}
+            </Row>
+          )}
+          {booking.driverName && booking.driverName !== user.name && (
+            <Row term={ta("bookingFile.driver")}>{booking.driverName}</Row>
+          )}
+        </dl>
+        <p className="text-muted mt-1 text-sm break-all">
+          <ClientEmail email={user.email} />
+        </p>
+      </PhoneFold>
+
+      <PhoneFold title={ta("bookingFile.vehicle")} aside={vehicle.plate}>
+        <div className="flex items-center gap-4">
+          <div className="w-24 shrink-0">
+            <VehicleImage src={vehicle.imageUrl} sizes="6rem" kind={vehicle.category} />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-lg leading-tight font-semibold">
+              {fleet ? (
+                <Link
+                  href={`/admin/vehicles/${vehicle.id}`}
+                  className="underline-offset-4 hover:underline"
+                >
+                  {vehicle.brand} {vehicle.model}
+                </Link>
+              ) : (
+                `${vehicle.brand} ${vehicle.model}`
+              )}
+            </p>
+            <Plate large>{vehicle.plate}</Plate>
+          </div>
+        </div>
+        <dl className="mt-3">
+          {mileageKm !== null && (
+            <Row term={t("tiles.odometer")}>{t("km", { km: format.number(mileageKm) })}</Row>
+          )}
+          {vehicle.technicalInspectionDueOn && (
+            <Row term={t("tiles.inspection")}>{dayOf(vehicle.technicalInspectionDueOn)}</Row>
+          )}
+        </dl>
+      </PhoneFold>
+
+      {notes && (
+        <section className={PANEL_CLASS} aria-labelledby="booking-notes">
+          <h2 id="booking-notes" className="text-muted text-[0.9375rem] font-semibold">
+            {ta("bookingFile.notes")}
+          </h2>
+          <dl className="mt-2 space-y-1">
+            {booking.flightNumber && (
+              <Row term={ta("bookingFile.flightNumber")}>
+                <span className="font-mono">{booking.flightNumber}</span>
+              </Row>
+            )}
+            {booking.customerNote && (
+              <div className="text-[0.9375rem]">
+                <dt className="text-muted">{ta("bookingFile.customerNote")}</dt>
+                <dd className="whitespace-pre-line">{booking.customerNote}</dd>
+              </div>
+            )}
+          </dl>
+          {booking.createdByStaffName && (
+            <p className="text-muted mt-1 text-sm">
+              {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
+            </p>
+          )}
+        </section>
+      )}
+      <p className="text-muted px-1 text-sm">
+        {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
+      </p>
+    </aside>
   );
 }

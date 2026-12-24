@@ -203,7 +203,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       )}
 
       {(googleEnabled || !isSignUp) && (
-        <p className="text-muted flex items-center gap-3 text-xs uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
+        <p className="text-muted flex items-center gap-3 text-sm uppercase before:h-px before:flex-1 before:bg-current after:h-px after:flex-1 after:bg-current">
           {t("or")}
         </p>
       )}

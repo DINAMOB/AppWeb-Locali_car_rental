@@ -58,7 +58,6 @@ async function Tabs({
   return (
     <div className="space-y-5">
       <TabLinks
-        look="pills"
         label={t("verifications")}
         current={tab}
         tabs={[
@@ -245,7 +244,7 @@ async function PendingList({
                     <li key={c.text} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${c.ok ? "bg-success text-success-foreground" : "border-danger text-danger bg-danger/10 border"}`}
+                        className={`mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-sm font-bold ${c.ok ? "bg-success text-success-foreground" : "border-danger text-danger bg-danger/10 border"}`}
                       >
                         {c.ok ? "✓" : "!"}
                       </span>

@@ -90,7 +90,6 @@ async function Editor({
         )}
       </header>
       <TabLinks
-        look="pills"
         label={t("language")}
         current={locale}
         tabs={routing.locales.map((l) => ({

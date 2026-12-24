@@ -6,6 +6,7 @@ import {
   inPlanningView,
   isWeekend,
   parsePlanningParams,
+  planningBar,
   planningBounds,
   planningDays,
   planningQuery,
@@ -106,21 +107,42 @@ describe("bookingSpan", () => {
   });
 });
 
+describe("planningBar", () => {
+  it("draws a bar at its hours inside the days it covers", () => {
+    // 31 Oct 12:00 to 2 Nov 06:00 in Réunion.
+    const bar = planningBar(WEEK, at("2026-10-31T08:00:00Z"), at("2026-11-02T02:00:00Z"))!;
+    expect(bar).toMatchObject({ first: 1, length: 3, from: 1.5, to: 3.25 });
+    expect(bar.before).toBeCloseTo(0.5 / 3);
+    expect(bar.after).toBeCloseTo(0.75 / 3);
+  });
+  it("keeps a few hours readable, also at the end of the window", () => {
+    const short = planningBar(WEEK, at("2026-10-30T04:00:00Z"), at("2026-10-30T06:00:00Z"))!;
+    expect(short.to - short.from).toBeCloseTo(0.6);
+    const last = planningBar(WEEK, at("2026-11-05T18:00:00Z"), at("2026-11-08T06:00:00Z"))!;
+    expect(last.to).toBe(7);
+    expect(last.to - last.from).toBeCloseTo(0.6);
+    expect(last).toMatchObject({ first: 6, length: 1, clippedEnd: true });
+  });
+  it("misses the window", () => {
+    expect(planningBar(WEEK, at("2026-10-01T04:00:00Z"), at("2026-10-02T06:00:00Z"))).toBeNull();
+  });
+});
+
 describe("assignLanes", () => {
-  it("keeps one lane when bars do not share a day", () => {
+  it("keeps one lane when a car goes out again after it came back", () => {
     expect(
       assignLanes([
-        { first: 0, length: 2 },
-        { first: 2, length: 3 },
+        { from: 0, to: 2.4 },
+        { from: 2.4, to: 5 },
       ]),
     ).toEqual({ lanes: [0, 0], count: 1 });
   });
-  it("stacks back-to-back bookings handed over the same day", () => {
+  it("stacks bars that overlap", () => {
     expect(
       assignLanes([
-        { first: 0, length: 2 },
-        { first: 1, length: 2 },
-        { first: 3, length: 1 },
+        { from: 0, to: 2 },
+        { from: 1.5, to: 3 },
+        { from: 2, to: 4 },
       ]),
     ).toEqual({ lanes: [0, 1, 0], count: 2 });
   });
@@ -142,6 +164,8 @@ describe("parsePlanningParams", () => {
       busyOnly: false,
       view: "all",
       discounts: false,
+      by: "day",
+      day: "2026-10-30",
     });
     // 30 Oct 21:00 UTC is already 31 Oct in Réunion.
     expect(parsePlanningParams({}, at("2026-10-30T21:00Z")).start).toBe("2026-10-31");
@@ -163,6 +187,8 @@ describe("parsePlanningParams", () => {
       busyOnly: false,
       view: "all",
       discounts: false,
+      by: "day",
+      day: "2026-12-01",
     });
   });
   it("falls back on invalid values", () => {
@@ -182,7 +208,21 @@ describe("parsePlanningParams", () => {
       busyOnly: false,
       view: "all",
       discounts: false,
+      by: "day",
+      day: "2026-10-30",
     });
+  });
+  it("shows one day of the window on a phone, today when it is in it", () => {
+    const read = (params: Record<string, string>) => parsePlanningParams(params, NOW);
+    expect(read({ day: "2026-11-03" }).day).toBe("2026-11-03");
+    expect(read({ day: "2026-12-25" }).day).toBe("2026-10-30");
+    expect(read({ start: "2026-10-28" }).day).toBe("2026-10-30");
+    expect(read({ start: "2026-11-20", day: "2026-10-30" }).day).toBe("2026-11-20");
+    const byCar = read({ by: "car", day: "2026-11-03" });
+    expect(planningQuery(byCar, { start: null })).toBe("?by=car");
+    expect(planningQuery(byCar, { start: null, by: "day", day: "2026-11-03" })).toBe(
+      "?day=2026-11-03",
+    );
   });
 });
 

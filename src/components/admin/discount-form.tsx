@@ -238,7 +238,7 @@ function GuidedForm({
                   {p === activePreset && <span aria-hidden="true">✓ </span>}
                   {g(`presets.${p}.label`)}
                 </span>
-                <span className="text-muted group-aria-pressed:text-selected-foreground block text-xs">
+                <span className="text-muted group-aria-pressed:text-selected-foreground block text-sm">
                   {g(`presets.${p}.hint`)}
                 </span>
               </button>

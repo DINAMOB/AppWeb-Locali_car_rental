@@ -1,30 +1,27 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/admin/action-button";
-import { DepositCaptureForm } from "@/components/admin/deposit-capture-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { InvoiceLinks } from "@/components/invoice-links";
 import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
 import { formatDateTime } from "@/lib/date-format";
-import { needsDeposit } from "@/lib/deposit";
 import { formatCents } from "@/lib/money";
-import { endOrOpen } from "@/lib/open-end";
 import type { AdminPermission } from "@/server/roles";
-import {
-  allowOnSiteDepositAction,
-  captureDepositAction,
-  correctInvoiceAction,
-  recordPaymentAction,
-  releaseDepositAction,
-  settleBalanceAction,
-} from "../actions";
+import { correctInvoiceAction, settleBalanceAction } from "../actions";
 import { BookingChanges, type Replacements } from "./changes";
 import { BookingExtensionsBlock } from "./extensions";
 import { BookingReturnCharges } from "./return-charges";
-import type { BookingExtensions, BookingFileData, BookingState } from "./state";
+import { BookingDeposit } from "./deposit";
+import {
+  depositInSteps,
+  PANEL_CLASS,
+  type BookingExtensions,
+  type BookingFileData,
+  type BookingState,
+} from "./state";
 
 /**
- * Deposit, payment, extensions, invoices, then the changes allowed until the keys go out: one
- * panel, the money side of the booking.
+ * Deposit once the car is out, extensions, payments, invoices, then the changes still allowed:
+ * one panel. The payment itself is one of the steps (steps.tsx).
  */
 export async function BookingMoney({
   booking,
@@ -44,60 +41,15 @@ export async function BookingMoney({
   correctInvoiceOpen?: boolean;
 }) {
   const [ta, format] = await Promise.all([getTranslations("Admin"), getFormatter()]);
-  const { pickedUp, returned, paid, payable, paidCents, rentalTotalCents, reschedulable } = state;
+  const { pickedUp, paid, paidCents, rentalTotalCents, reschedulable } = state;
   const balanceCents = rentalTotalCents - paidCents;
   return (
-    <div className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-5`}>
-      <div id="deposit" className="scroll-mt-24 space-y-3 text-sm">
-        <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
-        <p>
-          {ta(`deposit.status.${booking.depositStatus}`, {
-            amount: formatCents(format, booking.depositCents),
-            kept: formatCents(format, booking.depositCapturedCents ?? 0),
-          })}
-          {booking.youngDriver && <> {ta("deposit.youngDriver")}</>}
-        </p>
-        {booking.depositStatus === "HELD" && booking.depositHeldUntil && (
-          <p
-            className={
-              booking.depositHeldUntil < endOrOpen(booking.endAt) ? "text-danger" : undefined
-            }
-          >
-            {ta(
-              booking.depositHeldUntil < endOrOpen(booking.endAt)
-                ? "deposit.holdEndsEarly"
-                : "deposit.holdEnds",
-              { date: formatDateTime(format, booking.depositHeldUntil) },
-            )}
-          </p>
-        )}
-        <div className="flex flex-wrap items-end gap-4">
-          {needsDeposit(booking) && !pickedUp && (
-            <ActionButton
-              label={ta("deposit.allowOnSite")}
-              confirm={ta("deposit.allowOnSiteConfirm")}
-              action={allowOnSiteDepositAction.bind(null, booking.id)}
-            />
-          )}
-          {booking.depositStatus === "HELD" && (!pickedUp || returned) && (
-            <ActionButton
-              label={ta("deposit.release")}
-              confirm={ta("deposit.releaseConfirm")}
-              action={releaseDepositAction.bind(null, booking.id)}
-            />
-          )}
-          {booking.depositStatus === "HELD" && pickedUp && (
-            <DepositCaptureForm action={captureDepositAction.bind(null, booking.id)} />
-          )}
-        </div>
-      </div>
-      {payable && (
-        <div id="payment" className="scroll-mt-24 space-y-2 border-t pt-4">
-          <h2 className={SECTION_TITLE}>{ta("bookingFile.paymentTitle")}</h2>
-          <PaymentForm
-            total={formatCents(format, booking.totalCents)}
-            action={recordPaymentAction.bind(null, booking.id, booking.totalCents)}
-          />
+    <div className={`${PANEL_CLASS} space-y-4 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0`}>
+      {/* Until the keys go out the deposit is one of the steps above (steps.tsx). */}
+      {!depositInSteps(booking, state) && (
+        <div id="deposit" className="scroll-mt-24 space-y-3">
+          <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
+          <BookingDeposit booking={booking} state={state} />
         </div>
       )}
       <BookingExtensionsBlock booking={booking} state={state} extensions={extensions} />

@@ -20,37 +20,64 @@ export function OptionsPicker({
   submitLabel: string;
 }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="font-semibold">{legend}</legend>
-      {options.map((o) => (
-        <label
-          key={o.id}
-          className="has-checked:border-accent rounded-card flex cursor-pointer items-start gap-3 border p-3"
-        >
-          <input
-            type="checkbox"
-            name={OPTION_FIELD}
+    <fieldset className="min-w-0">
+      <legend className="font-display text-[1.75rem] sm:text-[2rem]">{legend}</legend>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {options.map((o) => (
+          <OptionRow
+            key={o.id}
+            {...o}
             value={o.id}
             defaultChecked={chosen.includes(o.id)}
-            onChange={(e) => e.currentTarget.form?.requestSubmit()}
-            className="accent-link mt-0.5 size-6 shrink-0"
+            onChange={(_, form) => form?.requestSubmit()}
           />
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-              <span className="font-medium">{o.name}</span>
-              <span className="text-sm tabular-nums">{o.price}</span>
-            </span>
-            {o.description && (
-              <span className="text-muted block text-sm text-pretty">{o.description}</span>
-            )}
-          </span>
-        </label>
-      ))}
+        ))}
+      </div>
       <noscript>
         <button type="submit" className="text-link text-sm underline">
           {submitLabel}
         </button>
       </noscript>
     </fieldset>
+  );
+}
+
+/** One option: a box to tick, never ticked beforehand, with what the rental comes to with it. */
+export function OptionRow({
+  name,
+  description,
+  price,
+  value,
+  checked,
+  defaultChecked,
+  onChange,
+}: {
+  name: string;
+  description: string;
+  price: string;
+  value?: string;
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange: (on: boolean, form: HTMLFormElement | null) => void;
+}) {
+  return (
+    <label className="has-checked:border-foreground has-checked:ring-foreground border-field hover:border-foreground rounded-control flex min-h-16 cursor-pointer items-center gap-3.5 border px-4 py-3 transition-colors has-checked:ring-1">
+      <input
+        type="checkbox"
+        name={value ? OPTION_FIELD : undefined}
+        value={value}
+        checked={checked}
+        defaultChecked={defaultChecked}
+        onChange={(e) => onChange(e.currentTarget.checked, e.currentTarget.form)}
+        className="accent-selected size-6 shrink-0"
+      />
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4">
+        <span className="font-semibold">{name}</span>
+        <span className="text-[0.9375rem] font-semibold tabular-nums">{price}</span>
+        {description && (
+          <span className="text-muted w-full text-sm text-pretty">{description}</span>
+        )}
+      </span>
+    </label>
   );
 }

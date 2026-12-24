@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { inspectionHref } from "@/lib/fleet-care";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PartnerOrderForm } from "@/components/admin/partner-order-form";
@@ -175,7 +176,7 @@ async function SavCard({
         )}
         {stage === "out" && (
           <div className="space-y-1">
-            <Link href={`/admin/bookings/${b.id}#inspection-RETURN`} className={BUTTON_PRIMARY}>
+            <Link href={inspectionHref(b.id, "RETURN")} className={BUTTON_PRIMARY}>
               {t("receive")}
             </Link>
             <p className="text-muted text-sm">{t("receiveHint")}</p>

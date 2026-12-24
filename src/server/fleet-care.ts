@@ -158,7 +158,14 @@ export async function recordInspection(
   input: InspectionInput,
   files: File[],
   /** Whether the actor may set the car's state (FLEET): otherwise the state it has stays. */
-  { setHold = true }: { setHold?: boolean } = {},
+  {
+    setHold = true,
+    damages = [],
+  }: {
+    setHold?: boolean;
+    /** New damage noted on the plan during the report, saved with it or not at all. */
+    damages?: DamageInput[];
+  } = {},
 ): Promise<Result & { partnerInvoiced?: boolean }> {
   const adminId = actor.id;
   let partnerInvoiced = false;
@@ -259,6 +266,16 @@ export async function recordInspection(
   };
   const first = await check(await load());
   if (!first.ok) return first;
+  // A car just found badly damaged does not go out either (same rule as an open damage). What was
+  // found is kept all the same, on the car, with the photos taken: from now on it holds the car in.
+  const major = damages.find((d) => d.severity === "MAJOR");
+  if (kind === "PICKUP" && major) {
+    for (const found of [major, ...damages.filter((d) => d !== major)]) {
+      const kept = await reportDamage(actor, first.vehicleId!, found, found === major ? files : []);
+      if (!kept.ok) return kept;
+    }
+    return { ok: false, error: "vehicleDamaged" };
+  }
   // A courtesy car's reception invoices the partner (D40): its details must be set first
   // (/admin/partner), said plainly instead of failing inside the transaction.
   if (
@@ -292,7 +309,7 @@ export async function recordInspection(
             data: { mileageWrong: true },
           });
         }
-        await tx.inspection.create({
+        const inspection = await tx.inspection.create({
           data: {
             bookingId,
             kind,
@@ -300,7 +317,29 @@ export async function recordInspection(
             createdById: adminId,
             photos: { create: photos.map((p) => ({ ...p, uploadedById: adminId })) },
           },
+          select: { id: true },
         });
+        for (const found of damages) {
+          const damage = await tx.damage.create({
+            data: {
+              vehicleId: again.vehicleId!,
+              ...found,
+              inspectionId: inspection.id,
+              reportedById: adminId,
+            },
+            select: { id: true },
+          });
+          await logAudit(
+            actor,
+            {
+              action: "damage.report",
+              targetType: "vehicle",
+              targetId: again.vehicleId!,
+              details: { damageId: damage.id, severity: found.severity },
+            },
+            tx,
+          );
+        }
         await logAudit(
           actor,
           {
@@ -468,6 +507,24 @@ export async function reportDamage(
       return { ok: true } as const;
     }),
   );
+}
+
+/** Damage not repaired yet, oldest first: what the walk round the car already knows. */
+export function listOpenDamages(vehicleId: string) {
+  return prisma.damage.findMany({
+    where: { vehicleId, repairId: null },
+    orderBy: { reportedAt: "asc" },
+    select: {
+      id: true,
+      part: true,
+      markX: true,
+      markY: true,
+      location: true,
+      description: true,
+      severity: true,
+      reportedAt: true,
+    },
+  });
 }
 
 /** Work done on a vehicle; the damage it fixed is closed (linked to the repair). */

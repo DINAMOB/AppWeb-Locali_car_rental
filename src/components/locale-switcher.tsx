@@ -25,7 +25,7 @@ export function LocaleSwitcher() {
   };
 
   return (
-    <div role="group" aria-label={t("language")} className="flex text-xs font-medium">
+    <div role="group" aria-label={t("language")} className="flex text-sm font-medium">
       {routing.locales.map((locale) => (
         <Link
           key={locale}

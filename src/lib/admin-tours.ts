@@ -55,7 +55,8 @@ export const TOURS: Tour[] = [
       {
         id: "afterReturn",
         path: BOOKING,
-        target: ["#after-return", "#inspection-RETURN"],
+        // On the return report itself, opened from this step.
+        target: "#inspection-RETURN",
         permission: "FLEET",
       },
     ],
@@ -84,7 +85,8 @@ export const TOURS: Tour[] = [
       {
         id: "planning",
         path: "/admin/planning",
-        target: "[data-tour=planning-grid]",
+        // Phones show one day at a time instead of the grid.
+        target: ["[data-tour=planning-grid]", "[data-tour=planning-day]"],
         permission: "BOOKINGS",
       },
       {
