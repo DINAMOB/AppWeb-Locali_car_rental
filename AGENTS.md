@@ -85,6 +85,9 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
   `hasSpecialGrant`, jamais dans la session ni déclarés à Better Auth. Supprimer une réservation : `deleteBookingForGood`.
 - Visites guidées (`src/lib/admin-tours.ts`, D30) : elles visent des repères des écrans (`data-tour`, ids). En
   retirer ou déplacer un = mettre à jour `TOURS` ; une visite ne clique et ne modifie jamais rien.
+- Deux environnements (D66) : un membre de l'équipe connecté est renvoyé vers `/admin` depuis les pages client
+  (`StaffToConsole`, à poser sur toute nouvelle page client), sauf « Voir en tant que client » (`/admin/site`, cookie
+  `locali_view_as`). Message et thème du site : `SiteSettings.siteMessage*` / `siteTheme`, affichés par `CustomerChrome`.
 - `role` est déclaré `input: false` dans `src/lib/auth.ts` : un utilisateur ne peut pas se
   l'attribuer. Seul du code serveur (action du propriétaire, seed, `make-admin`, `make-owner`)
   change un rôle.
@@ -100,6 +103,9 @@ Stripe : caution et supplément de prolongation (`docs/payments.md`). Ne pas ajo
   dev : l'heure serait figée au pré-rendu).
 - Redirection après connexion : `?next=` passe par `safeRedirectPath()` (pas de redirection
   vers un autre site).
+
+- Liens de `/verify-email` : seulement pour la personne connectée au compte (`emailLinkRefusal`, D67) ; ne jamais les
+  rouvrir à un visiteur. Entrer dans l'équipe demande une adresse confirmée ; en sortir retire tout (`setUserRole`).
 
 ## Couleurs (charte)
 
@@ -173,6 +179,12 @@ Conséquences :
   toute tranche de 24 h entamée compte pour un jour.
 - Chaque réservation a une référence client `LOC-XXXXXX` (`generateBookingReference()`),
   unique en base ; en cas de conflit à l'insertion, en générer une autre.
+
+- Verrous : la ligne de la réservation d'abord (`FOR UPDATE`), puis `lockVehicle`, partout (D67) ; l'ordre inverse crée des
+  interblocages. Remise des clés, annulation, paiement, prolongation et changement de véhicule relisent la réservation sous ce verrou.
+- Permis vérifié = celui du conducteur **du contrat** (`licenseVerifiedFor`), jamais `licenseVerifiedAt` seul.
+- Quota en ligne par boîte mail (`nom+1@` compris) ; une voiture non récupérée compte jusqu'à sa date de retour.
+- Prolongation acceptée seule : permis et contrôle technique couvrent le retour, voiture en service ; sinon demande.
 
 ## Prix et remises
 
@@ -296,7 +308,7 @@ Conséquences :
   le demander au porteur.
 - Suppression d'un compte client par le développeur (`src/server/account-deletion.ts`) : adresse non vérifiée =
   supprimé tout de suite ; vérifiée = e-mail de prévenance puis suppression 48 h après par `/api/cron/bookings`
-  (`deletionScheduledAt`), annulable, ou tout de suite après confirmation (`deleteVerifiedAccountNow`, e-mail après coup). Toujours par `deleteUserAccount` (location en cours = refus, archives gardées).
+  (`deletionScheduledAt`), annulable, ou tout de suite après confirmation (`deleteVerifiedAccountNow`, e-mail après coup). Toujours par `deleteUserAccount` (location en cours, frais impayés ou incident ouvert = refus, archives gardées).
 - Données de test (D48, `src/server/test-data.ts`, `/developer`) : seul un client, un véhicule ou une réservation marqués
   `isTestData` par le développeur se supprime avec tout (factures comprises) ; une réservation seule laisse client et véhicule. Nouvelle table liée à une réservation, un client ou un véhicule =
   l'ajouter à `deleteBookings` / `purgeTestUser` / `purgeTestVehicle`.

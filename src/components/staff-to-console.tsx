@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { Suspense } from "react";
 import { redirect } from "@/i18n/navigation";
+import { VIEW_AS_COOKIE } from "@/lib/client-environment";
 import { getSession } from "@/server/auth";
 import { isAdmin } from "@/server/roles";
 
@@ -10,6 +12,7 @@ import { isAdmin } from "@/server/roles";
  * sign out or use a private window. Their own profile and security pages stay open
  * (account/profile, account/security: two-factor set-up), and the links sent by e-mail
  * (documents, signing, unsubscribing) and legal pages too. Not a protection: only a way.
+ * "View as a customer" (/admin/site, D66) lifts it for a while: a cookie set by that button.
  */
 export function StaffToConsole() {
   return (
@@ -21,8 +24,8 @@ export function StaffToConsole() {
 }
 
 async function SendStaffToConsole() {
-  const session = await getSession();
-  if (session && isAdmin(session.user)) {
+  const [session, jar] = await Promise.all([getSession(), cookies()]);
+  if (session && isAdmin(session.user) && jar.get(VIEW_AS_COOKIE)?.value !== "customer") {
     redirect({ href: "/admin", locale: await getLocale() });
   }
   return null;

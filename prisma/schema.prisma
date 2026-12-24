@@ -912,18 +912,18 @@ model ProblemReport {
 /// Site-wide switches, one row (id 1). Maintenance: visitors and customers see /maintenance,
 /// staff keep the back office (src/lib/site-maintenance.ts, src/proxy.ts).
 model SiteSettings {
-  id                          Int       @id @default(1)
-  maintenance                 Boolean   @default(false)
-  maintenanceSince            DateTime? @db.Timestamptz(3)
+  id                          Int             @id @default(1)
+  maintenance                 Boolean         @default(false)
+  maintenanceSince            DateTime?       @db.Timestamptz(3)
   /// Delivery price (D38): per kilometre driven (IK, there and back) and a flat fee per trip.
-  deliveryRatePerKmCents      Int       @default(60)
-  deliveryFlatFeeCents        Int       @default(1500)
+  deliveryRatePerKmCents      Int             @default(60)
+  deliveryFlatFeeCents        Int             @default(1500)
   /// Night prices (19:00 to 07:00 at the agency), set apart from the day ones (owner request 2026-12-24).
-  deliveryNightRatePerKmCents Int       @default(60)
-  deliveryNightFlatFeeCents   Int       @default(1500)
+  deliveryNightRatePerKmCents Int             @default(60)
+  deliveryNightFlatFeeCents   Int             @default(1500)
   /// Return fees (D59), set by the owner; null = no fee proposed. Late return: free for this many
   /// minutes after the planned end, then per started hour, capped at the daily rate per day.
-  lateReturnGraceMinutes      Int       @default(0)
+  lateReturnGraceMinutes      Int             @default(0)
   lateReturnHourCents         Int?
   /// Fuel (or battery) missing at the return, per eighth of the gauge, plus a flat service fee.
   fuelEighthCents             Int?
@@ -932,9 +932,32 @@ model SiteSettings {
   /// put on every contract signed for the agency. Contracts already signed keep their own copy.
   agencySignature             String?
   agencySignatureByName       String?
-  agencySignatureAt           DateTime? @db.Timestamptz(3)
+  agencySignatureAt           DateTime?       @db.Timestamptz(3)
+  /// Customer environment (/admin/site, D66): a short message shown on top of the customer pages,
+  /// in each language (an empty one falls back to French), until its end if one is set.
+  siteMessageFr               String?
+  siteMessageEn               String?
+  siteMessageTone             SiteMessageTone @default(INFO)
+  siteMessageUntil            DateTime?       @db.Timestamptz(3)
+  /// Seasonal decoration of the customer pages (Christmas, Halloween…); NONE = the usual site.
+  siteTheme                   SiteTheme       @default(NONE)
   updatedByName               String?
-  updatedAt                   DateTime  @updatedAt @db.Timestamptz(3)
+  updatedAt                   DateTime        @updatedAt @db.Timestamptz(3)
+}
+
+enum SiteMessageTone {
+  INFO
+  SUCCESS
+  WARNING
+}
+
+enum SiteTheme {
+  NONE
+  CHRISTMAS
+  NEW_YEAR
+  EASTER
+  SUMMER
+  HALLOWEEN
 }
 
 /// The after-sales partner (Citroën dealer, D34): one row, set by staff in /admin/partner. Copied

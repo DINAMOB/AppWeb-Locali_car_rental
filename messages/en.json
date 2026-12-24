@@ -2740,7 +2740,9 @@
         "maintenance": "Maintenance mode",
         "delivery": "Delivery prices",
         "agencySignature": "Locali signature",
-        "returnFees": "Return fee scale"
+        "returnFees": "Return fee scale",
+        "message": "Site message",
+        "theme": "Site theme"
       },
       "staffRole": {
         "create": "Role created",
@@ -5008,6 +5010,60 @@
       "nextWeek": "Next week",
       "thisMonth": "Later this month",
       "later": "Later"
+    }
+  },
+  "ClientEnvironment": {
+    "nav": "Customer environment",
+    "title": "Customer environment",
+    "intro": "What customers see on the site: a message, a seasonal theme and the cars shown.",
+    "saved": "Saved.",
+    "invalid": "Check the fields.",
+    "viewAs": {
+      "title": "View as a customer",
+      "text": "The team is sent to the back office from the customer pages. This button opens the site as a customer for 2 hours; a bar on top brings you back here.",
+      "button": "View the site as a customer"
+    },
+    "message": {
+      "title": "Message on the site",
+      "text": "Shown on top of every customer page. Leave both fields empty to remove it.",
+      "fr": "Message in French",
+      "en": "Message in English",
+      "enHint": "Empty: the French message is shown.",
+      "tone": "Colour",
+      "tones": {
+        "INFO": "Information (blue)",
+        "SUCCESS": "Good news (green)",
+        "WARNING": "Careful (amber)"
+      },
+      "until": "Shown until",
+      "untilHint": "Empty: no end.",
+      "save": "Save the message"
+    },
+    "theme": {
+      "title": "Site theme",
+      "text": "A seasonal decoration under the header of the customer pages.",
+      "save": "Apply the theme",
+      "names": {
+        "NONE": "None",
+        "CHRISTMAS": "Christmas",
+        "NEW_YEAR": "New Year",
+        "EASTER": "Easter",
+        "SUMMER": "Summer",
+        "HALLOWEEN": "Halloween"
+      }
+    },
+    "fleet": {
+      "title": "Cars on the site",
+      "text": "The cars of the fleet, shown or hidden on the site. A car shown but out of service is not offered.",
+      "shown": "Shown",
+      "hidden": "Hidden",
+      "notOffered": "out of service: not offered",
+      "show": "Show on the site",
+      "hide": "Hide from the site"
+    },
+    "site": {
+      "previewing": "You are viewing the site as a customer.",
+      "backToConsole": "Back to the back office"
     }
   }
 }

@@ -1,4 +1,5 @@
 import { useFormatter, useTranslations } from "next-intl";
+import { cookies } from "next/headers";
 import { StaffToConsole } from "@/components/staff-to-console";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { connection } from "next/server";
@@ -23,6 +24,7 @@ import { getRatingSummaries } from "@/server/ratings";
 import { isAdmin, isDeveloper } from "@/server/roles";
 import { listCategoryPrices, listShowcase } from "@/server/vehicles";
 import { HOME_VIEW_PARAM } from "@/lib/home-view";
+import { VIEW_AS_COOKIE } from "@/lib/client-environment";
 
 /**
  * Staff opening the site land in their space (owner request): the back office, or the developer
@@ -31,8 +33,10 @@ import { HOME_VIEW_PARAM } from "@/lib/home-view";
  */
 async function StaffToBackOffice({ searchParams }: { searchParams: Props["searchParams"] }) {
   if ((await searchParams)[HOME_VIEW_PARAM] === "site") return null;
-  const session = await getSession();
+  const [session, jar] = await Promise.all([getSession(), cookies()]);
   if (!session) return null;
+  // "View as a customer" (D66): the home shows as to a customer.
+  if (jar.get(VIEW_AS_COOKIE)?.value === "customer") return null;
   const who = session.user as { role?: string };
   const target = isDeveloper(who) ? "/developer" : isAdmin(who) ? "/admin" : null;
   if (!target) return null;

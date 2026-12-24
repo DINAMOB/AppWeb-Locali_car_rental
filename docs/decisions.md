@@ -849,3 +849,57 @@ créneau touche une réservation en attente ou confirmée, dont la référence e
 
 Sous le calendrier, l'onglet Agenda liste aussi les réservations du véhicule à venir ou en cours (en attente ou
 confirmées, fin indéterminée comprise), chacune menant à sa fiche (droit Réservations).
+
+### D66. Deux environnements séparés et environnement client — Pris (porteur, 24/12/2026)
+
+Un membre de l'équipe connecté (admin, propriétaire, développeur) est renvoyé vers `/admin` depuis les pages client
+(accueil, voitures, réservation, aide, espace client) : `StaffToConsole` (`src/components/staff-to-console.tsx`). Restent
+ouverts : son profil et sa sécurité (`/account/profile`, `/account/security`, double authentification), les liens envoyés
+par e-mail (documents, signature, désabonnement) et les pages légales. Ce n'est qu'un aiguillage, pas une protection.
+
+`/admin/site` (« Environnement client », menu Gestion, droit Marketing) :
+
+- **Voir en tant que client** : formulaire simple vers `/api/view-as` (cookie `locali_view_as`, 2 h, httpOnly), qui lève le
+  renvoi ; un bandeau en haut du site ramène au back-office. Le membre reste connecté sous son compte : une réservation en
+  ligne lui est refusée comme avant (compte de l'équipe).
+- **Message sur le site** : en français et en anglais (vide = le français), couleur d'état, jusqu'à un jour inclus
+  (`SiteSettings.siteMessage*`, `activeSiteMessage`), en haut des pages client.
+- **Thème de saison** (`SiteSettings.siteTheme`) : une frise de pictogrammes sous l'en-tête, décorative seulement ; la
+  charte (couleurs, contrastes) ne change pas.
+- **Voitures sur le site** : affichées ou masquées (`Vehicle.active`, droit Flotte pour changer), comme la case « Affiché
+  sur le site » de la fiche véhicule.
+
+### D67. Règles ajoutées par l'audit des failles logiques — À valider (audit 24/12/2026)
+
+Tests : `account-links`, `booking-abuse`, `payment-abuse`, `staff-abuse`, `partner-invoice-page` (`src/server/*.db.test.ts`).
+
+**Comptes et liens**
+
+- Un lien de confirmation ou de changement d'adresse ne sert qu'à la personne connectée au compte (`emailLinkRefusal`,
+  `src/lib/auth.ts`) ; un lien de changement d'adresse plus ancien que le mot de passe ou que le compte est périmé.
+- Un compte à l'adresse non confirmée n'entre pas dans l'équipe. En sortir retire les droits spéciaux (D64), la demande
+  d'agenda et le partage fait à l'adresse du compte ; un partage fait à une autre adresse se retire à la main (D43).
+- Changer le nom du compte annule la vérification du permis.
+- Un client ne supprime pas son compte tant que des frais de retour sont impayés ou qu'un incident est ouvert.
+
+**Réservations**
+
+- Quota en ligne : par boîte mail (`nom+1@` = `nom@`), et une voiture non récupérée compte jusqu'à sa date de retour.
+- Une demande de nuit (D62) déplacée de jour par l'agence est confirmée ; l'annulation automatique ne touche que les
+  réservations encore en attente.
+- Clés : le permis vérifié doit être celui du conducteur du contrat (`licenseVerifiedFor`), tout le dû doit être payé
+  (facture corrigée et prolongations comprises) et la voiture ne doit pas être promise à un autre client avant.
+- Prolongation acceptée seule : seulement si le permis, et le contrôle technique d'une voiture sortie, couvrent le nouveau
+  retour, et si la voiture n'est pas hors service. Sinon l'agence tranche.
+- Une réservation se supprime (D64) une fois la voiture rendue. Une note demande un état des lieux de départ.
+
+**Argent**
+
+- L'encaissement au comptoir envoie le total affiché ; s'il a changé entre-temps, il est refusé (`balanceChanged`).
+- Une prolongation jamais payée se retire (`withdrawExtension`) ; une demande faite avant un changement de prix est refusée.
+- Un supplément payé en ligne après l'annulation est remboursé, sans facture.
+- Véhicule de courtoisie : tarif du partenaire jamais modifiable sur la fiche ; retour en retard facturé aux jours réels.
+
+**Ordre des verrous** : la réservation (`FOR UPDATE`), puis le véhicule (`lockVehicle`). L'inverse crée des interblocages.
+
+Reste au porteur : une remise limitée à une durée maximale suit aujourd'hui une prolongation qui la dépasse (CGL art. 12).

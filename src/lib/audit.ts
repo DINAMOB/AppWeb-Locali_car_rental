@@ -88,6 +88,8 @@ export const AUDIT_ACTIONS = [
   "site.agencySignature",
   "site.delivery",
   "site.returnFees",
+  "site.message",
+  "site.theme",
   "staffRole.create",
   "staffRole.update",
   "staffRole.delete",

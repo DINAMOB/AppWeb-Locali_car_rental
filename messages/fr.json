@@ -2740,7 +2740,9 @@
         "maintenance": "Mode maintenance",
         "delivery": "Prix de livraison",
         "agencySignature": "Signature de Locali",
-        "returnFees": "Barème des frais de retour"
+        "returnFees": "Barème des frais de retour",
+        "message": "Message du site",
+        "theme": "Thème du site"
       },
       "staffRole": {
         "create": "Rôle créé",
@@ -5008,6 +5010,60 @@
       "nextWeek": "La semaine prochaine",
       "thisMonth": "Plus tard ce mois-ci",
       "later": "Plus tard"
+    }
+  },
+  "ClientEnvironment": {
+    "nav": "Environnement client",
+    "title": "Environnement client",
+    "intro": "Ce que les clients voient sur le site : un message, un thème de saison et les voitures affichées.",
+    "saved": "Enregistré.",
+    "invalid": "Vérifiez les champs.",
+    "viewAs": {
+      "title": "Voir en tant que client",
+      "text": "L'équipe est renvoyée vers le back-office depuis les pages client. Ce bouton ouvre le site comme un client pendant 2 heures ; un bandeau en haut ramène ici.",
+      "button": "Voir le site en tant que client"
+    },
+    "message": {
+      "title": "Message sur le site",
+      "text": "Affiché en haut de toutes les pages client. Laissez les deux champs vides pour l'enlever.",
+      "fr": "Message en français",
+      "en": "Message en anglais",
+      "enHint": "Vide : le message en français est affiché.",
+      "tone": "Couleur",
+      "tones": {
+        "INFO": "Information (bleu)",
+        "SUCCESS": "Bonne nouvelle (vert)",
+        "WARNING": "Attention (ambre)"
+      },
+      "until": "Affiché jusqu'au",
+      "untilHint": "Vide : sans fin.",
+      "save": "Enregistrer le message"
+    },
+    "theme": {
+      "title": "Thème du site",
+      "text": "Une décoration de saison sous l'en-tête des pages client.",
+      "save": "Appliquer le thème",
+      "names": {
+        "NONE": "Aucun",
+        "CHRISTMAS": "Noël",
+        "NEW_YEAR": "Nouvel an",
+        "EASTER": "Pâques",
+        "SUMMER": "Été",
+        "HALLOWEEN": "Halloween"
+      }
+    },
+    "fleet": {
+      "title": "Voitures sur le site",
+      "text": "Les voitures de la flotte, affichées ou masquées sur le site. Une voiture affichée mais hors service n'est pas proposée.",
+      "shown": "Affichée",
+      "hidden": "Masquée",
+      "notOffered": "hors service : pas proposée",
+      "show": "Afficher sur le site",
+      "hide": "Masquer du site"
+    },
+    "site": {
+      "previewing": "Vous voyez le site en tant que client.",
+      "backToConsole": "Revenir au back-office"
     }
   }
 }

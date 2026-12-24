@@ -6,6 +6,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { AdminSecurityBanner } from "@/components/admin-security-banner";
+import { CustomerChrome } from "@/components/customer-chrome";
 import { PublicTabBar } from "@/components/public-tab-bar";
 import { TipLayer } from "@/components/tip-layer";
 import { KeyboardCloseFix } from "@/components/keyboard-close-fix";
@@ -103,6 +104,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
             {tNav("skipToContent")}
           </a>
           <SiteHeader />
+          {/* The team's message, the seasonal strip and the preview bar (D66): customer pages only. */}
+          <Suspense fallback={null}>
+            <CustomerChrome />
+          </Suspense>
           {/* An admin without two-step verification: told on every page (reads the session). */}
           <Suspense fallback={null}>
             <AdminSecurityBanner />
