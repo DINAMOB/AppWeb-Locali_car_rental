@@ -3,6 +3,7 @@
 // rules stay where they are (checkInspectable, vehicleBlockers); this only says what to fill in.
 
 import { hasRealEmail } from "@/lib/client-email";
+import { isPaperRental } from "@/lib/paper-booking";
 
 export const VEHICLE_GAPS = ["photo", "plate", "technicalInspection", "mileage"] as const;
 export type VehicleGap = (typeof VEHICLE_GAPS)[number];
@@ -36,15 +37,20 @@ export function vehicleGaps(v: {
 /**
  * Only for a booking still to come or under way: an archived one is not worth completing.
  * The customer's details are what the agency needs to reach them and to hand the keys over.
+ * A rental already under way on paper (D28) asks for no driver detail (owner request
+ * 2026-12-24): neither phone nor licence.
  */
 export function bookingGaps(b: {
   status: string;
+  createdAt: Date;
+  startAt: Date;
   user: { phone: string | null; email: string; licenseNumber: string | null };
 }): BookingGap[] {
   if (b.status !== "PENDING" && b.status !== "CONFIRMED") return [];
+  const paper = isPaperRental(b);
   const gaps: BookingGap[] = [];
-  if (!b.user.phone?.trim()) gaps.push("phone");
+  if (!paper && !b.user.phone?.trim()) gaps.push("phone");
   if (!hasRealEmail(b.user.email)) gaps.push("email");
-  if (!b.user.licenseNumber?.trim()) gaps.push("license");
+  if (!paper && !b.user.licenseNumber?.trim()) gaps.push("license");
   return gaps;
 }
