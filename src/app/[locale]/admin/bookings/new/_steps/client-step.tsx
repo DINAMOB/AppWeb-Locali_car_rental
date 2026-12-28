@@ -1,45 +1,51 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 import { ClearFormButton } from "@/components/admin/clear-form-button";
-import { DriverForm } from "@/components/driver-form";
+import { IdentityStepForm, LicenseStepForm } from "@/components/admin/booking-client-forms";
 import { Field } from "@/components/field";
-import {
-  BUTTON_PRIMARY,
-  BUTTON_SECONDARY,
-  DISCLOSURE,
-  FIELD_CONTROL,
-  SUBSECTION_TITLE,
-} from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_CONTROL, SUBSECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { hasRealEmail } from "@/lib/client-email";
-import { calendarDay, isProfileComplete } from "@/lib/driver";
-import { PHONE_PATTERN } from "@/lib/driver-form";
-import { FIRST_NAME_FIELD, LAST_NAME_FIELD } from "@/lib/person-name";
+import { calendarDay } from "@/lib/driver";
 import type { findClients, getClient } from "@/server/agency-clients";
-import { createClientAction, saveClientDriverAction } from "../actions";
+import { saveClientIdentityAction, saveClientLicenseAction } from "../actions";
 
 export type Client = NonNullable<Awaited<ReturnType<typeof getClient>>>;
 
-/** Step 1: find the customer (email, name or phone) or type a new one; their driver details. */
+const day = (d: Date | null) => (d ? calendarDay(d) : null);
+const driverValues = (client: Client) => ({
+  phone: client.phone,
+  birthDate: day(client.birthDate),
+  addressLine: client.addressLine,
+  postalCode: client.postalCode,
+  city: client.city,
+  country: client.country,
+  licenseNumber: client.licenseNumber,
+  idDocumentNumber: client.idDocumentNumber,
+  licenseIssuedOn: day(client.licenseIssuedOn),
+  licenseExpiresOn: day(client.licenseExpiresOn),
+});
+
+/** Step 1: find the customer (email, name or phone) or scan a new one's identity document. */
 export async function ClientStep({
   action,
   q,
   byEmail,
-  invalid,
   matches,
   client,
   locale,
+  query,
   kindQuery,
 }: {
   /** Address of this page, where the search form is sent (GET). */
   action: string;
   q: string;
   byEmail: boolean;
-  /** Back from createClientAction with a customer it could not create. */
-  invalid: boolean;
   matches: Awaited<ReturnType<typeof findClients>>;
   client: Client | null;
   locale: string;
+  /** The page's query, kept from one step to the next. */
+  query: string;
   /** The kind of booking chosen above the steps (SAV, paper): kept by every link and form. */
   kindQuery: Record<string, string>;
 }) {
@@ -47,7 +53,12 @@ export async function ClientStep({
     getTranslations("AgencyBooking"),
     getMessages(),
   ]);
-  const day = (d: Date | null) => (d ? calendarDay(d) : null);
+  const labels = {
+    firstName: t("firstName"),
+    lastName: t("lastName"),
+    email: t("emailOptional"),
+    emailNote: t("emailNote"),
+  };
   const pageHref = (params: Record<string, string> = {}) => {
     const search = new URLSearchParams({ ...params, ...kindQuery }).toString();
     return search ? `/admin/bookings/new?${search}` : "/admin/bookings/new";
@@ -90,12 +101,6 @@ export async function ClientStep({
         </p>
       </form>
 
-      {invalid && (
-        <p role="alert" className="text-danger text-sm">
-          {t("invalidClient")}
-        </p>
-      )}
-
       {matches.length > 0 && (
         <section aria-labelledby="client-matches" className="space-y-2">
           <h3 id="client-matches" className="font-medium">
@@ -121,110 +126,78 @@ export async function ClientStep({
         </section>
       )}
 
-      {/* Second part, open from the start: a new customer is typed in without searching first. */}
-      {!client && (
-        <form
-          action={createClientAction.bind(null, locale)}
-          className="bg-surface rounded-card space-y-4 p-4"
-        >
-          <h3 className={SUBSECTION_TITLE}>{t("newClient")}</h3>
-          <input type="hidden" name="q" value={q} />
-          {kindInputs}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("firstName")}>
-              <input
-                name={FIRST_NAME_FIELD}
-                required
-                maxLength={50}
-                autoComplete="off"
-                className={FIELD_CONTROL}
-              />
-            </Field>
-            {/* The name searched for, when nothing was found: usually the last name. */}
-            <Field label={t("lastName")}>
-              <input
-                name={LAST_NAME_FIELD}
-                required
-                maxLength={50}
-                autoComplete="off"
-                defaultValue={byEmail || matches.length > 0 ? "" : q}
-                className={FIELD_CONTROL}
-              />
-            </Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label={t("emailOptional")}>
-              <input
-                type="email"
-                name="email"
-                defaultValue={byEmail ? q : ""}
-                autoComplete="off"
-                className={FIELD_CONTROL}
-              />
-            </Field>
-            <Field label={t("phoneOptional")}>
-              <input
-                type="tel"
-                name="phone"
-                maxLength={30}
-                pattern={PHONE_PATTERN}
-                className={FIELD_CONTROL}
-              />
-            </Field>
-          </div>
-          <p className="text-muted text-sm">{t("noAccountNote")}</p>
-          <p className="text-muted text-sm">{t("noEmailNote")}</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" className={BUTTON_PRIMARY}>
-              {t("createClient")}
-            </button>
-            {/* Starts again from an empty form (typed fields, search and its results). */}
-            <ClearFormButton href={pageHref()} className={BUTTON_SECONDARY}>
-              {t("clearClient")}
-            </ClearFormButton>
-          </div>
-        </form>
-      )}
-
-      {client && (
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p role="status" className="font-medium">
-              {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
-            </p>
-            {/* Wrong customer picked: back to the empty search, nothing is saved yet. */}
-            <Link href={pageHref()} className={BUTTON_SECONDARY}>
-              {t("changeClient")}
-            </Link>
-          </div>
-          {/* Open when something is missing: no booking is possible until it is filled in. */}
-          <details open={!isProfileComplete(client)} className="bg-surface rounded-card p-4">
-            <summary className={DISCLOSURE}>
-              {t(isProfileComplete(client) ? "driverComplete" : "driverIncomplete")}
-            </summary>
-            <div className="pt-4">
-              <NextIntlClientProvider messages={{ Driver, Common }}>
-                <DriverForm
-                  next={null}
-                  saveAction={saveClientDriverAction.bind(null, client.id)}
-                  values={{
-                    phone: client.phone,
-                    birthDate: day(client.birthDate),
-                    addressLine: client.addressLine,
-                    postalCode: client.postalCode,
-                    city: client.city,
-                    country: client.country,
-                    licenseNumber: client.licenseNumber,
-                    idDocumentNumber: client.idDocumentNumber,
-                    licenseIssuedOn: day(client.licenseIssuedOn),
-                    licenseExpiresOn: day(client.licenseExpiresOn),
-                  }}
-                />
-              </NextIntlClientProvider>
+      <NextIntlClientProvider messages={{ Driver, Common }}>
+        {client ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p role="status" className="font-medium">
+                {client.name} · {hasRealEmail(client.email) ? client.email : t("noEmail")}
+              </p>
+              {/* Wrong customer picked: back to the empty search, nothing is saved yet. */}
+              <Link href={pageHref()} className={BUTTON_SECONDARY}>
+                {t("changeClient")}
+              </Link>
             </div>
-          </details>
-        </div>
-      )}
+            <IdentityStepForm
+              key={client.id}
+              save={saveClientIdentityAction.bind(null, client.id, locale, query)}
+              submit={t("toLicense")}
+              values={driverValues(client)}
+              labels={labels}
+            />
+          </>
+        ) : (
+          // Open from the start: a new customer is typed in without searching first.
+          <section aria-labelledby="new-client" className="space-y-4 border-t pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 id="new-client" className={SUBSECTION_TITLE}>
+                {t("newClient")}
+              </h3>
+              {/* Starts again from an empty form (typed fields, search and its results). */}
+              <ClearFormButton href={pageHref()} className={BUTTON_SECONDARY}>
+                {t("clearClient")}
+              </ClearFormButton>
+            </div>
+            <IdentityStepForm
+              key={q}
+              save={saveClientIdentityAction.bind(null, null, locale, query)}
+              submit={t("toLicense")}
+              values={{}}
+              // What was searched for, when nothing was found: the address, or usually the name.
+              newClient={{
+                email: byEmail ? q : "",
+                lastName: byEmail || matches.length > 0 ? "" : q,
+              }}
+              labels={labels}
+            />
+          </section>
+        )}
+      </NextIntlClientProvider>
     </>
+  );
+}
+
+/** Step 2: the licence of the customer chosen. */
+export async function LicenseStep({
+  client,
+  locale,
+  query,
+}: {
+  client: Client;
+  locale: string;
+  query: string;
+}) {
+  const [t, { Driver, Common }] = await Promise.all([
+    getTranslations("AgencyBooking"),
+    getMessages(),
+  ]);
+  return (
+    <NextIntlClientProvider messages={{ Driver, Common }}>
+      <LicenseStepForm
+        save={saveClientLicenseAction.bind(null, client.id, locale, query)}
+        submit={t("toVehicle")}
+        values={driverValues(client)}
+      />
+    </NextIntlClientProvider>
   );
 }

@@ -216,6 +216,9 @@ Conséquences :
 
 ## Réservation prise par l'agence
 
+- Une étape par écran (D70, `src/lib/agency-steps.ts`) : client, permis, véhicule, récapitulatif, puis état des lieux et contrat
+  sur la fiche. Scan (`src/lib/id-scan.ts`) lu dans le navigateur, jamais envoyé ni gardé ; date d'obtention du permis = verso, jamais 4a.
+- Barre du téléphone de l'équipe : `ConsoleTabs`, la même sur le site et dans le back-office ; jamais deux menus.
 - Brouillons (D55, `src/server/booking-drafts.ts`) : l'adresse des étapes, un par client, jamais de blocage du
   véhicule ; supprimé à la commande de ce client. Nouveau paramètre des étapes = l'ajouter à `KEPT` (`src/lib/booking-draft.ts`).
 - `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique

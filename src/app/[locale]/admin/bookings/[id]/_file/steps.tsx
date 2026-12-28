@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { ActionButton } from "@/components/admin/action-button";
+import { ClientDriverForm } from "@/components/admin/client-driver-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { ContractCard } from "@/components/contract-document";
 import { LineIcon } from "@/components/line-icon";
@@ -11,6 +12,7 @@ import { inspectionHref, type FleetCareError } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { isPaperRental } from "@/lib/paper-booking";
 import { rentalDays } from "@/lib/rental-search";
+import { getClient } from "@/server/agency-clients";
 import type { getContract } from "@/server/contracts";
 import { recordPaymentAction, verifyBookingLicenseAction } from "../actions";
 import { BookingDeposit } from "./deposit";
@@ -60,11 +62,15 @@ export async function BookingSteps({
   const day = (d: Date | null) =>
     d ? format.dateTime(d, { dateStyle: "short", timeZone: "UTC" }) : ta("bookingFile.notGiven");
 
+  // The account's licence was checked, but the contract names another driver.
+  const otherDriver = !licenseVerified && user.licenseVerifiedAt !== null;
+  const licenseToFill = !licenseVerified && !pickedUp && (otherDriver || !user.licenseNumber);
+  const client = licenseToFill ? await getClient(user.id) : null;
+
   const license = (): Step => {
-    // The account's licence was checked, but the contract names another driver.
-    const otherDriver = !licenseVerified && user.licenseVerifiedAt !== null;
     return {
       key: "license",
+      id: "license",
       title: ta(licenseVerified ? "bookingFile.done.license" : "bookingFile.todo.license"),
       done: licenseVerified,
       detail:
@@ -99,11 +105,20 @@ export async function BookingSteps({
               />
             </div>
           ) : (
-            // No number yet (or refused, or another driver's): typed in the driver form of the
-            // agency booking steps (BOOKINGS right), the customer page only shows it.
-            <Link href={`/admin/bookings/new?client=${user.id}`} className={BUTTON_SECONDARY}>
-              {ta("bookingFile.licenseFill")}
-            </Link>
+            // No number yet (or refused, or another driver's): typed right here, then checked
+            // with the button above.
+            client && (
+              <details>
+                <summary
+                  className={`${docked ? BUTTON_PRIMARY : BUTTON_SECONDARY} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                >
+                  {ta("bookingFile.licenseFill")}
+                </summary>
+                <div className="pt-5">
+                  <ClientDriverForm client={client} licenseFirst />
+                </div>
+              </details>
+            )
           )}
         </div>
       ),
@@ -221,7 +236,8 @@ export async function BookingSteps({
     };
   };
 
-  // Signing comes last, once everything else is ready (owner request).
+  // Signing comes last, after the condition report (owner request 2026-12-28, D70). It can be done
+  // before: the step opens on demand, and the customer already has the link by email.
   const sign = (): Step => {
     const signatures = contract?.signatures;
     const done = !!(signatures?.agency && signatures.customer);
@@ -250,6 +266,7 @@ export async function BookingSteps({
   const steps: Step[] = pickedUp
     ? [
         { key: "out", title: ta("bookingFile.done.out"), done: true },
+        ...(state.signAfterPickup(contract?.signatures) ? [sign()] : []),
         // A rental typed in after its departure may still have to be cashed.
         ...(state.payable || (paid && state.paidCents < state.rentalTotalCents) ? [payment()] : []),
         ...(extensionsPaid
@@ -273,7 +290,6 @@ export async function BookingSteps({
         // checkInspectable counts it: neither step is asked.
         ...(booking.billedToPartner ? [] : [deposit(), payment()]),
         car(),
-        sign(),
       ];
   const kind = pickedUp ? ("RETURN" as const) : ("PICKUP" as const);
   const blocker = state.handoverBlocker(kind);
@@ -334,6 +350,8 @@ export async function BookingSteps({
           </div>
         ),
   });
+
+  if (!pickedUp) steps.push(sign());
 
   // The next one is the first that can be done here; one waiting on something else is not.
   const doable = steps.findIndex((s) => !s.done && s.body);

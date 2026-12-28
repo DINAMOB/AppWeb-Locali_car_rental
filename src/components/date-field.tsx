@@ -41,6 +41,7 @@ export function DateField({
   openYearsBack,
   after,
   afterStrict = false,
+  afterMessage,
   className,
   ...aria
 }: {
@@ -70,6 +71,12 @@ export function DateField({
   after?: string;
   /** Strictly after (an expiry on the day of issue is refused). */
   afterStrict?: boolean;
+  /**
+   * For two dates that are not a period (birth, then licence): the message shown when this one is
+   * before `after`. Earlier days then stay pickable, since the mistake may be in the other field
+   * (a birth year left on the calendar's opening year would hide every older licence year).
+   */
+  afterMessage?: string;
   /** Classes of the button; the site's field look by default. */
   className?: string;
   "aria-label"?: string;
@@ -112,13 +119,14 @@ export function DateField({
   const linkedMin = isDay(linked) ? (afterStrict ? addDays(linked, 1) : linked) : undefined;
   const minFor = (day: Day) => {
     const own = resolveDay(min, day);
-    return linkedMin && (!own || linkedMin > own) ? linkedMin : own;
+    return linkedMin && !afterMessage && (!own || linkedMin > own) ? linkedMin : own;
   };
   const tooEarly = Boolean(linkedMin && isDay(date) && date < linkedMin);
+  const tooEarlyMessage = afterMessage ?? t("beforeLinked");
   const copy = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    copy.current?.setCustomValidity(tooEarly ? t("beforeLinked") : "");
-  }, [tooEarly, t]);
+    copy.current?.setCustomValidity(tooEarly ? tooEarlyMessage : "");
+  }, [tooEarly, tooEarlyMessage]);
   const minDay = minFor(today);
   const maxDay = resolveDay(max, today);
   const allowed = (day: Day) => (!minDay || day >= minDay) && (!maxDay || day <= maxDay);
@@ -149,6 +157,15 @@ export function DateField({
     setMonth(monthOf(target));
     setFocused(target);
     setOpen(true);
+  }
+
+  /**
+   * A date already chosen, then another month or year: "Done" keeps the day in the month shown,
+   * instead of silently going back to the old date. Still empty: nothing is guessed.
+   */
+  function confirm() {
+    if (isDay(date) && focused !== date && allowed(focused)) choose(focused);
+    close();
   }
 
   function panelPlace(): CSSProperties | undefined {
@@ -259,7 +276,7 @@ export function DateField({
       </button>
       {tooEarly && (
         <span role="alert" className="text-danger block pt-1 text-sm">
-          {t("beforeLinked")}
+          {tooEarlyMessage}
         </span>
       )}
       <input ref={hidden} type="hidden" name={name} value={date} />
@@ -411,7 +428,7 @@ export function DateField({
                 </button>
               )}
             </div>
-            <button type="button" onClick={() => close()} className={BUTTON_PRIMARY_SMALL}>
+            <button type="button" onClick={confirm} className={BUTTON_PRIMARY_SMALL}>
               {t("confirm")}
             </button>
           </div>

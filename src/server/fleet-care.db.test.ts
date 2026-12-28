@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import type { InspectionInput } from "@/lib/fleet-care";
 import { inDays, makeCustomer, makeVehicle, resetDatabase } from "@/test/db";
 import { logRepair, recordInspection, reportDamage } from "./fleet-care";
-import { setVehicleHold } from "./vehicles";
+import { saveDriverDetails } from "./users";
+import { listBookableVehicles, listPaperVehicles, setVehicleHold } from "./vehicles";
 
 // Key handover and return against a real database: what keeps the car in (open major damage,
 // previous rental still out), the state set during a rental, the audit lines (flotte-01 to 03,
@@ -238,5 +239,86 @@ describe("return", () => {
     expect(
       await prisma.auditLog.count({ where: { actorId: staff.id, action: "vehicle.release" } }),
     ).toBe(1);
+  });
+});
+
+describe("return without a mileage (D70)", () => {
+  it("closes the rental, the reading left empty", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, inDays(-2), inDays(0, 1));
+    await recordInspection(staff, booking.id, "PICKUP", report(), []);
+    const back = await recordInspection(
+      staff,
+      booking.id,
+      "RETURN",
+      report({ mileageKm: null, pickupMileageWrong: true }),
+      [],
+    );
+    expect(back.ok).toBe(true);
+    const saved = await prisma.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+      select: {
+        status: true,
+        inspections: { select: { kind: true, mileageKm: true, mileageWrong: true } },
+      },
+    });
+    expect(saved.status).toBe("COMPLETED");
+    expect(saved.inspections).toContainEqual({
+      kind: "RETURN",
+      mileageKm: null,
+      mileageWrong: false,
+    });
+    expect(saved.inspections).toContainEqual({
+      kind: "PICKUP",
+      mileageKm: 10_000,
+      mileageWrong: false,
+    });
+  });
+});
+
+describe("cars offered by the agency form (D70)", () => {
+  const ids = async (list: Promise<{ id: string }[]>) => (await list).map((v) => v.id);
+
+  it("leave out a car late on its return, whatever the kind of booking", async () => {
+    const staff = await makeStaff();
+    const [late, free] = [await makeVehicle(), await makeVehicle()];
+    const booking = await makeReadyBooking(late.id, inDays(-3), inDays(-1));
+    await recordInspection(staff, booking.id, "PICKUP", report(), []);
+    expect(await ids(listPaperVehicles())).toEqual([free.id]);
+    expect(await ids(listBookableVehicles(null))).toEqual([free.id]);
+    expect(await ids(listBookableVehicles({ start: inDays(5), end: inDays(6) }))).toEqual([
+      free.id,
+    ]);
+    await recordInspection(staff, booking.id, "RETURN", report(), []);
+    expect(await ids(listPaperVehicles())).toHaveLength(2);
+  });
+
+  it("leave out a car on hire now without its handover recorded, not one booked for later", async () => {
+    const [onHire, later] = [await makeVehicle(), await makeVehicle()];
+    await makeReadyBooking(onHire.id, inDays(-1), inDays(1));
+    await makeReadyBooking(later.id, inDays(3), inDays(4));
+    expect(await ids(listBookableVehicles(null))).toEqual([later.id]);
+    expect(await ids(listBookableVehicles({ start: inDays(5), end: inDays(6) }))).toHaveLength(2);
+  });
+});
+
+describe("driver details saved in two steps (D70)", () => {
+  it("keep the licence check when only the address changes, not when the licence does", async () => {
+    const customer = await makeCustomer();
+    await prisma.user.update({
+      where: { id: customer.id },
+      data: { licenseNumber: "AB123456", licenseVerifiedAt: new Date() },
+    });
+    const read = () =>
+      prisma.user.findUniqueOrThrow({
+        where: { id: customer.id },
+        select: { licenseNumber: true, licenseVerifiedAt: true, city: true },
+      });
+    await saveDriverDetails(customer.id, { city: "Saint-Pierre" });
+    expect(await read()).toMatchObject({ licenseNumber: "AB123456", city: "Saint-Pierre" });
+    expect((await read()).licenseVerifiedAt).not.toBeNull();
+    await saveDriverDetails(customer.id, { licenseNumber: "CD123456" });
+    expect((await read()).licenseVerifiedAt).toBeNull();
   });
 });

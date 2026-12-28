@@ -280,7 +280,12 @@ export async function recordInspection(
         if (!again.ok) return again;
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- not a column
         const { pickupMileageWrong, repriceEarly, afterReturn, ...report } = input;
-        if (kind === "RETURN" && pickupMileageWrong && again.pickupKm! > input.mileageKm) {
+        if (
+          kind === "RETURN" &&
+          pickupMileageWrong &&
+          input.mileageKm !== null &&
+          again.pickupKm! > input.mileageKm
+        ) {
           // The handover reading stays as written, flagged: no longer the car's mileage.
           await tx.inspection.update({
             where: { bookingId_kind: { bookingId, kind: "PICKUP" } },

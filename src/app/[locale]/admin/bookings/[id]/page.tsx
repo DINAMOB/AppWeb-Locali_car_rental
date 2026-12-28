@@ -204,8 +204,8 @@ async function BookingFile({
           {contract?.canSign && !returned && (
             <AmendmentForm driverOnly action={amendContractAction.bind(null, booking.id)} />
           )}
-          {/* Until the keys go out, the contract is one of the steps. */}
-          {!(state.active && !state.pickedUp) && (
+          {/* Until the keys go out, and until it is signed, the contract is one of the steps. */}
+          {!(state.active && !state.pickedUp) && !state.signAfterPickup(contract?.signatures) && (
             <ContractCard
               href={`/admin/bookings/${booking.id}/contract`}
               file={contract}

@@ -360,7 +360,8 @@ export async function BookingSide({
           </div>
         </div>
         <dl className="mt-3">
-          {mileageKm !== null && (
+          {/* 0: nobody read it yet. */}
+          {mileageKm !== null && mileageKm > 0 && (
             <Row term={t("tiles.odometer")}>{t("km", { km: format.number(mileageKm) })}</Row>
           )}
           {vehicle.technicalInspectionDueOn && (

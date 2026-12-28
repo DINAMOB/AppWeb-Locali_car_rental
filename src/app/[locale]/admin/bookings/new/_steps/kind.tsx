@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PAPER_PARAM } from "@/lib/paper-booking";
 import { PARTNER_PARAM } from "@/lib/service-partner";
-import { STEP_PARAM } from "./step";
+import { STEP_PARAM } from "@/lib/agency-steps";
 
 /**
  * What the agency is booking, chosen first and kept in the URL through every step:

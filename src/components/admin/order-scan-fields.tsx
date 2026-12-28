@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Field } from "@/components/field";
 import { BUTTON_SECONDARY, FIELD_CONTROL } from "@/components/ui";
 import { buildImagePdf, checkScanPdf } from "@/lib/document-scan";
+import { photoCanvas, readText } from "@/lib/photo-text";
 import {
   findOrderDetails,
   MAX_ORDER_NUMBER_LENGTH,
@@ -13,42 +14,6 @@ import {
   readPlate,
   REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
-
-/** Longest side of the photo: readable for the text recognition, light to send. */
-const MAX_SIDE = 2000;
-
-async function photoCanvas(file: File): Promise<HTMLCanvasElement> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode(); // the browser applies the photo's EXIF orientation
-    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.naturalWidth * scale);
-    canvas.height = Math.round(img.naturalHeight * scale);
-    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return canvas;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-
-/** The text on the photo, read on this device (tesseract.js, files served from /ocr). */
-async function readText(canvas: HTMLCanvasElement): Promise<string> {
-  const { createWorker } = await import("tesseract.js");
-  const worker = await createWorker("fra", 1, {
-    workerPath: "/ocr/worker.min.js",
-    corePath: "/ocr",
-    langPath: "/ocr/lang",
-    workerBlobURL: false,
-  });
-  try {
-    return (await worker.recognize(canvas)).data.text;
-  } finally {
-    await worker.terminate();
-  }
-}
 
 /**
  * The partner's order number and the plate of the customer's car (D40), typed or read from a photo

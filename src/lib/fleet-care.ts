@@ -78,7 +78,8 @@ const field = (formData: FormData, name: string) => {
 };
 
 export type InspectionInput = {
-  mileageKm: number;
+  /** Null: not read at the return (owner request 2026-12-28), never a reason to keep a car out. */
+  mileageKm: number | null;
   fuelEighths: number;
   notes?: string;
   /** Staff saw the original licence of the driver: required at handover. */
@@ -102,8 +103,9 @@ export function parseInspectionForm(
   formData: FormData,
   kind: InspectionKind,
 ): { ok: true; value: InspectionInput } | { ok: false; error: FleetCareError } {
-  const mileageKm = mileage.safeParse(field(formData, "mileageKm"));
-  if (!mileageKm.success) return { ok: false, error: "invalidMileage" };
+  const typed = field(formData, "mileageKm")?.trim();
+  const mileageKm = kind === "RETURN" && !typed ? null : mileage.safeParse(typed);
+  if (mileageKm && !mileageKm.success) return { ok: false, error: "invalidMileage" };
   const rest = z
     .object({
       fuelEighths: z.coerce.number().int().min(0).max(FUEL_EIGHTHS_MAX),
@@ -124,7 +126,7 @@ export function parseInspectionForm(
   return {
     ok: true,
     value: {
-      mileageKm: mileageKm.data,
+      mileageKm: mileageKm?.data ?? null,
       ...rest.data,
       licenseChecked,
       pickupMileageWrong,
@@ -333,8 +335,11 @@ export function agencyToday(now: Date): string {
 export function checkReturnMileage(
   /** Null: not typed at the departure (D28), nothing to compare with. */
   pickupKm: number | null,
-  returnKm: number,
+  /** Null: not read at the return, nothing to compare either. */
+  returnKm: number | null,
   pickupWrong = false,
 ): FleetCareError | null {
-  return pickupKm !== null && returnKm < pickupKm && !pickupWrong ? "mileageBelowPickup" : null;
+  return pickupKm !== null && returnKm !== null && returnKm < pickupKm && !pickupWrong
+    ? "mileageBelowPickup"
+    : null;
 }

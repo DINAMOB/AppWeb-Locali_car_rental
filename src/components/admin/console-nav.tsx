@@ -1,22 +1,16 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { LineIcon } from "@/components/line-icon";
 import { BUTTON_SECONDARY, LABEL } from "@/components/ui";
 import { CONSOLE_NAV_COOKIE } from "@/lib/console-nav";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { AdminSectionGroup } from "@/server/admin-nav";
-import { TAB_BAR, TAB_ICONS, TAB_LINK, TabIcon } from "@/components/mobile-tab-bar";
+import { TAB_ICONS, TabIcon } from "@/components/mobile-tab-bar";
 import { ConsoleIcon } from "./console-icon";
-
-/** The dashboard matches exactly; any other entry also covers its sub-pages. */
-function isCurrent(href: string, pathname: string) {
-  return href === "/admin"
-    ? pathname === "/admin"
-    : pathname === href || pathname.startsWith(`${href}/`);
-}
+import { ConsoleTabs, isCurrent, SiteHome } from "./console-tabs";
 
 const ITEM =
   "rounded-control flex min-h-11 items-center gap-3 px-3 text-[0.9375rem] font-medium transition-colors";
@@ -112,46 +106,8 @@ function GroupList({
 }
 
 /**
- * Opens the home of the site as a customer (D66). A plain post, not a link: without the cookie it
- * sets, the home sends the team straight back here. Needs the right of /admin/site, like the
- * route; without it, `children` lead to the dashboard.
- */
-function SiteHome({
-  allowed,
-  label,
-  className,
-  children,
-}: {
-  allowed: boolean;
-  /** Tooltip and name, when the content does not say it. */
-  label?: string;
-  className: string;
-  children: ReactNode;
-}) {
-  const locale = useLocale();
-  if (!allowed) {
-    return (
-      <Link href="/admin" className={className}>
-        {children}
-      </Link>
-    );
-  }
-  return (
-    <form method="post" action="/api/view-as" className="grid">
-      <input type="hidden" name="locale" value={locale} />
-      <button type="submit" aria-label={label} title={label} className={className}>
-        {children}
-      </button>
-    </form>
-  );
-}
-
-/**
  * Back office navigation, like a hosting console. From md up: a sticky side menu grouped by
- * kind of work. Phones (owner request, 2026-12-10, replacing the "Menu" button at the top left
- * of 2026-12-04): a bottom bar on the public site's base, Home, Bookings, Menu and Profile;
- * Menu opens every area as tiles in a sheet from the bottom, above the bar, which stays in view
- * and usable (owner request 2026-12-11): a non-modal dialog, so Escape and a tap outside close it.
+ * kind of work. Phones: the team's bottom bar (console-tabs.tsx).
  */
 export function ConsoleNav({
   title,
@@ -167,32 +123,17 @@ export function ConsoleNav({
   account: ReactNode;
 }) {
   const t = useTranslations("Admin");
-  const tb = useTranslations("Admin.tabBar");
   const tn = useTranslations("Nav");
   const pathname = usePathname();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  function openMenu() {
-    dialog.current?.show();
-    setMenuOpen(true);
-    // Non-modal: the focus moves into the sheet by hand, on its close button.
-    dialog.current?.querySelector<HTMLButtonElement>("button")?.focus();
-  }
   const [folded, setFolded] = useState(initialFolded);
   function toggle() {
     const next = !folded;
     setFolded(next);
     document.cookie = `${CONSOLE_NAV_COOKIE}=${next ? "folded" : "open"}; path=/; max-age=31536000; samesite=lax`;
   }
-  // A link followed inside the panel: close it on the new page.
-  useEffect(() => dialog.current?.close(), [pathname]);
-
   const all = groups.flatMap((g) => g.items);
   const hasBookings = all.some((i) => i.href === "/admin/bookings");
   const canSeeSite = all.some((i) => i.href === "/admin/site");
-  // A page the Tasks tab does not cover (the dashboard and the bookings included): the Menu tab
-  // stands for it.
-  const inMenu = !(hasBookings && isCurrent("/admin/tasks", pathname));
 
   return (
     <>
@@ -283,127 +224,8 @@ export function ConsoleNav({
         <div className="border-t p-3">{account}</div>
       </nav>
 
-      {/* Small screens: the side menu gives way to a bottom bar on the public site's base. */}
-      <nav
-        aria-label={tb("label")}
-        // Five columns on a phone: sentence case, so every label fits its fifth of the width.
-        data-console-tabs
-        className={`${TAB_BAR} ${hasBookings ? "grid-cols-5" : "grid-cols-3"}`}
-      >
-        {/* Home: the client home (owner request 2026-12-11); the dashboard is in the Menu. */}
-        <SiteHome allowed={canSeeSite} className={TAB_LINK}>
-          <TabIcon d={TAB_ICONS.home} />
-          {tb("home")}
-        </SiteHome>
-        {/* Tasks (owner request 2026-12-24): in place of the Bookings tab, which is in the Menu. */}
-        {hasBookings && (
-          <Link
-            href="/admin/tasks"
-            aria-current={isCurrent("/admin/tasks", pathname) ? "page" : undefined}
-            className={TAB_LINK}
-          >
-            <TabIcon d={TAB_ICONS.tasks} />
-            {t("tasks")}
-          </Link>
-        )}
-        {/* New booking (owner request 2026-12-11): in the middle of the bar rather than floating
-            over the page, where it covered figures. Same right as the Tasks tab. */}
-        {hasBookings && (
-          <Link
-            href="/admin/bookings/new"
-            aria-label={t("newBooking")}
-            title={t("newBooking")}
-            aria-current={pathname === "/admin/bookings/new" ? "page" : undefined}
-            className="grid min-h-14 place-items-center"
-          >
-            <span
-              aria-hidden="true"
-              className="bg-primary text-primary-foreground shadow-card grid size-12 place-items-center rounded-full text-3xl leading-none"
-            >
-              +
-            </span>
-          </Link>
-        )}
-        <button
-          type="button"
-          onClick={() => (menuOpen ? dialog.current?.close() : openMenu())}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          // Lit like a current tab when the page is one the other tabs do not cover.
-          aria-current={inMenu ? "page" : undefined}
-          className={TAB_LINK}
-        >
-          <TabIcon d={TAB_ICONS.menu} />
-          {t("menu")}
-        </button>
-        <Link href="/account/profile" className={TAB_LINK}>
-          {/* Wears the season's hat (globals.css). */}
-          <span className="season-profile">
-            <TabIcon d={TAB_ICONS.account} />
-          </span>
-          {tb("profile")}
-        </Link>
-      </nav>
-
-      {/* Dims the page, not the bar (z-50, above it); a tap on it closes the menu. */}
-      {menuOpen && (
-        <div
-          aria-hidden="true"
-          onClick={() => dialog.current?.close()}
-          className="bg-inverse/50 fixed inset-0 z-[45] md:hidden"
-        />
-      )}
-      <dialog
-        ref={dialog}
-        aria-label={title}
-        onClose={() => setMenuOpen(false)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") dialog.current?.close();
-        }}
-        // A sheet rising from the bottom, within thumb reach, ending on the bar (owner request
-        // 2026-12-11: the desktop list in a side drawer was awkward on a phone). Tiles, three a row.
-        className="bg-background text-foreground rounded-t-panel shadow-raised fixed inset-x-0 top-auto bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-[45] m-0 max-h-[calc(85dvh-3.5rem)] w-full max-w-none overflow-y-auto p-0 md:hidden"
-      >
-        <div className="space-y-5 px-4 pt-4 pb-4">
-          <div className="flex items-center justify-between">
-            <p className="text-lg font-semibold">{title}</p>
-            <button
-              type="button"
-              onClick={() => dialog.current?.close()}
-              className="rounded-control hover:bg-surface min-h-11 px-3 text-sm font-medium"
-            >
-              {t("menuClose")}
-            </button>
-          </div>
-          {groups.map((g) => (
-            <section key={g.label} aria-label={g.label}>
-              <p className={`${LABEL} text-muted mb-2 px-1`}>{g.label}</p>
-              <ul className="grid grid-cols-3 gap-2">
-                {g.items.map((item) => {
-                  const here = isCurrent(item.href, pathname);
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={here ? "page" : undefined}
-                        className={`rounded-control flex min-h-20 flex-col items-center justify-center gap-1.5 border px-1 py-2 text-center text-sm leading-tight font-medium transition-colors ${
-                          here
-                            ? "bg-selected text-selected-foreground border-transparent font-semibold"
-                            : "bg-surface hover:border-foreground border-transparent"
-                        }`}
-                      >
-                        <ConsoleIcon name={item.icon} />
-                        <span className="line-clamp-2 break-words">{item.label}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-          <div className="border-t pt-3">{account}</div>
-        </div>
-      </dialog>
+      {/* Small screens: the side menu gives way to a bottom bar. */}
+      <ConsoleTabs title={title} groups={groups} account={account} />
     </>
   );
 }

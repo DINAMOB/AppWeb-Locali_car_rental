@@ -18,7 +18,7 @@ import type { OfferedOption } from "@/server/rental-options";
 import type { getServicePartner } from "@/server/service-partner";
 import type { getActiveVehicle, listBookableVehicles } from "@/server/vehicles";
 import { getBookingErrorText } from "./errors";
-import { STEP_PARAM } from "./step";
+import { STEP_PARAM } from "@/lib/agency-steps";
 
 /** Step 2: the car, the dates, places and delivery, agreed rate, options (kind chosen above). */
 export async function RentalStep({
@@ -116,8 +116,8 @@ export async function RentalStep({
         className="space-y-4"
       >
         <input type="hidden" name="client" value={clientId} />
-        {/* A phone stays on this step while it is filled in; Next leads to the summary. */}
-        <input type="hidden" name={STEP_PARAM} value="2" />
+        {/* Stays on this step while it is filled in; Next leads to the summary. */}
+        <input type="hidden" name={STEP_PARAM} value="3" />
         {Object.entries(kindQuery).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}

@@ -1,45 +1,58 @@
 import type { ReactNode } from "react";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { STAGES, stageOf, type StepNumber } from "@/lib/agency-steps";
 
-/** URL parameter of the step shown on a phone (owner request: one step per screen, no scrolling). */
-export const STEP_PARAM = "step";
-export type StepNumber = 1 | 2 | 3;
-
-/**
- * On a phone, only the active step is shown, with its Previous / Next links; on a wider screen,
- * all the steps reached stay on one page as before.
- */
+/** The step on screen, with its Previous / Next links. */
 export function Step({
-  number,
   title,
-  active,
   nav,
   children,
 }: {
-  /** Place of the step, in a round badge before its title. */
-  number: StepNumber;
   title: string;
-  active: boolean;
   nav: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section
-      className={`bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6 ${active ? "" : "max-sm:hidden"}`}
+      aria-labelledby="step-title"
+      className="bg-background rounded-card shadow-card space-y-4 border p-4 sm:p-6"
     >
-      <h2 className={`${SECTION_TITLE} flex items-center gap-3`}>
-        <span
-          aria-hidden="true"
-          className="bg-selected text-selected-foreground grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold tabular-nums"
-        >
-          {number}
-        </span>
+      <h2 id="step-title" className={SECTION_TITLE}>
         {title}
       </h2>
       {children}
       {nav}
     </section>
+  );
+}
+
+/** Where one is in the whole rental, from the customer to the signed contract. */
+export function StepProgress({
+  step,
+  labels,
+}: {
+  step: StepNumber;
+  labels: { count: string; stages: Record<(typeof STAGES)[number], string> };
+}) {
+  const now = stageOf(step);
+  return (
+    <div className="space-y-2">
+      <p className="text-[0.9375rem] font-semibold tabular-nums">{labels.count}</p>
+      <ol className="grid grid-cols-5 gap-1.5">
+        {STAGES.map((s, i) => (
+          <li
+            key={s}
+            aria-current={i === now ? "step" : undefined}
+            className={`border-t-4 pt-1.5 text-sm ${i <= now ? "border-accent" : "border-line"} ${i === now ? "font-semibold" : "text-muted"}`}
+          >
+            <span className={i === now ? "whitespace-nowrap" : "max-sm:sr-only"}>
+              {labels.stages[s]}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -54,7 +67,7 @@ export function StepNav({
 }) {
   if (!previous && !next) return null;
   return (
-    <nav className="flex items-center justify-between gap-3 border-t pt-4 sm:hidden">
+    <nav className="flex items-center justify-between gap-3 border-t pt-4">
       {previous ? (
         <Link href={previous} className={BUTTON_SECONDARY}>
           <span aria-hidden="true">←</span> {labels.previous}

@@ -603,7 +603,7 @@ s'il a déjà loué. La personne reçoit l'e-mail « compte supprimé » une foi
 
 ### D52. Barre d'onglets en bas partout, sur téléphone — Pris (porteur, 10/12/2026)
 
-Remplace le point « Admin sur téléphone » de D42 (menu en haut à gauche, pas de barre en bas). Sur téléphone, la barre
+Barre de l'équipe remplacée par D70. Remplace le point « Admin sur téléphone » de D42 (menu en haut à gauche, pas de barre en bas). Sur téléphone, la barre
 du bas est **toujours visible** : sur le site public dès l'arrivée sur l'accueil (elle attendait un défilement), et dans
 le back-office, sur la même base (`TAB_BAR`, `src/components/mobile-tab-bar.tsx`) : Accueil (tableau de bord),
 Réservations (droit Réservations), Menu (le tiroir de toutes les rubriques) et Profil. Le « + » nouvelle réservation
@@ -861,8 +861,8 @@ par e-mail (documents, signature, désabonnement) et les pages légales. Ce n'es
 
 - **Voir en tant que client** : formulaire simple vers `/api/view-as` (cookie `locali_view_as`, 2 h, httpOnly), qui lève le
   renvoi ; un bandeau en haut du site ramène au back-office. Le membre reste connecté sous son compte : une réservation en
-  ligne lui est refusée comme avant (compte de l'équipe). Le bouton « Voir l'accueil du site » du menu, le logo et l'onglet
-  « Accueil » du téléphone font de même (25/12/2026) ; sans le droit Marketing, ils mènent au tableau de bord.
+  ligne lui est refusée comme avant (compte de l'équipe). Le bouton « Voir l'accueil du site » du menu, le logo et, au téléphone, le
+  même bouton du Menu (D70) font de même (25/12/2026) ; sans le droit Marketing, ils mènent au tableau de bord.
 - **Message sur le site** : en français et en anglais (vide = le français), couleur d'état, jusqu'à un jour inclus
   (`SiteSettings.siteMessage*`, `activeSiteMessage`), en haut des pages client.
 - **Thème de saison** (`SiteSettings.siteTheme`) : voir D69. La charte (couleurs, contrastes) ne change pas.
@@ -938,3 +938,20 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
   moins d'animations ; en pause quand l'onglet est caché.
 - Code : `season-decor.tsx`, `season-scene.tsx`, `src/lib/season-engine.ts` ; dessins dans `public/brand/season/` ; couleurs
   `--season-*` de `globals.css`, réservées à ces dessins. Aucune dépendance ajoutée.
+
+### D70. Une seule barre pour l'équipe, réservation étape par étape — Pris (porteur, 28/12/2026)
+
+- **Barre du bas** : l'équipe n'a plus qu'une barre au téléphone, la même dans le back-office et sur le site
+  (`ConsoleTabs`, `src/components/admin/console-tabs.tsx`) : Véhicules, Réservations, « + » au milieu, Tâches, Menu. Le
+  profil et l'accueil du site sont dans le Menu. Sans le droit Flotte, le tableau de bord prend la première place. Un compte
+  à qui le back-office est fermé (double authentification à activer) garde la barre du site (`staffConsoleOpen`).
+- **Réservation par l'agence** : une étape par écran, sur tous les appareils (`src/lib/agency-steps.ts`) : client, permis,
+  véhicule et dates (puis récapitulatif), état des lieux, contrat. Une étape ne s'ouvre que si les précédentes sont remplies.
+  Les deux dernières se font sur la fiche réservation, où caution et paiement restent demandés avant les clés.
+- **Scan** (`src/lib/id-scan.ts`, `photo-text.ts`) : pièce d'identité par sa zone de lecture (nom, prénom, naissance, numéro ;
+  rien si la clé de contrôle est fausse), permis carte : recto (numéro, expiration), verso (date d'obtention, colonne 10,
+  ligne B, jamais la date 4a). Photo lue dans le navigateur, ni envoyée ni gardée ; l'agence compare avec l'original.
+- **Contrat après l'état des lieux** : l'étape de signature vient en dernier et reste demandée après la remise des clés.
+- **État des lieux** : quatre étapes sur tous les écrans. Kilométrage facultatif au retour, obligatoire au départ.
+- **Voitures proposées** : une voiture sortie et non rendue, même en retard, n'est plus proposée pour « Déjà en cours »
+  (`listPaperVehicles`) ; sans dates choisies, une voiture dont la réservation est en cours non plus.
