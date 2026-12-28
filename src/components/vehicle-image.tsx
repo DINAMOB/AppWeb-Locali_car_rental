@@ -1,10 +1,10 @@
-import Image from "next/image";
 import type { VehicleCategory } from "@/lib/rental-search";
 import { LABEL } from "./ui";
+import { VehiclePhoto } from "./vehicle-photo";
 
 /**
  * Vehicle photo in a fixed frame (16:10 by default), or a drawn car when there is no photo
- * yet. Decorative (alt=""): the brand and model are always written next to it.
+ * yet or its file cannot be loaded. Decorative (alt=""): the brand and model are always written next to it.
  * Local photos must live under /vehicles/ (images.localPatterns in next.config.ts).
  */
 export function VehicleImage({
@@ -34,14 +34,11 @@ export function VehicleImage({
       className={`relative w-full overflow-hidden ${bare ? "" : "bg-surface rounded-card"} ${wide ? "aspect-video sm:aspect-3/2" : "aspect-16/10"}`}
     >
       {src ? (
-        <Image
+        <VehiclePhoto
           src={src}
-          alt=""
-          fill
           sizes={sizes}
           priority={priority}
-          // Slight zoom when the card (.group) is hovered: transform only, no layout.
-          className="ease-brand object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.03]"
+          fallback={<CarDrawing kind={kind} />}
         />
       ) : (
         <CarDrawing kind={kind} />

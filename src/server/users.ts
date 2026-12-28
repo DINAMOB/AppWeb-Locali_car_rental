@@ -132,9 +132,10 @@ const sameDay = (a: Date | null, b: Date | null) =>
  * A different licence (number or dates) is a licence nobody has checked: the previous check
  * is erased and the licence goes back to /admin/verifications (docs/legal.md section 5). So is a
  * different birth date: the young driver rule reads it, and the agency checked it on the licence.
+ * A part of the details alone (agency booking steps): the others stay as they are.
  * `verificationCleared`: a check was there and is now erased (the caller logs it).
  */
-export async function saveDriverDetails(userId: string, input: DriverInput) {
+export async function saveDriverDetails(userId: string, input: Partial<DriverInput>) {
   return prisma.$transaction(async (tx) => {
     const stored = await tx.user.findUniqueOrThrow({
       where: { id: userId },
@@ -146,11 +147,13 @@ export async function saveDriverDetails(userId: string, input: DriverInput) {
         licenseVerifiedAt: true,
       },
     });
+    const dayChanged = (key: "birthDate" | "licenseIssuedOn" | "licenseExpiresOn") =>
+      input[key] !== undefined && !sameDay(stored[key], input[key]);
     const licenseChanged =
-      stored.licenseNumber !== input.licenseNumber ||
-      !sameDay(stored.birthDate, input.birthDate) ||
-      !sameDay(stored.licenseIssuedOn, input.licenseIssuedOn) ||
-      !sameDay(stored.licenseExpiresOn, input.licenseExpiresOn);
+      (input.licenseNumber !== undefined && stored.licenseNumber !== input.licenseNumber) ||
+      dayChanged("birthDate") ||
+      dayChanged("licenseIssuedOn") ||
+      dayChanged("licenseExpiresOn");
     await tx.user.update({
       where: { id: userId },
       data: {

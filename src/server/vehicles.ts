@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
-import { operationalVehicle } from "./appointments";
+import { operationalVehicle, outNow } from "./appointments";
 import { expireStaleBookings } from "./bookings";
 import { lapseCutoff } from "@/lib/booking-lapse";
 import { agencyToday } from "@/lib/fleet-care";
@@ -267,19 +267,41 @@ export function listReplacementVehicles(
 /**
  * The cars the agency can book now (owner request: only those in the agency booking form). With a
  * period: free on it, by the search's own rule (an open end holds from the start on, SAV).
- * Without: fit to go out today (operationalVehicle). Technical inspection valid until the return.
+ * Without: fit to go out today (operationalVehicle) and not on hire right now. Technical inspection valid until the return.
  * Brand and model, then plate (owner request: two alike cars told apart by their plate).
  */
 export function listBookableVehicles(period: { start: Date; end: Date | null } | null) {
+  const now = new Date();
   // The technical inspection must cover the return (the day the car leaves for an open end,
   // today without dates): the same rule blocks the keys (inspectionCovers).
-  const lastDay = new Date(`${agencyToday(period?.end ?? period?.start ?? new Date())}T00:00:00Z`);
+  const lastDay = new Date(`${agencyToday(period?.end ?? period?.start ?? now)}T00:00:00Z`);
   return prisma.vehicle.findMany({
     where: {
       active: true,
-      ...(period ? freeDuring(period, new Date()) : operationalVehicle()),
+      // No dates yet: a car on hire at this time is not offered either, even when its handover was
+      // not recorded (owner request 2026-12-28).
+      ...(period
+        ? freeDuring(period, now)
+        : {
+            ...operationalVehicle(),
+            bookings: {
+              none: { status: "CONFIRMED", startAt: { lte: now }, AND: [holdsAfter(now)] },
+            },
+          }),
       OR: [{ technicalInspectionDueOn: null }, { technicalInspectionDueOn: { gte: lastDay } }],
     },
+    orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
+  });
+}
+
+/**
+ * The cars a rental typed in afterwards (D28) can be for: the active fleet, whatever its state
+ * today, less the cars out now. A car late on its return showed as free there (owner request
+ * 2026-12-28): its return is recorded first.
+ */
+export function listPaperVehicles() {
+  return prisma.vehicle.findMany({
+    where: { active: true, bookings: { none: outNow } },
     orderBy: [{ brand: "asc" }, { model: "asc" }, { plate: "asc" }],
   });
 }

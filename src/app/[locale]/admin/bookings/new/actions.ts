@@ -6,6 +6,8 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import type { BookingFormState } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import type { DriverFormState } from "@/app/[locale]/account/documents/actions";
+import type { ClientStepState } from "@/components/admin/booking-client-forms";
+import { STEP_PARAM } from "@/lib/agency-steps";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { toLocale } from "@/i18n/routing";
@@ -24,7 +26,7 @@ import {
   REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
 import { agencyDay } from "@/lib/driver";
-import { parseDriverForm } from "@/lib/driver-form";
+import { parseDriverForm, parseIdentityForm, parseLicenseForm } from "@/lib/driver-form";
 import {
   checkPaperPeriod,
   PAPER_PARAM,
@@ -51,41 +53,105 @@ import { clearCustomerDraft, deleteBookingDraft, saveBookingDraft } from "@/serv
 
 const isId = (v: unknown) => z.uuid().safeParse(v).success;
 
-/** Bound to the page locale, which is also the language of the customer's emails. */
-export async function createClientAction(pageLocale: string, formData: FormData) {
+/** The steps with one more answer, opened on `step`. The page reads and checks each parameter. */
+function stepsHref(query: string, clientId: string, step: number) {
+  const params = new URLSearchParams(query);
+  params.delete("q");
+  params.set("client", clientId);
+  params.set(STEP_PARAM, String(step));
+  return `/admin/bookings/new?${params.toString()}`;
+}
+
+/** A customer's file only: never a staff member's (or the owner's) identity and licence. */
+async function customerToFill(userId: string) {
+  if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
+  const customer = await prisma.user.findFirst({
+    where: {
+      id: userId,
+      role: "CLIENT",
+      deletedAt: null,
+      // Shared by every paper rental (D28): a driver typed here would be on all their contracts.
+      email: { not: PAPER_RENTALS_EMAIL },
+    },
+    select: { id: true, birthDate: true },
+  });
+  if (!customer) throw new Error("Not a customer");
+  return customer;
+}
+
+/**
+ * Step 1 (D70): who the customer is. New (`userId` null): the account is created with it, its
+ * e-mails in the page's language. Bound to the page's query, so the car and the dates already
+ * chosen are kept. Then the licence.
+ */
+export async function saveClientIdentityAction(
+  userId: string | null,
+  pageLocale: string,
+  query: string,
+  _prev: ClientStepState,
+  formData: FormData,
+): Promise<ClientStepState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
   const locale = toLocale(pageLocale);
-  const email = String(formData.get("email") ?? "");
-  const created = await createClientAccount(
-    {
-      name: joinPersonName(
-        String(formData.get(FIRST_NAME_FIELD) ?? ""),
-        String(formData.get(LAST_NAME_FIELD) ?? ""),
-      ),
-      email,
-      phone: String(formData.get("phone") ?? ""),
-    },
-    locale,
-  );
-  if (created?.id) {
-    await logAudit(admin, { action: "user.create", targetType: "user", targetId: created.id });
+  // Everything checked before the account is created: no half-made customer.
+  const input = parseIdentityForm(formData, agencyDay(new Date()));
+  if (!input.ok) return { error: input.error };
+  let id = userId && (await customerToFill(userId)).id;
+  if (!id) {
+    const created = await createClientAccount(
+      {
+        name: joinPersonName(
+          String(formData.get(FIRST_NAME_FIELD) ?? ""),
+          String(formData.get(LAST_NAME_FIELD) ?? ""),
+        ),
+        email: String(formData.get("email") ?? ""),
+        phone: input.value.phone,
+      },
+      locale,
+    );
+    if (!created) return { error: "invalidClient" };
+    if (!created.id) {
+      // Address already taken: the search finds that customer, whose details are not overwritten.
+      const params = new URLSearchParams(query);
+      params.delete("client");
+      params.set("q", created.email);
+      return redirect({ href: `/admin/bookings/new?${params.toString()}`, locale });
+    }
+    id = created.id;
+    await logAudit(admin, { action: "user.create", targetType: "user", targetId: id });
   }
-  // New customer: open their file. Address already taken: the search finds that customer.
-  // The kind of booking chosen on the page (SAV, paper) is kept.
-  const kind = Object.fromEntries(
-    [PAPER_PARAM, PARTNER_PARAM]
-      .filter((name) => formData.get(name) === "1")
-      .map((name) => [name, "1"]),
-  );
-  const query = {
-    ...(created?.id
-      ? { client: created.id }
-      : created
-        ? { q: created.email }
-        : { q: String(formData.get("q") ?? email), invalid: "1" }),
-    ...kind,
-  };
-  return redirect({ href: { pathname: "/admin/bookings/new", query }, locale });
+  const { licenseChanged } = await saveDriverDetails(id, input.value);
+  await logAudit(admin, {
+    action: "driver.update",
+    targetType: "user",
+    targetId: id,
+    details: { licenseChanged },
+  });
+  return redirect({ href: stepsHref(query, id, 2), locale });
+}
+
+/** Step 2 (D70): the customer's licence. Then the car and the dates. */
+export async function saveClientLicenseAction(
+  userId: string,
+  pageLocale: string,
+  query: string,
+  _prev: ClientStepState,
+  formData: FormData,
+): Promise<ClientStepState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  const customer = await customerToFill(userId);
+  if (!customer.birthDate) return { error: "invalidBirthDate" };
+  const input = parseLicenseForm(formData, customer.birthDate, agencyDay(new Date()));
+  if (!input.ok) return { error: input.error };
+  const { licenseChanged } = await saveDriverDetails(userId, input.value);
+  // Never the values: no licence data in the log.
+  await logAudit(admin, {
+    action: "driver.update",
+    targetType: "user",
+    targetId: userId,
+    details: { licenseChanged },
+  });
+  return redirect({ href: stepsHref(query, userId, 3), locale: toLocale(pageLocale) });
 }
 
 /**
@@ -166,19 +232,7 @@ export async function saveClientDriverAction(
   formData: FormData,
 ): Promise<DriverFormState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
-  if (!isId(userId)) throw new Error("Invalid customer id"); // bound by the page: never typed
-  // A customer's file only: never a staff member's (or the owner's) identity and licence.
-  const customer = await prisma.user.findFirst({
-    where: {
-      id: userId,
-      role: "CLIENT",
-      deletedAt: null,
-      // Shared by every paper rental (D28): a driver typed here would be on all their contracts.
-      email: { not: PAPER_RENTALS_EMAIL },
-    },
-    select: { id: true },
-  });
-  if (!customer) throw new Error("Not a customer");
+  await customerToFill(userId);
   const input = parseDriverForm(formData, agencyDay(new Date()));
   if (!input.ok) return { error: input.error };
   const { licenseChanged } = await saveDriverDetails(userId, input.value);

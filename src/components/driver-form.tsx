@@ -43,11 +43,14 @@ export function DriverForm({
   values,
   next,
   saveAction,
+  licenseFirst,
 }: {
   values: DriverFormValues;
   next: string | null;
   /** Staff filling in a customer's details: replaces the action on the signed-in user. */
   saveAction?: (prev: DriverFormState, formData: FormData) => Promise<DriverFormState>;
+  /** The agency holds the licence: its fields first, its number required. */
+  licenseFirst?: boolean;
 }) {
   const t = useTranslations("Driver");
   const [state, action, pending] = useActionState<DriverFormState, FormData>(
@@ -69,7 +72,7 @@ export function DriverForm({
       // The page's card (SettingsCard) gives the frame.
       className="space-y-6"
     >
-      <DriverFields values={values} />
+      <DriverFields values={values} licenseFirst={licenseFirst} />
       {/* Only when a licence is already on file: changing it means a new check. */}
       {values.licenseIssuedOn && <p className="text-muted text-sm">{t("licenseChangeNote")}</p>}
       <div className="flex flex-wrap items-center gap-4">
@@ -92,6 +95,7 @@ type FieldsProps = {
   values: Partial<DriverFormValues>;
   /** Classes of the group's title: the booking page has larger ones. */
   legend?: string;
+  licenseFirst?: boolean;
   /** Fields as wide as the page's column, two by two (booking page). */
   wide?: boolean;
 };
@@ -104,9 +108,10 @@ const LEGEND = "mb-4 text-lg font-semibold";
 export function DriverFields(props: FieldsProps) {
   return (
     <>
-      <ContactFields {...props} />
+      {!props.licenseFirst && <ContactFields {...props} />}
       <LicenseFields {...props} />
       <IdentityFields {...props} />
+      {props.licenseFirst && <ContactFields {...props} />}
     </>
   );
 }
@@ -169,18 +174,20 @@ export function ContactFields({ values, legend = LEGEND, wide }: FieldsProps) {
 }
 
 /** Number and dates of the licence. */
-export function LicenseFields({ values, legend = LEGEND, wide }: FieldsProps) {
+export function LicenseFields({ values, legend = LEGEND, wide, licenseFirst }: FieldsProps) {
   const t = useTranslations("Driver");
   return (
     <fieldset className="space-y-4">
       <legend className={legend}>{t("license")}</legend>
       <Field
         label={t("licenseNumber")}
-        hint={t("licenseNumberHint")}
+        // "Empty: taken at the counter" does not apply when the agency is typing it.
+        hint={licenseFirst ? undefined : t("licenseNumberHint")}
         className={wide ? "sm:max-w-[calc(50%-0.5rem)]" : FIELD_WIDTH.medium}
       >
         <input
           name="licenseNumber"
+          required={licenseFirst}
           maxLength={30}
           pattern={DOCUMENT_NUMBER_PATTERN}
           spellCheck={false}
@@ -196,6 +203,7 @@ export function LicenseFields({ values, legend = LEGEND, wide }: FieldsProps) {
             required
             max="today"
             after="birthDate"
+            afterMessage={t("licenseBeforeBirth")}
             className={FIELD_PICKER}
             defaultValue={values.licenseIssuedOn ?? ""}
           />

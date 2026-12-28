@@ -9,12 +9,13 @@ import { HOME_VIEW_PARAM } from "@/lib/home-view";
 export const TAB_BAR =
   "bg-background shadow-card fixed inset-x-0 bottom-0 z-50 grid border-t pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:hidden print:hidden";
 export const TAB =
-  "flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-sm leading-tight font-medium";
+  "flex min-h-14 flex-col items-center justify-center gap-1 border-t-2 border-transparent text-sm leading-tight max-[350px]:text-xs font-medium";
 /** A tab that is a page: orange top border and ink text when it is the current one. */
 export const TAB_LINK = `${TAB} text-muted aria-[current=page]:border-accent aria-[current=page]:text-foreground aria-[current=page]:font-semibold`;
 
 export const TAB_ICONS = {
   home: "M3 10.5 12 3l9 7.5M5.5 9.5V21h13V9.5",
+  cars: "M4 16.5V13l2-5h12l2 5v3.5M4 16.5h16M7.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20a7.5 7.5 0 0 1 15 0",
   calendar: "M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4",
   bookings: "M4 6.5h16V20H4zM4 10.5h16M8 14h3M8 17h6M8.5 3.5v4M15.5 3.5v4",
@@ -33,7 +34,7 @@ const TABS = [
   {
     href: "/cars",
     key: "cars",
-    icon: "M4 16.5V13l2-5h12l2 5v3.5M4 16.5h16M7.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16.5 19.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z",
+    icon: TAB_ICONS.cars,
   },
   { href: "/account", key: "account", icon: TAB_ICONS.account },
 ] as const;

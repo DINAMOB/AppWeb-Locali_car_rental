@@ -788,8 +788,7 @@
     "menu": "Menu",
     "tabBar": {
       "label": "Back office navigation",
-      "home": "Home",
-      "profile": "Profile"
+      "home": "Home"
     },
     "menuClose": "Close",
     "menuCollapse": "Collapse menu",
@@ -1917,9 +1916,10 @@
       "push": "Night booking {reference}: to accept"
     },
     "staffSignReminder": {
-      "subject": "Reminder: contract {reference} not signed yet",
-      "title": "Contract waiting for signatures",
-      "body": "The contract of booking {reference} ({date}) is not signed yet by both the agency and the customer.",
+      "subject": "Booking {reference}: signatures missing",
+      "title": "Booking {reference}",
+      "body": "At least one signature, the agency's or the customer's, is missing on the contract of this booking ({date}).",
+      "note": "You receive this alert because you manage bookings at Locali. It is sent only once per booking.",
       "button": "Open the booking",
       "push": "Contract {reference} still waiting for signatures"
     }
@@ -2174,6 +2174,7 @@
     "licenseNumberHint": "Box 5 of the licence, e.g. 123456789012. Empty: taken at the counter.",
     "licenseIssuedOn": "Date obtained",
     "licenseIssuedOnHint": "Box 10 of the licence.",
+    "licenseBeforeBirth": "This date is before the date of birth: check both.",
     "licenseExpiresOn": "Expiry date",
     "licenseExpiresOnHint": "Empty if your licence has none.",
     "licenseChangeNote": "If you change your licence, the agency will have to check it again.",
@@ -2194,7 +2195,8 @@
       "tooYoung": "You are under the minimum age to rent.",
       "licenseTooRecent": "Your licence is too recent to rent.",
       "licenseExpired": "Your licence expires before the end of the rental.",
-      "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits."
+      "invalidIdNumber": "The identity document number must have 5 to 20 letters or digits.",
+      "invalidClient": "Check the name and the email address."
     },
     "admin": {
       "birthDate": "Date of birth",
@@ -2211,6 +2213,18 @@
       "birthDate": "date of birth",
       "address": "address",
       "license": "driving licence"
+    },
+    "scan": {
+      "identity": "Scan the identity document",
+      "identityHint": "The side with the lines of chevrons (<<<). The photo is read on this device and not kept.",
+      "licenseFront": "Scan the front",
+      "licenseFrontHint": "Number (5) and expiry date (4b).",
+      "licenseBack": "Scan the back",
+      "licenseBackHint": "Date obtained (column 10, line B).",
+      "reading": "Reading…",
+      "read": "Fields filled in: compare them with the original.",
+      "failed": "Nothing readable. Take the photo again, close, flat and without glare, or type the fields.",
+      "issuedHint": "Column 10, line B, on the back. Not the 4a date on the front."
     }
   },
   "Booking": {
@@ -3507,18 +3521,13 @@
   "AgencyBooking": {
     "title": "New booking (agency)",
     "back": "Bookings",
-    "clientStep": "1. The customer",
+    "clientStep": "The customer",
     "searchClient": "Find a customer",
-    "rentalStep": "2. The rental",
-    "summaryStep": "3. Summary",
+    "rentalStep": "The vehicle and dates",
+    "summaryStep": "Summary",
     "email": "Customer's email, name or phone",
     "search": "Search",
-    "invalidClient": "Check the name, the email address and the phone (at least 6 digits).",
     "name": "Full name",
-    "noAccountNote": "The customer will get an email to choose their password: the agency never knows it. Check the address with them before validating.",
-    "createClient": "Create the customer account",
-    "driverComplete": "Driver details complete (edit)",
-    "driverIncomplete": "Driver details to complete",
     "vehicle": "Vehicle",
     "chooseVehicle": "Choose a vehicle",
     "pickup": "Pick-up",
@@ -3538,8 +3547,6 @@
     "clearClient": "Clear the form",
     "changeClient": "Change customer",
     "emailOptional": "Email",
-    "phoneOptional": "Phone",
-    "noEmailNote": "Without an email, the customer has no online account and receives no email: the contract and documents are handed over on paper.",
     "noEmail": "No email",
     "paperTitle": "Car out",
     "paperNoteOngoing": "The booking will be confirmed, deposit taken at the counter, car out. Do the return in the site when it comes back. No email is sent.",
@@ -3588,7 +3595,7 @@
     },
     "holdUntil": "Loan without an end date: the car must be back before {date} ({what}).",
     "underAge": "The driver is under {age}.",
-    "driverIncompleteAlert": "Driver details incomplete: fill them in at step 1.",
+    "driverIncompleteAlert": "Driver details incomplete: fill in the “Customer” and “Licence” steps.",
     "recentLicense": "The driver has held a licence for less than {years} years.",
     "kind": {
       "label": "Booking type",
@@ -3617,7 +3624,19 @@
     "paperNote": "Only the car and its dates: recorded to know which car is out. No customer, driver details or readings.",
     "paperSav": "Courtesy car (after-sales)",
     "paperSavHint": "Paid by the partner, no deposit. Return date optional; the order form may come later (SAV tab).",
-    "paperSubmit": "Save"
+    "paperSubmit": "Save",
+    "licenseStep": "The licence",
+    "toLicense": "Continue: licence",
+    "toVehicle": "Continue: vehicle",
+    "emailNote": "The customer receives the contract there, and a link to choose a password. No email: documents on paper.",
+    "stage": {
+      "count": "Step {n} of {total}",
+      "client": "Customer",
+      "license": "Licence",
+      "vehicle": "Vehicle",
+      "inspection": "Condition report",
+      "contract": "Contract"
+    }
   },
   "Agenda": {
     "late": "Overdue",

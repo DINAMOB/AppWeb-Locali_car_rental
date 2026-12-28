@@ -65,9 +65,9 @@ const ERROR_AT: Partial<Record<FleetCareError, { step: number; field?: string }>
 };
 
 /**
- * Pick-up or return report. On a wide screen everything is on one page; on a phone, beside the
- * car, four steps: the readings, the photos, the damage, then what the customer reads again
- * before it is saved. The fields exist once, a step only hides the others. The Server Action
+ * Pick-up or return report, in four steps on every screen (owner request 2026-12-28: all on one
+ * page, staff got lost and skipped parts): the readings, the photos, the damage, then what the
+ * customer reads again before it is saved. The fields exist once, a step only hides the others. The Server Action
  * re-checks everything.
  */
 export function InspectionFlow({
@@ -205,8 +205,6 @@ export function InspectionFlow({
     found,
     Object.values(photos).map((p) => p.url),
   ]);
-  /** Phones: only the current step shows. */
-  const only = (n: number) => (step === n ? "" : "max-md:hidden");
   const card = "bg-background rounded-card shadow-card border p-4 md:p-6";
   const fuelLabel = t("fuelLevel", { n: fuel, max: FUEL_EIGHTHS_MAX });
   const fuelText =
@@ -240,7 +238,7 @@ export function InspectionFlow({
       <div
         ref={top}
         tabIndex={-1}
-        className="bg-background mx-[calc(50%-50vw)] scroll-mt-16 border-b px-[calc(50vw-50%)] py-2 outline-none md:hidden"
+        className="bg-background md:rounded-card md:shadow-card scroll-mt-16 border-b py-2 outline-none max-md:mx-[calc(50%-50vw)] max-md:px-[calc(50vw-50%)] md:mx-auto md:max-w-3xl md:border md:px-6"
       >
         <div className="flex min-h-9 items-center gap-3">
           <div aria-hidden="true" className="flex flex-1 gap-1.5">
@@ -260,10 +258,10 @@ export function InspectionFlow({
       <form
         ref={form}
         onSubmit={onSubmit}
-        className="grid items-start gap-4 max-md:pt-4 max-md:pb-28 md:gap-5 lg:grid-cols-2"
+        className="grid items-start gap-4 pt-4 max-md:pb-28 md:mx-auto md:max-w-3xl"
       >
-        <div className="contents lg:block lg:space-y-5">
-          <section data-step={0} className={`${card} space-y-6 ${only(0)}`}>
+        <div className="contents">
+          <section data-step={0} hidden={step !== 0} className={`${card} space-y-6`}>
             <div className="grid gap-6 xl:grid-cols-2">
               <div className="space-y-3">
                 <h2 className={SECTION_TITLE}>
@@ -276,7 +274,8 @@ export function InspectionFlow({
                     value={km}
                     onChange={(e) => setKm(e.target.value.replace(/\D/g, ""))}
                     inputMode="numeric"
-                    required
+                    // A return is never stopped by the odometer (owner request 2026-12-28).
+                    required={kind === "PICKUP"}
                     autoComplete="off"
                     className="h-16 w-full bg-transparent pr-14 pl-4 text-2xl font-semibold tabular-nums outline-none"
                   />
@@ -342,7 +341,7 @@ export function InspectionFlow({
             </div>
           </section>
 
-          <section data-step={1} className={`${card} space-y-4 ${only(1)}`}>
+          <section data-step={1} hidden={step !== 1} className={`${card} space-y-4`}>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className={SECTION_TITLE}>{t("flow.photosTitle")}</h2>
               <p className="font-semibold tabular-nums">
@@ -372,7 +371,7 @@ export function InspectionFlow({
           </section>
         </div>
 
-        <section data-step={2} className={`${card} space-y-4 ${only(2)}`}>
+        <section data-step={2} hidden={step !== 2} className={`${card} space-y-4`}>
           <div>
             <h2 className={SECTION_TITLE}>{t("flow.damageTitle")}</h2>
             <p className="text-muted mt-1 text-[0.9375rem]">{t("flow.damageHint")}</p>
@@ -451,11 +450,8 @@ export function InspectionFlow({
           )}
         </section>
 
-        <section
-          data-step={3}
-          className={`${card} grid gap-x-10 gap-y-5 lg:col-span-2 lg:grid-cols-2 lg:grid-rows-[auto_1fr] ${only(3)}`}
-        >
-          <div className="space-y-5 lg:row-span-2">
+        <section data-step={3} hidden={step !== 3} className={`${card} grid gap-5`}>
+          <div className="space-y-5">
             <Field label={t("notes")}>
               <textarea
                 name="notes"
@@ -500,7 +496,7 @@ export function InspectionFlow({
               </div>
             )}
           </div>
-          <div className="max-lg:order-first">
+          <div className="order-first">
             <h2 className={SECTION_TITLE}>{t("flow.reviewTitle")}</h2>
             <dl className="mt-3 text-[0.9375rem]">
               <Line term={t("mileage")}>
@@ -525,7 +521,7 @@ export function InspectionFlow({
               </ul>
             )}
           </div>
-          <div className="space-y-4 lg:col-start-2">
+          <div className="space-y-4">
             {/* A new key empties the box: what was signed is what is saved, nothing edited after. */}
             <SignaturePad
               key={signedContent}
@@ -536,19 +532,11 @@ export function InspectionFlow({
               requiredMessage={t("signature.required")}
             />
             {kind === "RETURN" && <p className="text-[0.9375rem]">{t("returnCloses")}</p>}
-            <div className="space-y-3 max-md:hidden">
-              {error}
-              <SubmitButton
-                pending={pending}
-                shrinking={shrinking > 0}
-                label={t(kind === "PICKUP" ? "savePickup" : "saveReturn")}
-              />
-            </div>
           </div>
         </section>
 
-        {/* Phones: the one thing to do next, within reach of the thumb. */}
-        <div className="bg-background fixed inset-x-0 bottom-0 z-50 space-y-2 border-t px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        {/* The one thing to do next; phones: held within reach of the thumb. */}
+        <div className="max-md:bg-background space-y-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:border-t max-md:px-5 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {step === STEPS - 1 && state.error && !ERROR_AT[state.error] && error}
           <div className="flex gap-2.5">
             {step > 0 && (

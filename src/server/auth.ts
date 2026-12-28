@@ -95,20 +95,27 @@ export async function requireOwner() {
   return session;
 }
 
+type StaffSession = {
+  user: { id: string; role?: string | null; twoFactorEnabled?: boolean | null };
+  session: { passkeySignIn?: unknown; vpnSignIn?: unknown };
+} | null;
+
+/** Would requireAdmin() let this session in? Same rule, without its redirect or its 404. */
+export async function staffConsoleOpen(session: StaffSession): Promise<boolean> {
+  if (!session || !isAdmin(session.user) || !(await developerSessionOk(session))) return false;
+  const passkey = session.session.passkeySignIn === true;
+  return !mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey);
+}
+
 /**
  * Route Handlers serving staff files (photos, invoice export): the same rule as requireAdmin,
  * two-factor included in production, and at least one of `permissions`.
  */
 export async function staffRouteAllowed(
-  session: {
-    user: { id: string; role?: string | null; twoFactorEnabled?: boolean | null };
-    session: { passkeySignIn?: unknown; vpnSignIn?: unknown };
-  } | null,
+  session: StaffSession,
   permissions: AdminPermission[],
 ): Promise<boolean> {
-  if (!session || !isAdmin(session.user) || !(await developerSessionOk(session))) return false;
-  const passkey = session.session.passkeySignIn === true;
-  if (mustSetUpTwoFactor(session.user, env.NODE_ENV === "production", passkey)) return false;
+  if (!session || !(await staffConsoleOpen(session))) return false;
   const access = await getStaffAccess(session.user.id);
   return !!access && permissions.some((p) => hasPermission(access, p));
 }

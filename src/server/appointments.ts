@@ -17,6 +17,12 @@ export async function lockVehicle(tx: Tx, vehicleId: string) {
   await tx.$queryRaw`SELECT id FROM "Vehicle" WHERE id = ${vehicleId}::uuid FOR UPDATE`;
 }
 
+/** A booking picked up and not brought back, whatever its planned end: its car is out. */
+export const outNow = {
+  status: "CONFIRMED" as const,
+  inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
+};
+
 /**
  * The car is at the agency and fit to go out: put back in service by staff after its last
  * return, no rental picked up and not brought back (whatever its planned end: a late car stays
@@ -31,9 +37,8 @@ export const operationalVehicle = (exceptBookingId?: string) => ({
     {
       bookings: {
         none: {
-          status: "CONFIRMED" as const,
+          ...outNow,
           ...(exceptBookingId && { id: { not: exceptBookingId } }),
-          inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
         },
       },
     },

@@ -105,7 +105,8 @@ export async function BookingProblems({
   if (blocker && blockerHref[blocker]) {
     problems.push({ key: "handover", label: t(`errors.${blocker}`), href: blockerHref[blocker] });
   }
-  // Customer details missing (phone, email, licence): completed on the customer record.
+  // Customer details missing (phone, email, licence). No licence number yet: its step, just below,
+  // has the form (steps.tsx); the customer record only shows the rest.
   const gaps = bookingGaps(booking);
   if (gaps.length > 0) {
     problems.push({
@@ -113,7 +114,10 @@ export async function BookingProblems({
       label: ta("missingInfo.label", {
         items: format.list(gaps.map((g) => ta(`missingInfo.booking.${g}`))),
       }),
-      href: `/admin/users/${booking.user.id}`,
+      href:
+        state.active && !state.pickedUp && !state.licenseVerified && !booking.user.licenseNumber
+          ? "#license"
+          : `/admin/users/${booking.user.id}`,
     });
   }
   if (problems.length === 0) return null;

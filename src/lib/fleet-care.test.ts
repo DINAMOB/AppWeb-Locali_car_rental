@@ -55,11 +55,15 @@ describe("parseInspectionForm", () => {
     expect(back.ok && back.value.afterReturn).toBe("GARAGE");
     expect(pickup.ok && pickup.value.afterReturn).toBeNull();
   });
-  it("rejects a missing or impossible mileage", () => {
-    expect(parseInspectionForm(form({ mileageKm: "", fuelEighths: "4" }), "RETURN")).toEqual({
+  it("asks for the mileage at the handover, not at the return", () => {
+    expect(parseInspectionForm(form({ mileageKm: "", fuelEighths: "4" }), "PICKUP")).toEqual({
       ok: false,
       error: "invalidMileage",
     });
+    const back = parseInspectionForm(form({ mileageKm: " ", fuelEighths: "4" }), "RETURN");
+    expect(back.ok && back.value.mileageKm).toBeNull();
+  });
+  it("rejects an impossible mileage", () => {
     expect(parseInspectionForm(form({ mileageKm: "-1", fuelEighths: "4" }), "RETURN").ok).toBe(
       false,
     );
@@ -321,6 +325,7 @@ describe("checkReturnMileage", () => {
     expect(checkReturnMileage(45000, 45320)).toBeNull();
     expect(checkReturnMileage(45000, 45000)).toBeNull();
     expect(checkReturnMileage(45000, 44999)).toBe("mileageBelowPickup");
+    expect(checkReturnMileage(45000, null)).toBeNull();
   });
   it("goes on when staff confirms the handover reading was wrong", () => {
     expect(checkReturnMileage(280000, 28080, true)).toBeNull();

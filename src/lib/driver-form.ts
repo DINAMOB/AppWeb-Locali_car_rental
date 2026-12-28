@@ -99,11 +99,19 @@ const field = (formData: FormData, name: string) => {
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
-/** `today` is the agency calendar day (agencyDay(new Date())), as YYYY-MM-DD. */
-export function parseDriverForm(
-  formData: FormData,
-  today: string,
-): { ok: true; value: DriverInput } | { ok: false; error: DriverFormError } {
+type Parsed<T> = { ok: true; value: T } | { ok: false; error: DriverFormError };
+
+export type LicenseInput = Pick<
+  DriverInput,
+  "licenseNumber" | "licenseIssuedOn" | "licenseExpiresOn"
+>;
+export type IdentityInput = Omit<DriverInput, keyof LicenseInput>;
+
+/**
+ * Contact details, birth date and identity number (first step of an agency booking).
+ * `today` is the agency calendar day (agencyDay(new Date())), as YYYY-MM-DD.
+ */
+export function parseIdentityForm(formData: FormData, today: string): Parsed<IdentityInput> {
   const phone = field(formData, "phone").trim().replace(/\s+/g, " ");
   if (!isValidPhone(phone)) return { ok: false, error: "invalidPhone" };
 
@@ -128,26 +136,9 @@ export function parseDriverForm(
   if (!postalCode) return { ok: false, error: "invalidPostalCode" };
 
   // Empty = given at the counter; typed = must look like a real number.
-  const licenseRaw = field(formData, "licenseNumber").trim();
-  const licenseNumber = licenseRaw ? normalizeLicenseNumber(licenseRaw) : null;
-  if (licenseRaw && !licenseNumber) return { ok: false, error: "invalidLicenseNumber" };
-
   const idRaw = field(formData, "idDocumentNumber").trim();
   const idDocumentNumber = idRaw ? normalizeIdNumber(idRaw) : null;
   if (idRaw && !idDocumentNumber) return { ok: false, error: "invalidIdNumber" };
-
-  const licenseIssuedOn = parseCalendarDay(field(formData, "licenseIssuedOn"));
-  if (!licenseIssuedOn) return { ok: false, error: "invalidIssueDate" };
-  const issued = calendarDay(licenseIssuedOn);
-  if (issued > today || fullYears(birth, issued) < MIN_LICENSE_AGE) {
-    return { ok: false, error: "invalidIssueDate" };
-  }
-
-  const expiryRaw = field(formData, "licenseExpiresOn").trim();
-  const licenseExpiresOn = expiryRaw ? parseCalendarDay(expiryRaw) : null;
-  if (expiryRaw && (!licenseExpiresOn || calendarDay(licenseExpiresOn) <= issued)) {
-    return { ok: false, error: "invalidExpiryDate" };
-  }
 
   return {
     ok: true,
@@ -158,10 +149,41 @@ export function parseDriverForm(
       postalCode,
       city: city.data,
       country: country.data,
-      licenseNumber,
       idDocumentNumber,
-      licenseIssuedOn,
-      licenseExpiresOn,
     },
   };
+}
+
+/** The licence alone (second step of an agency booking), of a driver born on `birthDate`. */
+export function parseLicenseForm(
+  formData: FormData,
+  birthDate: Date,
+  today: string,
+): Parsed<LicenseInput> {
+  const licenseRaw = field(formData, "licenseNumber").trim();
+  const licenseNumber = licenseRaw ? normalizeLicenseNumber(licenseRaw) : null;
+  if (licenseRaw && !licenseNumber) return { ok: false, error: "invalidLicenseNumber" };
+
+  const licenseIssuedOn = parseCalendarDay(field(formData, "licenseIssuedOn"));
+  if (!licenseIssuedOn) return { ok: false, error: "invalidIssueDate" };
+  const issued = calendarDay(licenseIssuedOn);
+  if (issued > today || fullYears(calendarDay(birthDate), issued) < MIN_LICENSE_AGE) {
+    return { ok: false, error: "invalidIssueDate" };
+  }
+
+  const expiryRaw = field(formData, "licenseExpiresOn").trim();
+  const licenseExpiresOn = expiryRaw ? parseCalendarDay(expiryRaw) : null;
+  if (expiryRaw && (!licenseExpiresOn || calendarDay(licenseExpiresOn) <= issued)) {
+    return { ok: false, error: "invalidExpiryDate" };
+  }
+  return { ok: true, value: { licenseNumber, licenseIssuedOn, licenseExpiresOn } };
+}
+
+/** Both at once: the customer's own form, a booking without an account. */
+export function parseDriverForm(formData: FormData, today: string): Parsed<DriverInput> {
+  const identity = parseIdentityForm(formData, today);
+  if (!identity.ok) return identity;
+  const license = parseLicenseForm(formData, identity.value.birthDate, today);
+  if (!license.ok) return license;
+  return { ok: true, value: { ...identity.value, ...license.value } };
 }

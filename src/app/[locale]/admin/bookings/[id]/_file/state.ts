@@ -10,6 +10,7 @@ import {
   type InspectionKind,
 } from "@/lib/fleet-care";
 import { inspectionCovers } from "@/lib/maintenance";
+import { isPaperRental } from "@/lib/paper-booking";
 import { chargesTotalCents } from "@/lib/return-charges";
 import type { listBookingExtensions } from "@/server/extensions";
 import type { getBookingInspections } from "@/server/fleet-care";
@@ -57,6 +58,16 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
       kind,
     );
 
+  /** Keys given, contract not signed by both yet: signing is then the next step (D70). */
+  const signAfterPickup = (signatures: { agency: unknown; customer: unknown } | undefined) =>
+    pickedUp &&
+    !returned &&
+    booking.status === "CONFIRMED" &&
+    // Signed on paper (D28).
+    !isPaperRental(booking) &&
+    !!signatures &&
+    !(signatures.agency && signatures.customer);
+
   const nextKind = !pickedUp ? ("PICKUP" as const) : !returned ? ("RETURN" as const) : null;
 
   return {
@@ -95,6 +106,7 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
       booking.vehicle._count.damages === 0 &&
       booking.vehicle.bookings.length === 0,
     handoverBlocker,
+    signAfterPickup,
     nextKind,
     // What stops the next key handover, from the day before the pick-up on (owner request: seen
     // at first glance, not only in the check at the bottom).

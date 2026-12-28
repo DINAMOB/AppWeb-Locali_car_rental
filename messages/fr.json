@@ -788,8 +788,7 @@
     "menu": "Menu",
     "tabBar": {
       "label": "Navigation de l'administration",
-      "home": "Accueil",
-      "profile": "Profil"
+      "home": "Accueil"
     },
     "menuClose": "Fermer",
     "menuCollapse": "Réduire le menu",
@@ -1917,9 +1916,10 @@
       "push": "Réservation de nuit {reference} : à valider"
     },
     "staffSignReminder": {
-      "subject": "Rappel : contrat {reference} pas encore signé",
-      "title": "Contrat en attente de signature",
-      "body": "Le contrat de la réservation {reference} ({date}) n'est pas encore signé par l'agence et le client.",
+      "subject": "Réservation {reference} : signatures manquantes",
+      "title": "Réservation {reference}",
+      "body": "Il manque au moins une signature, celle de l'agence ou celle du client, sur le contrat de cette réservation ({date}).",
+      "note": "Vous recevez cette alerte parce que vous gérez les réservations de Locali. Elle est envoyée une seule fois par réservation.",
       "button": "Ouvrir la réservation",
       "push": "Contrat {reference} toujours en attente de signature"
     }
@@ -2174,6 +2174,7 @@
     "licenseNumberHint": "Case 5 du permis, ex. 123456789012. Vide : relevé au comptoir.",
     "licenseIssuedOn": "Date d'obtention",
     "licenseIssuedOnHint": "Case 10 du permis.",
+    "licenseBeforeBirth": "Cette date est avant la date de naissance : vérifiez les deux.",
     "licenseExpiresOn": "Date d'expiration",
     "licenseExpiresOnHint": "Vide si votre permis n'en a pas.",
     "licenseChangeNote": "Si vous modifiez votre permis, l'agence devra le vérifier à nouveau.",
@@ -2194,7 +2195,8 @@
       "tooYoung": "Vous n'avez pas l'âge minimum pour louer.",
       "licenseTooRecent": "Votre permis est trop récent pour louer.",
       "licenseExpired": "Votre permis expire avant la fin de la location.",
-      "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres."
+      "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
+      "invalidClient": "Vérifiez le nom et l'adresse e-mail."
     },
     "admin": {
       "birthDate": "Date de naissance",
@@ -2211,6 +2213,18 @@
       "birthDate": "date de naissance",
       "address": "adresse",
       "license": "permis de conduire"
+    },
+    "scan": {
+      "identity": "Scanner la pièce d'identité",
+      "identityHint": "Le côté avec les lignes de chevrons (<<<). La photo est lue sur cet appareil et n'est pas conservée.",
+      "licenseFront": "Scanner le recto",
+      "licenseFrontHint": "Numéro (5) et date d'expiration (4b).",
+      "licenseBack": "Scanner le verso",
+      "licenseBackHint": "Date d'obtention (colonne 10, ligne B).",
+      "reading": "Lecture…",
+      "read": "Champs remplis : comparez-les avec l'original.",
+      "failed": "Rien de lisible. Reprenez la photo de près, à plat et sans reflet, ou tapez les champs.",
+      "issuedHint": "Colonne 10, ligne B, au verso. Pas la date 4a du recto."
     }
   },
   "Booking": {
@@ -3507,18 +3521,13 @@
   "AgencyBooking": {
     "title": "Nouvelle réservation (agence)",
     "back": "Réservations",
-    "clientStep": "1. Le client",
+    "clientStep": "Le client",
     "searchClient": "Rechercher un client",
-    "rentalStep": "2. La location",
-    "summaryStep": "3. Récapitulatif",
+    "rentalStep": "Le véhicule et les dates",
+    "summaryStep": "Récapitulatif",
     "email": "E-mail, nom ou téléphone du client",
     "search": "Rechercher",
-    "invalidClient": "Vérifiez le nom, l'adresse e-mail et le téléphone (6 chiffres au moins).",
     "name": "Nom complet",
-    "noAccountNote": "Le client recevra un e-mail pour choisir son mot de passe : l'agence ne le connaît jamais. Vérifiez l'adresse avec lui avant de valider.",
-    "createClient": "Créer le compte client",
-    "driverComplete": "Fiche conducteur complète (modifier)",
-    "driverIncomplete": "Fiche conducteur à compléter",
     "vehicle": "Véhicule",
     "chooseVehicle": "Choisir un véhicule",
     "pickup": "Départ",
@@ -3538,8 +3547,6 @@
     "clearClient": "Effacer la saisie",
     "changeClient": "Changer de client",
     "emailOptional": "E-mail",
-    "phoneOptional": "Téléphone",
-    "noEmailNote": "Sans e-mail, le client n'a pas de compte en ligne et ne reçoit aucun e-mail : le contrat et les documents se remettent sur papier.",
     "noEmail": "Pas d'e-mail",
     "paperTitle": "Véhicule sorti",
     "paperNoteOngoing": "La réservation sera confirmée, caution prise au comptoir, véhicule sorti. Faites le retour dans le site le moment venu. Aucun e-mail n'est envoyé.",
@@ -3588,7 +3595,7 @@
     },
     "holdUntil": "Prêt sans date de fin : la voiture doit être revenue avant le {date} ({what}).",
     "underAge": "Le conducteur a moins de {age} ans.",
-    "driverIncompleteAlert": "Fiche conducteur incomplète : complétez-la à l'étape 1.",
+    "driverIncompleteAlert": "Fiche conducteur incomplète : complétez les étapes « Client » et « Permis ».",
     "recentLicense": "Le conducteur a son permis depuis moins de {years} ans.",
     "kind": {
       "label": "Type de réservation",
@@ -3617,7 +3624,19 @@
     "paperNote": "Seulement le véhicule et ses dates : enregistré pour savoir quel véhicule est sorti. Ni client, ni fiche conducteur, ni relevés.",
     "paperSav": "Véhicule de courtoisie (SAV)",
     "paperSavHint": "Payé par le partenaire, sans caution. Date de retour facultative ; le bon de commande peut venir plus tard (onglet SAV).",
-    "paperSubmit": "Enregistrer"
+    "paperSubmit": "Enregistrer",
+    "licenseStep": "Le permis",
+    "toLicense": "Continuer : le permis",
+    "toVehicle": "Continuer : le véhicule",
+    "emailNote": "Le client y reçoit le contrat et de quoi choisir son mot de passe. Sans e-mail : documents sur papier.",
+    "stage": {
+      "count": "Étape {n} sur {total}",
+      "client": "Client",
+      "license": "Permis",
+      "vehicle": "Véhicule",
+      "inspection": "État des lieux",
+      "contract": "Contrat"
+    }
   },
   "Agenda": {
     "late": "En retard",

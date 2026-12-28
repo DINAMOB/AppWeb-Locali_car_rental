@@ -7,7 +7,15 @@ import { getPathname, Link } from "@/i18n/navigation";
 import { RATE_PARAM, readAgencyRate } from "@/lib/agency-rate";
 import { periodQuery } from "@/lib/booking-link";
 import { DELIVERY_FEE_FIELD, DELIVERY_QUOTED_FIELD } from "@/lib/delivery-fee";
-import { isProfileComplete } from "@/lib/driver";
+import {
+  lastStepOpen,
+  shownStep,
+  stageOf,
+  STAGES,
+  STEP_PARAM,
+  type StepNumber,
+} from "@/lib/agency-steps";
+import { missingProfileParts } from "@/lib/driver";
 import { checkPaperPeriod } from "@/lib/paper-booking";
 import { OPTION_FIELD, readOptionIds } from "@/lib/rental-options";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
@@ -24,17 +32,16 @@ import { requireAdmin } from "@/server/auth";
 import { resolveDelivery } from "@/server/delivery";
 import { listVehicleOptions } from "@/server/rental-options";
 import { getServicePartner } from "@/server/service-partner";
-import { getActiveVehicle, listAvailableVehicles, listBookableVehicles } from "@/server/vehicles";
+import { getActiveVehicle, listBookableVehicles, listPaperVehicles } from "@/server/vehicles";
 import { PaperRental } from "./_steps/paper-rental";
-import { ClientStep, type Client } from "./_steps/client-step";
+import { ClientStep, LicenseStep, type Client } from "./_steps/client-step";
 import { kindParams, KindPicker, readBookingKind } from "./_steps/kind";
 import { RentalStep } from "./_steps/rental-step";
-import { Step, STEP_PARAM, StepNav, type StepNumber } from "./_steps/step";
+import { Step, StepNav, StepProgress } from "./_steps/step";
 import { AgencySummary } from "./_steps/summary";
 import { DraftList, SaveDraftButton } from "./_steps/drafts";
 
-// A booking taken by the agency. This page reads the URL and lays out the three steps
-// (_steps/): the customer, the rental, the summary with the order button.
+// A booking taken by the agency. This page reads the URL and shows the step it is at (_steps/).
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -52,9 +59,10 @@ export default function NewAgencyBookingPage({ searchParams }: Props) {
 }
 
 /**
- * Three steps on one page, each brought by the URL (plain GET forms): the customer, then the
- * vehicle and dates, then the summary and the order. Nothing is written before the last button,
- * except a new customer account or their driver details, which staff asks for explicitly.
+ * One step per screen (D70, owner request 2026-12-28), each brought by the URL and opened by the
+ * one before: the customer, the licence, the vehicle and dates, the summary and the order; the
+ * condition report and the contract follow on the booking file. Nothing is written before the last
+ * button, except the customer's account and driver details, saved by the first two steps.
  * The customer is found by email, or by name or phone (customers without an email, D28); a
  * kind of booking (simple, SAV, already under way on paper) is chosen above the steps and kept
  * in the URL; a rental signed on paper (`paper=1`) may have started already, or be over.
@@ -146,15 +154,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
     (!sav || partner) &&
     (!paper || (paperPeriod?.ok ?? false)),
   );
-  // Phone: the furthest step open, unless one is asked by its Previous / Next link.
-  const lastStep: StepNumber = !client ? 1 : summaryReady ? 3 : 2;
-  // A paper rental needs no driver details (owner request 2026-12-10): never held at step 1.
-  const firstOpen: StepNumber = client && !paper && !isProfileComplete(client) ? 1 : lastStep;
-  const askedStep = Number(first(query[STEP_PARAM]));
-  const shown: StepNumber =
-    askedStep === 1 || askedStep === 2 || askedStep === 3
-      ? (Math.min(askedStep, lastStep) as StepNumber)
-      : firstOpen;
+  const missing = client ? missingProfileParts(client) : null;
+  const lastStep = lastStepOpen({
+    identity: !!missing && missing.every((part) => part === "license"),
+    license: !!missing && missing.length === 0,
+    rental: summaryReady,
+  });
+  const shown = shownStep(first(query[STEP_PARAM]), lastStep);
   const stepHref = (step: number) => {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -173,7 +179,8 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   const nav = (step: StepNumber) => (
     <StepNav
       previous={step > 1 ? stepHref(step - 1) : null}
-      next={step < lastStep ? stepHref(step + 1) : null}
+      // The licence form leads on by itself, once saved.
+      next={step === 3 && step < lastStep ? stepHref(step + 1) : null}
       labels={{ previous: tcommon("stepPrevious"), next: tcommon("stepNext") }}
     />
   );
@@ -201,21 +208,45 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
         <>
           {client ? <SaveDraftButton query={draftQuery} /> : <DraftList />}
 
-          <Step number={1} title={t("clientStep")} active={shown === 1} nav={nav(1)}>
-            <ClientStep
-              action={action}
-              q={q}
-              byEmail={byEmail}
-              invalid={!!first(query.invalid)}
-              matches={matches}
-              client={client}
-              locale={locale}
-              kindQuery={kindParams(kind)}
-            />
-          </Step>
+          <StepProgress
+            step={shown}
+            labels={{
+              count: t("stage.count", { n: stageOf(shown) + 1, total: STAGES.length }),
+              stages: {
+                client: t("stage.client"),
+                license: t("stage.license"),
+                vehicle: t("stage.vehicle"),
+                inspection: t("stage.inspection"),
+                contract: t("stage.contract"),
+              },
+            }}
+          />
 
-          {client && (
-            <Step number={2} title={t("rentalStep")} active={shown === 2} nav={nav(2)}>
+          {client && shown > 1 && <p className="font-medium">{client.name}</p>}
+
+          {shown === 1 && (
+            <Step title={t("clientStep")} nav={null}>
+              <ClientStep
+                action={action}
+                q={q}
+                byEmail={byEmail}
+                matches={matches}
+                client={client}
+                locale={locale}
+                query={draftQuery}
+                kindQuery={kindParams(kind)}
+              />
+            </Step>
+          )}
+
+          {shown === 2 && client && (
+            <Step title={t("licenseStep")} nav={nav(2)}>
+              <LicenseStep client={client} locale={locale} query={draftQuery} />
+            </Step>
+          )}
+
+          {shown === 3 && client && (
+            <Step title={t("rentalStep")} nav={nav(3)}>
               <RentalStep
                 action={action}
                 clientId={client.id}
@@ -242,14 +273,13 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
             </Step>
           )}
 
-          {client &&
+          {shown === 4 &&
+            client &&
             vehicle &&
             (search?.kind === "valid" || search?.kind === "open") &&
             rate?.ok &&
-            (!delivery || delivery.ok) &&
-            (!sav || partner) &&
-            (!paper || (paperPeriod?.ok ?? false)) && (
-              <Step number={3} title={t("summaryStep")} active={shown === 3} nav={nav(3)}>
+            (!delivery || delivery.ok) && (
+              <Step title={t("summaryStep")} nav={nav(4)}>
                 <AgencySummary
                   client={client}
                   vehicle={vehicle}
@@ -281,7 +311,7 @@ async function NewAgencyBooking({ searchParams }: Pick<Props, "searchParams">) {
   );
 }
 
-/** Paper rental: the whole active fleet; otherwise null, the bookable cars are read later. */
+/** Paper rental: the active fleet less the cars out now; otherwise null, the bookable cars are read later. */
 function paperVehicles(paper: boolean) {
-  return paper ? listAvailableVehicles({}) : Promise.resolve(null);
+  return paper ? listPaperVehicles() : Promise.resolve(null);
 }
