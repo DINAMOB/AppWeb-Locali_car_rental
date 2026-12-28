@@ -46,17 +46,37 @@ export const TOURS: Tour[] = [
         target: ["[data-tour=license-seen]", "[aria-labelledby=steps]"],
         permission: "BOOKINGS",
       },
-      { id: "deposit", path: BOOKING, target: "#deposit", permission: "BOOKINGS" },
-      // Shown while something is to pay; otherwise the deposit and payment card.
-      { id: "payment", path: BOOKING, target: ["#payment", "#deposit"], permission: "BOOKINGS" },
-      { id: "pickup", path: BOOKING, target: "#inspection-PICKUP", permission: "BOOKINGS" },
-      { id: "return", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
+      {
+        id: "deposit",
+        path: BOOKING,
+        target: ["#deposit", "[aria-labelledby=steps]"],
+        permission: "BOOKINGS",
+      },
+      // One step shows at a time: the bubble falls back to the block of steps.
+      {
+        id: "payment",
+        path: BOOKING,
+        target: ["#payment", "[aria-labelledby=steps]"],
+        permission: "BOOKINGS",
+      },
+      {
+        id: "pickup",
+        path: BOOKING,
+        target: ["#inspection-PICKUP", "[aria-labelledby=steps]"],
+        permission: "BOOKINGS",
+      },
+      {
+        id: "return",
+        path: BOOKING,
+        target: ["#inspection-RETURN", "[aria-labelledby=steps]"],
+        permission: "BOOKINGS",
+      },
       // The state after the return (D53) sits on the return check, for the fleet staff only.
       {
         id: "afterReturn",
         path: BOOKING,
         // On the return report itself, opened from this step.
-        target: "#inspection-RETURN",
+        target: ["#inspection-RETURN", "[aria-labelledby=steps]"],
         permission: "FLEET",
       },
     ],
@@ -96,7 +116,7 @@ export const TOURS: Tour[] = [
         target: "[aria-labelledby=to-handle]",
         permission: "BOOKINGS",
       },
-      { id: "cancel", path: BOOKING, target: "[aria-labelledby=cancel]", permission: "BOOKINGS" },
+      { id: "cancel", path: BOOKING, target: "#cancel", permission: "BOOKINGS" },
     ],
   },
   {
@@ -115,7 +135,12 @@ export const TOURS: Tour[] = [
         target: "[data-tour=booking-list]",
         permission: "BOOKINGS",
       },
-      { id: "damage", path: BOOKING, target: "#inspection-RETURN", permission: "BOOKINGS" },
+      {
+        id: "damage",
+        path: BOOKING,
+        target: ["#inspection-RETURN", "[aria-labelledby=steps]"],
+        permission: "BOOKINGS",
+      },
       {
         id: "fleetState",
         path: "/admin/vehicles",

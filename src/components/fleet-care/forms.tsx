@@ -292,3 +292,56 @@ export function RepairForm({
     </FleetCareForm>
   );
 }
+
+/** The odometer of a return recorded without it (owner request 2026-12-28). */
+export function ReturnMileageForm({
+  action,
+}: {
+  action: (prev: FleetCareState, formData: FormData) => Promise<FleetCareState>;
+}) {
+  const t = useTranslations("FleetCare");
+  const [state, run, pending] = useActionState(action, {});
+  const form = useRef<HTMLFormElement>(null);
+  useFieldError(form, state, { invalidMileage: "mileageKm", mileageBelowPickup: "mileageKm" });
+  return (
+    <form
+      ref={form}
+      // Not <form action>: React would empty the field after a refusal.
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => run(data));
+      }}
+      className="flex flex-wrap items-center gap-3"
+    >
+      <Field label={t("mileage")} className="min-w-40 flex-1">
+        <input
+          name="mileageKm"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          required
+          autoComplete="off"
+          className={`${INPUT} tabular-nums`}
+        />
+      </Field>
+      <button type="submit" disabled={pending} aria-busy={pending} className={BUTTON_PRIMARY}>
+        {pending ? t("saving") : t("saveMileage")}
+      </button>
+      {state.error && (
+        <p role="alert" className="text-danger w-full text-sm">
+          {t(`errors.${state.error}`, { max: MAX_INSPECTION_PHOTOS })}
+        </p>
+      )}
+      {state.error === "mileageBelowPickup" && (
+        <label className="flex w-full items-start gap-3 text-[0.9375rem]">
+          <input
+            type="checkbox"
+            name="pickupMileageWrong"
+            className="accent-link mt-0.5 size-6 shrink-0"
+          />
+          <span>{t("pickupMileageWrong")}</span>
+        </label>
+      )}
+    </form>
+  );
+}

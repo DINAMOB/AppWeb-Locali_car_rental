@@ -121,6 +121,14 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
 
 export type BookingState = ReturnType<typeof bookingState>;
 
+/**
+ * The car came back without its odometer read: never a reason to keep it out, but still to do
+ * (owner request 2026-12-28). Nothing is asked of a rental on paper (D28).
+ */
+export const returnMileageMissing = (booking: BookingFileData) =>
+  !isPaperRental(booking) &&
+  booking.inspections.some((i) => i.kind === "RETURN" && i.mileageKm === null);
+
 /** Until the keys go out, the deposit and the payment are steps of the checklist. */
 export const depositInSteps = (booking: BookingFileData, state: BookingState) =>
   state.active && !state.pickedUp && !booking.billedToPartner;

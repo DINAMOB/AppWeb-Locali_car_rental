@@ -955,3 +955,17 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
 - **État des lieux** : quatre étapes sur tous les écrans. Kilométrage facultatif au retour, obligatoire au départ.
 - **Voitures proposées** : une voiture sortie et non rendue, même en retard, n'est plus proposée pour « Déjà en cours »
   (`listPaperVehicles`) ; sans dates choisies, une voiture dont la réservation est en cours non plus.
+
+### D71. Fiche réservation en blocs, copies de facture, rappel du kilométrage — Pris (porteur, 28/12/2026)
+
+- **Fiche réservation** : comme la nouvelle réservation, une étape à l'écran à la fois (`StepTabs`) ; les numéros ouvrent les
+  autres. Le reste est en blocs repliés (`FileFold`), qui s'ouvrent seuls quand quelque chose attend. Un véhicule de
+  courtoisie n'affiche plus de caution.
+- **Photo du permis** : dans l'étape du permis, avant comme après sa vérification ; dans « Permis et pièce d'identité »
+  une fois les clés remises.
+- **Copies d'une facture** : jusqu'à 5 adresses, un e-mail chacune. Pour une location, la facture seule, sans le contrat ni son
+  lien (il permet de signer à la place du client) ; pour le SAV, le même envoi que le partenaire. Le destinataire habituel
+  ne reçoit rien de plus. Le journal d'audit garde le nombre de copies, pas les adresses.
+- **Kilométrage au retour** : facultatif, avec un rappel sur l'état des lieux, la fiche et la page Tâches (30 jours, tant
+  que la voiture n'est pas repartie). Saisi une seule fois ; un état des lieux déjà signé est alors à signer de nouveau.
+- **Textes** : aides, confirmations et erreurs réduites à l'essentiel. Textes légaux, contrats et e-mails inchangés.

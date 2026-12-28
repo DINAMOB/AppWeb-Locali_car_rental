@@ -5,7 +5,7 @@ import { bookingGaps } from "@/lib/missing-info";
 import { formatCents } from "@/lib/money";
 import type { getPendingCancellation } from "@/server/cancellation-requests";
 import { listScans } from "@/server/scans";
-import type { BookingFileData, BookingState } from "./state";
+import { returnMileageMissing, type BookingFileData, type BookingState } from "./state";
 
 /**
  * What is wrong with this booking, said first, each line opening the place where it is fixed
@@ -81,6 +81,13 @@ export async function BookingProblems({
       key: "orderScan",
       label: ta("bookingFile.partnerOrderScanMissing"),
       href: "#partner-order",
+    });
+  }
+  if (returnMileageMissing(booking)) {
+    problems.push({
+      key: "mileage",
+      label: t("mileageReminder"),
+      href: "#inspection-RETURN",
     });
   }
   if (cancellationRequest) {

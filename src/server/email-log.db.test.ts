@@ -37,6 +37,7 @@ vi.mock("next/server", () => ({
 const { MAX_ATTACHMENT_BYTES, sendEmail, sendEmailsAfterResponse } = await import("./email");
 const { twoFactorCodeEmail, contractToSignEmail } = await import("./email-templates");
 const { createBooking } = await import("./bookings");
+const { sendInvoiceCopies } = await import("./booking-documents");
 const { deleteUserAccount } = await import("./users");
 const { runRetention } = await import("./retention");
 
@@ -227,5 +228,33 @@ describe("erasure and retention", () => {
     expect((await prisma.emailLog.findMany()).map((r) => r.recipient)).toEqual([
       "new@example.test",
     ]);
+  });
+});
+
+describe("invoice copies", () => {
+  it("go to each address alone, without the customer or the link that signs the contract", async () => {
+    const { id } = await makeCustomer();
+    const booking = await bookingOf(id);
+    expect(await sendInvoiceCopies(booking.id, ["a@x.re"], "fr")).toBe(false);
+    await prisma.invoice.create({
+      data: {
+        number: "F-COPY-1",
+        bookingId: booking.id,
+        issuedAt: new Date(),
+        totalCents: 8000,
+        netCents: 7373,
+        vatCents: 627,
+        vatRateBp: 850,
+        content: {},
+      },
+    });
+    expect(await sendInvoiceCopies(booking.id, ["a@x.re", "b@y.re"], "fr")).toBe(true);
+    await Promise.all(smtp.pending);
+    expect(smtp.sent.map((m) => m.to)).toEqual(["a@x.re", "b@y.re"]);
+    for (const m of smtp.sent) {
+      expect(m.text).toContain("/documents/invoice/");
+      expect(m.text).not.toContain("/sign/");
+    }
+    expect(await prisma.emailLog.count({ where: { bookingId: booking.id } })).toBe(2);
   });
 });

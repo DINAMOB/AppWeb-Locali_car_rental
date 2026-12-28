@@ -284,6 +284,11 @@ export function InspectionFlow({
                   </span>
                 </div>
                 {lastReading && <p className="text-muted text-[0.9375rem]">{lastReading}</p>}
+                {kind === "RETURN" && !km && (
+                  <p className="text-warning text-[0.9375rem] font-medium">
+                    {t("mileageReminder")}
+                  </p>
+                )}
                 {/* A typo at handover must never stop the car from coming back: staff says so. */}
                 {kind === "RETURN" && state.error === "mileageBelowPickup" && (
                   <div className="space-y-3">
@@ -500,7 +505,11 @@ export function InspectionFlow({
             <h2 className={SECTION_TITLE}>{t("flow.reviewTitle")}</h2>
             <dl className="mt-3 text-[0.9375rem]">
               <Line term={t("mileage")}>
-                {km ? t("km", { km: format.number(Number(km)) }) : "—"}
+                {km ? (
+                  t("km", { km: format.number(Number(km)) })
+                ) : (
+                  <span className="text-warning">{t("mileageToFill")}</span>
+                )}
               </Line>
               <Line term={t("fuel")}>{fuelText}</Line>
               <Line term={t("flow.photosTitle")}>

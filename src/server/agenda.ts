@@ -6,6 +6,7 @@ import { isDepositSecured } from "@/lib/deposit";
 import { agencyToday, licenseVerifiedFor } from "@/lib/fleet-care";
 import { buildICalendar, type CalendarEvent } from "@/lib/ical";
 import { currentMileage, maintenanceAlerts, nextServiceKm } from "@/lib/maintenance";
+import { isPaperRental } from "@/lib/paper-booking";
 import { prisma } from "@/lib/prisma";
 import { agencyDateTime } from "@/lib/rental-search";
 import fr from "../../messages/fr.json";
@@ -94,6 +95,52 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
     returnedAt: b.inspections.find((i) => i.kind === "RETURN")?.createdAt ?? null,
   }));
   return buildAgenda(rows, appointments, today, days);
+}
+
+/** A return without its odometer is asked for during this time, then only on its booking. */
+const MILEAGE_REMINDER_DAYS = 30;
+
+/**
+ * Cars back without their odometer read, newest first (owner request 2026-12-28): the return is
+ * never stopped by it, the reminder stays on the task list. Nothing once the car left again (its
+ * new reading replaces it), nor for a rental on paper (D28).
+ */
+export async function listReturnsWithoutMileage(now: Date) {
+  const reports = await prisma.inspection.findMany({
+    where: {
+      kind: "RETURN",
+      mileageKm: null,
+      createdAt: { gte: new Date(now.getTime() - MILEAGE_REMINDER_DAYS * DAY_MS) },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      createdAt: true,
+      booking: {
+        select: {
+          id: true,
+          reference: true,
+          createdAt: true,
+          startAt: true,
+          vehicle: {
+            select: {
+              ...vehicleFields,
+              bookings: {
+                where: { inspections: { some: {} } },
+                select: { inspections: { select: { createdAt: true } } },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  return reports.flatMap(({ createdAt, booking }) => {
+    const { bookings, ...vehicle } = booking.vehicle;
+    const leftAgain = bookings.some((b) => b.inspections.some((i) => i.createdAt > createdAt));
+    return leftAgain || isPaperRental(booking)
+      ? []
+      : [{ id: booking.id, reference: booking.reference, vehicle, returnedAt: createdAt }];
+  });
 }
 
 /** Maintenance state of the active fleet, or of one vehicle (active or not). */

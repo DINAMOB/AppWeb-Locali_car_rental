@@ -85,7 +85,10 @@ export function TourGuide() {
     };
     const started = Date.now();
     const find = () => {
-      element = targets.map((t) => document.querySelector(t)).find((e) => e !== null) ?? null;
+      // Hidden (another step, a closed fold) counts as not there: the next target is tried.
+      element =
+        targets.map((t) => document.querySelector(t)).find((e) => e?.getClientRects().length) ??
+        null;
       if (element) {
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         element.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
