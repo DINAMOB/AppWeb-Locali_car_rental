@@ -730,6 +730,7 @@ export function partnerInvoiceEmail(
 /**
  * The customer's invoice once paid at the counter (owner request: "send the invoice, with the
  * contract"): one link opens the invoice, another the contract, both without an account.
+ * `copy`: to someone else than the customer, never the contract's link (it signs in their name).
  */
 export function customerInvoiceEmail(
   to: string,
@@ -739,6 +740,7 @@ export function customerInvoiceEmail(
     invoice: { id: string; number: string; totalCents: number };
     bookingId: string;
     reference: string;
+    copy?: boolean;
   },
 ) {
   const t = createTranslator({ locale, messages: emailMessages(locale), namespace: "Email" });
@@ -760,7 +762,13 @@ export function customerInvoiceEmail(
         number: d.invoice.number,
         total: formatCents(format, d.invoice.totalCents),
       }),
-      t("customerInvoice.contract", { url: `${site}/sign/${d.bookingId}?t=${contractToken}` }),
+      ...(d.copy
+        ? []
+        : [
+            t("customerInvoice.contract", {
+              url: `${site}/sign/${d.bookingId}?t=${contractToken}`,
+            }),
+          ]),
     ],
     true,
   );

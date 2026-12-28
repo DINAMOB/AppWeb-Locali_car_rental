@@ -38,11 +38,17 @@ export function AmendmentForm({
 
   return (
     <details
-      className="bg-background rounded-card shadow-card border p-4 sm:p-5 print:hidden"
+      className={
+        driverOnly
+          ? "border-t pt-4"
+          : "bg-background rounded-card shadow-card border p-4 sm:p-5 print:hidden"
+      }
       // Kept open once used: closing it would hide the error or the confirmation.
       open={state.error || state.done ? true : undefined}
     >
-      <summary className={`${DISCLOSURE} text-lg`}>{t(driverOnly ? "addDriver" : "title")}</summary>
+      <summary className={`${DISCLOSURE} ${driverOnly ? "text-base" : "text-lg"}`}>
+        {t(driverOnly ? "addDriver" : "title")}
+      </summary>
       <form
         ref={form}
         onSubmit={(e) => {

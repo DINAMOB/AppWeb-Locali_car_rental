@@ -168,8 +168,11 @@ export function InspectionView({
   inspection,
   signature,
   signForm,
+  bare = false,
   children,
 }: {
+  /** Inside a block that already has its title. */
+  bare?: boolean;
   inspection: {
     kind: InspectionKind;
     /** Null: not typed (a rental already under way recorded without its readings, D28). */
@@ -193,12 +196,16 @@ export function InspectionView({
   const format = useFormatter();
   return (
     <section className="space-y-4">
-      <h2 className={SECTION_TITLE}>
-        {t(`kind.${inspection.kind}`)}
-        <span className="text-muted ml-3 text-sm font-normal">
-          {formatDateTime(format, inspection.createdAt)}
-        </span>
-      </h2>
+      {bare ? (
+        <p className="text-muted text-sm">{formatDateTime(format, inspection.createdAt)}</p>
+      ) : (
+        <h2 className={SECTION_TITLE}>
+          {t(`kind.${inspection.kind}`)}
+          <span className="text-muted ml-3 text-sm font-normal">
+            {formatDateTime(format, inspection.createdAt)}
+          </span>
+        </h2>
+      )}
       <dl className="border-t">
         <div className="flex justify-between gap-5 border-b py-3">
           <dt className={INFO_TERM}>{t("mileage")}</dt>

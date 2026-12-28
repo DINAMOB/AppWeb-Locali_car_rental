@@ -43,6 +43,7 @@ export type AdminActionError =
   | "roleInUse"
   | "unknownRole"
   | "invalidEmail"
+  | "invalidCopies"
   | "calendarOff"
   | "calendarForbidden"
   | "calendarFailed"

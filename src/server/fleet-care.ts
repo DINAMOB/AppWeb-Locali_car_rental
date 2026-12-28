@@ -447,6 +447,48 @@ export async function recordInspection(
   }
 }
 
+/**
+ * The odometer of a return recorded without it, typed afterwards (owner request 2026-12-28).
+ * Once only, on an empty reading: a report is never edited. A report the customer had signed
+ * asks for a new signature, as when damage is added (inspectionDigest).
+ */
+export async function recordReturnMileage(
+  actor: AuditActor,
+  bookingId: string,
+  mileageKm: number,
+  pickupMileageWrong: boolean,
+): Promise<Result> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const reports = await tx.inspection.findMany({
+      where: { bookingId },
+      select: { id: true, kind: true, mileageKm: true },
+    });
+    const back = reports.find((r) => r.kind === "RETURN");
+    const pickup = reports.find((r) => r.kind === "PICKUP");
+    if (!back) return { ok: false, error: "notInspectable" };
+    if (back.mileageKm !== null) return { ok: false, error: "alreadyDone" };
+    const pickupKm = pickup?.mileageKm ?? null;
+    const error = checkReturnMileage(pickupKm, mileageKm, pickupMileageWrong);
+    if (error) return { ok: false, error };
+    if (pickup && pickupKm !== null && pickupKm > mileageKm) {
+      await tx.inspection.update({ where: { id: pickup.id }, data: { mileageWrong: true } });
+    }
+    await tx.inspection.update({ where: { id: back.id }, data: { mileageKm } });
+    await logAudit(
+      actor,
+      {
+        action: "inspection.mileage",
+        targetType: "booking",
+        targetId: bookingId,
+        details: { mileageKm },
+      },
+      tx,
+    );
+    return { ok: true };
+  });
+}
+
 /** New damage on a vehicle, optionally tied to the inspection where it was noticed. */
 export async function reportDamage(
   actor: AuditActor,

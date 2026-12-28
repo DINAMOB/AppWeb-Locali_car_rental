@@ -194,6 +194,7 @@ module qu'ils couvrent. Nouveau module : l'ajouter ici.
 | `document-token.ts`        | Liens sans compte vers un document (`contract-sign`, `partner-invoice`, `booking-confirm`)               |
 | `driver-form.ts`           | Formulaire des informations du conducteur                                                                |
 | `agency-steps.ts`          | Étapes d'une réservation par l'agence (D70)                                                              |
+| `email-copies.ts`          | Adresses en copie d'une facture (D71)                                                                    |
 | `id-scan.ts`               | Lecture d'une pièce d'identité et d'un permis à partir du texte de la photo (D70)                        |
 | `photo-text.ts`            | Texte d'une photo, lu dans le navigateur (tesseract.js)                                                  |
 | `driver.ts`                | Qui peut conduire : âge, ancienneté du permis, jeune conducteur (`driverLimits`)                         |

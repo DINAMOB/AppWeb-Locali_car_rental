@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { IncidentForm, IncidentStatusForm } from "@/components/admin/incident-form";
-import { SECTION_TITLE } from "@/components/ui";
+import { FileFold } from "@/components/admin/file-fold";
 import { incidentNextStatuses } from "@/lib/incident";
 import { agencyDayAndTime } from "@/lib/rental-search";
 import { listBookingIncidents } from "@/server/incidents";
@@ -28,16 +28,15 @@ export async function BookingIncidents({ booking, now }: { booking: BookingFileD
   ]);
   if (booking.status === "CANCELLED" && incidents.length === 0) return null;
   const { day, time } = agencyDayAndTime(now);
+  const open = incidents.find((i) => i.status !== "CLOSED");
   return (
-    <section
+    <FileFold
       id="incidents"
-      aria-labelledby="incidents-title"
-      className="bg-background rounded-card shadow-card scroll-mt-24 space-y-4 border p-4 sm:p-5 print:hidden"
+      title={t("title")}
+      aside={open ? t(`statuses.${open.status}`) : incidents.length || undefined}
+      tone={open ? "warning" : "plain"}
+      open={!!open}
     >
-      <h2 id="incidents-title" className={SECTION_TITLE}>
-        {t("title")}
-      </h2>
-      {incidents.length === 0 && <p className="text-muted text-sm">{t("none")}</p>}
       {incidents.map((i) => (
         <article key={i.id} className="space-y-2 border-t pt-3 text-sm first-of-type:border-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -81,6 +80,6 @@ export async function BookingIncidents({ booking, now }: { booking: BookingFileD
         today={day}
         nowTime={time}
       />
-    </section>
+    </FileFold>
   );
 }

@@ -3,7 +3,7 @@
     "address": {
       "suggestions": "Adresses trouvées",
       "communes": "Communes trouvées",
-      "unknown": "Adresse non trouvée dans la base nationale : elle est quand même acceptée, vérifiez-la."
+      "unknown": "Adresse introuvable dans la base nationale, mais acceptée : vérifiez-la."
     },
     "stepPrevious": "Précédent",
     "stepNext": "Suivant",
@@ -21,7 +21,7 @@
       "close": "Fermer",
       "confirm": "Valider"
     },
-    "printIgnored": "Le navigateur n’a pas ouvert l’impression. Sur iPhone avec Safari : touchez Partager (le carré avec une flèche), puis « Imprimer ». Pour un PDF : « Options », « PDF », puis « Enregistrer dans Fichiers ».",
+    "printIgnored": "Impression non ouverte. Sur iPhone : Partager, puis « Imprimer ».",
     "openEnd": "Fin indéterminée",
     "back": "Retour",
     "close": "Fermer"
@@ -84,7 +84,7 @@
     "tag": "Location de véhicules · La Réunion",
     "photoPlace": "Boucan Canot, Saint-Gilles-les-Bains",
     "fleet": {
-      "intro": "Libres dans les prochaines 24 heures. Choisissez vos dates pour voir le prix total.",
+      "intro": "Libres dans les prochaines 24 heures.",
       "previous": "Voitures précédentes",
       "next": "Voitures suivantes",
       "seeAll": "Voir toutes les voitures"
@@ -137,7 +137,7 @@
     "rating": {
       "label": "Note moyenne : {average} sur 5, {count, plural, one {# note} other {# notes}}",
       "none": "Pas encore de note.",
-      "verified": "Notes vérifiées : seuls les clients qui ont loué ce véhicule peuvent le noter, une fois la location terminée."
+      "verified": "Notes laissées par des clients après leur location."
     },
     "dayUnit": "par jour",
     "spec": {
@@ -174,22 +174,22 @@
     "nameInvalid": "Indiquez seulement vos prénom et nom (pas de lien, d'adresse ni de numéro).",
     "continueWithGoogle": "Continuer avec Google",
     "or": "ou",
-    "googleFailed": "La connexion avec Google n'a pas abouti. Réessayez ou utilisez votre e-mail.",
-    "linkNeedsSignIn": "Pour utiliser le lien reçu par e-mail, connectez-vous d'abord au compte concerné. Après un changement d'adresse, ouvrez de nouveau le lien une fois connecté.",
-    "linkOutdated": "Ce lien n'est plus valable : le compte ou son mot de passe a changé depuis. Connectez-vous, puis refaites la demande depuis votre profil.",
-    "googleAccountNotLinked": "Un compte existe déjà avec cet e-mail. Connectez-vous avec votre e-mail et votre mot de passe.",
+    "googleFailed": "Connexion Google impossible. Réessayez ou utilisez votre e-mail.",
+    "linkNeedsSignIn": "Connectez-vous au compte concerné, puis ouvrez de nouveau le lien.",
+    "linkOutdated": "Lien expiré. Connectez-vous et refaites la demande depuis votre profil.",
+    "googleAccountNotLinked": "Cet e-mail a déjà un compte : connectez-vous avec votre mot de passe.",
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "privacyNotice": "Vos données sont traitées selon notre <privacy>politique de confidentialité</privacy>.",
     "forgotPassword": "Mot de passe oublié ?",
     "forgotTitle": "Mot de passe oublié",
-    "forgotIntro": "Indiquez l'adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "forgotIntro": "Recevez un lien par e-mail pour choisir un nouveau mot de passe.",
     "forgotSubmit": "Envoyer le lien",
-    "forgotSent": "Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. Pensez à regarder dans les indésirables.",
+    "forgotSent": "Si ce compte existe, un e-mail vient de partir. Regardez aussi les indésirables.",
     "resetTitle": "Choisir un nouveau mot de passe",
     "newPassword": "Nouveau mot de passe",
     "resetSubmit": "Enregistrer le mot de passe",
-    "resetInvalid": "Ce lien n'est plus valable : il a expiré ou a déjà servi. Faites une nouvelle demande.",
+    "resetInvalid": "Lien expiré ou déjà utilisé. Faites une nouvelle demande.",
     "resetAgain": "Demander un nouveau lien",
     "resetDone": "Votre mot de passe a été modifié. Vous pouvez vous connecter.",
     "requestFailed": "La demande n'a pas abouti. Réessayez dans quelques minutes.",
@@ -200,7 +200,7 @@
     "testAccountClient": "Client",
     "testAccountsFailed": "Connexion impossible. La base a-t-elle été remplie (npm run db:seed) ?",
     "twoFactorTitle": "Vérification en deux étapes",
-    "twoFactorIntro": "Saisissez le code à 6 chiffres affiché par votre application d'authentification.",
+    "twoFactorIntro": "Le code à 6 chiffres de votre application d'authentification.",
     "twoFactorBackupIntro": "Saisissez l'un de vos codes de secours. Chaque code ne sert qu'une fois.",
     "twoFactorCode": "Code à 6 chiffres",
     "twoFactorBackupCode": "Code de secours",
@@ -208,27 +208,27 @@
     "useBackupCode": "Utiliser un code de secours",
     "useAuthenticator": "Utiliser l'application d'authentification",
     "trustDevice": "Faire confiance à cet appareil",
-    "trustDeviceHint": "Le code ne sera plus demandé sur cet appareil pendant 30 jours. À éviter sur un ordinateur partagé.",
+    "trustDeviceHint": "Plus de code pendant 30 jours. À éviter sur un ordinateur partagé.",
     "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
     "invalidBackupCode": "Code de secours incorrect ou déjà utilisé.",
     "challengeExpired": "La vérification a expiré ou trop d'essais ont échoué. Reconnectez-vous.",
     "accountLocked": "Trop d'essais incorrects : le compte est bloqué pendant 15 minutes.",
     "twoFactorFailed": "La vérification a échoué. Réessayez dans quelques minutes.",
     "submitting": "Un instant…",
-    "bookingKeptSignIn": "Votre véhicule et vos dates sont gardés : connectez-vous ou créez un compte pour finaliser la réservation.",
-    "bookingKeptSignUp": "Votre véhicule et vos dates sont gardés : une fois le compte créé, vous revenez directement à la réservation.",
-    "twoFactorEmailIntro": "Recevez un code à 6 chiffres sur l'adresse e-mail de votre compte. Il est valable 5 minutes.",
+    "bookingKeptSignIn": "Véhicule et dates gardés : connectez-vous pour finir la réservation.",
+    "bookingKeptSignUp": "Véhicule et dates gardés : créez votre compte pour finir la réservation.",
+    "twoFactorEmailIntro": "Recevez un code à 6 chiffres par e-mail, valable 5 minutes.",
     "sendEmailCode": "M'envoyer un code par e-mail",
     "emailCodeSent": "Code envoyé. Pensez à regarder dans les indésirables.",
     "resendEmailCode": "Renvoyer un code",
     "useEmailCode": "Recevoir un code par e-mail",
     "codeNotSent": "Le code n'a pas pu être envoyé. Réessayez dans quelques minutes.",
     "signInWithPasskey": "Utiliser une clé d'accès",
-    "passkeyFailed": "La connexion par clé d'accès n'a pas abouti. Réessayez, ou utilisez votre mot de passe.",
+    "passkeyFailed": "Clé d'accès refusée. Réessayez ou utilisez votre mot de passe.",
     "testAccountDeveloper": "Développeur",
     "passwordRequired": "Saisissez votre mot de passe.",
     "tooManyAttempts": "Trop de tentatives. Patientez une minute avant de réessayer.",
-    "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.",
+    "invalidEmailCode": "Code incorrect ou expiré. Prenez celui du dernier e-mail.",
     "firstName": "Prénom",
     "lastName": "Nom"
   },
@@ -274,7 +274,7 @@
     "resendVerification": "Renvoyer l'e-mail de confirmation",
     "verificationSent": "E-mail envoyé. Le lien est valable une heure.",
     "verificationFailed": "L'envoi n'a pas abouti. Réessayez dans quelques minutes.",
-    "verifyLinkInvalid": "Ce lien de confirmation n'est plus valable. Demandez-en un nouveau ci-dessous.",
+    "verifyLinkInvalid": "Lien expiré. Demandez-en un nouveau ci-dessous.",
     "verifyDone": "Votre adresse e-mail est confirmée.",
     "rating": {
       "prompt": "Notez ce véhicule",
@@ -287,19 +287,19 @@
     "bookingLink": "Voir la réservation",
     "dataExport": {
       "title": "Mes données",
-      "text": "Téléchargez tout ce que Locali conserve sur vous : profil, permis, réservations, paiements, factures, états des lieux et contrats, dans un fichier JSON lisible par d'autres services (droit d'accès et de portabilité, RGPD).",
+      "text": "Téléchargez toutes vos données (RGPD), dans un fichier JSON.",
       "download": "Télécharger mes données"
     },
     "changeEmail": {
       "start": "Changer d'adresse e-mail",
-      "introVerified": "Pour votre sécurité, un lien est d'abord envoyé à votre adresse actuelle pour approuver le changement, puis un second à la nouvelle adresse pour la confirmer. L'adresse ne change qu'après ces deux clics.",
-      "introUnverified": "Un lien de confirmation est envoyé à la nouvelle adresse. L'adresse ne change qu'après avoir cliqué dessus.",
+      "introVerified": "Deux liens à ouvrir : un à votre adresse actuelle, puis un à la nouvelle.",
+      "introUnverified": "L'adresse change une fois le lien ouvert dans la nouvelle boîte.",
       "newEmail": "Nouvelle adresse e-mail",
       "submit": "Recevoir le lien",
       "cancel": "Annuler",
-      "sentToCurrent": "E-mail envoyé à votre adresse actuelle : ouvrez-le pour approuver le changement. Le lien est valable une heure.",
-      "sentToNew": "E-mail envoyé à la nouvelle adresse : ouvrez-le pour la confirmer. Le lien est valable une heure.",
-      "linkDone": "Lien pris en compte. Si votre adresse ci-dessus n'a pas encore changé, ouvrez l'e-mail envoyé à la nouvelle adresse pour terminer.",
+      "sentToCurrent": "E-mail envoyé à votre adresse actuelle : ouvrez-le dans l'heure.",
+      "sentToNew": "E-mail envoyé à la nouvelle adresse : ouvrez-le dans l'heure.",
+      "linkDone": "Lien accepté. Ouvrez maintenant l'e-mail envoyé à la nouvelle adresse, si elle n'a pas changé.",
       "linkInvalid": "Ce lien n'est plus valable. Recommencez le changement d'adresse.",
       "errors": {
         "invalid": "Saisissez une adresse e-mail valide.",
@@ -311,8 +311,8 @@
       "title": "Mot de passe",
       "current": "Mot de passe actuel",
       "submit": "Changer le mot de passe",
-      "done": "Mot de passe changé. Vos autres appareils ont été déconnectés et un e-mail de confirmation vous a été envoyé.",
-      "noPassword": "Votre compte n'a pas encore de mot de passe (créé par l'agence ou avec Google). Recevez un lien par e-mail pour en choisir un.",
+      "done": "Mot de passe changé. Vos autres appareils sont déconnectés.",
+      "noPassword": "Pas encore de mot de passe : recevez un lien par e-mail pour en choisir un.",
       "sendLink": "Recevoir un lien pour choisir un mot de passe",
       "linkSent": "E-mail envoyé. Le lien est valable une heure.",
       "errors": {
@@ -324,9 +324,9 @@
     "browseCars": "Voir les véhicules disponibles",
     "signContract": "Signer mon contrat",
     "bookingPageTitle": "Ma réservation",
-    "confirmEmailNotice": "Confirmez votre adresse e-mail : cliquez sur le lien envoyé à {email} (pensez à regarder dans les indésirables).",
+    "confirmEmailNotice": "Confirmez votre adresse : cliquez sur le lien envoyé à {email}.",
     "confirmEmailLink": "Renvoyer le lien",
-    "inspectionPending": "Le véhicule réservé doit passer son contrôle technique avant votre départ. L'agence s'en occupe et vous contactera si un changement de véhicule est nécessaire.",
+    "inspectionPending": "Contrôle technique à passer avant votre départ : l'agence s'en occupe.",
     "bookingIssuedOn": "Réservation émise le {date}",
     "next": {
       "pickup": "{days, plural, =0 {Départ aujourd'hui} =1 {Départ demain} other {Départ dans # jours}}",
@@ -394,46 +394,46 @@
     "errors": {
       "invalidForm": "Demande invalide. Rechargez la page.",
       "statusChanged": "Le statut a changé entre-temps. Rechargez la page.",
-      "alreadyPickedUp": "Les clés ont déjà été remises (état des lieux de départ enregistré) : annulation impossible.",
+      "alreadyPickedUp": "Clés déjà remises : annulation impossible.",
       "notPending": "Ce permis n'est plus en attente. Rechargez la page.",
       "self": "Vous ne pouvez pas changer votre propre rôle.",
       "unknownUser": "Compte introuvable ou supprimé.",
       "noteRequired": "Précisez le motif dans le champ « Précision ».",
-      "discountRequestPending": "Le client a demandé une remise : répondez à sa demande avant de confirmer (onglet Remises).",
-      "balanceChanged": "Le solde a changé depuis l'affichage. Rechargez la page et vérifiez le montant.",
+      "discountRequestPending": "Répondez d'abord à la demande de remise du client.",
+      "balanceChanged": "Le solde a changé : rechargez la page.",
       "paymentNotDue": "Ce paiement n'est pas ou plus attendu. Rechargez la page.",
       "depositNotHeld": "Aucune caution bloquée sur cette réservation. Rechargez la page.",
       "depositUnavailable": "Stripe n'a pas pu traiter la demande. Réessayez dans un instant.",
       "depositVehicleOut": "Le véhicule est sorti : la caution reste bloquée jusqu'à son retour.",
       "invalidAmount": "Le montant doit être supérieur à zéro et ne pas dépasser la caution.",
       "extensionInvalidDate": "Indiquez une date et une heure de retour valides.",
-      "extensionNotLater": "La nouvelle date de retour doit être après le retour prévu, et dans le futur.",
-      "extensionTooLong": "Une prolongation ne peut pas dépasser 90 jours. Au-delà, faites une nouvelle réservation.",
+      "extensionNotLater": "Le nouveau retour doit être après le retour prévu.",
+      "extensionTooLong": "90 jours au plus. Au-delà, faites une nouvelle réservation.",
       "extensionClosed": "Cette location ne peut plus être prolongée en ligne. Contactez l'agence.",
       "extensionPending": "Une demande de prolongation est déjà en cours.",
       "extensionUnavailable": "Le véhicule n'est pas libre sur les jours demandés.",
-      "owner": "Le rôle de propriétaire ne se modifie pas ici : il se transmet depuis la console du serveur.",
+      "owner": "Le rôle de propriétaire se transmet depuis le serveur.",
       "nameTaken": "Un rôle porte déjà ce nom.",
-      "roleInUse": "Ce rôle est encore attribué : donnez d'abord un autre rôle aux membres concernés.",
+      "roleInUse": "Rôle encore attribué : changez d'abord celui des membres concernés.",
       "unknownRole": "Ce rôle n'existe plus. Rechargez la page.",
-      "developer": "Ce compte est celui du développeur : il se gère depuis le serveur, pas depuis cette page.",
+      "developer": "Le compte du développeur se gère depuis le serveur.",
       "emailTaken": "Cette adresse est déjà utilisée par un autre compte.",
-      "activeBooking": "Ce client a une location en cours ou à venir, des frais impayés ou un incident ouvert : son compte ne peut pas être supprimé pour l'instant.",
+      "activeBooking": "Suppression impossible : location en cours ou à venir, frais impayés ou incident ouvert.",
       "admin": "C'est un compte de l'équipe : retirez-le d'abord de l'équipe.",
       "verified": "Cette adresse est vérifiée : programmez la suppression (48 h) à la place.",
       "unverifiedStaff": "Cette personne doit d'abord confirmer son adresse e-mail.",
       "notVerified": "Cette adresse n'a jamais été vérifiée : supprimez le compte directement.",
-      "deletionEmailFailed": "L'e-mail de prévenance n'est pas parti : la suppression n'est pas programmée. Vérifiez l'envoi d'e-mails du serveur, puis réessayez.",
+      "deletionEmailFailed": "E-mail non parti : suppression non programmée. Vérifiez l'envoi d'e-mails.",
       "unknownVehicle": "Ce véhicule n'existe plus ou a déjà été retiré. Rechargez la page.",
-      "hasBookings": "Ce véhicule a déjà été loué : retirez-le de la flotte au lieu de le supprimer.",
-      "hasHistory": "Ce véhicule a des dégâts ou des réparations enregistrés : retirez-le de la flotte au lieu de le supprimer.",
-      "hasDiscounts": "Une remise vise ce véhicule : supprimez-la ou changez-la d'abord (onglet Remises).",
-      "openBookings": "Ce véhicule a une réservation en attente, à venir ou en cours : annulez-la ou attendez son retour.",
-      "upcomingAppointments": "Ce véhicule a un rendez-vous à venir (garage, contrôle) : supprimez-le d'abord.",
+      "hasBookings": "Déjà loué : retirez-le de la flotte.",
+      "hasHistory": "Dégâts ou réparations enregistrés : retirez-le de la flotte.",
+      "hasDiscounts": "Une remise vise ce véhicule : changez-la d'abord.",
+      "openBookings": "Réservation en attente, à venir ou en cours sur ce véhicule.",
+      "upcomingAppointments": "Rendez-vous à venir : supprimez-le d'abord.",
       "rescheduleInvalid": "Dates invalides : le retour doit être après le départ.",
-      "rescheduleClosed": "Dates modifiables seulement avant la remise des clés. Ensuite : prolongation ou retour anticipé.",
-      "rescheduleExtended": "Cette réservation a déjà été prolongée : ses dates ne se modifient plus ici.",
-      "rescheduleUnavailable": "Le véhicule n'est pas libre sur ces dates (autre réservation ou rendez-vous).",
+      "rescheduleClosed": "Dates modifiables seulement avant la remise des clés.",
+      "rescheduleExtended": "Réservation déjà prolongée : ses dates ne changent plus ici.",
+      "rescheduleUnavailable": "Véhicule pris à ces dates.",
       "vehicleChangeSame": "C'est déjà le véhicule de cette réservation.",
       "vehicleChangeUnavailable": "Ce véhicule n'est pas libre sur ces dates ou ne peut pas sortir.",
       "vehicleChangeYoungDriver": "Ce véhicule n'accepte pas les jeunes conducteurs.",
@@ -442,16 +442,17 @@
       "rateNoteRequired": "Indiquez pourquoi le prix par jour change.",
       "invalidEmail": "Adresse e-mail non valide.",
       "calendarOff": "L'agenda Google n'est pas configuré sur ce serveur.",
-      "calendarForbidden": "Google refuse : dans les paramètres de l'agenda, donnez au compte de service le droit « Modifier et gérer le partage ».",
+      "calendarForbidden": "Google refuse : donnez au compte de service le droit « Modifier et gérer le partage ».",
       "calendarFailed": "Google ne répond pas. Réessayez dans quelques minutes.",
       "rescheduleStartFixed": "Le départ a déjà eu lieu : seule la date de retour peut changer.",
-      "chargeNotAllowed": "Ces frais ne peuvent plus être facturés ou retirés : la location doit être rendue, payée et ne pas être un véhicule de courtoisie.",
-      "chargeExists": "Ces frais sont déjà facturés. Retirez-les d'abord pour en changer le montant.",
+      "chargeNotAllowed": "Possible seulement sur une location rendue et payée, hors véhicule de courtoisie.",
+      "chargeExists": "Frais déjà facturés : retirez-les d'abord.",
       "noEmail": "Ce client n'a pas d'adresse e-mail.",
       "nothingToSend": "Rien à envoyer pour l'instant.",
       "invalidDate": "Date ou heure non valide (pas dans le futur).",
       "descriptionRequired": "Décrivez ce qui s'est passé.",
-      "forbidden": "Vous n'avez pas ce droit."
+      "forbidden": "Vous n'avez pas ce droit.",
+      "invalidCopies": "De 1 à 5 adresses valides, séparées par une virgule."
     },
     "bookingActions": {
       "cancel": "Annuler la réservation",
@@ -459,9 +460,8 @@
       "amounts": "Tarif {rate} / jour · caution {deposit} · total {total}",
       "cancelledOn": "Annulée le {date} : {reason}.",
       "discount": "remise {percent} % ({amount})",
-      "discountRequest": "Le client demande une remise de {percent} % (nouveau total : {total}). Répondez avant d'encaisser.",
+      "discountRequest": "Remise de {percent} % demandée (nouveau total : {total})",
       "discountRequestLink": "Répondre à la demande",
-      "createdByStaff": "Réservation prise par l'agence : {name}.",
       "discountRequestTitle": "Demande de remise du client",
       "discountAccept": "Accepter la remise",
       "discountAcceptConfirm": "Accepter la remise ? Le nouveau total s'applique à la réservation.",
@@ -470,10 +470,10 @@
       "offerTitle": "Une remise est disponible",
       "offerLine": "Remise de {percent} % : nouveau total {total} au lieu de {previous}.",
       "offerApply": "Appliquer la remise",
-      "offerApplyConfirm": "Appliquer cette remise à la réservation ? Le nouveau total s'applique et figure au contrat."
+      "offerApplyConfirm": "Appliquer cette remise ? Le nouveau total figure au contrat."
     },
     "licenseCheck": {
-      "intro": "Comparez avec le permis original (même nom, catégorie B, photo ressemblante) avant de valider. Les contrôles d'âge et d'ancienneté sont calculés à partir de ce que le client a saisi. Votre nom et la date sont gardés comme preuve ; un permis refusé est effacé et le client reçoit le motif par e-mail.",
+      "intro": "Comparez avec le permis original : nom, catégorie B, photo. Votre nom et la date sont gardés.",
       "verify": "Valider",
       "verifyConfirm": "Confirmer que vous avez vérifié le permis de {name} ?",
       "reject": "Refuser",
@@ -492,7 +492,7 @@
       "noBooking": "Aucune réservation à venir",
       "onlyOne": "Seul le permis de {name} est affiché.",
       "showAll": "Voir tous les permis à vérifier",
-      "notPending": "Ce permis n'est pas à vérifier : il est déjà validé, ou le client ne l'a pas encore saisi.",
+      "notPending": "Permis déjà validé ou pas encore saisi.",
       "openCustomer": "Ouvrir la fiche du client"
     },
     "roleChange": {
@@ -518,7 +518,7 @@
       "deposit": "Caution (€)",
       "imageUrl": "Photo",
       "active": "Véhicule actif",
-      "activeHint": "Décochez pour retirer le véhicule de la location. Ses réservations existantes ne sont pas annulées.",
+      "activeHint": "Décochez pour le masquer du site. Les réservations restent.",
       "showYear": "Afficher l'année sur le site",
       "saving": "Enregistrement…",
       "save": "Enregistrer",
@@ -532,7 +532,7 @@
         "invalidDeposit": "Caution invalide : par exemple 800 ou 0.",
         "invalidImage": "La photo doit être un fichier JPG, PNG ou WebP de 8 Mo au plus.",
         "plateTaken": "Un véhicule porte déjà cette immatriculation.",
-        "photoUnavailable": "Le stockage des photos n'est pas disponible. Réessayez, ou enregistrez sans photo.",
+        "photoUnavailable": "Photo non enregistrée. Réessayez ou continuez sans.",
         "invalidInspectionDate": "La date du contrôle technique n'est pas valide.",
         "invalidServiceInterval": "L'intervalle de révision doit être un nombre entier de 1 000 à 100 000 km.",
         "invalidServiceKm": "Le kilométrage de la dernière révision doit être un nombre entier positif.",
@@ -541,13 +541,13 @@
         "invalidExcess": "Franchise invalide : un montant en euros, par exemple 800 ou 800,00."
       },
       "removePhoto": "Retirer la photo actuelle",
-      "suggestedRate": "Prix conseillé : {price} ({category}, {age, plural, =0 {neuf} one {# an} other {# ans}}). Indicatif : c'est vous qui décidez.",
+      "suggestedRate": "Conseillé : {price} ({category}, {age, plural, =0 {neuf} one {# an} other {# ans}})",
       "maintenance": "Entretien",
       "technicalInspectionDueOn": "Prochain contrôle technique",
       "technicalInspectionHint": "À reprendre du dernier procès-verbal.",
       "serviceIntervalKm": "Révision tous les (km)",
       "lastServiceKm": "Dernière révision à (km)",
-      "lastServiceHint": "Vide : aucune encore (véhicule neuf). À mettre à jour après chaque révision.",
+      "lastServiceHint": "Vide : aucune révision encore.",
       "youngDriverDeposit": "Caution jeune conducteur (€)",
       "youngDriverDepositHint": "Vide : jeunes conducteurs refusés sur ce véhicule.",
       "insurance": "Assurance",
@@ -561,7 +561,7 @@
       "reason": "Motif",
       "choose": "Choisir un motif…",
       "note": "Précision",
-      "noteHint": "Envoyée telle quelle au client par e-mail. Obligatoire avec « Autre motif »."
+      "noteHint": "Obligatoire avec « Autre motif »."
     },
     "vehicleFilters": {
       "searchPlaceholder": "Marque, modèle ou immatriculation",
@@ -613,7 +613,7 @@
       "refundSubmit": "Rembourser {total} au client",
       "balanceConfirm": "Encaisser le solde de {total} ({method}) ?",
       "refundConfirm": "Enregistrer le remboursement de {total} ({method}) au client ?",
-      "confirm": "Encaisser {total} ({method}) ? La facture sera émise : elle ne pourra plus être modifiée.",
+      "confirm": "Encaisser {total} ({method}) et émettre la facture ?",
       "tile": {
         "CARD": "Carte",
         "CASH": "Espèces",
@@ -633,12 +633,12 @@
       "holdEnds": "Empreinte valable jusqu'au {date}.",
       "holdEndsEarly": "Attention : l'empreinte prend fin le {date}, avant le retour prévu.",
       "allowOnSite": "Autoriser la caution sur place",
-      "allowOnSiteConfirm": "Le client déposera sa caution au comptoir, et la réservation passe en confirmée. Continuer ?",
+      "allowOnSiteConfirm": "Caution au comptoir et réservation confirmée ?",
       "release": "Libérer la caution",
       "releaseConfirm": "Libérer définitivement la caution bloquée sur la carte ?",
       "capture": "Retenir ce montant",
       "captureAmount": "Montant à retenir (€)",
-      "captureConfirm": "Retenir {amount} sur la carte du client ? Le reste sera libéré, sans retour possible."
+      "captureConfirm": "Retenir {amount} sur la carte ? Le reste est libéré, sans retour possible."
     },
     "contractNotSigned": "Le client n'a pas encore signé le contrat.",
     "extension": {
@@ -652,7 +652,7 @@
       "approve": "Accepter la prolongation",
       "reject": "Refuser",
       "withdraw": "Retirer la prolongation",
-      "withdrawConfirm": "Retirer cette prolongation non payée ? La date de retour et le total d'avant reviennent.",
+      "withdrawConfirm": "Retirer cette prolongation ? Le retour et le total d'avant reviennent.",
       "rejectConfirm": "Refuser cette prolongation ? Le client est prévenu par e-mail.",
       "paid": "Supplément encaissé, facture émise.",
       "pay": "Encaisser le supplément de {total}",
@@ -660,7 +660,7 @@
       "time": "Heure",
       "submit": "Prolonger la location",
       "automatic": "(acceptée automatiquement)",
-      "approveConfirm": "Accepter la prolongation ? La date de retour change et le client est prévenu par e-mail."
+      "approveConfirm": "Accepter la prolongation ? Le client est prévenu par e-mail."
     },
     "working": "En cours…",
     "amountPlaceholder": "0,00",
@@ -676,8 +676,8 @@
     },
     "team": {
       "title": "Équipe",
-      "intro": "Choisissez le rôle de chaque administrateur, ou « Personnalisé » pour cocher ses droits un par un, puis enregistrez. Le propriétaire a tous les droits. Pour ajouter quelqu'un, utilisez « Ajouter à l'équipe » dans la liste des clients : son compte doit exister.",
-      "introReadOnly": "Seul le propriétaire ajoute ou retire des membres de l'équipe et choisit leurs droits.",
+      "intro": "Un rôle par membre, ou « Personnalisé » pour choisir ses droits. Pour ajouter quelqu'un : liste des clients, « Ajouter à l'équipe ».",
+      "introReadOnly": "Seul le propriétaire gère l'équipe et ses droits.",
       "rights": "Droits",
       "rightsOf": "Droits de {name}",
       "all": "Tous les droits",
@@ -685,36 +685,36 @@
       "save": "Enregistrer les droits",
       "saved": "Droits enregistrés.",
       "remove": "Retirer de l'équipe",
-      "removeConfirm": "Retirer {name} de l'équipe ? Son compte redevient un compte client et perd tous ses droits.",
+      "removeConfirm": "Retirer {name} de l'équipe ? Son compte redevient client.",
       "customize": "Personnaliser les droits",
-      "introShort": "Le rôle de chaque membre fixe ce qu'il peut ouvrir. Le propriétaire a tous les droits.",
+      "introShort": "Le rôle fixe ce que chacun peut ouvrir.",
       "customRole": "Droits personnalisés",
       "howToAdd": "Pour ajouter quelqu'un, son compte doit exister : ouvrez l'onglet"
     },
     "customers": {
       "title": "Clients",
       "addToTeam": "Ajouter à l'équipe",
-      "addToTeamConfirm": "Ajouter {name} à l'équipe ? Il n'aura accès qu'au tableau de bord tant que vous ne lui donnez pas de droits.",
+      "addToTeamConfirm": "Ajouter {name} à l'équipe ? Donnez-lui ensuite ses droits.",
       "unverified": "E-mail non vérifié",
       "deletionOn": "Supprimé le {date}",
       "deleteNow": "Supprimer le compte",
-      "deleteNowConfirm": "Supprimer définitivement le compte de {name} ? Son adresse e-mail n'a jamais été vérifiée. Aucun e-mail ne lui est envoyé.",
+      "deleteNowConfirm": "Supprimer définitivement le compte de {name} ? Aucun e-mail n'est envoyé.",
       "scheduleDeletion": "Supprimer dans 48 h",
-      "scheduleDeletionConfirm": "Programmer la suppression du compte de {name} ? Un e-mail le prévient maintenant, et le compte sera supprimé dans 48 h, sauf si vous annulez d'ici là.",
+      "scheduleDeletionConfirm": "Supprimer le compte de {name} dans 48 h ? Un e-mail le prévient ; vous pouvez annuler d'ici là.",
       "deleteVerifiedNow": "Supprimer maintenant",
-      "deleteVerifiedNowConfirm": "Supprimer tout de suite le compte de {name}, sans attendre 48 h ? Irréversible : il ne pourra plus se connecter, ses locations passées restent archivées. Un e-mail le prévient une fois le compte supprimé.",
+      "deleteVerifiedNowConfirm": "Supprimer tout de suite le compte de {name} ? Irréversible. Ses locations restent archivées et un e-mail le prévient.",
       "cancelDeletion": "Annuler la suppression"
     },
     "amendment": {
       "title": "Ajouter un avenant",
-      "intro": "Le contrat signé n'est jamais modifié : l'avenant s'ajoute à la suite, daté et numéroté. Le client et l'agence devront signer à nouveau le contrat. Un changement de véhicule ou de prix passe par une nouvelle réservation, une prolongation ou une remise.",
+      "intro": "L'avenant s'ajoute au contrat ; chacun signe à nouveau.",
       "driver": "Conducteur additionnel",
       "driverName": "Nom et prénom",
       "driverLicenseNumber": "N° de permis",
       "driverIdNumber": "N° de pièce d'identité",
       "driverLicenseExample": "Ex. 123456789012",
       "driverIdExample": "Ex. 12AB34567",
-      "driverHint": "Les trois champs, après contrôle des originaux au comptoir. Aucune copie n'est conservée.",
+      "driverHint": "À relever sur les originaux. Aucune copie gardée.",
       "places": "Lieux",
       "pickupPlace": "Nouveau lieu de départ",
       "returnPlace": "Nouveau lieu de retour",
@@ -724,17 +724,17 @@
       "done": "Avenant ajouté. Le client et l'agence doivent signer à nouveau le contrat.",
       "errors": {
         "amendmentEmpty": "Remplissez au moins un changement : conducteur, lieu ou clause.",
-        "driverIncomplete": "Pour ajouter un conducteur, renseignez son nom, son n° de permis et son n° de pièce d'identité.",
-        "driverLicenseInvalid": "Numéro de permis invalide : 6 à 20 lettres ou chiffres, tel qu'inscrit en case 5.",
+        "driverIncomplete": "Il faut le nom, le n° de permis et le n° de pièce d'identité.",
+        "driverLicenseInvalid": "N° de permis invalide : 6 à 20 lettres ou chiffres (case 5).",
         "driverIdInvalid": "Numéro de pièce d'identité invalide : 5 à 20 lettres ou chiffres.",
-        "unavailable": "Cette réservation ne peut plus recevoir d'avenant (annulée ou terminée). Rechargez la page."
+        "unavailable": "Réservation annulée ou terminée : plus d'avenant possible."
       },
       "addDriver": "Ajouter un conducteur",
-      "addDriverIntro": "Le conducteur additionnel s'ajoute au contrat par un avenant : vérifiez son permis original et sa pièce d'identité. Le client et l'agence signent ensuite à nouveau."
+      "addDriverIntro": "Ajouté au contrat par un avenant ; chacun signe à nouveau."
     },
     "staffRoles": {
       "title": "Rôles de l'équipe",
-      "intro": "Créez des rôles selon les postes (comptoir, comptable…), cochez ce que chacun peut ouvrir, puis donnez un rôle à chaque membre dans la liste ci-dessus. Modifier un rôle change aussitôt les droits de tous ceux qui l'ont.",
+      "intro": "Un rôle par poste (comptoir, comptable…). Le modifier change aussitôt les droits de ses membres.",
       "name": "Nom du rôle",
       "namePlaceholder": "Ex. Agent de comptoir",
       "rights": "Ce que ce rôle peut ouvrir",
@@ -755,10 +755,10 @@
     "cancelRequest": {
       "title": "Demande d'annulation du client",
       "asked": "{name} demande l'annulation de cette réservation (le {date}).",
-      "refundNote": "Demandée dans le délai des conditions générales (article 11), l'annulation est de droit : elle ne peut pas être refusée. L'enregistrer annule la réservation (motif « Annulation demandée par le client », e-mail au client, avoir si elle était facturée, caution libérée). Les frais et le remboursement du solde se font de votre côté.",
+      "refundNote": "Annulation de droit (CGL, article 11) : elle ne se refuse pas. Frais et remboursement restent à faire de votre côté.",
       "accept": "Enregistrer l'annulation",
-      "acceptConfirm": "Enregistrer l'annulation demandée par le client ? La réservation est annulée. Aucun e-mail n'est envoyé : prévenez le client si besoin.",
-      "fee": "Frais prévus par les conditions générales (article 11) : {percent} % du total, soit {fee}."
+      "acceptConfirm": "Enregistrer l'annulation ? Aucun e-mail n'est envoyé.",
+      "fee": "Frais (article 11) : {percent} % du total, soit {fee}."
     },
     "supportNav": "Signaler un problème",
     "usersTabs": {
@@ -819,7 +819,7 @@
     "missingInfo": {
       "short": "À compléter",
       "label": "À compléter : {items}",
-      "hint": "Des informations manquent sur cette fiche. Rien n'est bloqué : complétez-la quand vous pouvez.",
+      "hint": "À compléter quand vous pouvez : rien n'est bloqué.",
       "vehicle": {
         "photo": "photo",
         "plate": "plaque à vérifier",
@@ -871,8 +871,8 @@
     "bookingPageTitle": "Détail de la réservation",
     "nightApproval": {
       "title": "Réservation de nuit à valider",
-      "text": "Départ ou retour entre {from} h et {to} h. Sans validation avant {deadline} (une heure après la demande), la réservation est annulée automatiquement. Le client est prévenu par e-mail dans tous les cas.",
-      "waitingLink": "Le client n'a pas encore cliqué sur le lien reçu par e-mail : vous pourrez valider ensuite.",
+      "text": "Entre {from} h et {to} h. Sans validation avant {deadline}, elle est annulée et le client prévenu.",
+      "waitingLink": "Le client doit d'abord cliquer sur le lien reçu par e-mail.",
       "approve": "Valider la réservation",
       "refuse": "Refuser"
     },
@@ -881,68 +881,65 @@
       "customer": "Client",
       "vehicle": "Véhicule",
       "amounts": "Montants",
-      "stepsPickup": "Avant de remettre les clés",
+      "stepsPickup": "Avant les clés",
       "stepsReturn": "Pendant la location",
       "stepDone": "Fait",
-      "stepNext": "Étape suivante",
       "depositTitle": "Caution",
       "cancelTitle": "Annuler la réservation",
-      "cancelHintNight": "Le client reçoit un e-mail « Réservation indisponible », sauf si le motif est « Annulation demandée par le client ».",
-      "cancelHint": "Aucun e-mail n'est envoyé au client : prévenez-le vous-même. Un avoir est émis si la location était facturée ; aucun remboursement n'est automatique.",
+      "cancelHintNight": "Le client est prévenu par e-mail, sauf s'il a demandé l'annulation.",
+      "cancelHint": "Ni e-mail ni remboursement automatique : prévenez le client.",
       "negotiatedRate": "Prix par jour convenu : {note}",
-      "stepLicenseNumber": "Permis n° {number} (délivrance : {issued}, naissance du conducteur : {birth})",
-      "stepLicenseOtherDriver": "Permis vérifié pour un autre conducteur : le contrat est au nom de {name} (permis n° {number}, naissance : {birth})",
+      "stepLicenseNumber": "N° {number}, délivré le {issued}. Né(e) le {birth}.",
+      "stepLicenseOtherDriver": "Conducteur du contrat : {name}, né(e) le {birth}, permis {number}. Le permis vérifié est différent.",
       "notGiven": "non renseigné",
-      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour prévu : remise des clés bloquée. Faites-le passer ou changez de véhicule.",
-      "partnerBooking": "Véhicule de courtoisie SAV : facturé au partenaire à la réception, bon de commande {order}, véhicule du client {plate}. Sans caution.",
+      "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour : clés bloquées.",
       "licenseVerify": "J'ai vérifié l'original",
       "departure": "Départ",
       "return": "Retour",
       "plannedEnd": "Fin prévue : {date} (retour anticipé)",
-      "rescheduleTitle": "Modifier les dates ou le prix par jour",
+      "rescheduleTitle": "Dates ou prix par jour",
       "changeVehicleTitle": "Changer de véhicule",
-      "changeVehicleHint": "Avant la remise des clés. Un avenant est ajouté au contrat et le client le signe à nouveau. La caution devient celle du nouveau véhicule.",
+      "changeVehicleHint": "Le client signe un avenant. La caution suit le nouveau véhicule.",
       "changeVehicleField": "Nouveau véhicule",
       "changeVehicleNone": "Aucun autre véhicule n'est libre sur ces dates.",
       "changeVehicleOption": "{name} · {plate} · {rate} / jour",
       "changeVehicleReprice": "Appliquer le tarif du nouveau véhicule",
       "changeVehicleRepriceHint": "Sinon, le client garde le prix convenu ({total}).",
       "changeVehicleSubmit": "Changer de véhicule",
-      "changeVehicleConfirm": "Changer le véhicule de cette réservation ? Un avenant sera ajouté au contrat.",
-      "changeVehicleDone": "Véhicule changé, avenant ajouté au contrat.",
-      "rescheduleHint": "Erreur de saisie, vol décalé, prix convenu avec le client… Possible tant que les clés ne sont pas remises. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et le client le signe à nouveau.",
-      "rescheduleOutHint": "La voiture est partie : seul le retour change. Le prix est recalculé (tarif actuel : {rate} par jour) ; un nouveau prix par jour remplace les remises. Un avenant est ajouté au contrat et la facture est corrigée : encaissez ou remboursez la différence au retour.",
-      "rescheduleConfirm": "Enregistrer ces changements ? Le prix sera recalculé et un avenant ajouté au contrat.",
-      "rescheduleSubmit": "Enregistrer les changements",
+      "changeVehicleConfirm": "Changer de véhicule ? Un avenant s'ajoute au contrat.",
+      "changeVehicleDone": "Véhicule changé.",
+      "rescheduleHint": "Prix recalculé ({rate} par jour). Un nouveau prix remplace les remises. Le client signe un avenant.",
+      "rescheduleOutHint": "Seul le retour change. Prix recalculé ({rate} par jour), avenant et facture corrigée.",
+      "rescheduleConfirm": "Enregistrer ? Prix recalculé et avenant au contrat.",
+      "rescheduleSubmit": "Enregistrer",
       "rescheduleDone": "Réservation modifiée.",
       "correctInvoice": "Corriger la facture",
-      "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle avec les informations actuelles de la réservation (dates, prix, conducteur) ? Une facture émise ne se modifie jamais : c'est la règle comptable.",
-      "correctInvoiceHint": "Une facture ne se modifie pas : un avoir l'annule et une nouvelle facture la remplace, avec les informations actuelles de la réservation. Modifiez d'abord la réservation si besoin.",
-      "balanceDue": "Encaissé : {paid}. Total actuel : {total}. Reste à encaisser : {diff}.",
-      "balanceRefund": "Encaissé : {paid}. Total actuel : {total}. À rembourser au client : {diff}.",
+      "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle ?",
+      "correctInvoiceHint": "Un avoir et une nouvelle facture, d'après la réservation actuelle.",
+      "balanceDue": "Encaissé {paid} sur {total}. Reste {diff}.",
+      "balanceRefund": "Encaissé {paid} pour {total}. À rembourser : {diff}.",
       "flightNumber": "N° de vol",
       "customerNote": "Remarques du client",
-      "deliveryUnverified": "Une adresse n'a pas pu être vérifiée par l'API : montant au forfait ou saisi.",
-      "issuedOn": "Réservation émise le {date}",
+      "deliveryUnverified": "Adresse non vérifiée : forfait ou montant saisi.",
+      "issuedOn": "Créée le {date}",
       "rescheduleRate": "Prix par jour (€)",
       "rescheduleRateNote": "Motif du nouveau prix",
-      "partnerWaiting": "Véhicule de courtoisie SAV en attente du bon de commande : validez-le dans l’onglet SAV.",
-      "partnerRepairOrder": "Ordre de réparation du partenaire : {number}",
-      "partnerOrderScanMissing": "Bon de commande sans photo : ajoutez-la, elle accompagne la facture du partenaire.",
-      "stepContractAgency": "Contrat signé pour l'agence par {name}, au tour du client",
-      "problems": "À régler sur cette réservation",
+      "partnerWaiting": "Bon de commande attendu : validez-le dans l'onglet SAV.",
+      "partnerOrderScanMissing": "Photo du bon de commande à ajouter",
+      "stepContractAgency": "Signé par {name}, au tour du client",
+      "problems": "À régler",
       "deleteTitle": "Supprimer la réservation",
-      "deleteHint": "Définitif : la réservation part avec ses factures, paiements, contrat et états des lieux. Les dégâts relevés restent sur la fiche du véhicule. La suppression est inscrite au journal.",
+      "deleteHint": "Efface aussi factures, paiements, contrat et états des lieux.",
       "deleteButton": "Supprimer définitivement",
-      "deleteConfirm": "Supprimer définitivement la réservation {reference}, avec ses factures et paiements ? C'est irréversible.",
+      "deleteConfirm": "Supprimer définitivement {reference}, factures et paiements compris ?",
       "finish": "Terminer la location",
       "missing": {
-        "title": "Attention, pièce manquante :",
-        "orderNumber": "N° de bon de commande",
-        "repairOrder": "N° d'ordre de réparation",
-        "plate": "Immatriculation du véhicule du client",
-        "contract": "Contrat pas encore signé par le client",
-        "extensions": "Prolongation pas encore payée"
+        "title": "Il manque :",
+        "orderNumber": "Bon de commande",
+        "repairOrder": "Ordre de réparation",
+        "plate": "Véhicule du client",
+        "contract": "Signature du client",
+        "extensions": "Paiement de la prolongation"
       },
       "todo": {
         "license": "Vérifier le permis",
@@ -959,22 +956,21 @@
         "deposit": "Caution déposée",
         "payment": "Location encaissée",
         "vehicle": "Véhicule prêt",
-        "contract": "Contrat signé",
-        "out": "Clés remises"
+        "contract": "Contrat signé"
       },
       "stepTodo": "À faire",
-      "stepsDone": "{done, plural, =0 {Aucune étape faite} one {# étape faite} other {# étapes faites}} sur {total}",
+      "stepsDone": "{done} sur {total}",
       "licenseCheckedOn": "Vérifié le {date}",
-      "licenseMissing": "Le n° de permis n'est pas encore renseigné : relevez-le sur l'original.",
+      "licenseMissing": "N° à relever sur l'original.",
       "licenseFill": "Compléter le permis",
       "paidOn": "{amount}, {method}, le {date}",
-      "paymentAfterConfirm": "Possible quand la réservation est confirmée",
+      "paymentAfterConfirm": "Après confirmation de la réservation",
       "days": "{count, plural, one {# jour} other {# jours}}",
       "openOther": "Ouvrir la location {reference}",
       "openVehicle": "Ouvrir la fiche du véhicule",
       "seeExtensions": "Voir la prolongation",
       "returnExpected": "Attendu : {date}",
-      "pickupAfter": "{count, plural, one {Possible quand l'autre étape est faite} other {Possible quand les # autres étapes sont faites}}",
+      "pickupAfter": "{count, plural, one {Après l'autre étape} other {Après les # autres étapes}}",
       "startPickup": "Commencer l'état des lieux",
       "todayAt": "Aujourd'hui à {time}",
       "untilReturn": ", retour {date}",
@@ -1001,7 +997,25 @@
       "cancelShort": "Annuler",
       "seeBalance": "Voir le reste à payer",
       "driverKind": "Conducteur",
-      "youngDriver": "Jeune conducteur"
+      "youngDriver": "Jeune conducteur",
+      "partnerOrderTitle": "Bon de commande",
+      "closeTitle": "Annuler ou supprimer",
+      "moneyTitle": "Paiements et factures",
+      "changesTitle": "Modifier la réservation",
+      "contractTitle": "Contrat",
+      "signed": "Signé",
+      "notSigned": "Non signé",
+      "toRefund": "{amount} à rembourser",
+      "short": {
+        "license": "Permis",
+        "deposit": "Caution",
+        "payment": "Paiement",
+        "vehicle": "Véhicule",
+        "pickup": "Départ",
+        "return": "Retour",
+        "contract": "Contrat",
+        "extensions": "Prolongation"
+      }
     },
     "account": {
       "manage": "Gérer le compte",
@@ -1012,23 +1026,23 @@
       "saved": "Compte enregistré.",
       "grade": "Grade",
       "makeOwner": "Nommer propriétaire",
-      "makeOwnerConfirm": "Nommer {name} propriétaire ? Le propriétaire actuel devient administrateur avec tous les droits.",
+      "makeOwnerConfirm": "Nommer {name} propriétaire ? L'actuel devient administrateur.",
       "makeAdmin": "Repasser administrateur",
-      "makeAdminConfirm": "Repasser {name} administrateur ? Il garde tous les droits, mais ne gère plus l'équipe.",
+      "makeAdminConfirm": "Repasser {name} administrateur ? Il ne gère plus l'équipe.",
       "resetPassword": "Envoyer un lien pour changer le mot de passe",
       "resetPasswordDone": "Lien envoyé (valable 1 h).",
       "resetTwoFactor": "Désactiver la double authentification",
-      "resetTwoFactorConfirm": "Désactiver la double authentification de {name} ? Ses clés d'accès sont retirées, il sera déconnecté partout et devra la réactiver à sa prochaine connexion.",
+      "resetTwoFactorConfirm": "Désactiver la double authentification de {name} ? Il est déconnecté et devra la réactiver.",
       "resetTwoFactorDone": "Désactivée, clés d'accès retirées, compte déconnecté.",
       "revokeSessions": "Déconnecter tous ses appareils",
       "revokeSessionsConfirm": "Déconnecter {name} sur tous ses appareils ?",
       "revokeSessionsDone": "Déconnecté partout.",
       "twoFactorOptionalBadge": "Double authentification facultative",
       "makeTwoFactorOptional": "Rendre la double authentification facultative",
-      "makeTwoFactorOptionalConfirm": "Rendre la double authentification facultative pour {name} ? Son compte pourra ouvrir l'administration avec le seul mot de passe. C'est inscrit au journal d'audit et signalé dans la liste de l'équipe.",
+      "makeTwoFactorOptionalConfirm": "Rendre la double authentification facultative pour {name} ? Son mot de passe suffira. C'est inscrit au journal.",
       "makeTwoFactorOptionalDone": "Double authentification facultative pour ce compte.",
       "makeTwoFactorRequired": "Rendre la double authentification obligatoire",
-      "makeTwoFactorRequiredDone": "Obligatoire à nouveau : il devra l'activer à sa prochaine visite de l'administration.",
+      "makeTwoFactorRequiredDone": "Obligatoire à nouveau, dès sa prochaine visite.",
       "grantGive": "Donner le droit : {grant}",
       "grantGiveConfirm": "Donner à {name} le droit « {grant} » ?",
       "grantGiven": "Droit donné.",
@@ -1039,18 +1053,18 @@
       "deleteTitle": "Supprimer ce véhicule",
       "deleteText": "Jamais loué : il est effacé définitivement avec ses rendez-vous.",
       "delete": "Supprimer le véhicule",
-      "deleteConfirm": "Supprimer définitivement le véhicule {plate} ? Cette action est irréversible.",
-      "retireText": "Déjà loué : il disparaît du site, du planning, des alertes et de la liste des véhicules, et ses rendez-vous à venir sont annulés. Ses contrats et factures, que la loi oblige à garder, restent consultables. Il peut être remis dans la flotte depuis le bas de la liste des véhicules.",
-      "retireConfirm": "Supprimer le véhicule {plate} ? Il ne sera plus proposé ni affiché ; ses anciens contrats et factures sont gardés.",
+      "deleteConfirm": "Supprimer définitivement le véhicule {plate} ?",
+      "retireText": "Déjà loué : il sort de la flotte, ses rendez-vous sont annulés, ses contrats et factures sont gardés. Il peut être remis dans la flotte.",
+      "retireConfirm": "Retirer le véhicule {plate} ? Ses contrats et factures sont gardés.",
       "retiredOn": "Retiré de la flotte le {date}",
       "restore": "Remettre dans la flotte",
-      "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site tant que vous ne cochez pas « Visible par les clients » dans sa fiche.",
+      "restoreConfirm": "Remettre ce véhicule dans la flotte ? Il reste masqué du site jusqu'à ce que vous l'affichiez.",
       "retiredList": "{count, plural, one {# véhicule retiré de la flotte} other {# véhicules retirés de la flotte}}"
     },
     "dailyRateForm": {
       "open": "Modifier le tarif",
       "label": "Tarif par jour (€)",
-      "hint": "S'applique aux prochaines réservations. Celles déjà prises gardent leur prix.",
+      "hint": "Pour les prochaines réservations seulement.",
       "save": "Enregistrer le tarif",
       "saved": "Tarif enregistré."
     },
@@ -1067,12 +1081,12 @@
     "options": {
       "nav": "Options de location",
       "catalogueTitle": "Options de location",
-      "catalogueIntro": "Les options communes (siège bébé, GPS…) se créent ici une fois, puis s'activent véhicule par véhicule depuis sa fiche. Une option propre à une voiture (tente de toit) se crée sur sa fiche.",
+      "catalogueIntro": "Options communes, à activer sur chaque véhicule. Une option propre à une voiture se crée sur sa fiche.",
       "backToFleet": "Retour à la flotte",
       "catalogueList": "Catalogue",
       "catalogueEmpty": "Aucune option dans le catalogue.",
       "packagesTitle": "Forfaits",
-      "packagesIntro": "Prix fixe pour toute la location, quel que soit le nombre de jours (siège enfant 15 €). Proposés avec tous les véhicules, jamais remisés.",
+      "packagesIntro": "Prix fixe pour toute la location, sur tous les véhicules, jamais remisé.",
       "packagesEmpty": "Aucun forfait.",
       "flat": "{amount} le forfait",
       "addPackage": "+ Ajouter un forfait",
@@ -1093,7 +1107,7 @@
       "save": "Enregistrer",
       "saved": "Enregistré.",
       "vehicleTitle": "Options",
-      "vehicleIntro": "Le client les coche en réservant ; facturées par jour en plus de la location, jamais remisées.",
+      "vehicleIntro": "Facturées par jour, jamais remisées.",
       "ownTitle": "Propres à ce véhicule",
       "ownEmpty": "Aucune option propre à ce véhicule.",
       "catalogueOnVehicle": "Du catalogue",
@@ -1115,9 +1129,9 @@
       "change": "{state}, changer l'état",
       "endAppointment": "Le terminer maintenant : le véhicule est revenu",
       "appointmentRunning": "En cours : {appointment}. Tant qu'il dure, la pastille l'affiche.",
-      "rented": "En location ({reference}) jusqu'au {date}. L'état choisi s'applique au retour.",
+      "rented": "En location ({reference}) jusqu'au {date}. L'état s'applique au retour.",
       "afterReturn": "après le retour",
-      "releaseConfirm": "Remettre ce véhicule en service ? Il sera de nouveau proposé aux clients : vérifiez qu'il est nettoyé et contrôlé."
+      "releaseConfirm": "Remettre ce véhicule en service ? Il est de nouveau proposé."
     },
     "returnCharges": {
       "amount": "Montant (€)",
@@ -1135,7 +1149,7 @@
         "fuelEighthHint": "Vide : aucun frais de carburant proposé.",
         "fuelService": "Frais de service (€)",
         "fuelServiceHint": "Ajoutés une fois aux frais de carburant. Vide : aucun.",
-        "rule": "Retard : chaque heure entamée après la tolérance, au plus le prix d'un jour de la location par tranche de 24 h. Carburant : chaque huitième manquant par rapport au départ, plus les frais de service. Ce ne sont que des propositions : l'agence décide sur chaque réservation.",
+        "rule": "Retard : par heure entamée après la tolérance, au plus un jour par 24 h. Carburant : par huitième manquant, plus le service. L'agence décide à chaque retour.",
         "save": "Enregistrer",
         "invalid": "Un montant n'est pas valide (tolérance : 0 à 1 440 minutes).",
         "saved": "Barème enregistré."
@@ -1143,7 +1157,7 @@
     },
     "incidents": {
       "title": "Incidents",
-      "none": "Aucun incident déclaré sur cette location.",
+      "none": "Aucun incident.",
       "report": "Déclarer un incident",
       "kind": "Type",
       "kinds": {
@@ -1170,7 +1184,7 @@
       "policeReport": "N° de dépôt de plainte",
       "towed": "Véhicule remorqué",
       "holdVehicle": "Mettre le véhicule hors service",
-      "holdVehicleHint": "Il n'est plus proposé ni remis à un client jusqu'à ce que vous changiez son état.",
+      "holdVehicleHint": "Plus proposé jusqu'à ce que vous changiez son état.",
       "save": "Enregistrer l'incident",
       "cancel": "Annuler",
       "closingNote": "Issue (assurance, réparation, véhicule retrouvé…)",
@@ -1184,6 +1198,12 @@
     "tasks": "Tâches",
     "grant": {
       "DELETE_BOOKINGS": "Supprimer des réservations"
+    },
+    "invoiceCopy": {
+      "label": "Envoyer la facture en copie à",
+      "example": "compta@exemple.re, autre@exemple.re",
+      "submit": "Envoyer",
+      "done": "Facture envoyée."
     }
   },
   "NotFound": {
@@ -1968,7 +1988,7 @@
     "saving": "Enregistrement…",
     "preparingPhotos": "Préparation des photos…",
     "saved": "Enregistré.",
-    "returnCloses": "Enregistrer le retour clôt la réservation (statut « Terminée ») et libère le véhicule.",
+    "returnCloses": "Le retour termine la location.",
     "openDamages": "Dégâts en cours",
     "noOpenDamage": "Aucun dégât en cours.",
     "addDamage": "Signaler un dégât",
@@ -1985,35 +2005,35 @@
     "reportedOn": "Signalé le {date}",
     "repairedOn": "réparé le {date}",
     "foundAt": "{kind}, {reference}",
-    "customerIntro": "Les états des lieux enregistrés par l'agence à la remise des clés et au retour du véhicule, avec leurs photos. Conservez-les : ils font foi en cas de désaccord sur un dégât.",
+    "customerIntro": "À conserver : ils font foi en cas de désaccord sur un dégât.",
     "noReportYet": "Aucun état des lieux n'a encore été enregistré pour cette réservation.",
     "errors": {
       "invalidForm": "Vérifiez les champs du formulaire.",
       "invalidMileage": "Indiquez le kilométrage en chiffres, sans espace.",
-      "mileageBelowPickup": "Le kilométrage de retour est inférieur à celui du départ. Vérifiez le compteur ; si c'est le départ qui avait été mal relevé, cochez la case et enregistrez.",
+      "mileageBelowPickup": "Inférieur au départ. Vérifiez le compteur, ou cochez si le départ était faux.",
       "invalidCost": "Montant invalide : par exemple 120 ou 89,90.",
       "notInspectable": "Possible uniquement pour une réservation confirmée.",
-      "vehiclePromised": "Ce véhicule est réservé à un autre client avant cette location : changez de véhicule, ou annulez l'autre réservation si le client n'est pas venu.",
+      "vehiclePromised": "Réservé avant à un autre client : changez de véhicule ou annulez l'autre réservation.",
       "alreadyDone": "Cet état des lieux est déjà enregistré.",
       "pickupMissing": "Enregistrez d'abord l'état des lieux de départ.",
       "tooManyPhotos": "{max} photos au maximum.",
       "invalidPhoto": "Une des photos n'est pas une image JPEG, PNG ou WebP, ou dépasse 8 Mo.",
-      "storageUnavailable": "Le stockage des photos n'est pas disponible (S3_BUCKET). Réessayez plus tard ou prévenez l'administrateur technique.",
-      "licenseNotVerified": "Le permis du client n'est pas encore vérifié : validez-le avant la remise des clés.",
-      "depositMissing": "La caution n'est pas déposée : les clés ne peuvent pas être remises.",
-      "paymentMissing": "Le total n'est pas encaissé : les clés ne peuvent pas être remises.",
-      "extensionUnpaid": "Le supplément de la prolongation n'est pas encaissé : encaissez-le avant de clôturer la location.",
-      "partnerMissing": "Le partenaire SAV n'est pas renseigné : complétez sa fiche (Gestion › Partenaire SAV) pour émettre sa facture, puis réenregistrez le retour.",
-      "vehicleNotReady": "Le véhicule n'est pas remis en service : faites-le depuis sa fiche avant de remettre les clés.",
-      "vehicleDamaged": "Un dégât majeur du véhicule n'est pas réparé : sa réparation doit être enregistrée sur la fiche du véhicule (droit Flotte) avant de remettre les clés.",
-      "vehicleStillOut": "La location précédente de ce véhicule n'est pas rendue : enregistrez d'abord son retour.",
-      "inspectionExpired": "Le contrôle technique du véhicule expire avant le retour prévu : faites-le passer et mettez à jour sa date sur la fiche du véhicule avant de remettre les clés.",
-      "damagePlaceMissing": "Indiquez où est le dégât : sur le plan, dans la liste ou en quelques mots."
+      "storageUnavailable": "Photos non enregistrées. Réessayez plus tard.",
+      "licenseNotVerified": "Permis à vérifier avant la remise des clés.",
+      "depositMissing": "Caution à prendre avant la remise des clés.",
+      "paymentMissing": "Total à encaisser avant la remise des clés.",
+      "extensionUnpaid": "Prolongation à encaisser avant de terminer.",
+      "partnerMissing": "Complétez d'abord la fiche Partenaire SAV (Gestion), puis réenregistrez.",
+      "vehicleNotReady": "Véhicule hors service : changez son état depuis sa fiche.",
+      "vehicleDamaged": "Dégât majeur à réparer avant de remettre les clés.",
+      "vehicleStillOut": "Location précédente pas encore rendue",
+      "inspectionExpired": "Le contrôle technique expire avant le retour : mettez-le à jour.",
+      "damagePlaceMissing": "Indiquez où est le dégât."
     },
     "licenseCheckedLabel": "Permis original",
     "licenseCheckedYes": "Contrôlé à la remise des clés",
     "licenseCheckedNo": "Non contrôlé (état des lieux antérieur à ce contrôle)",
-    "returnConfirm": "Enregistrer le retour ? La location sera close et le véhicule prendra l'état choisi.",
+    "returnConfirm": "Enregistrer le retour et terminer la location ?",
     "photosReady": "{count, plural, one {# photo prête} other {# photos prêtes}}",
     "tiles": {
       "price": "Location",
@@ -2032,7 +2052,7 @@
     "partNone": "Choisir…",
     "planLabel": "Plan du véhicule vu du dessus, flancs dépliés, avant en haut, côté conducteur à gauche",
     "planCaption": "Avant en haut · côté conducteur à gauche",
-    "planHint": "Touchez l’endroit du dégât sur le plan, ou choisissez la partie dans la liste.",
+    "planHint": "Touchez l'endroit, ou choisissez dans la liste.",
     "locationDetail": "Précision",
     "parts": {
       "FRONT_BUMPER": "Pare-chocs avant",
@@ -2062,12 +2082,12 @@
       "REAR_RIGHT_LIGHT": "Feu arrière droit",
       "INTERIOR": "Intérieur (habitacle)"
     },
-    "pickupMileageWrong": "Le kilométrage relevé au départ était faux (erreur de saisie) : enregistrer le retour quand même. Le relevé du départ reste visible, marqué comme erroné.",
+    "pickupMileageWrong": "Le relevé du départ était faux",
     "mileageWrong": "Relevé erroné (constaté au retour)",
-    "earlyReturn": "Retour anticipé : la location se termine maintenant, au lieu du {date}.",
-    "repriceEarly": "Recalculer le prix sur les jours réellement utilisés et corriger la facture. Sans cette case, le prix convenu reste dû.",
+    "earlyReturn": "Retour anticipé (prévu le {date})",
+    "repriceEarly": "Facturer seulement les jours utilisés",
     "afterReturn": "État du véhicule après ce retour",
-    "afterReturnHint": "Disponible : proposé à la location tout de suite. Sinon il reste hors service jusqu'à ce que vous changiez son état depuis sa fiche.",
+    "afterReturnHint": "Autre que « Disponible » : hors service jusqu'à nouvel ordre.",
     "notRecorded": "Non relevé",
     "removePhoto": "Retirer la photo {n}",
     "flow": {
@@ -2094,7 +2114,7 @@
         "extra": "Autre photo"
       },
       "damageTitle": "Dégâts",
-      "damageHint": "Touchez l'endroit abîmé sur le plan. L'avant est en haut.",
+      "damageHint": "Touchez l'endroit abîmé. Avant en haut.",
       "damageAdd": "Ajouter un dégât depuis la liste",
       "damageConfirm": "Ajouter ce dégât",
       "damageCancel": "Annuler",
@@ -2116,7 +2136,7 @@
       "title": "Signature du client",
       "of": "Signature de {name}",
       "statement": "En signant, vous confirmez avoir relu cet état des lieux et y reconnaître l'état du véhicule.",
-      "later": "Sans signature maintenant, elle reste possible plus tard, sur cet appareil ou depuis le compte du client.",
+      "later": "Possible aussi plus tard.",
       "clear": "Effacer",
       "required": "Signez dans le cadre avant de valider.",
       "submit": "Signer l'état des lieux",
@@ -2132,9 +2152,13 @@
       "noticeLink": "Le relire et le signer",
       "errors": {
         "invalid": "La signature n'a pas pu être enregistrée. Rechargez la page et réessayez.",
-        "changed": "L'état des lieux a été complété pendant que vous le lisiez. Relisez-le avant de signer."
-      }
-    }
+        "changed": "État des lieux complété entre-temps : relisez-le avant de signer."
+      },
+      "done": "Signé"
+    },
+    "mileageReminder": "Kilométrage de retour à relever",
+    "mileageToFill": "Km à relever",
+    "saveMileage": "Enregistrer"
   },
   "Reasons": {
     "cancel": {
@@ -2158,7 +2182,7 @@
     }
   },
   "Driver": {
-    "intro": "Ces informations figurent sur le contrat de location. Elles doivent correspondre à votre permis.",
+    "intro": "Comme sur votre permis : elles figurent au contrat.",
     "conditions": "Pour louer, il faut avoir au moins {age} ans et le permis depuis au moins {years} ans. En dessous, certains véhicules restent possibles avec une caution plus élevée.",
     "licenseMissing": "Non renseigné",
     "requiredToBook": "Ces informations sont nécessaires pour réserver.",
@@ -2216,14 +2240,14 @@
     },
     "scan": {
       "identity": "Scanner la pièce d'identité",
-      "identityHint": "Le côté avec les lignes de chevrons (<<<). La photo est lue sur cet appareil et n'est pas conservée.",
+      "identityHint": "Côté avec les chevrons (<<<). Photo lue ici, non gardée.",
       "licenseFront": "Scanner le recto",
       "licenseFrontHint": "Numéro (5) et date d'expiration (4b).",
       "licenseBack": "Scanner le verso",
       "licenseBackHint": "Date d'obtention (colonne 10, ligne B).",
       "reading": "Lecture…",
       "read": "Champs remplis : comparez-les avec l'original.",
-      "failed": "Rien de lisible. Reprenez la photo de près, à plat et sans reflet, ou tapez les champs.",
+      "failed": "Illisible. Reprenez de près, sans reflet, ou tapez les champs.",
       "issuedHint": "Colonne 10, ligne B, au verso. Pas la date 4a du recto."
     }
   },
@@ -2251,7 +2275,7 @@
     "mediator": "Médiateur de la consommation : {mediator}.",
     "legalNotice": "Mentions légales du loueur",
     "driver": "Conducteur",
-    "driverOk": "Vos informations de conducteur sont complètes. Présentez votre permis original à la remise des clés.",
+    "driverOk": "Conducteur complet. Apportez votre permis original.",
     "driverFix": "Compléter mes informations de conducteur",
     "submit": "Commander avec obligation de paiement",
     "submitting": "Envoi…",
@@ -2259,17 +2283,17 @@
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
     "errors": {
       "invalidForm": "Le formulaire est incomplet. Rechargez la page et réessayez.",
-      "termsRequired": "Cochez la case pour accepter les conditions générales de location (elles ont peut-être changé : rechargez la page).",
+      "termsRequired": "Cochez la case pour accepter les conditions générales.",
       "vehicleNotFound": "Ce véhicule n'est plus proposé à la location.",
       "invalidDates": "Les dates de location ne sont pas valides.",
       "startInPast": "Le départ ne peut pas être dans le passé.",
-      "startTooSoon": "Le départ doit être au moins 1 h 30 après maintenant, le temps de préparer le véhicule. Choisissez une heure plus tardive.",
-      "unavailable": "Ce véhicule n'est plus disponible sur ces dates. Choisissez d'autres dates ou un autre véhicule.",
+      "startTooSoon": "Le départ doit être dans 1 h 30 au moins.",
+      "unavailable": "Véhicule pris à ces dates. Changez de dates ou de véhicule.",
       "profileIncomplete": "Vos informations de conducteur sont incomplètes.",
       "tooYoung": "Le conducteur doit avoir au moins {age} ans le jour du départ.",
       "licenseTooRecent": "Le permis doit avoir au moins {years} ans le jour du départ.",
       "licenseExpired": "Votre permis expire avant la fin de la location.",
-      "priceChanged": "Le prix a changé depuis l'affichage de ce récapitulatif. Rechargez la page pour voir le nouveau total, puis commandez à nouveau.",
+      "priceChanged": "Le prix a changé. Rechargez la page, puis commandez à nouveau.",
       "invalidPhone": "Numéro de téléphone invalide.",
       "invalidBirthDate": "Date de naissance invalide.",
       "invalidAddress": "Indiquez votre adresse.",
@@ -2280,29 +2304,29 @@
       "invalidIssueDate": "Date d'obtention du permis invalide.",
       "invalidExpiryDate": "La date d'expiration doit être après la date d'obtention.",
       "invalidContact": "Indiquez votre nom et une adresse e-mail valide.",
-      "emailTaken": "Cette adresse e-mail est celle d'un compte de l'équipe : connectez-vous pour réserver.",
+      "emailTaken": "Adresse d'un membre de l'équipe : connectez-vous.",
       "invalidIdNumber": "Le numéro de pièce d'identité doit compter de 5 à 20 lettres ou chiffres.",
-      "tooManyPending": "Une réservation faite avec cette adresse attend déjà sa confirmation par e-mail. Cliquez sur le lien reçu, ou attendez {minutes} minutes qu'elle expire, avant d'en faire une autre.",
-      "tooManyUpcoming": "Vous avez déjà {max} réservations en ligne à venir. Pour en ajouter une, attendez le départ de l'une d'elles ou appelez l'agence.",
-      "tooLong": "En ligne, une location dure {days} jours au plus. Pour une location plus longue, appelez l'agence.",
-      "tooFarAhead": "En ligne, le départ peut être fixé jusqu'à {months} mois à l'avance. Pour une date plus lointaine, appelez l'agence.",
-      "tooManyOrders": "Trop de commandes envoyées en peu de temps. Réessayez dans une heure ou appelez l'agence.",
-      "accountBeingDeleted": "La suppression du compte de cette adresse est en cours. Annulez-la depuis le lien reçu par e-mail, ou appelez l'agence, pour réserver avec cette adresse.",
-      "paperOverlap": "Cette voiture a déjà une location terminée sur ces dates. Vérifiez les dates ou la voiture choisie.",
-      "emailNotVerified": "Confirmez d'abord votre adresse e-mail : cliquez sur le lien reçu à l'inscription, puis revenez sur cette page.",
-      "paperNotStarted": "Cette location n'a pas encore commencé : choisissez « Simple » en haut de la page pour une réservation à venir.",
+      "tooManyPending": "Une réservation attend déjà votre clic dans l'e-mail reçu, ou expire dans {minutes} minutes.",
+      "tooManyUpcoming": "Déjà {max} réservations à venir. Pour une autre, appelez l'agence.",
+      "tooLong": "{days} jours au plus en ligne. Au-delà, appelez l'agence.",
+      "tooFarAhead": "Départ à {months} mois au plus en ligne. Au-delà, appelez l'agence.",
+      "tooManyOrders": "Trop de commandes. Réessayez dans une heure ou appelez l'agence.",
+      "accountBeingDeleted": "Ce compte est en cours de suppression. Annulez-la par le lien reçu, ou appelez l'agence.",
+      "paperOverlap": "Cette voiture a déjà une location à ces dates.",
+      "emailNotVerified": "Confirmez d'abord votre adresse avec le lien reçu par e-mail.",
+      "paperNotStarted": "Location pas encore commencée : choisissez « Simple » en haut.",
       "paperTooOld": "Une location papier de plus d'un an ne peut pas être saisie.",
       "paperMileage": "Indiquez le kilométrage (nombre entier) relevé sur l'état des lieux papier.",
       "paperFuel": "Indiquez le niveau de carburant, de 0 à 8 huitièmes.",
       "paperReturnMileage": "Le kilométrage au retour ne peut pas être inférieur à celui du départ.",
       "invalidRate": "Le prix par jour n'est pas valide : un montant en euros, par exemple 39,50.",
       "rateNoteRequired": "Indiquez pourquoi le prix par jour diffère du tarif du véhicule.",
-      "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion › Partenaire SAV) : son tarif et son e-mail de facturation.",
+      "partnerMissing": "Renseignez d'abord le partenaire SAV (Gestion).",
       "orderNumberRequired": "Indiquez le n° de bon de commande du partenaire SAV.",
-      "invalidExtras": "Numéro de vol non valide : code de la compagnie puis numéro (ex. AF652, UU975), ou remarque trop longue (500 caractères au plus).",
+      "invalidExtras": "N° de vol invalide (ex. AF652) ou remarque de plus de 500 caractères.",
       "invalidDeliveryFee": "Montant de livraison non valide (en euros, ex. : 48,60).",
-      "signInToBook": "Cette adresse e-mail a déjà un compte : connectez-vous pour réserver (votre voiture et vos dates sont gardées).",
-      "tooManyAttempts": "Trop de réservations envoyées depuis cette connexion. Réessayez dans une heure ou appelez l'agence."
+      "signInToBook": "Cet e-mail a déjà un compte : connectez-vous, vos choix sont gardés.",
+      "tooManyAttempts": "Trop d'essais. Réessayez dans une heure ou appelez l'agence."
     },
     "nightNote": "Départ ou retour entre {from} h et {to} h : la réservation doit d'abord être validée par l'agence. Sans réponse de l'agence dans l'heure qui suit la demande, elle est annulée, sans frais.",
     "booked": {
@@ -2329,8 +2353,8 @@
       "submit": "Bloquer ma caution",
       "later": "Vous pourrez bloquer votre caution en ligne à partir du {date} : une empreinte ne dure que quelques jours.",
       "counterOnly": "Votre caution se dépose au comptoir, à la remise du véhicule : une empreinte sur votre carte, non débitée, libérée après le retour.",
-      "processing": "Merci, votre caution est en cours d'enregistrement. Rechargez la page dans un instant.",
-      "failed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou contactez l'agence.",
+      "processing": "Caution en cours d'enregistrement. Rechargez dans un instant.",
+      "failed": "Paiement non ouvert. Réessayez ou contactez l'agence.",
       "held": "Votre caution est bloquée sur votre carte, non débitée. Votre réservation est confirmée.",
       "onSite": "Votre caution se dépose au comptoir, à la récupération du véhicule : une empreinte sur votre carte, non débitée, libérée après le retour.",
       "captured": "L'agence a retenu {amount} sur votre caution. Le reste a été libéré.",
@@ -2351,20 +2375,20 @@
       },
       "errors": {
         "extensionInvalidDate": "Indiquez une date et une heure de retour valides.",
-        "extensionNotLater": "La nouvelle date de retour doit être après le retour prévu, et dans le futur.",
-        "extensionTooLong": "Une prolongation ne peut pas dépasser 90 jours. Au-delà, faites une nouvelle réservation.",
+        "extensionNotLater": "Le nouveau retour doit être après le retour prévu.",
+        "extensionTooLong": "90 jours au plus. Au-delà, faites une nouvelle réservation.",
         "extensionClosed": "Cette location ne peut plus être prolongée en ligne. Contactez l'agence.",
         "extensionPending": "Une demande de prolongation est déjà en cours.",
         "extensionUnavailable": "Le véhicule n'est pas libre sur les jours demandés.",
-        "extensionTooManyAttempts": "Trop de demandes de prolongation en peu de temps. Réessayez dans une heure ou contactez l'agence.",
+        "extensionTooManyAttempts": "Trop de demandes. Réessayez dans une heure ou contactez l'agence.",
         "statusChanged": "La réservation a changé entre-temps. Rechargez la page."
       },
       "done": "Prolongation confirmée. Vous recevez la confirmation par e-mail.",
       "payOnline": "Payer le supplément de {amount} en ligne",
       "payAtAgency": "Supplément à régler à l'agence.",
       "paid": "Supplément payé, facture disponible ci-dessus.",
-      "paymentProcessing": "Merci, votre paiement est en cours d'enregistrement. Rechargez la page dans un instant.",
-      "paymentFailed": "Le paiement sécurisé n'a pas pu s'ouvrir. Réessayez dans un instant ou réglez à l'agence.",
+      "paymentProcessing": "Paiement en cours d'enregistrement. Rechargez dans un instant.",
+      "paymentFailed": "Paiement non ouvert. Réessayez ou réglez à l'agence.",
       "stripeLabel": "Prolongation, réservation {reference}"
     },
     "conditions": "Conditions",
@@ -2386,14 +2410,14 @@
     "received": {
       "title": "Plus qu'un clic dans vos e-mails",
       "reference": "Référence <code>{reference}</code>.",
-      "step1": "Ouvrez l'e-mail « Confirmez votre réservation » que nous venons de vous envoyer.",
+      "step1": "Ouvrez l'e-mail « Confirmez votre réservation ».",
       "step2": "Cliquez sur le bouton dans les 20 minutes et choisissez votre mot de passe : la réservation est confirmée.",
-      "step3": "Connectez-vous ensuite pour suivre la réservation et signer votre contrat de location.",
+      "step3": "Connectez-vous pour suivre la réservation et signer le contrat.",
       "spam": "Rien reçu ? Regardez dans les indésirables. Sinon, utilisez « Mot de passe oublié » sur la page de connexion avec la même adresse : le lien reçu confirme aussi la réservation.",
       "signIn": "Aller à la connexion",
       "linkStep2": "Cliquez sur « Confirmer ma réservation » dans les 20 minutes : le véhicule vous est réservé.",
       "linkStep3": "Le contrat à signer vous sera envoyé par e-mail. Paiement et caution au comptoir.",
-      "linkSpam": "Rien reçu ? Regardez dans les indésirables, ou appelez l'agence avec votre référence.",
+      "linkSpam": "Rien reçu ? Regardez les indésirables ou appelez l'agence.",
       "cars": "Voir les véhicules",
       "from": "Du {day} à {time}",
       "to": "au {day} à {time}",
@@ -2413,10 +2437,10 @@
       "label": "Code promo",
       "apply": "Appliquer",
       "applied": "Code appliqué : la remise est comptée dans le total.",
-      "notEligible": "Code valable, mais ses conditions ne sont pas remplies pour cette location (durée, jour ou période de départ).",
+      "notEligible": "Code valable, mais conditions non remplies (durée, jour ou période).",
       "tooManyTries": "Trop de codes essayés depuis cette connexion. Réessayez dans une heure.",
-      "notBest": "Code valable, mais une autre offre plus avantageuse s'applique déjà (les remises ne se cumulent pas).",
-      "invalid": "Ce code n'existe pas, a expiré ou ne s'applique pas à cette location (véhicule, durée ou dates)."
+      "notBest": "Code valable, mais une meilleure offre s'applique déjà.",
+      "invalid": "Code inconnu, expiré ou non valable pour cette location."
     },
     "extras": {
       "flightNumber": "N° de vol",
@@ -2471,7 +2495,7 @@
     "atPickup": "à l'agence, au départ",
     "taken": {
       "title": "Cette {model} vient d'être réservée par quelqu'un d'autre",
-      "text": "Rien n'est perdu : vos coordonnées sont gardées. Choisissez une voiture libre aux mêmes dates.",
+      "text": "Vos coordonnées sont gardées. Choisissez une autre voiture.",
       "nothingLeft": "Il n'y a plus de voiture libre à ces dates. Essayez d'autres dates.",
       "total": "{amount} au total",
       "choose": "Choisir",
@@ -2914,7 +2938,8 @@
       "inspection": {
         "pickup": "État des lieux de départ (remise des clés)",
         "return": "État des lieux de retour",
-        "signOnSite": "État des lieux signé par le client sur place"
+        "signOnSite": "État des lieux signé par le client sur place",
+        "mileage": "Kilométrage de retour complété"
       },
       "damage": {
         "report": "Dégât signalé"
@@ -3075,8 +3100,8 @@
   "Security": {
     "title": "Sécurité",
     "navLabel": "Sécurité",
-    "intro": "La vérification en deux étapes protège votre compte même si votre mot de passe est découvert : à chaque connexion, un code à 6 chiffres vous est demandé, affiché par une application sur votre téléphone ou envoyé par e-mail.",
-    "requiredNotice": "Les comptes administrateurs doivent être protégés avant d'accéder au back-office : connectez-vous avec une clé d'accès, ou activez la vérification en deux étapes ci-dessous.",
+    "intro": "Un code à 6 chiffres en plus du mot de passe, par application ou par e-mail.",
+    "requiredNotice": "Obligatoire pour l'équipe : ajoutez une clé d'accès ou la vérification en deux étapes.",
     "status": "Vérification en deux étapes",
     "enabled": "Activée",
     "disabled": "Désactivée",
@@ -3087,33 +3112,33 @@
     "confirmPassword": "Confirmez votre mot de passe pour commencer.",
     "addKey": "Scannez ce QR code avec votre téléphone :",
     "qrLabel": "QR code de configuration de la vérification en deux étapes",
-    "appsHint": "Sur iPhone : ouvrez l'appareil photo, visez le code et touchez « Ajouter le code de validation » (il s'enregistre dans l'app Mots de passe, qui remplira ensuite le code toute seule). Sur Android ou iPhone, Google Authenticator et Microsoft Authenticator conviennent aussi.",
+    "appsHint": "iPhone : visez le code avec l'appareil photo. Sinon, Google ou Microsoft Authenticator.",
     "keyDetails": "Type : basée sur l'heure, 6 chiffres, 30 secondes. Les espaces sont facultatifs.",
-    "openInApp": "Vous êtes déjà sur votre téléphone ? Ajouter directement dans l'application de codes",
+    "openInApp": "Sur votre téléphone ? Ajouter à l'application",
     "manualKey": "Ou saisissez cette clé à la main (« Saisir une clé de configuration ») :",
     "firstCode": "Saisissez le code à 6 chiffres affiché par l'application",
     "activate": "Activer la vérification",
     "backupCodesTitle": "Vos codes de secours",
-    "backupCodesHint": "Conservez ces codes en lieu sûr (gestionnaire de mots de passe, papier) : ils permettent de vous connecter si vous perdez votre téléphone. Chaque code ne sert qu'une fois et ils ne seront plus affichés.",
+    "backupCodesHint": "À garder en lieu sûr : un usage par code, si vous perdez votre téléphone. Ils ne seront plus affichés.",
     "codesSaved": "J'ai conservé mes codes",
     "toAdmin": "Aller au back-office",
-    "disableHint": "Confirmez votre mot de passe pour désactiver la vérification en deux étapes.",
-    "regenerateHint": "Les anciens codes de secours ne fonctionneront plus. Confirmez votre mot de passe.",
+    "disableHint": "Confirmez votre mot de passe pour désactiver.",
+    "regenerateHint": "Les anciens codes ne marcheront plus. Confirmez votre mot de passe.",
     "errors": {
       "wrongPassword": "Mot de passe incorrect.",
       "invalidCode": "Code incorrect. Vérifiez l'heure de votre téléphone et réessayez.",
       "failed": "L'opération a échoué. Réessayez dans quelques minutes.",
-      "invalidEmailCode": "Code incorrect ou expiré. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code."
+      "invalidEmailCode": "Code incorrect ou expiré. Prenez celui du dernier e-mail."
     },
     "enableApp": "Activer avec une application",
     "enableEmail": "Activer avec un code par e-mail",
-    "emailIntro": "À chaque connexion par mot de passe, un code à 6 chiffres vous sera envoyé par e-mail. Pour l'activer, recevez un premier code et saisissez-le.",
+    "emailIntro": "Un code par e-mail à chaque connexion. Recevez le premier pour activer.",
     "emailSent": "Code envoyé sur l'adresse de votre compte. Il est valable 5 minutes.",
     "sendCode": "Envoyer le code",
     "resendCode": "Renvoyer un code",
     "passkeys": {
       "title": "Clés d'accès",
-      "intro": "Connectez-vous avec l'empreinte, le visage ou le code de votre appareil, sans mot de passe. Votre empreinte ne quitte jamais l'appareil.",
+      "intro": "Empreinte, visage ou code de l'appareil, sans mot de passe.",
       "unnamed": "Clé d'accès",
       "addedOn": "Ajoutée le {date}",
       "remove": "Supprimer",
@@ -3125,12 +3150,12 @@
       "add": "Ajouter une clé d'accès",
       "added": "Clé d'accès ajoutée. Vous pouvez l'utiliser à la prochaine connexion.",
       "removed": "Clé d'accès supprimée.",
-      "failed": "L'opération n'a pas abouti. Réessayez, ou vérifiez que votre appareil prend en charge les clés d'accès."
+      "failed": "Échec. Réessayez, ou votre appareil ne prend pas en charge les clés d'accès."
     },
     "banner": {
       "label": "Sécurité du compte administrateur",
       "title": "Back-office verrouillé.",
-      "text": "Pour accéder aux fonctions d'administration, activez la vérification en deux étapes (application ou code par e-mail) ou connectez-vous avec une clé d'accès.",
+      "text": "Pour ouvrir l'administration, ajoutez la vérification en deux étapes ou une clé d'accès.",
       "action": "Sécuriser mon compte"
     }
   },
@@ -3260,7 +3285,7 @@
     "errors": {
       "invalidForm": "Vérifiez les champs du formulaire.",
       "invalidDates": "Dates invalides : la fin doit être après le début.",
-      "bookingConflict": "Le véhicule est réservé sur ce créneau ({references}). Annulez ou déplacez d'abord la réservation, en prévenant le client."
+      "bookingConflict": "Véhicule réservé à ce moment ({references}) : déplacez d'abord la réservation."
     },
     "monthNav": "Changer de mois",
     "edit": "Modifier le rendez-vous"
@@ -3280,12 +3305,12 @@
     "checking": "Vérification de la disponibilité…",
     "available": "Libre à ces dates",
     "unavailable": "Cette voiture n'est pas libre à ces dates.",
-    "unknown": "Disponibilité non vérifiée pour l'instant : elle sera contrôlée à la commande.",
+    "unknown": "Disponibilité vérifiée à la commande.",
     "seeOthers": "Voir les voitures libres à ces dates",
     "book": "Réserver",
     "errors": {
-      "startTooSoon": "En ligne, le départ doit être au moins 1 h 30 après maintenant. Choisissez une heure plus tardive.",
-      "tooLong": "En ligne, une location dure {days} jours au plus. Pour plus longtemps, appelez l'agence.",
+      "startTooSoon": "Le départ doit être dans 1 h 30 au moins.",
+      "tooLong": "{days} jours au plus en ligne. Au-delà, appelez l'agence.",
       "tooFarAhead": "En ligne, le départ peut être fixé jusqu'à {months} mois à l'avance.",
       "endBeforeStart": "Le retour doit être après le départ.",
       "startInPast": "Le départ ne peut pas être dans le passé."
@@ -3361,19 +3386,19 @@
       "ended": "Terminée"
     },
     "errors": {
-      "invalidForm": "Le formulaire est incomplet. Vérifiez le nom, la durée et le choix « S'applique à ».",
+      "invalidForm": "Vérifiez le nom, la durée et « S'applique à ».",
       "invalidPercent": "La remise doit être un nombre entier entre 1 et {max} %.",
       "invalidDates": "Les dates ne sont pas valides : la fin doit être après le début.",
-      "invalidDuration": "La durée maximale doit être un nombre entier, au moins égal à la durée minimale.",
-      "clientNotFound": "Aucun compte client avec cet e-mail. Vérifiez l'adresse (le client doit avoir un compte).",
-      "invalidCode": "Le code doit faire 3 à 30 caractères : lettres, chiffres ou tirets, sans espace ni accent.",
-      "codeTaken": "Ce code est déjà utilisé par une autre remise (même désactivée). Choisissez-en un autre.",
-      "invalidDays": "Jours non valides : choisissez au plus {max} jours précis et des jours de la semaine existants."
+      "invalidDuration": "Durée maximale : un nombre entier, au moins la durée minimale.",
+      "clientNotFound": "Aucun compte client avec cet e-mail.",
+      "invalidCode": "3 à 30 lettres, chiffres ou tirets, sans espace ni accent.",
+      "codeTaken": "Code déjà utilisé par une autre remise.",
+      "invalidDays": "Jours non valides ({max} jours précis au plus)."
     },
     "minDays": "Durée minimale (jours)",
     "maxDays": "Durée maximale (jours)",
     "maxDaysHint": "Vide : pas de maximum. Même valeur que le minimum : durée exacte.",
-    "clientHint": "E-mail du compte. Vide : tous les clients. Une remise personnelle n'est visible que par ce client.",
+    "clientHint": "Vide : tous les clients.",
     "clientAll": "Tous",
     "duration": {
       "any": "Toute durée",
@@ -3384,7 +3409,7 @@
     },
     "requests": {
       "title": "Demandes des clients",
-      "intro": "Ces clients ont déjà réservé et demandent une offre parue depuis. Répondez avant l'encaissement. Aucun e-mail n'est envoyé : le client voit la réponse sur sa réservation.",
+      "intro": "Répondez avant l'encaissement. Le client voit la réponse sur sa réservation, sans e-mail.",
       "booking": "Réservation",
       "vehicle": "Véhicule",
       "price": "Prix demandé",
@@ -3395,11 +3420,11 @@
       "approveConfirm": "Accepter la demande ? Le total de la réservation baisse."
     },
     "announce": "Annoncer ({count})",
-    "announceConfirm": "Envoyer cette offre par e-mail à {count, plural, one {# abonné} other {# abonnés}} ? Cet envoi ne se fait qu'une fois.",
+    "announceConfirm": "Envoyer cette offre à {count, plural, one {# abonné} other {# abonnés}} ? Une seule fois possible.",
     "announcedOn": "Annoncée le {date}",
     "noSubscribers": "Aucun abonné",
     "subscribers": "{count, plural, =0 {Aucun client abonné} one {# client abonné} other {# clients abonnés}} à la newsletter des offres.",
-    "deactivateConfirm": "Désactiver cette remise ? Les prix affichés changent tout de suite ; les réservations déjà prises gardent la leur.",
+    "deactivateConfirm": "Désactiver cette remise ? Les réservations prises la gardent.",
     "guided": {
       "presetsTitle": "Partir d'une offre type",
       "presets": {
@@ -3448,7 +3473,7 @@
         "days": "Des jours précis"
       },
       "summaryTitle": "Résumé",
-      "summaryNote": "C'est la date de départ de la location qui compte. Si plusieurs remises conviennent, le client a la meilleure : elles ne se cumulent pas.",
+      "summaryNote": "La date de départ compte. Remises non cumulées : la meilleure s'applique.",
       "summary": {
         "percent": "−{percent} % sur {scope}",
         "scopeAll": "toute la flotte",
@@ -3474,7 +3499,7 @@
         "auto": "Automatiquement",
         "code": "Avec un code promo"
       },
-      "codeHint": "Le client le saisit sur la page de réservation. Lettres, chiffres et tirets, ex. : ETE2027.",
+      "codeHint": "Lettres, chiffres et tirets, ex. : ETE2027.",
       "generateCode": "Générer un code",
       "dayToAdd": "Jour de départ",
       "addDay": "Ajouter ce jour",
@@ -3501,7 +3526,7 @@
   },
   "Errors": {
     "title": "Une erreur est survenue",
-    "text": "Cette page n'a pas pu s'afficher. Réessayez dans un instant ; vos réservations ne sont pas concernées.",
+    "text": "Page non affichée. Réessayez ; vos réservations sont intactes.",
     "retry": "Réessayer",
     "home": "Retour à l'accueil"
   },
@@ -3511,7 +3536,7 @@
     "subscribe": "Recevoir les offres par e-mail",
     "subscribedSince": "Vous êtes abonné depuis le {date}.",
     "unsubscribe": "Me désabonner",
-    "needsVerifiedEmail": "Confirmez votre adresse e-mail ci-dessus : les offres ne sont envoyées qu'aux adresses confirmées.",
+    "needsVerifiedEmail": "Confirmez d'abord votre adresse e-mail ci-dessus.",
     "legal": "Votre adresse sert uniquement à ces envois et n'est jamais transmise à un tiers pour sa propre prospection.",
     "unsubscribeTitle": "Offres et remises par e-mail",
     "unsubscribeText": "Confirmez pour ne plus recevoir nos offres. Les e-mails liés à vos réservations continueront d'arriver.",
@@ -3539,7 +3564,7 @@
     "unavailable": "Ce véhicule n'est pas disponible sur ces dates.",
     "termsAccepted": "Le client a lu et accepté les conditions générales de location (version {version}). Cette déclaration est enregistrée à votre nom.",
     "submit": "Créer la réservation",
-    "afterSubmit": "La réservation est créée confirmée : caution et paiement au comptoir. Signez le contrat pour l’agence depuis la réservation : le client reçoit alors le lien pour signer à son tour.",
+    "afterSubmit": "Réservation confirmée. Signez ensuite le contrat : le client reçoit son lien.",
     "searchHint": "Un client sans e-mail se retrouve par son nom ou son téléphone.",
     "matches": "Clients trouvés",
     "choose": "Choisir",
@@ -3549,8 +3574,8 @@
     "emailOptional": "E-mail",
     "noEmail": "Pas d'e-mail",
     "paperTitle": "Véhicule sorti",
-    "paperNoteOngoing": "La réservation sera confirmée, caution prise au comptoir, véhicule sorti. Faites le retour dans le site le moment venu. Aucun e-mail n'est envoyé.",
-    "paperNoteFinished": "La location est terminée : elle sera enregistrée comme terminée, sans changer l'état actuel du véhicule. Aucun e-mail n'est envoyé.",
+    "paperNoteOngoing": "Véhicule noté sorti, aucun e-mail. Le retour se fera dans le site.",
+    "paperNoteFinished": "Enregistrée comme terminée, aucun e-mail. L'état du véhicule ne change pas.",
     "pickupKm": "Kilométrage au départ (km)",
     "pickupFuel": "Carburant au départ",
     "returnKm": "Kilométrage au retour (km)",
@@ -3559,56 +3584,56 @@
     "submitPaper": "Enregistrer la location papier",
     "afterPaper": "Gardez le contrat papier signé dans le classeur de l'agence.",
     "rate": "Prix par jour pour cette réservation (€)",
-    "rateHint": "Vide : le tarif du véhicule ({price}) et ses remises. Un autre prix ne vaut que pour cette réservation, sans remise en plus.",
+    "rateHint": "Vide : {price} et ses remises. Un autre prix remplace les remises.",
     "negotiatedRate": "{price} (tarif du véhicule : {usual})",
     "rateNote": "Pourquoi ce prix ?",
-    "rateNoteHint": "Gardé sur la réservation, visible de l'équipe seulement. Ex. : client fidèle, location au mois.",
+    "rateNoteHint": "Visible de l'équipe seulement.",
     "savRate": "{price} (tarif SAV, payé par {partner})",
     "savNoDeposit": "Aucune (véhicule de courtoisie)",
     "orderNumber": "N° de bon de commande du partenaire",
-    "orderNumberHint": "Le bon de commande de {partner} (numéro et immatriculation du véhicule du client) : scannez-le ou tapez-le. Sans lui, la réservation attend dans l’onglet SAV et le contrat ne part pas au client.",
+    "orderNumberHint": "Bon de {partner}, à scanner ou taper. Sans lui, la réservation attend dans l'onglet SAV.",
     "placesTitle": "Lieux de départ et de retour",
     "places": {
       "pickup": "Livraison du véhicule (lieu de départ)",
       "dropoff": "Récupération du véhicule (lieu de retour)",
       "agency": "À l'agence",
-      "hint": "Vide : à l'agence. Le lieu figure sur le contrat ; un changement plus tard passe par un avenant."
+      "hint": "Vide : à l'agence."
     },
     "delivery": {
       "fee": "Frais de livraison et reprise (€)",
-      "feeHint": "Vide : le prix calculé (kilomètres aller-retour × tarif + forfait par trajet, réglés dans « Livraison »). Tapez un autre montant si vous en convenez avec le client.",
+      "feeHint": "Vide : prix calculé. Sinon, le montant convenu.",
       "row": "Livraison et reprise",
       "distance": "{place} : {km} km depuis l'agence (route).",
-      "unverified": "{place} : adresse non vérifiable par l'API des adresses. Gardée telle quelle ; seul le forfait est compté, ajustez le montant si besoin."
+      "unverified": "{place} : adresse non vérifiée, forfait seul. Ajustez si besoin."
     },
     "daysAtReturn": "Calculés à la restitution",
-    "openEndHint": "Location SAV : laissez vide si la date de retour n'est pas connue. Le véhicule reste bloqué jusqu'à sa réception.",
+    "openEndHint": "Vide : retour inconnu, véhicule bloqué jusqu'à sa réception.",
     "firstName": "Prénom",
     "lastName": "Nom",
     "blocked": {
       "hold": "Véhicule en état « {state} » : remettez-le en service depuis sa fiche.",
-      "out": "Véhicule encore sorti avec la réservation {reference} : enregistrez d'abord son retour.",
+      "out": "Encore sorti avec {reference} : enregistrez d'abord son retour.",
       "majorDamage": "Dégât majeur non réparé sur ce véhicule.",
       "booking": "Réservation {reference} : {period}.",
       "appointment": "{kind} : {period}.",
       "openVehicle": "Ouvrir la fiche du véhicule"
     },
-    "holdUntil": "Prêt sans date de fin : la voiture doit être revenue avant le {date} ({what}).",
+    "holdUntil": "Sans date de fin : à rendre avant le {date} ({what}).",
     "underAge": "Le conducteur a moins de {age} ans.",
-    "driverIncompleteAlert": "Fiche conducteur incomplète : complétez les étapes « Client » et « Permis ».",
+    "driverIncompleteAlert": "Conducteur incomplet : étapes « Client » et « Permis ».",
     "recentLicense": "Le conducteur a son permis depuis moins de {years} ans.",
     "kind": {
       "label": "Type de réservation",
       "simple": "Simple",
       "simpleHint": "Location à venir, au comptoir ou par téléphone.",
       "sav": "SAV",
-      "savHint": "Véhicule de courtoisie Citroën : payé par le partenaire, sans caution ni remise, date de retour facultative.",
+      "savHint": "Payé par le partenaire, sans caution. Retour facultatif.",
       "paper": "Déjà en cours",
-      "paperHint": "Location signée sur contrat papier, déjà commencée ou terminée (jusqu'à un an)."
+      "paperHint": "Contrat papier, location déjà commencée ou terminée."
     },
     "drafts": {
       "title": "Brouillons",
-      "intro": "Réservations commencées et pas encore passées. Elles ne bloquent aucun véhicule et sont gardées {days} jours.",
+      "intro": "Gardés {days} jours, sans bloquer de véhicule.",
       "noVehicle": "Véhicule pas encore choisi",
       "dates": "Du {start} au {end}",
       "from": "À partir du {start}",
@@ -3618,17 +3643,17 @@
       "deleteConfirm": "Supprimer le brouillon de {name} ?",
       "save": "Enregistrer en brouillon",
       "saved": "Brouillon enregistré.",
-      "saveHint": "À reprendre plus tard, sur n'importe quel appareil. Ne bloque pas le véhicule."
+      "saveHint": "Ne bloque pas le véhicule."
     },
     "paperDefaultName": "Locations en cours (contrat papier)",
-    "paperNote": "Seulement le véhicule et ses dates : enregistré pour savoir quel véhicule est sorti. Ni client, ni fiche conducteur, ni relevés.",
+    "paperNote": "Véhicule et dates seulement.",
     "paperSav": "Véhicule de courtoisie (SAV)",
-    "paperSavHint": "Payé par le partenaire, sans caution. Date de retour facultative ; le bon de commande peut venir plus tard (onglet SAV).",
+    "paperSavHint": "Payé par le partenaire, sans caution. Le bon peut venir plus tard.",
     "paperSubmit": "Enregistrer",
     "licenseStep": "Le permis",
     "toLicense": "Continuer : le permis",
     "toVehicle": "Continuer : le véhicule",
-    "emailNote": "Le client y reçoit le contrat et de quoi choisir son mot de passe. Sans e-mail : documents sur papier.",
+    "emailNote": "Pour recevoir le contrat. Sans e-mail : sur papier.",
     "stage": {
       "count": "Étape {n} sur {total}",
       "client": "Client",
@@ -3652,9 +3677,9 @@
       "lateReturn": "Véhicule non rendu"
     },
     "inspectionDue": "Contrôle technique à faire avant le {date}.",
-    "inspectionOverdue": "Contrôle technique dépassé depuis le {date} : à ne pas louer sans le refaire.",
+    "inspectionOverdue": "Contrôle technique dépassé depuis le {date}",
     "insuranceDue": "Assurance à renouveler avant le {date}.",
-    "insuranceExpired": "Assurance terminée depuis le {date} : à ne pas louer sans nouvelle attestation.",
+    "insuranceExpired": "Assurance terminée depuis le {date}",
     "insuranceMissing": "Assurance non renseignée (n° de contrat et date de fin).",
     "insuranceLine": "Assurance : {insurer} · N° {policy} · Franchise : {excess} · Jusqu'au {until}",
     "serviceDue": "Révision à {due} km (compteur : {km} km).",
@@ -3662,11 +3687,11 @@
     "notFilled": "non renseigné",
     "vehicleLine": "Contrôle technique : {inspection} · Compteur : {km} km · Prochaine révision : {next} km",
     "calendarTitle": "Google Agenda",
-    "calendarHelp": "Dans Google Agenda : Autres agendas, +, À partir de l'URL, puis collez cette adresse. Les départs, retours, rendez-vous, contrôles et révisions s'y afficheront. Google met plusieurs heures à prendre en compte un changement : pour le temps réel, utilisez cette page.",
-    "calendarSecret": "Cette adresse donne accès au calendrier sans connexion : ne la partagez qu'avec l'équipe. Il n'y figure ni nom ni téléphone de client.",
-    "calendarSynced": "Les départs, retours, rendez-vous, contrôles et révisions s’écrivent directement dans l’agenda Google de l’agence, environ 10 secondes après chaque changement : réservation, signature, annulation, nouvelles dates. Sur téléphone, l’appli Google Agenda les affiche à sa prochaine synchronisation, en général en moins d’une minute. Il n’y figure ni nom ni téléphone de client.",
+    "calendarHelp": "Google Agenda : Autres agendas, +, À partir de l'URL, puis collez l'adresse. Mise à jour en quelques heures.",
+    "calendarSecret": "Adresse à garder dans l'équipe : elle s'ouvre sans connexion. Aucun nom de client dedans.",
+    "calendarSynced": "Mis à jour environ 10 secondes après chaque changement. Aucun nom de client dedans.",
     "calendarLastSync": "Dernière mise à jour de l’agenda : {when}.",
-    "calendarSyncFailing": "La dernière mise à jour de l’agenda Google a échoué, nouvel essai dans 5 minutes. Si cela dure, vérifiez que l’agenda est toujours partagé avec le compte de service.",
+    "calendarSyncFailing": "Mise à jour échouée, nouvel essai dans 5 minutes. Si cela dure, vérifiez le partage de l'agenda.",
     "calendarOff": "Le flux n'est pas activé : renseignez la variable CALENDAR_FEED_SECRET.",
     "openPlanning": "Voir le planning",
     "feed": {
@@ -3734,7 +3759,7 @@
         "insurance": "Assurance"
       },
       "hints": {
-        "release": "Rendus et pas encore contrôlés : ils ne sont pas proposés aux clients tant que l'agence ne les remet pas en service.",
+        "release": "Rendus, pas encore remis en service.",
         "damage": "Un dégât majeur n'est pas réparé : le véhicule ne peut pas sortir.",
         "inspection": "Contrôle technique dépassé ou à faire dans les 30 jours.",
         "service": "Révision dépassée ou à moins de 1 000 km.",
@@ -4021,7 +4046,7 @@
   "LegalAdmin": {
     "title": "Documents juridiques",
     "nav": "Documents juridiques",
-    "intro": "Les contrats et factures déjà émis gardent le texte en vigueur au moment de leur émission : vos modifications ne valent que pour les suivants.",
+    "intro": "Vos changements valent pour les prochains contrats et factures seulement.",
     "tabs": {
       "terms": "CGL",
       "signature": "Signature",
@@ -4029,13 +4054,13 @@
     },
     "saved": {
       "legal": "Mentions légales enregistrées.",
-      "terms": "Nouvelle version des CGL publiée. Elle s'applique dès maintenant aux nouvelles réservations.",
+      "terms": "Nouvelles CGL publiées et en vigueur.",
       "signature": "Signature de Locali enregistrée."
     },
     "terms": {
       "title": "Conditions générales de location",
       "current": "Version en vigueur : {version} du {date}",
-      "builtIn": "Texte d'origine : aucune version n'a encore été publiée depuis l'administration.",
+      "builtIn": "Texte d'origine, jamais modifié ici.",
       "new": "Rédiger une nouvelle version",
       "view": "Voir la page publique"
     },
@@ -4052,7 +4077,7 @@
     "legal": {
       "mediatorMissing": "Médiateur de la consommation non renseigné : il est obligatoire (code de la consommation, art. L612-1) et doit figurer sur le récapitulatif, l'e-mail de commande et le contrat. Saisissez-le dans l'onglet Mentions légales dès l'adhésion.",
       "title": "Mentions légales",
-      "intro": "Ces informations s'affichent sur la page Mentions légales et sont recopiées sur chaque nouveau contrat et chaque nouvelle facture. Laissez vide ce qui n'est pas encore connu : le site affiche « À compléter ».",
+      "intro": "Affichées sur les Mentions légales et recopiées sur chaque contrat et facture. Vide : « À compléter ».",
       "save": "Enregistrer les mentions légales"
     },
     "fields": {
@@ -4074,10 +4099,10 @@
     },
     "editor": {
       "title": "Nouvelle version des CGL",
-      "intro": "Le texte de départ est la version en vigueur. À la publication, elle s'applique aussitôt aux nouvelles réservations ; une réservation passée garde la version que le client a acceptée. Les clients en train de réserver devront cocher à nouveau la case.",
+      "intro": "Publier s'applique aussitôt aux nouvelles réservations. Les anciennes gardent leur version.",
       "format": "Format : chaque article commence par une ligne « ## Titre de l'article », les paragraphes sont séparés par une ligne vide. Balises possibles : {tags} (gras et liens vers les mentions légales, les CGL et la confidentialité).",
       "version": "Numéro de version",
-      "versionHint": "Supérieur à la version en vigueur ({current}), par exemple 1.0 pour la version définitive.",
+      "versionHint": "Supérieur à {current}, par exemple 1.0.",
       "draft": "Texte provisoire (bandeau d'avertissement sur le site)",
       "fr": "Texte en français",
       "en": "Texte en anglais",
@@ -4094,7 +4119,7 @@
     },
     "agencySignature": {
       "title": "Signature de Locali",
-      "intro": "Dessinée une fois par le propriétaire, elle est apposée sur chaque contrat signé pour l’agence, y compris automatiquement à l’enregistrement d’une réservation prise par l’agence. Les contrats déjà signés gardent la leur.",
+      "intro": "Apposée sur chaque contrat signé pour l'agence, y compris automatiquement. Les contrats signés gardent la leur.",
       "none": "Pas encore de signature : chaque contrat se signe à la main.",
       "current": "Signature actuelle, enregistrée par {name} le {date} :",
       "draw": "Signature de Locali",
@@ -4109,23 +4134,23 @@
   "DocumentsAdmin": {
     "nav": "Documents PDF",
     "title": "Documents PDF",
-    "intro": "En-tête, pied de page, textes et clauses des contrats et factures en PDF, joints aux e-mails. Chaque publication est une nouvelle version : les documents déjà émis gardent la leur.",
+    "intro": "Présentation et textes des contrats et factures PDF. Les documents émis ne changent pas.",
     "tabs": {
       "look": "En-tête et pied",
       "contract": "Contrat",
       "booking": "Documents d'une réservation",
       "history": "Historique"
     },
-    "saved": "Nouvelle version publiée. Elle s'applique aux documents émis à partir de maintenant.",
+    "saved": "Version publiée, pour les prochains documents.",
     "current": "Version en vigueur : n° {version}, publiée le {date} par {name}.",
-    "builtIn": "Aucune version publiée : les documents utilisent la présentation par défaut.",
+    "builtIn": "Aucune version publiée : présentation par défaut.",
     "frozen": "Les documents déjà émis gardent leur version.",
     "sections": {
       "header": "En-tête",
       "footer": "Pied de page",
-      "footerHint": "Mentions légales imprimées en bas de chaque page (forme juridique, capital, RCS…).",
+      "footerHint": "En bas de chaque page.",
       "invoice": "Factures",
-      "invoiceHint": "Un texte en haut de la facture et un autre à la fin, après les mentions obligatoires.",
+      "invoiceHint": "Un texte en haut, un autre à la fin de la facture.",
       "contractTexts": "Textes du contrat",
       "clauses": "Clauses particulières"
     },
@@ -4133,7 +4158,7 @@
       "logo": "Logo",
       "accent": "Couleur d'accent",
       "contact": "Coordonnées de l'agence",
-      "contactHint": "Imprimées en haut à droite, une information par ligne, la même dans les deux langues. Vide : rien n'est imprimé.",
+      "contactHint": "En haut à droite, une information par ligne. Vide : rien.",
       "footer": "Pied de page en {lang}",
       "invoiceIntro": "Haut de la facture en {lang}",
       "invoiceClosing": "Fin de la facture en {lang}",
@@ -4158,10 +4183,10 @@
       "orangeDense": "Orange foncé",
       "ink": "Encre"
     },
-    "contractWarning": "Ces textes et clauses s'ajoutent aux CGL. Ils sont recopiés dans chaque contrat créé après la publication et la signature les couvre. Les contrats déjà créés ne changent pas : pour l'un d'eux, ajoutez un avenant.",
+    "contractWarning": "Ajoutés aux CGL dans les prochains contrats. Pour un contrat existant : un avenant.",
     "preview": {
       "locale": "Langue de l'aperçu",
-      "hint": "L'aperçu s'ouvre dans un nouvel onglet, sur un document fictif. Rien n'est publié.",
+      "hint": "Sur un document fictif. Rien n'est publié.",
       "contract": "Aperçu du contrat",
       "invoice": "Aperçu de la facture"
     },
@@ -4173,7 +4198,7 @@
       "tooLong": "Un texte dépasse la longueur permise."
     },
     "history": {
-      "empty": "Aucune version publiée : les documents utilisent la présentation par défaut.",
+      "empty": "Aucune version publiée.",
       "columns": {
         "version": "Version",
         "date": "Publiée le",
@@ -4191,8 +4216,8 @@
       "lookupPlaceholder": "LOC-XXXXXX",
       "search": "Chercher",
       "notFound": "Aucune réservation avec la référence « {reference} ».",
-      "frozenNotice": "Un document émis ne se modifie jamais : une facture se corrige par un avoir et une nouvelle facture, un contrat par un avenant. Le PDF corrigé est produit ensuite et peut être renvoyé d'ici.",
-      "noEmail": "Ce client n'a pas d'adresse e-mail : les documents ne peuvent pas lui être envoyés.",
+      "frozenNotice": "Un document émis ne se modifie pas : avoir et nouvelle facture, ou avenant.",
+      "noEmail": "Client sans e-mail : envoi impossible.",
       "contract": "Contrat",
       "contractLine": "{number}, créé le {date}",
       "amendments": "{count, plural, =0 {aucun avenant} one {# avenant} other {# avenants}}",
@@ -4244,14 +4269,14 @@
   },
   "MaintenanceAdmin": {
     "title": "Mode maintenance",
-    "intro": "Pendant une maintenance, les visiteurs et les clients voient la page « Site en maintenance » et ne peuvent plus réserver. L'équipe garde l'accès à l'administration et à la connexion.",
+    "intro": "Les clients voient « Site en maintenance » et ne réservent plus. L'équipe garde son accès.",
     "stateTitle": "État du site",
     "state": "Site public",
     "on": "En maintenance",
     "off": "Ouvert",
     "since": "Depuis",
     "by": "Activé par",
-    "onHint": "Le changement s'applique en quelques secondes, sur toutes les pages publiques et l'espace client.",
+    "onHint": "Appliqué en quelques secondes.",
     "offHint": "Rouvrir le site rend aussitôt les pages et la réservation aux clients.",
     "turnOn": "Mettre le site en maintenance",
     "turnOff": "Rouvrir le site",
@@ -4264,8 +4289,8 @@
       "new": "Signaler",
       "mine": "Mes signalements"
     },
-    "formIntro": "Dites ce que vous faisiez et ce qui s'est passé. La page et l'appareil sont ajoutés automatiquement.",
-    "privacy": "Pas de données de clients (nom, téléphone, permis) : le développeur n'y a pas accès.",
+    "formIntro": "Ce que vous faisiez, ce qui s'est passé. La page est jointe.",
+    "privacy": "Pas de nom, téléphone ni permis de client.",
     "page": "Page concernée",
     "lastPage": "Dernière page ouverte ({page})",
     "otherPage": "Autre page (saisir l'adresse)",
@@ -4295,7 +4320,7 @@
       "IN_PROGRESS": "En cours",
       "FIXED": "Corrigé"
     },
-    "developerScope": "Les signalements de l'équipe. Ce compte n'a accès à aucune donnée du site : ni clients, ni véhicules, ni réservations."
+    "developerScope": "Signalements de l'équipe, sans aucune donnée du site."
   },
   "CustomerAdmin": {
     "title": "Fiche client",
@@ -4394,7 +4419,7 @@
     "passkeysCount": "{count, plural, =0 {Aucune clé} one {# clé} other {# clés}}",
     "twoFactorOn": "Activée",
     "twoFactorOff": "Désactivée",
-    "twoFactorTip": "Conseillé : la vérification en deux étapes protège votre compte même si votre mot de passe est découvert.",
+    "twoFactorTip": "Conseillé, même avec un bon mot de passe.",
     "levelGood": "Bien protégé",
     "levelBasic": "Protection simple"
   },
@@ -4488,7 +4513,7 @@
   "AdminEmails": {
     "nav": "E-mails",
     "title": "E-mails envoyés aux clients",
-    "intro": "Modifiez le texte des e-mails automatiques et voyez à côté (en dessous sur téléphone) ce que le client reçoit. Les valeurs entre accolades ('{name}', '{reference}'…) sont remplacées à l'envoi : vous pouvez les déplacer ou les retirer, pas en inventer. Les e-mails déjà envoyés ne changent pas.",
+    "intro": "L'aperçu montre ce que le client reçoit. Les valeurs entre accolades ('{name}'…) se déplacent ou se retirent, sans en inventer.",
     "changed": "Modifié",
     "groups": {
       "account": "Compte",
@@ -4589,9 +4614,9 @@
     "errors": {
       "empty": "Le champ « {field} » est vide.",
       "tooLong": "Le champ « {field} » est trop long (2 000 caractères au plus).",
-      "unknownValue": "Le champ « {field} » utilise une valeur que cet e-mail ne fournit pas : {values}.",
-      "missingValue": "Le champ « {field} » doit garder ces valeurs, obligatoires dans cet e-mail : {values}.",
-      "invalidSyntax": "Le champ « {field} » contient une accolade mal fermée. Écrivez les valeurs entre accolades, sans espace.",
+      "unknownValue": "« {field} » : valeur inconnue pour cet e-mail, {values}.",
+      "missingValue": "« {field} » doit garder {values}.",
+      "invalidSyntax": "« {field} » : accolade mal fermée.",
       "invalidForm": "Le formulaire est incomplet. Rechargez la page.",
       "sendFailed": "L'e-mail de test n'est pas parti. Vérifiez l'envoi d'e-mails du serveur."
     },
@@ -4632,11 +4657,11 @@
           },
           "checklist": {
             "title": "La liste du jour",
-            "body": "Sur la fiche, ces étapes se font dans l'ordre : permis validé, caution, paiement, puis état des lieux de départ. Tant qu'une étape manque, la remise des clés est bloquée et la fiche dit pourquoi."
+            "body": "Une étape à la fois : permis, caution, paiement, véhicule, état des lieux, contrat. Les numéros en haut ouvrent chaque étape."
           },
           "licence": {
             "title": "Le permis",
-            "body": "Comparez le permis original avec le numéro affiché, puis cliquez sur « Vérifier » : l'étape passe à OK. Si le client n'a pas saisi son numéro, recopiez-le d'abord depuis l'original. Sans ce clic, la remise des clés reste bloquée."
+            "body": "Comparez avec l'original, puis « J'ai vérifié l'original ». Sans cela, les clés restent bloquées. La photo du permis s'ajoute ici."
           },
           "deposit": {
             "title": "La caution",
@@ -4652,7 +4677,7 @@
           },
           "return": {
             "title": "Le retour",
-            "body": "Au retour : kilométrage (jamais inférieur au départ), carburant, photos et dégâts constatés. La location se termine et la voiture passe « à remettre en service »."
+            "body": "Carburant, photos et dégâts. Le kilométrage peut attendre : un rappel reste dans les tâches."
           },
           "afterReturn": {
             "title": "État après le retour",
@@ -4780,7 +4805,7 @@
       "billingEmail": "E-mail de facturation",
       "dailyRate": "Tarif SAV par jour (€ TTC)"
     },
-    "rateHint": "Le même pour toutes les voitures de courtoisie. Un changement vaut pour les prochaines réservations SAV ; les factures déjà émises ne changent pas.",
+    "rateHint": "Pour les prochaines réservations SAV seulement.",
     "save": "Enregistrer",
     "saved": "Partenaire enregistré.",
     "errors": {
@@ -4793,7 +4818,7 @@
     "sectionTitle": "Documents numérisés",
     "start": "Scanner un document",
     "addPage": "Ajouter une page",
-    "cornersHelp": "Placez les quatre ronds orange aux coins de la feuille (au doigt, à la souris, ou avec les flèches du clavier ; Maj pour aller plus vite). La page sera redressée.",
+    "cornersHelp": "Placez les ronds aux coins de la feuille.",
     "corners": {
       "topLeft": "Coin haut gauche",
       "topRight": "Coin haut droit",
@@ -4819,27 +4844,27 @@
     "kinds": {
       "SUPPLIER_INVOICE": {
         "title": "Factures fournisseurs",
-        "intro": "Garage, pièces, carburant, assurance… pour ce véhicule. Conservées 10 ans.",
+        "intro": "Garage, pièces, carburant… Gardées 10 ans.",
         "document": "Facture fournisseur"
       },
       "VEHICLE_DOCUMENT": {
         "title": "Documents du véhicule",
-        "intro": "Carte grise, procès-verbal de contrôle technique, attestation d’assurance… pour ce véhicule.",
+        "intro": "Carte grise, contrôle technique, assurance…",
         "document": "Document du véhicule"
       },
       "SERVICE_ORDER": {
         "title": "Bon de commande du partenaire",
-        "intro": "Le bon de commande du SAV pour ce véhicule de courtoisie : gardé avec la réservation, il justifie la facture du partenaire.",
+        "intro": "Joint à la facture du partenaire.",
         "document": "Bon de commande"
       },
       "DRIVER_LICENSE": {
-        "title": "Permis de conduire (facultatif)",
-        "intro": "Photo du permis, recto et verso. Facultative : gardée un an après la location, visible par l'équipe des réservations seulement, jamais envoyée par e-mail.",
+        "title": "Photo du permis",
+        "intro": "Recto et verso. Facultatif, gardé 1 an.",
         "document": "Permis de conduire"
       },
       "IDENTITY_DOCUMENT": {
-        "title": "Pièce d'identité (facultatif)",
-        "intro": "Carte d'identité ou passeport, recto et verso. Facultative : gardée un an après la location, visible par l'équipe des réservations seulement, jamais envoyée par e-mail.",
+        "title": "Pièce d'identité",
+        "intro": "Recto et verso. Facultatif, gardé 1 an.",
         "document": "Pièce d'identité"
       }
     },
@@ -5035,7 +5060,7 @@
     "example": "Exemple avec ces prix : Saint-Denis → Saint-Paul, environ {km} km aller-retour : {price}.",
     "day": "De jour",
     "night": "De nuit",
-    "nightHint": "Livraison ou reprise entre 19 h et 7 h (heure de l'agence) : ces prix remplacent ceux de jour pour ce trajet.",
+    "nightHint": "De 19 h à 7 h, à la place des prix de jour.",
     "nightExample": "Exemple de nuit ({from} h – {to} h) : environ {km} km aller-retour : {price}."
   },
   "StaffAlerts": {
@@ -5043,7 +5068,7 @@
     "disable": "Couper les alertes sur cet appareil",
     "enabled": "Alertes activées sur cet appareil.",
     "denied": "Notifications refusées par le navigateur : autorisez-les dans ses réglages.",
-    "unsupported": "Ce navigateur ne reçoit pas de notifications (sur iPhone, ouvrez le site depuis l'écran d'accueil).",
+    "unsupported": "Non pris en charge ici. Sur iPhone : ouvrez le site depuis l'écran d'accueil.",
     "failed": "Impossible d'activer les alertes. Réessayez.",
     "menuHint": "Une notification à chaque nouvelle réservation, sur cet appareil."
   },
@@ -5067,7 +5092,7 @@
     "openFile": "Ouvrir la réservation",
     "handOver": "Remettre le véhicule",
     "receive": "Valider la réception",
-    "receiveHint": "L'état des lieux de retour vaut réception : la facture part alors au partenaire.",
+    "receiveHint": "Le retour envoie la facture au partenaire.",
     "invoice": "Facture {number}",
     "confirm": "Valider le bon de commande",
     "confirmed": "Bon de commande validé : contrat envoyé au client.",
@@ -5078,17 +5103,17 @@
       "scan": "Importer le bon (photo ou PDF)",
       "reading": "Lecture du bon…",
       "read": "Bon lu : vérifiez le numéro, l'immatriculation et l'ordre de réparation.",
-      "readFailed": "Lecture impossible : tapez le numéro, l'immatriculation et l'ordre de réparation.",
+      "readFailed": "Illisible : tapez les trois numéros.",
       "photo": "Prendre en photo",
       "imported": "Bon importé : tapez le numéro, l'immatriculation et l'ordre de réparation.",
-      "badFile": "Ce fichier ne peut pas être gardé : prenez le bon en photo ou importez une photo ou une capture d'écran (PDF simple de 15 Mo au plus)."
+      "badFile": "Fichier refusé : prenez une photo, ou un PDF simple de 15 Mo au plus."
     },
     "errors": {
       "orderNumberRequired": "Indiquez le numéro du bon de commande.",
       "plateRequired": "Indiquez l'immatriculation du véhicule du client (par exemple AB-123-CD).",
       "repairOrderRequired": "Indiquez le n° d'ordre de réparation.",
       "notPending": "Cette réservation n'attend plus de bon de commande.",
-      "scanRefused": "La photo du bon n'a pas pu être gardée : rien n'est validé. Reprenez la photo, ou validez sans elle et ajoutez-la depuis la réservation."
+      "scanRefused": "Photo refusée, rien n'est validé. Reprenez-la, ou validez sans."
     }
   },
   "CalendarAccess": {
@@ -5215,7 +5240,6 @@
     "next": "E-mails plus anciens",
     "newest": "Revenir aux plus récents",
     "bookingTitle": "E-mails envoyés",
-    "bookingEmpty": "Aucun e-mail envoyé pour cette réservation.",
     "templates": {
       "test": "E-mail d'essai",
       "staffNewBooking": "Alerte équipe : nouvelle réservation",
@@ -5261,7 +5285,8 @@
       "nextWeek": "La semaine prochaine",
       "thisMonth": "Plus tard ce mois-ci",
       "later": "Plus tard"
-    }
+    },
+    "mileage": "Kilométrage de retour à relever"
   },
   "ClientEnvironment": {
     "nav": "Environnement client",

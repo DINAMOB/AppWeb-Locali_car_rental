@@ -1,58 +1,69 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/admin/action-button";
+import { FileFold } from "@/components/admin/file-fold";
+import { InvoiceCopyForm } from "@/components/admin/invoice-copy-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { InvoiceLinks } from "@/components/invoice-links";
-import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, SUBSECTION_TITLE } from "@/components/ui";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
 import type { AdminPermission } from "@/server/roles";
-import { correctInvoiceAction, settleBalanceAction } from "../actions";
-import { BookingChanges, type Replacements } from "./changes";
-import { BookingExtensionsBlock } from "./extensions";
+import { listChargeProposals } from "@/server/return-charges";
+import { correctInvoiceAction, sendInvoiceCopiesAction, settleBalanceAction } from "../actions";
 import { BookingReturnCharges } from "./return-charges";
 import { BookingDeposit } from "./deposit";
-import {
-  depositInSteps,
-  PANEL_CLASS,
-  type BookingExtensions,
-  type BookingFileData,
-  type BookingState,
-} from "./state";
+import { depositInSteps, type BookingFileData, type BookingState } from "./state";
 
 /**
- * Deposit once the car is out, extensions, payments, invoices, then the changes still allowed:
- * one panel. The payment itself is one of the steps (steps.tsx).
+ * Deposit once the car is out, payments, return fees, invoices and their copies: one block, open
+ * while something is left to settle. The payment itself is one of the steps (steps.tsx).
  */
 export async function BookingMoney({
   booking,
   state,
-  extensions,
-  replacements,
   locale,
   allowed,
   correctInvoiceOpen = false,
 }: {
   booking: BookingFileData;
   state: BookingState;
-  extensions: BookingExtensions;
-  replacements: Replacements;
   locale: string;
   allowed: (permission: AdminPermission) => boolean;
   correctInvoiceOpen?: boolean;
 }) {
-  const [ta, format] = await Promise.all([getTranslations("Admin"), getFormatter()]);
-  const { pickedUp, paid, paidCents, rentalTotalCents, reschedulable } = state;
+  const { paid, paidCents, rentalTotalCents } = state;
+  // Until the keys go out the deposit is one of the steps; a courtesy car has none.
+  const showDeposit = !booking.billedToPartner && !depositInSteps(booking, state);
+  if (!showDeposit && !paid && booking.payments.length === 0) return null;
+  const canCharge = allowed("BOOKINGS");
+  const [ta, format, proposals] = await Promise.all([
+    getTranslations("Admin"),
+    getFormatter(),
+    // Nothing for a rental that cannot be charged (listChargeProposals).
+    canCharge && state.returned ? listChargeProposals(booking.id) : [],
+  ]);
   const balanceCents = rentalTotalCents - paidCents;
+  const unsettled = paid && balanceCents !== 0 && paidCents > 0;
   return (
-    <div className={`${PANEL_CLASS} space-y-4 [&>*:first-child]:border-t-0 [&>*:first-child]:pt-0`}>
-      {/* Until the keys go out the deposit is one of the steps above (steps.tsx). */}
-      {!depositInSteps(booking, state) && (
+    <FileFold
+      id="money"
+      title={ta("bookingFile.moneyTitle")}
+      aside={
+        unsettled
+          ? ta(balanceCents > 0 ? "bookingFile.toPay" : "bookingFile.toRefund", {
+              amount: formatCents(format, Math.abs(balanceCents)),
+            })
+          : paid && formatCents(format, booking.billedToPartner ? rentalTotalCents : paidCents)
+      }
+      tone={unsettled ? "warning" : "plain"}
+      open={unsettled || correctInvoiceOpen || proposals.length > 0}
+    >
+      {showDeposit && (
         <div id="deposit" className="scroll-mt-24 space-y-3">
-          <h2 className={SECTION_TITLE}>{ta("bookingFile.depositTitle")}</h2>
+          <h3 className={SUBSECTION_TITLE}>{ta("bookingFile.depositTitle")}</h3>
           <BookingDeposit booking={booking} state={state} />
         </div>
       )}
-      <BookingExtensionsBlock booking={booking} state={state} extensions={extensions} />
       {booking.payments.map((p) => (
         <p key={p.id} className="text-sm">
           {p.method === "ONLINE"
@@ -68,8 +79,13 @@ export async function BookingMoney({
               })}
         </p>
       ))}
-      <BookingReturnCharges booking={booking} state={state} canEdit={allowed("BOOKINGS")} />
-      {paid && balanceCents !== 0 && paidCents > 0 && (
+      <BookingReturnCharges
+        booking={booking}
+        state={state}
+        canEdit={canCharge}
+        proposals={proposals}
+      />
+      {unsettled && (
         // Dates or price changed after payment: what the counter still has to settle. Compared
         // with the rental's own total: an extension billed apart is paid in its own block.
         <div id="balance" className="scroll-mt-24 space-y-3">
@@ -80,7 +96,7 @@ export async function BookingMoney({
               diff: formatCents(format, Math.abs(balanceCents)),
             })}
           </p>
-          {!booking.billedToPartner && allowed("BOOKINGS") && (
+          {!booking.billedToPartner && canCharge && (
             <PaymentForm
               kind={balanceCents > 0 ? "balance" : "refund"}
               total={formatCents(format, Math.abs(balanceCents))}
@@ -93,6 +109,9 @@ export async function BookingMoney({
         </div>
       )}
       <InvoiceLinks bookingId={booking.id} />
+      {paid && canCharge && (
+        <InvoiceCopyForm action={sendInvoiceCopiesAction.bind(null, booking.id, locale)} />
+      )}
       {paid && allowed("PAYMENTS") && (
         <details
           id="correct-invoice"
@@ -110,14 +129,6 @@ export async function BookingMoney({
           />
         </details>
       )}
-      {reschedulable && (
-        <BookingChanges
-          booking={booking}
-          replacements={replacements}
-          locale={locale}
-          pickedUp={pickedUp}
-        />
-      )}
-    </div>
+    </FileFold>
   );
 }

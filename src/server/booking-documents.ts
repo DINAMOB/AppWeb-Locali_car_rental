@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { logAudit } from "./audit";
 import { getContract, signatureContext, signContract } from "./contracts";
 import { contractAttachment, invoiceAttachments, orderScanAttachments } from "./document-emails";
-import { sendEmailAfterResponse, type EmailAttachment } from "./email";
+import { sendEmailAfterResponse, sendEmailsAfterResponse, type EmailAttachment } from "./email";
 import {
   contractSignedEmail,
   contractToSignEmail,
@@ -156,6 +156,48 @@ export async function sendInvoiceToCustomer(
   return true;
 }
 
+/**
+ * The current invoice to other addresses typed by staff (owner request 2026-12-28), one email
+ * each: nobody sees the others. A customer's invoice goes alone, without the contract; the
+ * partner's as the partner gets it. The usual recipient gets nothing again. Returns whether it
+ * could be sent. Caller has run requireAdmin, checked the addresses and writes the audit line.
+ */
+export async function sendInvoiceCopies(
+  bookingId: string,
+  copies: string[],
+  pageLocale: Locale,
+): Promise<boolean> {
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: {
+      reference: true,
+      billedToPartner: true,
+      user: { select: { name: true, locale: true, deletedAt: true } },
+      invoices: {
+        where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+        select: { id: true, number: true, totalCents: true },
+      },
+    },
+  });
+  if (booking?.billedToPartner) return sendPartnerInvoice(bookingId, pageLocale, copies);
+  const invoice = booking?.invoices[0];
+  if (!booking || !invoice || booking.user.deletedAt) return false;
+  const locale = emailLocale(booking.user.locale);
+  sendEmailsAfterResponse(
+    copies.map((to) => ({
+      ...customerInvoiceEmail(to, locale, booking.user.name, {
+        invoice,
+        bookingId,
+        reference: booking.reference,
+        copy: true,
+      }),
+      bookingId,
+      attachments: invoiceAttachments([invoice.id], locale),
+    })),
+  );
+  return true;
+}
+
 export type ResendDocumentResult = { done: true } | { error: "noEmail" | "nothingToSend" };
 
 /**
@@ -191,7 +233,12 @@ export async function resendBookingDocuments(
  * Everything for the partner at once (email n°2), only when the rental ends (the reception): one
  * link opening the invoice, the signed contract and the scanned order form. Again when corrected.
  */
-export async function sendPartnerInvoice(bookingId: string, locale: Locale): Promise<boolean> {
+export async function sendPartnerInvoice(
+  bookingId: string,
+  locale: Locale,
+  /** Other addresses instead of the partner's own (sendInvoiceCopies). */
+  copies?: string[],
+): Promise<boolean> {
   const [partner, booking] = await Promise.all([
     getServicePartner(),
     prisma.booking.findUnique({
@@ -212,8 +259,8 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
   ]);
   const invoice = booking?.invoices[0];
   if (!partner || !booking || !invoice) return false;
-  sendEmailAfterResponse({
-    ...partnerInvoiceEmail(partner.billingEmail, locale, {
+  const emails = (copies ?? [partner.billingEmail]).map((to) => ({
+    ...partnerInvoiceEmail(to, locale, {
       partner: partner.companyName,
       invoice,
       orderNumber: booking.serviceOrderNumber ?? "",
@@ -232,7 +279,8 @@ export async function sendPartnerInvoice(bookingId: string, locale: Locale): Pro
       contractAttachment(bookingId),
       orderScanAttachments(bookingId),
     ),
-  });
+  }));
+  sendEmailsAfterResponse(emails);
   return true;
 }
 

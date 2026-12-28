@@ -72,6 +72,10 @@ const mileage = z
   .transform(Number)
   .pipe(z.number().max(MAX_MILEAGE_KM));
 
+/** An odometer reading typed alone (return completed afterwards); null: not a reading. */
+export const parseMileage = (value: unknown): number | null =>
+  mileage.safeParse(value).data ?? null;
+
 const field = (formData: FormData, name: string) => {
   const v = formData.get(name);
   return typeof v === "string" ? v : undefined;

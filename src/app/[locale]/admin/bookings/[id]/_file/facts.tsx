@@ -2,6 +2,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Plate } from "@/components/admin/agenda-parts";
 import { ClientEmail } from "@/components/admin/client-email";
+import { FileFold } from "@/components/admin/file-fold";
 import { PhoneFold } from "@/components/admin/phone-fold";
 import { ScanSection } from "@/components/admin/scan-section";
 import { LineIcon } from "@/components/line-icon";
@@ -114,52 +115,79 @@ export async function BookingSummary({
   );
 }
 
-/** The partner's order, then why the booking was cancelled. */
-export async function BookingNotices({ booking }: { booking: BookingFileData }) {
+/** Why the booking was cancelled. */
+export async function BookingCancelled({ booking }: { booking: BookingFileData }) {
+  if (!booking.cancelledAt || !booking.cancelReason) return null;
   const [ta, tr, format] = await Promise.all([
     getTranslations("Admin"),
     getTranslations("Reasons"),
     getFormatter(),
   ]);
   return (
-    <>
-      {booking.billedToPartner && (
-        // Order form in: confirmed (blue); still awaited: pending (amber), D42.
-        <div
-          id="partner-order"
-          className={`bg-background rounded-card shadow-card scroll-mt-24 space-y-2 border-2 p-4 sm:p-5 ${
-            booking.serviceOrderNumber ? "border-info" : "border-warning"
-          }`}
-        >
-          <p className="text-sm font-medium">
-            {booking.serviceOrderNumber
-              ? ta("bookingFile.partnerBooking", {
-                  order: booking.serviceOrderNumber,
-                  plate: booking.partnerVehiclePlate ?? "",
-                })
-              : ta("bookingFile.partnerWaiting")}
-          </p>
+    <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
+      {ta("bookingActions.cancelledOn", {
+        date: formatDateTime(format, booking.cancelledAt),
+        reason: tr(`cancel.${booking.cancelReason as (typeof CANCEL_REASONS)[number]}`),
+      })}
+      {booking.cancelNote && (
+        <span className="block whitespace-pre-line">{booking.cancelNote}</span>
+      )}
+    </p>
+  );
+}
+
+/** Courtesy car: the partner's order, its numbers and its photo (D40). */
+export async function BookingPartnerOrder({ booking }: { booking: BookingFileData }) {
+  if (!booking.billedToPartner) return null;
+  const ta = await getTranslations("Admin.bookingFile");
+  const order = booking.serviceOrderNumber;
+  return (
+    <FileFold
+      id="partner-order"
+      title={ta("partnerOrderTitle")}
+      aside={order ?? ta("stepTodo")}
+      tone={order ? "plain" : "warning"}
+      open={!order}
+    >
+      {order ? (
+        <dl>
+          <Row term={ta("missing.plate")}>{booking.partnerVehiclePlate}</Row>
           {booking.partnerRepairOrder && (
-            <p className="text-sm">
-              {ta("bookingFile.partnerRepairOrder", { number: booking.partnerRepairOrder })}
-            </p>
+            <Row term={ta("missing.repairOrder")}>{booking.partnerRepairOrder}</Row>
           )}
-          {/* The partner's order form, scanned with the booking (D40). */}
-          <ScanSection kind="SERVICE_ORDER" targetId={booking.id} level={3} collapsible />
-        </div>
+        </dl>
+      ) : (
+        <p className="text-[0.9375rem]">{ta("partnerWaiting")}</p>
       )}
-      {booking.cancelledAt && booking.cancelReason && (
-        <p role="note" className="border-danger border-l-4 py-2 pl-4 text-sm">
-          {ta("bookingActions.cancelledOn", {
-            date: formatDateTime(format, booking.cancelledAt),
-            reason: tr(`cancel.${booking.cancelReason as (typeof CANCEL_REASONS)[number]}`),
-          })}
-          {booking.cancelNote && (
-            <span className="block whitespace-pre-line">{booking.cancelNote}</span>
-          )}
-        </p>
-      )}
-    </>
+      <ScanSection kind="SERVICE_ORDER" targetId={booking.id} bare />
+    </FileFold>
+  );
+}
+
+/** Photos kept with the booking (D41). The licence's is in its step until the keys go out. */
+export async function BookingPapers({
+  booking,
+  state,
+}: {
+  booking: BookingFileData;
+  state: BookingState;
+}) {
+  const t = await getTranslations("Scans");
+  const inStep = state.active && !state.pickedUp;
+  if (inStep) {
+    return (
+      <FileFold id="driver-papers" title={t("kinds.IDENTITY_DOCUMENT.title")}>
+        <ScanSection kind="IDENTITY_DOCUMENT" targetId={booking.id} bare />
+      </FileFold>
+    );
+  }
+  return (
+    <FileFold id="driver-papers" title={t("driverPapers.title")}>
+      <div className="grid gap-5 md:grid-cols-2">
+        <ScanSection kind="DRIVER_LICENSE" targetId={booking.id} />
+        <ScanSection kind="IDENTITY_DOCUMENT" targetId={booking.id} />
+      </div>
+    </FileFold>
   );
 }
 
@@ -217,7 +245,7 @@ export async function BookingSide({
   const rentalCents = rentalFor(billedDays ?? days ?? 1);
   const dueCents = state.rentalTotalCents - state.paidCents;
   const cents = (c: number) => formatCents(format, c);
-  const notes = booking.flightNumber || booking.customerNote || booking.createdByStaffName;
+  const notes = booking.flightNumber || booking.customerNote;
 
   return (
     <aside className="space-y-3 md:space-y-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
@@ -388,15 +416,11 @@ export async function BookingSide({
               </div>
             )}
           </dl>
-          {booking.createdByStaffName && (
-            <p className="text-muted mt-1 text-sm">
-              {ta("bookingActions.createdByStaff", { name: booking.createdByStaffName })}
-            </p>
-          )}
         </section>
       )}
       <p className="text-muted px-1 text-sm">
         {ta("bookingFile.issuedOn", { date: when(booking.createdAt) })}
+        {booking.createdByStaffName && <> · {booking.createdByStaffName}</>}
       </p>
     </aside>
   );

@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { ActionButton } from "@/components/admin/action-button";
 import { ClientDriverForm } from "@/components/admin/client-driver-form";
 import { PaymentForm } from "@/components/admin/payment-form";
+import { ScanSection } from "@/components/admin/scan-section";
+import { StepTabs, type StepTab } from "@/components/admin/step-tabs";
 import { ContractCard } from "@/components/contract-document";
 import { LineIcon } from "@/components/line-icon";
-import { BUTTON_PRIMARY, BUTTON_SECONDARY, PHONE_ACTION, SECTION_TITLE } from "@/components/ui";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, PHONE_ACTION } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { isDepositSecured } from "@/lib/deposit";
 import { inspectionHref, type FleetCareError } from "@/lib/fleet-care";
@@ -19,22 +21,14 @@ import { BookingDeposit } from "./deposit";
 import type { BookingFileData, BookingState } from "./state";
 import { getWhen } from "./when";
 
-type Step = {
-  key: string;
-  /** What to do, or what was done. */
-  title: string;
-  done: boolean;
-  /** Under the title: who, when, how much; or why it has to wait. */
-  detail?: ReactNode;
+type Step = Omit<StepTab, "body"> & {
   /** What does it, right there. `docked`: it is the next step (its button, on phones). */
   body?: (docked: boolean) => ReactNode;
-  /** Mark for links and guided tours. */
-  id?: string;
 };
 
 /**
- * The steps of the day, in order, each done where it is written: the next one is open, the done
- * ones say so, the others open on demand. Same conditions as checkInspectable: nothing hidden at
+ * The steps of the day, one on screen at a time (D71): the next one shows, the others open from
+ * their number. Same conditions as checkInspectable: nothing hidden at
  * the counter.
  */
 export async function BookingSteps({
@@ -71,6 +65,7 @@ export async function BookingSteps({
     return {
       key: "license",
       id: "license",
+      short: ta("bookingFile.short.license"),
       title: ta(licenseVerified ? "bookingFile.done.license" : "bookingFile.todo.license"),
       done: licenseVerified,
       detail:
@@ -79,47 +74,54 @@ export async function BookingSteps({
         ta("bookingFile.licenseCheckedOn", { date: when(user.licenseVerifiedAt) }),
       body: (docked) => (
         <div className="space-y-4">
-          <p className="text-[0.9375rem]">
-            {otherDriver
-              ? ta("bookingFile.stepLicenseOtherDriver", {
-                  name: booking.driverName ?? user.name,
-                  number: booking.driverLicenseNumber ?? ta("bookingFile.notGiven"),
-                  birth: day(booking.driverBirthDate),
-                })
-              : user.licenseNumber
-                ? // Everything to compare with the original: the age decides the deposit.
-                  ta("bookingFile.stepLicenseNumber", {
-                    number: user.licenseNumber,
-                    birth: day(user.birthDate),
-                    issued: day(user.licenseIssuedOn),
+          {!licenseVerified && (
+            <p className="text-[0.9375rem]">
+              {otherDriver
+                ? ta("bookingFile.stepLicenseOtherDriver", {
+                    name: booking.driverName ?? user.name,
+                    number: booking.driverLicenseNumber ?? ta("bookingFile.notGiven"),
+                    birth: day(booking.driverBirthDate),
                   })
-                : ta("bookingFile.licenseMissing")}
-          </p>
-          {user.licenseNumber && !otherDriver ? (
-            // Checked at the counter (D32): one button, against the original licence.
-            <div data-tour="license-seen" className={docked ? PHONE_ACTION : ""}>
-              <ActionButton
-                variant={docked ? "primary" : "secondary"}
-                label={ta("bookingFile.licenseVerify")}
-                action={verifyBookingLicenseAction.bind(null, booking.id, user.updatedAt)}
-              />
-            </div>
-          ) : (
-            // No number yet (or refused, or another driver's): typed right here, then checked
-            // with the button above.
-            client && (
-              <details>
-                <summary
-                  className={`${docked ? BUTTON_PRIMARY : BUTTON_SECONDARY} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
-                >
-                  {ta("bookingFile.licenseFill")}
-                </summary>
-                <div className="pt-5">
-                  <ClientDriverForm client={client} licenseFirst />
-                </div>
-              </details>
-            )
+                : user.licenseNumber
+                  ? // Everything to compare with the original: the age decides the deposit.
+                    ta("bookingFile.stepLicenseNumber", {
+                      number: user.licenseNumber,
+                      birth: day(user.birthDate),
+                      issued: day(user.licenseIssuedOn),
+                    })
+                  : ta("bookingFile.licenseMissing")}
+            </p>
           )}
+          {!licenseVerified &&
+            (user.licenseNumber && !otherDriver ? (
+              // Checked at the counter (D32): one button, against the original licence.
+              <div data-tour="license-seen" className={docked ? PHONE_ACTION : ""}>
+                <ActionButton
+                  variant={docked ? "primary" : "secondary"}
+                  label={ta("bookingFile.licenseVerify")}
+                  action={verifyBookingLicenseAction.bind(null, booking.id, user.updatedAt)}
+                />
+              </div>
+            ) : (
+              // No number yet (or refused, or another driver's): typed right here, then checked
+              // with the button above.
+              client && (
+                <details>
+                  <summary
+                    className={`${docked ? BUTTON_PRIMARY : BUTTON_SECONDARY} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                  >
+                    {ta("bookingFile.licenseFill")}
+                  </summary>
+                  <div className="pt-5">
+                    <ClientDriverForm client={client} licenseFirst />
+                  </div>
+                </details>
+              )
+            ))}
+          {/* Its photo, before or after the check (owner request 2026-12-28, D41). */}
+          <div className="border-t pt-4">
+            <ScanSection kind="DRIVER_LICENSE" targetId={booking.id} level={4} />
+          </div>
         </div>
       ),
     };
@@ -130,6 +132,7 @@ export async function BookingSteps({
     return {
       key: "deposit",
       id: "deposit",
+      short: ta("bookingFile.short.deposit"),
       title: ta(done ? "bookingFile.done.deposit" : "bookingFile.todo.deposit"),
       done,
       detail:
@@ -154,6 +157,7 @@ export async function BookingSteps({
     return {
       key: "payment",
       id: "payment",
+      short: ta("bookingFile.short.payment"),
       title: ta(settled ? "bookingFile.done.payment" : "bookingFile.todo.payment"),
       done: settled,
       detail: paid
@@ -201,6 +205,8 @@ export async function BookingSteps({
     if (!state.inspectionValid) reasons.push("inspectionExpired");
     return {
       key: "vehicle",
+      id: "vehicle",
+      short: ta("bookingFile.short.vehicle"),
       title: ta(vehicleReady ? "bookingFile.done.vehicle" : "bookingFile.todo.vehicle"),
       done: vehicleReady,
       body: vehicleReady
@@ -243,6 +249,8 @@ export async function BookingSteps({
     const done = !!(signatures?.agency && signatures.customer);
     return {
       key: "contract",
+      id: "contract",
+      short: ta("bookingFile.short.contract"),
       title: ta(done ? "bookingFile.done.contract" : "bookingFile.todo.contract"),
       done,
       detail:
@@ -265,7 +273,6 @@ export async function BookingSteps({
 
   const steps: Step[] = pickedUp
     ? [
-        { key: "out", title: ta("bookingFile.done.out"), done: true },
         ...(state.signAfterPickup(contract?.signatures) ? [sign()] : []),
         // A rental typed in after its departure may still have to be cashed.
         ...(state.payable || (paid && state.paidCents < state.rentalTotalCents) ? [payment()] : []),
@@ -274,6 +281,8 @@ export async function BookingSteps({
           : [
               {
                 key: "extensions",
+                id: "extension-step",
+                short: ta("bookingFile.short.extensions"),
                 title: ta("bookingFile.todo.extensions"),
                 done: false,
                 body: () => (
@@ -315,6 +324,7 @@ export async function BookingSteps({
   steps.push({
     key: "inspection",
     id: `inspection-${kind}`,
+    short: ta(pickedUp ? "bookingFile.short.return" : "bookingFile.short.pickup"),
     title: ta(pickedUp ? "bookingFile.todo.return" : "bookingFile.todo.pickup"),
     done: false,
     detail: pickedUp
@@ -358,127 +368,15 @@ export async function BookingSteps({
   const next = doable >= 0 ? doable : steps.findIndex((s) => !s.done);
   const doneCount = steps.filter((s) => s.done).length;
   return (
-    <section
-      aria-labelledby="steps"
-      className="md:bg-background md:rounded-card md:shadow-card md:border md:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h2 id="steps" className={`${SECTION_TITLE} scroll-mt-24`}>
-          {ta(pickedUp ? "bookingFile.stepsReturn" : "bookingFile.stepsPickup")}
-        </h2>
-        <p className="flex items-center gap-3 text-[0.9375rem] font-semibold">
-          <span aria-hidden="true" className="flex gap-1">
-            {steps.map((s) => (
-              <span
-                key={s.key}
-                className={`h-2 w-6 rounded-full ${s.done ? "bg-success" : "bg-line"}`}
-              />
-            ))}
-          </span>
-          {ta("bookingFile.stepsDone", { done: doneCount, total: steps.length })}
-        </p>
-      </div>
-      <ol className="mt-4 space-y-2.5 md:space-y-3">
-        {steps.map((s, i) => (
-          <li
-            key={s.key}
-            id={s.id}
-            className="md:not-last:before:bg-line relative scroll-mt-24 md:pl-15 md:not-last:before:absolute md:not-last:before:top-14 md:not-last:before:-bottom-2 md:not-last:before:left-5 md:not-last:before:w-px"
-          >
-            <span
-              aria-hidden="true"
-              className={`absolute top-3 left-0 grid size-10 place-items-center rounded-full font-semibold tabular-nums max-md:hidden ${
-                s.done
-                  ? "bg-success text-success-foreground"
-                  : i === next
-                    ? "bg-primary text-primary-foreground"
-                    : "border-field border-2"
-              }`}
-            >
-              {s.done ? <LineIcon name="tick" /> : i + 1}
-            </span>
-            <StepCard
-              step={s}
-              n={i + 1}
-              next={i === next}
-              labels={{
-                done: ta("bookingFile.stepDone"),
-                todo: ta("bookingFile.stepTodo"),
-                next: ta("bookingFile.stepNext"),
-              }}
-            />
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function StepCard({
-  step: s,
-  n,
-  next,
-  labels,
-}: {
-  step: Step;
-  n: number;
-  next: boolean;
-  labels: { done: string; todo: string; next: string };
-}) {
-  const detail = s.detail && (
-    <span className="text-muted block text-[0.9375rem] font-normal">{s.detail}</span>
-  );
-  if (next) {
-    return (
-      <div className="border-foreground bg-background rounded-card border-2 p-4 md:p-6">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold md:text-xl">
-            {s.title}
-            {detail}
-          </h3>
-          <span className="bg-primary text-primary-foreground rounded-lg px-2.5 py-1 text-sm font-semibold whitespace-nowrap">
-            {labels.next}
-          </span>
-        </div>
-        {s.body && <div className="mt-3">{s.body(true)}</div>}
-      </div>
-    );
-  }
-  const head = (
-    <>
-      <span aria-hidden="true" className="md:hidden">
-        {s.done ? (
-          <LineIcon name="check" className="text-success" />
-        ) : (
-          <span className="border-field grid size-6 place-items-center rounded-full border-2 text-sm font-semibold tabular-nums">
-            {n}
-          </span>
-        )}
-      </span>
-      <span className="min-w-0 flex-1 text-[1.0625rem] font-semibold">
-        {s.title}
-        {detail}
-      </span>
-      <span
-        className={`text-[0.9375rem] font-semibold whitespace-nowrap ${s.done ? "text-success" : "text-warning"}`}
-      >
-        {s.done ? labels.done : labels.todo}
-      </span>
-    </>
-  );
-  const row = "flex min-h-16 items-center gap-3 px-4 py-3";
-  const card = "bg-background md:bg-surface rounded-card max-md:border";
-  if (!s.body) return <div className={`${card} ${row}`}>{head}</div>;
-  return (
-    <details className={`${card} group`}>
-      <summary className={`${row} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
-        {head}
-        <LineIcon
-          name="chevronDown"
-          className="size-5 transition-transform group-open:rotate-180 motion-reduce:transition-none"
-        />
-      </summary>
-      <div className="px-4 pb-4">{s.body(false)}</div>
-    </details>
+    <StepTabs
+      steps={steps.map((s, i) => ({ ...s, body: s.body?.(i === next) }))}
+      next={next}
+      labels={{
+        title: ta(pickedUp ? "bookingFile.stepsReturn" : "bookingFile.stepsPickup"),
+        done: ta("bookingFile.stepDone"),
+        todo: ta("bookingFile.stepTodo"),
+        count: ta("bookingFile.stepsDone", { done: doneCount, total: steps.length }),
+      }}
+    />
   );
 }

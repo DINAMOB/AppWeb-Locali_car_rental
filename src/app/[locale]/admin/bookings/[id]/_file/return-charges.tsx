@@ -1,11 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ActionButton } from "@/components/admin/action-button";
 import { ReturnChargeForm } from "@/components/admin/return-charge-form";
-import { ACTION_LINK, SECTION_TITLE } from "@/components/ui";
+import { ACTION_LINK, SUBSECTION_TITLE } from "@/components/ui";
 import { formatDateTime } from "@/lib/date-format";
 import { formatCents } from "@/lib/money";
 import { RETURN_CHARGE_KINDS } from "@/lib/return-charges";
-import { listChargeProposals } from "@/server/return-charges";
+import type { listChargeProposals } from "@/server/return-charges";
 import { addReturnChargeAction, removeReturnChargeAction } from "../actions";
 import type { BookingFileData, BookingState } from "./state";
 
@@ -21,27 +21,25 @@ export async function BookingReturnCharges({
   booking,
   state,
   canEdit,
+  proposals,
 }: {
   booking: BookingFileData;
   state: BookingState;
   /** The BOOKINGS right: only it charges or withdraws a fee. */
   canEdit: boolean;
+  proposals: Awaited<ReturnType<typeof listChargeProposals>>;
 }) {
   // A courtesy car is never charged (D59); a rental not invoiced yet has nothing to correct.
   if (!state.returned || booking.status !== "COMPLETED" || booking.billedToPartner || !state.paid) {
     return null;
   }
-  const [t, format, proposals] = await Promise.all([
-    getTranslations("ReturnCharges"),
-    getFormatter(),
-    canEdit ? listChargeProposals(booking.id) : Promise.resolve([]),
-  ]);
+  const [t, format] = await Promise.all([getTranslations("ReturnCharges"), getFormatter()]);
   const charged = new Set(booking.charges.map((c) => c.kind));
   const undecided = RETURN_CHARGE_KINDS.filter((k) => !charged.has(k));
   if (booking.charges.length === 0 && (!canEdit || undecided.length === 0)) return null;
   return (
     <div id="return-charges" className="scroll-mt-24 space-y-3 border-t pt-4 text-sm">
-      <h2 className={SECTION_TITLE}>{t("title")}</h2>
+      <h3 className={SUBSECTION_TITLE}>{t("title")}</h3>
       {booking.charges.map((c) => (
         <div key={c.kind} className="space-y-1">
           <p className="font-medium">

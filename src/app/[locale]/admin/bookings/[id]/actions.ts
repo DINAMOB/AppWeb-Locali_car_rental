@@ -38,7 +38,12 @@ import {
   nightBookingApprovedEmail,
 } from "@/server/email-templates";
 import { toLocale } from "@/i18n/routing";
-import { sendInvoiceToCustomer, sendPartnerInvoice } from "@/server/booking-documents";
+import { parseEmailCopies } from "@/lib/email-copies";
+import {
+  sendInvoiceCopies,
+  sendInvoiceToCustomer,
+  sendPartnerInvoice,
+} from "@/server/booking-documents";
 import { readNewDailyRate } from "@/lib/booking-change";
 import type { RescheduleFormState } from "@/components/admin/reschedule-form";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -528,6 +533,29 @@ export async function correctInvoiceAction(
   });
   refresh();
   return {};
+}
+
+/** Bound in the page: the current invoice to other addresses. The log says how many, not which. */
+export async function sendInvoiceCopiesAction(
+  bookingId: string,
+  pageLocale: string,
+  _prev: AdminFormState,
+  formData: FormData,
+): Promise<AdminFormState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId)) return { error: "invalidForm" };
+  const copies = parseEmailCopies(formData.get("copies"));
+  if (!copies) return { error: "invalidCopies" };
+  if (!(await sendInvoiceCopies(bookingId, copies, toLocale(pageLocale)))) {
+    return { error: "nothingToSend" };
+  }
+  await logAudit(admin, {
+    action: "documents.resend",
+    targetType: "booking",
+    targetId: bookingId,
+    details: { what: "invoiceCopy", count: copies.length },
+  });
+  return { done: true };
 }
 
 /** A rental incident (D63): accident, breakdown, theft or vandalism. Staff only, audited. */

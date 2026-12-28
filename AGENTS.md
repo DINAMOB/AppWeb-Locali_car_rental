@@ -218,6 +218,8 @@ Conséquences :
 
 - Une étape par écran (D70, `src/lib/agency-steps.ts`) : client, permis, véhicule, récapitulatif, puis état des lieux et contrat
   sur la fiche. Scan (`src/lib/id-scan.ts`) lu dans le navigateur, jamais envoyé ni gardé ; date d'obtention du permis = verso, jamais 4a.
+- Fiche réservation (D71) : une étape à l'écran (`StepTabs`), le reste en blocs repliés (`FileFold`) ; nouvelle partie = un bloc,
+  avec un id (un lien `#id` l'ouvre, `OpenOnHash`). Textes au plus court. Retour sans kilométrage : jamais bloqué, rappelé (`returnMileageMissing`).
 - Barre du téléphone de l'équipe : `ConsoleTabs`, la même sur le site et dans le back-office ; jamais deux menus.
 - Brouillons (D55, `src/server/booking-drafts.ts`) : l'adresse des étapes, un par client, jamais de blocage du
   véhicule ; supprimé à la commande de ce client. Nouveau paramètre des étapes = l'ajouter à `KEPT` (`src/lib/booking-draft.ts`).
@@ -268,6 +270,7 @@ Conséquences :
 - E-mail commercial : `User.offersOptInAt` n'est rempli que par l'action du client (jamais par défaut,
   jamais par un admin). Tout envoi passe par `announceDiscount` (`src/server/newsletter.ts`) : adresses
   confirmées seulement, lien de désabonnement obligatoire, déclenché par un admin, une fois par remise.
+- Copies d'une facture (D71, `sendInvoiceCopies`) : un e-mail par adresse, jamais le lien du contrat (il permet de signer).
 - Journal des e-mails (D60) : tout envoi passe par `sendEmail`, qui écrit `EmailLog` (modèle, destinataire, état ;
   jamais sujet, contenu, lien ni code). Nouvel e-mail = modèle de `build()`, avec `bookingId` / `userId` quand on les a.
 

@@ -18,7 +18,7 @@ import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { agencyToday } from "@/lib/fleet-care";
 import { TASK_FILTERS, buildTimeline, type TaskFilter } from "@/lib/task-timeline";
-import { TASK_LIST_DAYS, getAgenda } from "@/server/agenda";
+import { TASK_LIST_DAYS, getAgenda, listReturnsWithoutMileage } from "@/server/agenda";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 
 export async function generateMetadata() {
@@ -49,7 +49,7 @@ async function Tasks({
   await requireAdmin("BOOKINGS");
   await connection(); // "now": what is late, what is today
   const now = new Date();
-  const [{ type }, t, ta, tKind, format, agenda, { can }] = await Promise.all([
+  const [{ type }, t, ta, tKind, format, agenda, { can }, noMileage] = await Promise.all([
     searchParams,
     getTranslations("Tasks"),
     getTranslations("Agenda"),
@@ -57,6 +57,7 @@ async function Tasks({
     getFormatter(),
     getAgenda(now, TASK_LIST_DAYS),
     getAdminAccess(),
+    listReturnsWithoutMileage(now),
   ]);
   const asked = (TASK_FILTERS as readonly string[]).includes(String(type))
     ? (type as TaskFilter)
@@ -162,6 +163,32 @@ async function Tasks({
         <p className="text-muted">{t("lead", { days: TASK_LIST_DAYS })}</p>
       </header>
       {total > 0 && <TabLinks tabs={tabs} current={filter ?? "all"} label={t("filters.label")} />}
+      {noMileage.length > 0 && (
+        <section
+          aria-labelledby="mileage-to-fill"
+          className="border-warning bg-background rounded-card shadow-card border px-4 py-3 sm:px-5"
+        >
+          <h2 id="mileage-to-fill" className="text-warning font-semibold">
+            {t("mileage")}
+          </h2>
+          <ul className="divide-y">
+            {noMileage.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`/admin/bookings/${r.id}#inspection-RETURN`}
+                  className="hover:text-link flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 py-2 font-medium"
+                >
+                  {r.vehicle.brand} {r.vehicle.model}
+                  <Plate>{r.vehicle.plate}</Plate>
+                  <span className="text-muted ml-auto text-sm font-normal tabular-nums">
+                    {dayAndTime(r.returnedAt)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {groups.length === 0 ? (
         <p className="bg-background rounded-card shadow-card text-muted border p-4 sm:p-5">
           {t("empty")}

@@ -2,7 +2,8 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import type { InspectionInput } from "@/lib/fleet-care";
 import { inDays, makeCustomer, makeVehicle, resetDatabase } from "@/test/db";
-import { logRepair, recordInspection, reportDamage } from "./fleet-care";
+import { listReturnsWithoutMileage } from "./agenda";
+import { logRepair, recordInspection, recordReturnMileage, reportDamage } from "./fleet-care";
 import { saveDriverDetails } from "./users";
 import { listBookableVehicles, listPaperVehicles, setVehicleHold } from "./vehicles";
 
@@ -320,5 +321,49 @@ describe("driver details saved in two steps (D70)", () => {
     expect((await read()).licenseVerifiedAt).not.toBeNull();
     await saveDriverDetails(customer.id, { licenseNumber: "CD123456" });
     expect((await read()).licenseVerifiedAt).toBeNull();
+  });
+});
+
+describe("return without the odometer", () => {
+  // Not inDays(0): past 06:10 UTC, a booking created now for 06:00 reads as a paper rental (D28).
+  const justNow = () => new Date(Date.now() - 60_000);
+
+  it("is reminded until the reading is typed, once", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const booking = await makeReadyBooking(car.id, justNow(), inDays(2));
+    await recordInspection(staff, booking.id, "PICKUP", report({ mileageKm: 10_000 }), []);
+    expect(await recordReturnMileage(staff, booking.id, 10_100, false)).toEqual({
+      ok: false,
+      error: "notInspectable",
+    });
+    await recordInspection(staff, booking.id, "RETURN", report({ mileageKm: null }), []);
+    expect((await listReturnsWithoutMileage(new Date())).map((r) => r.id)).toEqual([booking.id]);
+
+    expect(await recordReturnMileage(staff, booking.id, 9_000, false)).toEqual({
+      ok: false,
+      error: "mileageBelowPickup",
+    });
+    expect(await recordReturnMileage(staff, booking.id, 10_100, false)).toEqual({ ok: true });
+    expect(await recordReturnMileage(staff, booking.id, 10_200, false)).toEqual({
+      ok: false,
+      error: "alreadyDone",
+    });
+    expect(await listReturnsWithoutMileage(new Date())).toEqual([]);
+    expect(await prisma.auditLog.count({ where: { action: "inspection.mileage" } })).toBe(1);
+  });
+
+  it("is no longer reminded once the car left again", async () => {
+    const staff = await makeStaff();
+    const car = await makeVehicle();
+    const first = await makeReadyBooking(car.id, justNow(), inDays(2));
+    await recordInspection(staff, first.id, "PICKUP", report(), []);
+    await recordInspection(staff, first.id, "RETURN", report({ mileageKm: null }), []);
+    expect((await listReturnsWithoutMileage(new Date())).map((r) => r.id)).toEqual([first.id]);
+    const second = await makeReadyBooking(car.id, inDays(3), inDays(4));
+    expect(await recordInspection(staff, second.id, "PICKUP", report(), [])).toMatchObject({
+      ok: true,
+    });
+    expect(await listReturnsWithoutMileage(new Date())).toEqual([]);
   });
 });

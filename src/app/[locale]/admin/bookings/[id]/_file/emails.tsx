@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { EmailRecipient, EmailStatusBadge, EmailTemplateName } from "@/components/admin/email-log";
-import { SECTION_TITLE } from "@/components/ui";
+import { FileFold } from "@/components/admin/file-fold";
 import { listBookingEmails } from "@/server/email-log";
 import { getWhen } from "./when";
 
@@ -14,37 +14,34 @@ export async function BookingEmails({ bookingId }: { bookingId: string }) {
     getWhen(),
     listBookingEmails(bookingId),
   ]);
+  if (rows.length === 0) return null;
+  const failed = rows.some((r) => r.status === "FAILED");
   return (
-    <section
-      aria-labelledby="booking-emails"
-      className="bg-background rounded-card shadow-card space-y-3 border p-4 sm:p-5 print:hidden"
+    <FileFold
+      id="booking-emails"
+      title={t("bookingTitle")}
+      aside={failed ? t("status.FAILED") : rows.length}
+      tone={failed ? "warning" : "plain"}
     >
-      <h2 id="booking-emails" className={SECTION_TITLE}>
-        {t("bookingTitle")}
-      </h2>
-      {rows.length === 0 ? (
-        <p className="text-muted text-sm">{t("bookingEmpty")}</p>
-      ) : (
-        <ul className="divide-y text-sm">
-          {rows.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
-            >
-              <span className="min-w-0 space-y-0.5">
-                <span className="block font-medium">
-                  <EmailTemplateName template={r.template} />
-                </span>
-                <span className="text-muted block text-sm break-all">
-                  <span className="tabular-nums">{when(r.createdAt)}</span> ·{" "}
-                  <EmailRecipient recipient={r.recipient} />
-                </span>
+      <ul className="divide-y text-sm">
+        {rows.map((r) => (
+          <li
+            key={r.id}
+            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2"
+          >
+            <span className="min-w-0 space-y-0.5">
+              <span className="block font-medium">
+                <EmailTemplateName template={r.template} />
               </span>
-              <EmailStatusBadge status={r.status} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+              <span className="text-muted block text-sm break-all">
+                <span className="tabular-nums">{when(r.createdAt)}</span> ·{" "}
+                <EmailRecipient recipient={r.recipient} />
+              </span>
+            </span>
+            <EmailStatusBadge status={r.status} />
+          </li>
+        ))}
+      </ul>
+    </FileFold>
   );
 }

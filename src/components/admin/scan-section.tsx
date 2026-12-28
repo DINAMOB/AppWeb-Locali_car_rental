@@ -18,7 +18,7 @@ export async function ScanSection({
   targetId,
   level = 3,
   subject,
-  collapsible = false,
+  bare = false,
 }: {
   kind: ScanKind;
   targetId: string;
@@ -26,8 +26,8 @@ export async function ScanSection({
   level?: 2 | 3 | 4;
   /** Whose documents, when several sections share a page (read by screen readers only). */
   subject?: string;
-  /** Folded until opened (open by itself when a scan exists): long lists stay short on phones. */
-  collapsible?: boolean;
+  /** Inside a block that already has this title: read by screen readers only, no explanation. */
+  bare?: boolean;
 }) {
   const where = SCAN_TARGET[kind] === "booking" ? { bookingId: targetId } : { vehicleId: targetId };
   const [scans, t, format, { Scans }] = await Promise.all([
@@ -42,7 +42,7 @@ export async function ScanSection({
   const heading = (
     <Heading
       id={titleId}
-      className={collapsible ? SUBSECTION_TITLE : level === 2 ? SECTION_TITLE : SUBSECTION_TITLE}
+      className={bare ? "sr-only" : level === 2 ? SECTION_TITLE : SUBSECTION_TITLE}
     >
       {t(`kinds.${kind}.title`)}
       {subject && <span className="sr-only">, {subject}</span>}
@@ -50,7 +50,7 @@ export async function ScanSection({
   );
   const body = (
     <>
-      <p className="text-muted max-w-prose text-sm">{t(`kinds.${kind}.intro`)}</p>
+      {!bare && <p className="text-muted max-w-prose text-sm">{t(`kinds.${kind}.intro`)}</p>}
       {scans.length > 0 && (
         <ul className="bg-background rounded-card divide-y overflow-hidden border">
           {scans.map((s) => (
@@ -89,25 +89,8 @@ export async function ScanSection({
   );
   return (
     <section aria-labelledby={titleId} className="space-y-3">
-      {collapsible ? (
-        <details open={scans.length > 0} className="group space-y-3">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-            {heading}
-            <span
-              aria-hidden="true"
-              className="text-muted transition-transform group-open:rotate-180"
-            >
-              ▾
-            </span>
-          </summary>
-          {body}
-        </details>
-      ) : (
-        <>
-          {heading}
-          {body}
-        </>
-      )}
+      {heading}
+      {body}
     </section>
   );
 }
