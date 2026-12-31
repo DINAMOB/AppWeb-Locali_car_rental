@@ -154,6 +154,7 @@ const bookingReceipt = {
   discountCents: true,
   discountPercent: true,
   termsVersion: true,
+  termsAcceptedAt: true,
   status: true,
   expiresAt: true,
   needsApproval: true,
@@ -243,7 +244,8 @@ export async function createBooking(
   /** Terms acceptance, plus `expiresAt` for a booking still to be confirmed (guest booking). */
   terms: {
     termsVersion: string;
-    termsAcceptedAt: Date;
+    /** Null: taken by the agency, the customer accepts them by signing the contract (D85). */
+    termsAcceptedAt: Date | null;
     createdByStaffName?: string;
     expiresAt?: Date;
     /** Promo code typed on the booking page (normalizeDiscountCode), to price like the summary. */
@@ -370,6 +372,8 @@ export async function createBooking(
   if (typedDriver && !bookingTerms.expiresAt)
     throw new Error("Driver typed outside a guest booking");
   if (places && !bookingTerms.createdByStaffName) throw new Error("Places set outside the agency");
+  if (!bookingTerms.termsAcceptedAt && !bookingTerms.createdByStaffName)
+    throw new Error("Terms not accepted outside the agency");
   // Staff only: an online order never sets its own price nor bills someone else.
   if ((negotiatedRate || partner) && !bookingTerms.createdByStaffName)
     throw new Error("Rate set outside the agency");

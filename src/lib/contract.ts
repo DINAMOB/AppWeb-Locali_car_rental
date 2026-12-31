@@ -360,3 +360,11 @@ export function parseContractContent(json: unknown): ContractContent | null {
     ? (json as ContractContent)
     : null;
 }
+
+/** How the customer accepted the terms: message key under Contract.acceptance. */
+export function acceptanceText(a: ContractContent["acceptance"]) {
+  // Taken by the agency without a box (D85): the signature of the contract is the acceptance.
+  if (a.termsVersion && !a.termsAcceptedAt && a.recordedByStaff) return "bySignature";
+  if (!a.termsVersion || !a.termsAcceptedAt) return "missing";
+  return a.recordedByStaff ? "acceptedAtAgency" : "accepted";
+}

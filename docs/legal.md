@@ -25,7 +25,7 @@ Les valeurs de la 2e colonne sont des exemples à remplacer. Dans l'app : une pa
 
 ## 2. Conditions générales de location (CGL)
 
-Les CGL doivent être acceptées explicitement avant le paiement (case à cocher non pré-cochée) et leur version acceptée doit être conservée avec chaque réservation.
+Les CGL doivent être acceptées explicitement avant le paiement (case à cocher non pré-cochée) et leur version acceptée doit être conservée avec chaque réservation. Réservation prise par l'agence (D85) : pas de case, le client les accepte en signant le contrat, à faire avant la remise des clés.
 
 **Contenu minimum**
 

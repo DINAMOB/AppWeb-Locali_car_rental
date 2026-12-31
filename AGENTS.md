@@ -226,7 +226,7 @@ Conséquences :
 - Brouillons (D55, `src/server/booking-drafts.ts`) : l'adresse des étapes, un par client, jamais de blocage du
   véhicule ; supprimé à la commande de ce client. Nouveau paramètre des étapes = l'ajouter à `KEPT` (`src/lib/booking-draft.ts`).
 - `/admin/bookings/new` passe par `createBooking`, comme en ligne. `Booking.createdByStaffName` indique
-  qui l'a prise et déclaré l'acceptation des CGL. Un compte créé par l'agence n'a pas de mot de passe :
+  qui l'a prise ; pas de case CGL (D85, `termsAcceptedAt` nul) : le client les accepte en signant le contrat. Un compte créé par l'agence n'a pas de mot de passe :
   le client le choisit par l'e-mail de réinitialisation, jamais transmis à l'agence.
 - **Location sur contrat papier** (D28, `src/lib/paper-booking.ts`) : départ passé (un an au plus), même
   `createBooking` (verrou, contrainte, contrat). Créée CONFIRMED, caution ON_SITE, état des lieux de départ
@@ -251,7 +251,8 @@ Conséquences :
 - Le client d'un prêt n'a que son contrat (D76), affiché sans aucun prix (D82, page et PDF) : ni prix, ni caution, ni facture dans son compte, ses e-mails ou son export.
 - Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
   le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
-- Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).
+- Contrat pris à l'agence (D86) : jamais de lien de signature envoyé à la création ; l'agence choisit à l'étape contrat, sur place ou par
+  e-mail (`CustomerSignTurn`), et le client reçoit le contrat signé. Bon SAV saisi plus tard : le lien part seul.
 - **Retour non connu après coup (D77)** : `rescheduleBooking` avec `end: null`, prêt SAV non facturé seulement, par avenant
   (`schedule.endAt` nul) ; la réception fixe la fin et le prix.
   Aussi depuis la prolongation, même sur un prêt déjà prolongé (D80).

@@ -11,6 +11,7 @@ import {
 } from "@/lib/service-partner";
 import { requireAdmin } from "@/server/auth";
 import { sendSignLink, signForAgency } from "@/server/booking-documents";
+import { getContract } from "@/server/contracts";
 import { confirmPartnerOrder, isPartnerOrderPending, keepOrderScan } from "@/server/sav";
 import { deleteScan } from "@/server/scans";
 
@@ -56,7 +57,8 @@ export async function confirmPartnerOrderAction(
   // "invoiced": the loan is already over. Its invoice exists, staff send it when they want (D81).
   if (result === "confirmed") {
     await signForAgency(bookingId, user);
-    await sendSignLink(bookingId);
+    // Already signed on site while the form was awaited: no link to sign (D86).
+    if (!(await getContract(bookingId))?.signatures.customer) await sendSignLink(bookingId);
   }
   refresh();
   return { done: true };

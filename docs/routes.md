@@ -227,7 +227,7 @@ L'admin peut tout ce que peut le client, plus :
 
 **Réservations**
 
-- Prendre une réservation pour un client, au comptoir ou au téléphone. Sans compte, l'agence le crée et le client choisit son mot de passe par e-mail. L'acceptation des CGL est déclarée au nom de la personne de l'agence, et le contrat le mentionne.
+- Prendre une réservation pour un client, au comptoir ou au téléphone. Sans compte, l'agence le crée et le client choisit son mot de passe par e-mail. Pas de case CGL (D85) : le client les accepte en signant le contrat, qui le mentionne.
 - Valider ou refuser une réservation en ligne dont le départ ou le retour est entre 19 h et 7 h (D62), en haut de sa fiche ; sans validation, elle est annulée à l'heure de départ.
 - Prolonger une location ou répondre à une demande de prolongation ; encaisser le supplément quand la voiture est déjà sortie.
 - Choisir l'état d'un véhicule (D49) : Disponible, En attente (après un retour), Garage, CT, Indisponible, HS ; hors de « Disponible », il n'est plus proposé.

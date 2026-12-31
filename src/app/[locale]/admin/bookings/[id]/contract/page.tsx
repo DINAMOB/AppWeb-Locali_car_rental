@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { z } from "zod";
-import { ActionButton } from "@/components/admin/action-button";
 import { AmendmentForm } from "@/components/admin/amendment-form";
+import { CustomerSignTurn } from "@/components/admin/customer-sign-turn";
 import { ContractDocument } from "@/components/contract-document";
 import { Loading } from "@/components/loading";
 import { logAuditAfterResponse } from "@/server/audit";
@@ -11,10 +11,8 @@ import { requireAdmin } from "@/server/auth";
 import { contractCustomer, getContract } from "@/server/contracts";
 import { getAgencySignature } from "@/server/site-settings";
 import { AgencySignForm } from "@/components/admin/agency-sign-form";
-import { BUTTON_PRIMARY } from "@/components/ui";
-import { Link } from "@/i18n/navigation";
 import { hasRealEmail } from "@/lib/client-email";
-import { amendContractAction, resendSignLinkAction, signContractForAgencyAction } from "./actions";
+import { amendContractAction, signContractForAgencyAction } from "./actions";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contract");
@@ -59,9 +57,16 @@ async function StaffContract({
       file={file}
       signedNotice={
         query.signed === "1" && file.signatures.agency
-          ? t(file.signatures.customer ? "signedByAgencyDone" : "signedByAgency", {
-              name: file.signatures.agency.signerName,
-            })
+          ? t(
+              !file.signatures.customer
+                ? "signedByAgency"
+                : canEmail
+                  ? "signedByBothSent"
+                  : "signedByAgencyDone",
+              {
+                name: file.signatures.agency.signerName,
+              },
+            )
           : undefined
       }
       backHref={`/admin/bookings/${file.id}`}
@@ -94,18 +99,7 @@ async function StaffContract({
         ) : file.canSign && !file.signatures.customer ? (
           // The agency has signed: the customer's turn, on site or by the link again.
           <div className="bg-background rounded-card shadow-card border-t-accent space-y-3 border border-t-4 p-4 sm:p-5 print:hidden">
-            <p className="font-medium">{t("customerTurn")}</p>
-            <div className="flex flex-wrap gap-3">
-              <Link href={`/admin/bookings/${file.id}/contract/on-site`} className={BUTTON_PRIMARY}>
-                {t("onSite")}
-              </Link>
-              {canEmail && (
-                <ActionButton
-                  label={t("resendLink")}
-                  action={resendSignLinkAction.bind(null, file.id)}
-                />
-              )}
-            </div>
+            <CustomerSignTurn bookingId={file.id} canEmail={canEmail} />
           </div>
         ) : undefined
       }

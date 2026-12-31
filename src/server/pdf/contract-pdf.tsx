@@ -3,7 +3,7 @@ import { Document, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/routing";
 import { hasRealEmail } from "@/lib/client-email";
-import type { ContractContent } from "@/lib/contract";
+import { acceptanceText, type ContractContent } from "@/lib/contract";
 import type { AmendmentContent, ContractDriver } from "@/lib/contract-amendment";
 import { PDF_ACCENTS, type DocumentTemplateContent } from "@/lib/document-template";
 import { maskContractForEmail } from "@/lib/pdf-mask";
@@ -358,17 +358,10 @@ export function ContractPdf({
 
         <SectionTitle accent={accent.text}>{t("acceptance.title")}</SectionTitle>
         <Text>
-          {c.acceptance.termsVersion && c.acceptance.termsAcceptedAt
-            ? t(
-                c.acceptance.recordedByStaff
-                  ? "acceptance.acceptedAtAgency"
-                  : "acceptance.accepted",
-                {
-                  version: c.acceptance.termsVersion,
-                  date: instant(c.acceptance.termsAcceptedAt),
-                },
-              )
-            : t("acceptance.missing")}
+          {t(`acceptance.${acceptanceText(c.acceptance)}`, {
+            version: c.acceptance.termsVersion ?? "",
+            date: c.acceptance.termsAcceptedAt ? instant(c.acceptance.termsAcceptedAt) : "",
+          })}
         </Text>
 
         {c.custom && c.custom.clauses.length > 0 && (

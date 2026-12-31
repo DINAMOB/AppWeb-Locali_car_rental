@@ -237,6 +237,32 @@ describe("extendByStaff", () => {
   });
 });
 
+describe("terms accepted by signing the contract (D85)", () => {
+  const take = (createdByStaffName?: string) =>
+    createBooking(
+      customer.id,
+      car.id,
+      { start: inDays(1), end: inDays(3) },
+      2 * car.dailyRateCents,
+      { termsVersion: TERMS.version, termsAcceptedAt: null, createdByStaffName },
+      "fr",
+      new Date(),
+    );
+
+  it("records no acceptance for a booking taken by the agency", async () => {
+    const taken = await take("Agence");
+    expect(taken.ok && taken.booking).toMatchObject({
+      termsVersion: TERMS.version,
+      termsAcceptedAt: null,
+      status: "CONFIRMED",
+    });
+  });
+
+  it("refuses an online order without the acceptance", async () => {
+    await expect(take()).rejects.toThrow("Terms not accepted");
+  });
+});
+
 describe("courtesy car lent without an end (SAV)", () => {
   const staffTerms = {
     termsVersion: TERMS.version,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 import fr from "../../messages/fr.json";
 import {
+  acceptanceText,
   buildContractContent,
   formatContractNumber,
   parseContractContent,
@@ -176,6 +177,17 @@ describe("parseContractContent", () => {
     });
     expect(c.acceptance.recordedByStaff).toBe(true);
     expect(JSON.stringify(c)).not.toContain("Admin Locali"); // staff names stay off the contract
+    expect(acceptanceText(c.acceptance)).toBe("acceptedAtAgency");
+  });
+  it("says the customer accepts the terms by signing when the agency booked (D85)", () => {
+    const base = input();
+    const read = (booking: Partial<typeof base.booking>) =>
+      acceptanceText(
+        buildContractContent({ ...base, booking: { ...base.booking, ...booking } }).acceptance,
+      );
+    expect(read({ createdByStaffName: "Admin", termsAcceptedAt: null })).toBe("bySignature");
+    expect(read({ termsAcceptedAt: null })).toBe("missing");
+    expect(read({})).toBe("accepted");
   });
   it("still reads contracts frozen before discounts existed", () => {
     expect(parseContractContent({ schema: 1, reference: "LOC-OLD" })?.reference).toBe("LOC-OLD");
