@@ -986,3 +986,15 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
   l'agence termine, modifie ou supprime le rendez-vous. Refusé, comme les autres, si une réservation à venir existe.
 - **Technique** : `endAt` vaut `OPEN_END` (an 9999), pas nul : toutes les règles de disponibilité s'appliquent sans cas
   particulier ni migration. À l'écran, toujours passer par `knownEnd`. Google Agenda ne montre que le début.
+
+### D74. Tableau de bord cliquable, contrat en cours en rouge, moins de doublons — Pris (porteur, 31/12/2026)
+
+- **Tableau de bord** : une location s'ouvre en touchant toute sa carte (`BookingPopup`) : voiture, contrat, prolongation. Plus de
+  bouton « Saisir le retour » : le retour se saisit depuis la fiche de location (lien en haut de la fenêtre) ou la page Tâches.
+  Un départ du jour ouvre toujours sa fiche, à l'étape en cours.
+- **Véhicules** : dates du contrat en cours en rouge (liste et fiche). Une voiture non rendue garde les dates de son dernier
+  client, même si la réservation suivante a commencé. Le crayon remplace les boutons de la fiche.
+- **À compléter** : plus de rappel ni dans la liste ni en bandeau ; un petit signe d'attention sur la fiche mène au premier
+  champ à remplir (`#gap-…`). Ces voitures ne comptent plus dans « À surveiller ».
+- **Fiche de location** : voiture, client, dates et lieu une seule fois, en haut, avec les liens. Âge, ancienneté du permis,
+  e-mail et kilométrage sont sur les fiches client et véhicule.

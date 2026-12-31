@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { getAdminAccess } from "@/server/auth";
 import { Plate } from "./agenda-parts";
+import { BookingPopup } from "./booking-popup";
 import { PANEL } from "./console-panel";
 import { lateLabel } from "./late-return";
 
@@ -18,7 +19,8 @@ const isMovement = (task: AgendaTask): task is Movement =>
 /**
  * The day's work on one screen. From md: departures and returns side by side, then the garage.
  * Phones: one list in the order of the day, the next car large with its button, what is done
- * folded at the end. Every row opens the booking file, at the step where it stands.
+ * folded at the end. A departure opens the booking file, at the step where it stands; a return
+ * opens the rental's window (BookingPopup).
  */
 export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Date }) {
   const [t, tKind, format, { can }] = await Promise.all([
@@ -75,7 +77,24 @@ export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Dat
         <LineIcon name="phone" className="size-5" />
       </a>
     );
-  const href = (m: Movement) => `/admin/bookings/${m.booking.id}`;
+  /** The car's name, stretched over its row: the whole row is the link. */
+  const vehicleLink = (m: Movement) =>
+    m.kind === "return" ? (
+      <BookingPopup
+        bookingId={m.booking.id}
+        reference={m.booking.reference}
+        vehicle={m.booking.vehicle}
+        fleet={can("FLEET")}
+        extendable={!m.done}
+      />
+    ) : (
+      <Link
+        href={`/admin/bookings/${m.booking.id}`}
+        className="font-semibold after:absolute after:inset-0"
+      >
+        {m.booking.vehicle.brand} {m.booking.vehicle.model}
+      </Link>
+    );
 
   const column = (kind: Movement["kind"], title: string): ReactNode => {
     const rows = withStatus.filter((x) => x.m.kind === kind);
@@ -101,12 +120,10 @@ export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Dat
               >
                 <span className="text-lg font-semibold tabular-nums">{time(m.at)}</span>
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
-                    <Link href={href(m)} className="after:absolute after:inset-0">
-                      {m.booking.vehicle.brand} {m.booking.vehicle.model}
-                    </Link>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {vehicleLink(m)}
                     <Plate>{m.booking.vehicle.plate}</Plate>
-                  </p>
+                  </div>
                   <p className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                     <span className="text-muted text-[0.9375rem]">
                       {m.booking.customer.name},{" "}
@@ -135,6 +152,7 @@ export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Dat
   );
   const card = ({ m, s }: { m: Movement; s: Status }) => {
     const first = m === next;
+    const button = first && m.kind === "departure";
     return (
       <li
         key={m.key}
@@ -149,23 +167,20 @@ export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Dat
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p>
-              <Link href={href(m)} className="font-semibold after:absolute after:inset-0">
-                {m.booking.vehicle.brand} {m.booking.vehicle.model}
-              </Link>
-              , {m.booking.customer.name}
-            </p>
+            <div>
+              {vehicleLink(m)}, {m.booking.customer.name}
+            </div>
             <p className="mt-1.5">{state(s)}</p>
           </div>
           <span className="flex shrink-0 items-center gap-1">
             {call(m)}
-            {!first && <LineIcon name="chevronRight" className="text-muted size-5" />}
+            {!button && <LineIcon name="chevronRight" className="text-muted size-5" />}
           </span>
         </div>
-        {first && (
+        {button && (
           // The whole card is the link; the button shows it (one stop for the keyboard).
           <span aria-hidden="true" className={`${BUTTON_PRIMARY} mt-3 w-full`}>
-            {t(m.kind === "departure" ? "continueDeparture" : "action.return")}
+            {t("continueDeparture")}
             <LineIcon name="arrowRight" className="size-5" />
           </span>
         )}

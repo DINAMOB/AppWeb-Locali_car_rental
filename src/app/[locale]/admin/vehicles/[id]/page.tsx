@@ -115,11 +115,17 @@ async function VehicleFile({
   const today = agencyToday(now);
   // Who has the car right now (a confirmed booking under way), for the state badge.
   // From the bookings not over yet, not the displayed month: same reason as `running` below.
-  const current = calendar.upcomingBookings.find(
-    (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
-  );
+  // A car not brought back yet is still with its last customer, not with the next one.
+  const current =
+    calendar.out ??
+    calendar.upcomingBookings.find(
+      (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
+    );
   const when = (d: Date) => formatDateTime(format, d);
   const gaps = vehicle.retiredAt ? [] : vehicleGaps(vehicle);
+  const gapsLabel = ta("missingInfo.label", {
+    items: format.list(gaps.map((g) => ta(`missingInfo.vehicle.${g}`))),
+  });
   const tab = pickTab(
     query.tab ?? (query.block === "1" || query.month ? "calendar" : undefined),
     TABS,
@@ -220,16 +226,31 @@ async function VehicleFile({
             <div className="flex items-start justify-between gap-2">
               <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 pt-2.5">
                 <span className={`${LABEL} text-muted`}>{tc(`category.${vehicle.category}`)}</span>
-                {/* Dates of the rental under way, day and month only: read at a glance. */}
+                {/* Dates of the rental under way, in red, day and month only: read at a glance. */}
                 {current && (
-                  <span className="font-semibold tabular-nums">
+                  <span className="text-danger font-semibold tabular-nums">
                     <span className="sr-only">{tap("currentBooking")} </span>
-                    {current.endAt
-                      ? format.dateTimeRange(current.startAt, current.endAt, DAY_MONTH)
-                      : `${format.dateTime(current.startAt, DAY_MONTH)} – ${tcommon("openEnd")}`}
+                    {/* Not dateTimeRange: over New Year it adds the years, too long here. */}
+                    {[
+                      format.dateTime(current.startAt, DAY_MONTH),
+                      current.endAt
+                        ? format.dateTime(current.endAt, DAY_MONTH)
+                        : tcommon("openEnd"),
+                    ].join(" – ")}
                   </span>
                 )}
               </p>
+              {/* Details missing from the record: a sign that opens the first one to fill in. */}
+              {gaps[0] && (
+                <Link
+                  href={`/admin/vehicles/${vehicle.id}/edit#gap-${gaps[0]}`}
+                  aria-label={gapsLabel}
+                  title={gapsLabel}
+                  className="rounded-control hover:bg-surface text-warning -mr-2 grid size-11 shrink-0 place-items-center"
+                >
+                  <LineIcon name="alert" className="size-5" />
+                </Link>
+              )}
               <Link
                 href={`/admin/vehicles/${vehicle.id}/edit`}
                 aria-label={ta("vehicleForm.edit")}
@@ -242,7 +263,7 @@ async function VehicleFile({
             <h1 className={`${PAGE_TITLE} max-sm:!text-xl`}>
               {vehicle.brand} {vehicle.model}
             </h1>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
               <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold tracking-wide">
                 {vehicle.plate}
               </span>
@@ -252,7 +273,7 @@ async function VehicleFile({
                 label={ta(`vehicleState.${state}`)}
                 change={holdChange}
               />
-            </p>
+            </div>
           </div>
         </div>
         {vehicle.retiredAt && (
@@ -269,25 +290,6 @@ async function VehicleFile({
               confirm={tr("restoreConfirm")}
               action={restoreVehicleAction.bind(null, vehicle.id)}
             />
-          </div>
-        )}
-        {/* Details missing from the record: said once at the top, never blocking. */}
-        {gaps.length > 0 && (
-          <div
-            role="note"
-            className={`${PANEL} border-l-warning flex flex-wrap items-center justify-between gap-3 border-l-4 p-4`}
-          >
-            <div className="space-y-1">
-              <p className="font-medium">
-                {ta("missingInfo.label", {
-                  items: format.list(gaps.map((g) => ta(`missingInfo.vehicle.${g}`))),
-                })}
-              </p>
-              <p className="text-muted text-sm">{ta("missingInfo.hint")}</p>
-            </div>
-            <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
-              {ta("missingInfo.fixVehicle")}
-            </Link>
           </div>
         )}
         {!isStorageConfigured() && (
@@ -323,6 +325,7 @@ async function VehicleFile({
           {/* Who has the car now (or, if nobody, who takes it next), opening the booking. */}
           {(() => {
             const shown =
+              current ??
               calendar.upcomingBookings.find((b) => b.startAt <= now) ??
               calendar.upcomingBookings[0];
             const isCurrent = !!shown && shown.startAt <= now;

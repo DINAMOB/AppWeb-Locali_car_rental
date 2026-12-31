@@ -2,7 +2,7 @@ import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ACTION_LINK, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import type { AgendaTask } from "@/lib/agenda";
+import type { AgendaTask, AgendaVehicle } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
 import { getAgenda } from "@/server/agenda";
@@ -22,13 +22,16 @@ import {
   CheckIcon,
   AlertIcon,
 } from "./agenda-parts";
+import { BookingPopup } from "./booking-popup";
+import { LineIcon } from "@/components/line-icon";
 import { FleetStrip } from "./fleet-strip";
 import { LateReturn } from "./late-return";
 import { TodayBoard } from "./today-board";
 
 /**
  * Staff dashboard: what is late, today's movements on a day ruler, the fleet's alerts and the
- * coming days. Every row ends with a real button to the page where the task is done.
+ * coming days. A rental's row opens its window (BookingPopup); a departure or an
+ * appointment also ends with a real button to the page where the task is done.
  * The page has run requireAdmin("BOOKINGS").
  */
 /** How many rows a block of the overview tab shows before "see all". */
@@ -84,22 +87,32 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         ? t("action.appointment")
         : item.kind === "departure" || item.kind === "lateDeparture"
           ? t("action.departure")
-          : t("action.return");
+          : null;
     // One line per task only when the list itself is wide enough (a container query, not the
     // screen): beside the side menu, a 800 px screen squeezed the car and customer column.
     return (
       <li
         key={item.key}
-        className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b py-3 @2xl:grid-cols-[4.5rem_10rem_minmax(0,1fr)_auto]"
+        className="relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 border-b py-3 @2xl:grid-cols-[4.5rem_10rem_minmax(0,1fr)_auto]"
       >
         <span className={`tabular-nums ${item.done ? "text-muted" : "font-medium"}`}>{moment}</span>
         <KindTag kind={item.kind} done={item.done}>
           {kindLabel(item)}
         </KindTag>
         <div className="col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 @2xl:col-start-auto">
-          <span className="font-medium">
-            {vehicle.brand} {vehicle.model}
-          </span>
+          {item.kind === "appointment" ? (
+            <span className="font-medium">
+              {vehicle.brand} {vehicle.model}
+            </span>
+          ) : (
+            <BookingPopup
+              bookingId={item.booking.id}
+              reference={item.booking.reference}
+              vehicle={vehicle}
+              fleet={fleet}
+              extendable={!item.done && (item.kind === "return" || item.kind === "lateReturn")}
+            />
+          )}
           <Plate>{vehicle.plate}</Plate>
           {item.kind !== "appointment" && (
             <span className="text-muted flex flex-wrap items-center gap-x-3 text-sm">
@@ -107,7 +120,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               {item.booking.customer.phone && (
                 <a
                   href={`tel:${item.booking.customer.phone}`}
-                  className={`${ROW_LINK} inline-flex items-center gap-1 max-md:min-h-11`}
+                  className={`${ROW_LINK} relative z-10 inline-flex items-center gap-1 max-md:min-h-11`}
                 >
                   <PhoneIcon />
                   {item.booking.customer.phone}
@@ -128,10 +141,12 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               <CheckIcon />
               {t("done")}
             </span>
-          ) : (
-            <Link href={href} className={late ? ROW_ACTION_URGENT : ROW_ACTION}>
+          ) : action ? (
+            <Link href={href} className={`${late ? ROW_ACTION_URGENT : ROW_ACTION} relative z-10`}>
               {action}
             </Link>
+          ) : (
+            <LineIcon name="chevronRight" className="text-muted size-5" />
           )}
         </div>
       </li>
@@ -162,12 +177,13 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
               since: since(i.at),
             },
           ),
+          bookingId: i.booking.id,
           vehicle: i.booking.vehicle,
           reference: i.booking.reference,
           customer: i.booking.customer,
           note: i.kind === "lateDeparture" && i.booking.unconfirmed ? t("unconfirmed") : null,
           href: `/admin/bookings/${i.booking.id}`,
-          action: t(i.kind === "lateReturn" ? "action.return" : "priority.openBooking"),
+          action: i.kind === "lateReturn" ? null : t("priority.openBooking"),
         };
   const priorities: Priority[] = [
     ...[...lateReturns, ...lateDepartures].map(lateRow).filter((p) => p !== null),
@@ -178,6 +194,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         start: shortDate(c.booking.startAt),
         since: since(c.createdAt),
       }),
+      bookingId: c.booking.id,
       vehicle: c.booking.vehicle,
       reference: c.booking.reference,
       customer: c.booking.user,
@@ -194,6 +211,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         to: dateTime(e.newEndAt),
         days: e.extraDays,
       }),
+      bookingId: e.booking.id,
       vehicle: e.booking.vehicle,
       reference: e.booking.reference,
       customer: e.booking.user,
@@ -210,6 +228,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
         total: formatCents(format, r.totalCents),
         previous: formatCents(format, r.previousTotalCents),
       }),
+      bookingId: r.booking.id,
       vehicle: r.booking.vehicle,
       reference: r.booking.reference,
       customer: r.booking.user,
@@ -240,7 +259,13 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             .map(
               (i) =>
                 i.kind !== "appointment" && (
-                  <LateReturn key={i.key} booking={i.booking} dueAt={i.at} now={now} />
+                  <LateReturn
+                    key={i.key}
+                    booking={i.booking}
+                    dueAt={i.at}
+                    now={now}
+                    popup={{ fleet }}
+                  />
                 ),
             )}
           {overdue.length > LATE_ITEMS && (
@@ -268,7 +293,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
             {urgent > 0 && (
               <ul className="space-y-2">
                 {priorities.slice(0, SUMMARY_ITEMS).map((p) => (
-                  <PriorityRow {...p} key={p.key} />
+                  <PriorityRow {...p} fleet={fleet} key={p.key} />
                 ))}
               </ul>
             )}
@@ -318,7 +343,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           </h2>
           <ul className="space-y-2 sm:grid sm:grid-cols-2 sm:gap-3 sm:space-y-0 2xl:grid-cols-3">
             {priorities.map((p) => (
-              <PriorityRow {...p} key={p.key} />
+              <PriorityRow {...p} fleet={fleet} key={p.key} />
             ))}
           </ul>
         </section>
@@ -397,40 +422,57 @@ type Priority = {
   label: string;
   /** When, and how late or since when. */
   when: string;
-  vehicle: { brand: string; model: string; plate: string };
+  bookingId: string;
+  vehicle: AgendaVehicle;
   reference: string;
   customer: { name: string; phone: string | null };
   /** Extra warning (no deposit). */
   note: string | null;
   href: string;
-  action: string;
+  /** Null: a car not back, whose card opens the rental's window. */
+  action: string | null;
 };
 
 /**
  * One urgent case, same layout whatever the case: what and when on the first line, the car and
  * the customer (phone to call at once) on the second, the action on the right.
  */
-function PriorityRow({ label, when, vehicle, reference, customer, note, href, action }: Priority) {
+function PriorityRow({
+  label,
+  when,
+  bookingId,
+  vehicle,
+  reference,
+  customer,
+  note,
+  href,
+  action,
+  fleet,
+}: Priority & { fleet: boolean }) {
   // Each priority its own card (owner request 2026-12-11: the rows ran together): the problem as a
   // red tag, then the car, the customer and the action, each on its line.
   return (
-    <li className="bg-surface rounded-card space-y-2 p-3 sm:p-4">
+    <li className="bg-surface rounded-card relative space-y-2 p-3 sm:p-4">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-danger text-sm font-semibold">{label}</span>
         <span className="text-muted text-sm">{when}</span>
       </p>
-      <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="font-semibold">
-          {vehicle.brand} {vehicle.model}
-        </span>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <BookingPopup
+          bookingId={bookingId}
+          reference={reference}
+          vehicle={vehicle}
+          fleet={fleet}
+          extendable={action === null}
+        />
         <Plate>{vehicle.plate}</Plate>
-      </p>
+      </div>
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span>{customer.name}</span>
         {customer.phone && (
           <a
             href={`tel:${customer.phone}`}
-            className={`${ROW_LINK} inline-flex items-center gap-1 max-md:min-h-11`}
+            className={`${ROW_LINK} relative z-10 inline-flex items-center gap-1 max-md:min-h-11`}
           >
             <PhoneIcon />
             {customer.phone}
@@ -440,9 +482,13 @@ function PriorityRow({ label, when, vehicle, reference, customer, note, href, ac
       {note && <p className="text-danger text-sm font-medium">{note}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
         <span className="text-muted font-mono text-sm">{reference}</span>
-        <Link href={href} className={ROW_ACTION_URGENT}>
-          {action}
-        </Link>
+        {action ? (
+          <Link href={href} className={`${ROW_ACTION_URGENT} relative z-10`}>
+            {action}
+          </Link>
+        ) : (
+          <LineIcon name="chevronRight" className="text-muted size-5" />
+        )}
       </div>
     </li>
   );

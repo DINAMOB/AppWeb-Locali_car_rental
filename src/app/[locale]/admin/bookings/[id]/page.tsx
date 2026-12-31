@@ -15,7 +15,6 @@ import { Link } from "@/i18n/navigation";
 import { PhaseBadge } from "@/components/status-badge";
 import { BUTTON_SECONDARY } from "@/components/ui";
 import { CANCEL_REASONS } from "@/lib/admin-action";
-import { listMaintenance } from "@/server/agenda";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { ActionButton } from "@/components/admin/action-button";
 import { hasSpecialGrant } from "@/server/staff-accounts";
@@ -81,18 +80,15 @@ async function BookingFile({
   if (!booking) notFound();
   await connection(); // "now": what is going on with the booking
   const now = new Date();
-  const [contract, extensions, cancellationRequest, agencyOffer, mayDelete, care] =
-    await Promise.all([
-      getContract(booking.id),
-      listBookingExtensions(booking.id),
-      getPendingCancellation(booking.id),
-      // A discount the agency could grant now (owner request), read with the booking's customer.
-      findAgencyOffer(booking.id, now),
-      // Given by the developer (D64): delete the booking for good.
-      hasSpecialGrant(me.id, "DELETE_BOOKINGS"),
-      listMaintenance(now, booking.vehicle.id),
-    ]);
-  const mileageKm = care[0]?.currentKm ?? null;
+  const [contract, extensions, cancellationRequest, agencyOffer, mayDelete] = await Promise.all([
+    getContract(booking.id),
+    listBookingExtensions(booking.id),
+    getPendingCancellation(booking.id),
+    // A discount the agency could grant now (owner request), read with the booking's customer.
+    findAgencyOffer(booking.id, now),
+    // Given by the developer (D64): delete the booking for good.
+    hasSpecialGrant(me.id, "DELETE_BOOKINGS"),
+  ]);
   const fleet = allowed("FLEET");
   const state = bookingState(booking, extensions, now);
   const { phase, returned } = state;
@@ -183,7 +179,7 @@ async function BookingFile({
         cancellationRequest={cancellationRequest}
         fleet={fleet}
       />
-      <BookingSummary booking={booking} places={places} now={now} />
+      <BookingSummary booking={booking} places={places} now={now} fleet={fleet} />
 
       <div className="grid items-start gap-4 md:gap-5 xl:grid-cols-[minmax(0,1fr)_21rem] xl:grid-rows-[auto_1fr]">
         {/* Nothing to do any more: the rest of the file takes its place. */}
@@ -197,13 +193,7 @@ async function BookingFile({
           <BookingCancelled booking={booking} />
           <BookingSteps booking={booking} state={state} contract={contract} fleet={fleet} />
         </div>
-        <BookingSide
-          booking={booking}
-          state={state}
-          mileageKm={mileageKm}
-          now={now}
-          fleet={fleet}
-        />
+        <BookingSide booking={booking} state={state} />
         {/* The rest of the file, a block each, folded until needed (D71). */}
         <div className="min-w-0 space-y-3 xl:col-start-1">
           <BookingPartnerOrder booking={booking} />

@@ -822,7 +822,6 @@
     "missingInfo": {
       "short": "To complete",
       "label": "To complete: {items}",
-      "hint": "To fill in when you can: nothing is blocked.",
       "vehicle": {
         "photo": "photo",
         "plate": "plate to check",
@@ -834,7 +833,6 @@
         "email": "customer email",
         "license": "licence number"
       },
-      "fixVehicle": "Complete the record",
       "fixCustomer": "Complete the customer record"
     },
     "vehicleSearch": {
@@ -879,10 +877,15 @@
       "approve": "Accept the booking",
       "refuse": "Refuse"
     },
+    "bookingPopup": {
+      "vehicle": "Car",
+      "contract": "Contract",
+      "extension": "Extension",
+      "file": "Open rental {reference}",
+      "close": "Close"
+    },
     "bookingFile": {
       "title": "Booking {reference}",
-      "customer": "Customer",
-      "vehicle": "Vehicle",
       "amounts": "Amounts",
       "stepsPickup": "Before the keys",
       "stepsReturn": "During the rental",
@@ -990,18 +993,12 @@
       "dueLine": "Left to pay",
       "refundLine": "To refund",
       "call": "Call",
-      "write": "Write",
-      "phone": "Phone",
-      "age": "Age",
-      "licenseSince": "Licence for",
-      "years": "{count, plural, one {# year} other {# years}}",
       "driver": "Driver",
       "notes": "Good to know",
       "seeContract": "See the contract",
       "edit": "Edit",
       "cancelShort": "Cancel",
       "seeBalance": "See the balance",
-      "driverKind": "Driver",
       "youngDriver": "Young driver",
       "partnerOrderTitle": "Order form",
       "closeTitle": "Cancel or delete",

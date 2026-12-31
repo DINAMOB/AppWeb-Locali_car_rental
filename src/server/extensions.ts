@@ -503,7 +503,7 @@ export function listPendingExtensions() {
           id: true,
           reference: true,
           user: { select: { name: true, phone: true } },
-          vehicle: { select: { brand: true, model: true, plate: true } },
+          vehicle: { select: { id: true, brand: true, model: true, plate: true } },
         },
       },
     },

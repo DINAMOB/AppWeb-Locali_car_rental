@@ -822,7 +822,6 @@
     "missingInfo": {
       "short": "À compléter",
       "label": "À compléter : {items}",
-      "hint": "À compléter quand vous pouvez : rien n'est bloqué.",
       "vehicle": {
         "photo": "photo",
         "plate": "plaque à vérifier",
@@ -834,7 +833,6 @@
         "email": "e-mail du client",
         "license": "n° de permis"
       },
-      "fixVehicle": "Compléter la fiche",
       "fixCustomer": "Compléter la fiche du client"
     },
     "vehicleSearch": {
@@ -879,10 +877,15 @@
       "approve": "Valider la réservation",
       "refuse": "Refuser"
     },
+    "bookingPopup": {
+      "vehicle": "Voiture",
+      "contract": "Contrat",
+      "extension": "Prolongation",
+      "file": "Ouvrir la location {reference}",
+      "close": "Fermer"
+    },
     "bookingFile": {
       "title": "Réservation {reference}",
-      "customer": "Client",
-      "vehicle": "Véhicule",
       "amounts": "Montants",
       "stepsPickup": "Avant les clés",
       "stepsReturn": "Pendant la location",
@@ -990,18 +993,12 @@
       "dueLine": "Reste à payer",
       "refundLine": "À rembourser",
       "call": "Appeler",
-      "write": "Écrire",
-      "phone": "Téléphone",
-      "age": "Âge",
-      "licenseSince": "Permis depuis",
-      "years": "{count, plural, one {# an} other {# ans}}",
       "driver": "Conducteur",
       "notes": "À savoir",
       "seeContract": "Voir le contrat",
       "edit": "Modifier",
       "cancelShort": "Annuler",
       "seeBalance": "Voir le reste à payer",
-      "driverKind": "Conducteur",
       "youngDriver": "Jeune conducteur",
       "partnerOrderTitle": "Bon de commande",
       "closeTitle": "Annuler ou supprimer",

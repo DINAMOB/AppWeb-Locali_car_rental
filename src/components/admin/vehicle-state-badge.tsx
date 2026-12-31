@@ -57,7 +57,14 @@ export async function VehicleStateBadge({
           {pill}
         </Tip>
       )}
-      {detail && <span className="text-muted text-sm">{detail}</span>}
+      {/* The return date of the rental under way, in red (owner request 2026-12-31). */}
+      {detail && (
+        <span
+          className={`text-sm ${state === "rented" ? "text-danger font-medium" : "text-muted"}`}
+        >
+          {detail}
+        </span>
+      )}
     </span>
   );
 }
