@@ -2,6 +2,7 @@ import "server-only";
 import { endsAfter } from "@/lib/open-end";
 import { prisma } from "@/lib/prisma";
 import type { FuelType, VehicleCategory } from "@/lib/rental-search";
+import { outNow } from "./appointments";
 import { expireStaleBookings } from "./bookings";
 
 /**
@@ -55,9 +56,8 @@ export async function getPlanning(filter: {
             },
             // Out and not back: on the planning until its return is recorded.
             {
-              status: "CONFIRMED",
+              ...outNow,
               startAt: { lt: to },
-              inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
             },
           ],
         },

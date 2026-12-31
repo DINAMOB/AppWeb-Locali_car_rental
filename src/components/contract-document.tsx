@@ -175,20 +175,26 @@ export async function ContractDocument({
                     <div className="contents">
                       <dt className={INFO_TERM}>{t("change.schedule")}</dt>
                       <dd className={`${INFO_VALUE} tabular-nums`}>
-                        {t("change.scheduleLine", {
-                          start: formatDateTime(format, new Date(a.content.schedule.startAt)),
-                          end: formatDateTime(format, new Date(a.content.schedule.endAt)),
-                          days: a.content.schedule.days,
-                        })}
+                        {a.content.schedule.endAt === null
+                          ? t("change.scheduleOpenLine", {
+                              start: formatDateTime(format, new Date(a.content.schedule.startAt)),
+                            })
+                          : t("change.scheduleLine", {
+                              start: formatDateTime(format, new Date(a.content.schedule.startAt)),
+                              end: formatDateTime(format, new Date(a.content.schedule.endAt)),
+                              days: a.content.schedule.days,
+                            })}
                       </dd>
                     </div>
                     <div className="contents">
                       <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
                       <dd className={`${INFO_VALUE} tabular-nums`}>
-                        {t("change.scheduleTotalLine", {
-                          total: formatCents(format, a.content.schedule.totalCents),
-                          previous: formatCents(format, a.content.schedule.previousTotalCents),
-                        })}
+                        {a.content.schedule.endAt === null
+                          ? t("price.totalAtReturn")
+                          : t("change.scheduleTotalLine", {
+                              total: formatCents(format, a.content.schedule.totalCents),
+                              previous: formatCents(format, a.content.schedule.previousTotalCents),
+                            })}
                       </dd>
                     </div>
                     {a.content.schedule.dailyRateCents !== undefined && (

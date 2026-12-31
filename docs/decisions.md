@@ -998,3 +998,46 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
   champ à remplir (`#gap-…`). Ces voitures ne comptent plus dans « À surveiller ».
 - **Fiche de location** : voiture, client, dates et lieu une seule fois, en haut, avec les liens. Âge, ancienneté du permis,
   e-mail et kilométrage sont sur les fiches client et véhicule.
+
+### D75. Prêt SAV recopié du papier sans bon de commande — Pris (porteur, 31/12/2026)
+
+- **Problème** : un prêt déjà terminé sans numéro de bon ne s'enregistrait pas ; avec son bon, il n'était jamais facturé ;
+  une voiture sortie sans bon et en retard était proposée à un autre client, et son retour refusé.
+- **Choix** : sans bon, la réservation reste en attente, même voiture rendue. La saisie du bon la clôt, émet la facture et
+  l'envoie au partenaire. Avec son bon, un prêt déjà terminé est facturé et envoyé dès l'enregistrement.
+- **Technique** : `outNow` compte une voiture sortie en attente du bon ; `confirmPartnerOrder` répond `invoiced`.
+
+### D76. Le client d'un prêt SAV n'a que son contrat — Pris (porteur, 31/12/2026)
+
+- **Choix** : le prix et la facture concernent le partenaire. Le client ne les voit plus dans son compte (liste, fiche,
+  adresse directe de la facture), ni dans l'e-mail de prolongation, ni dans l'export de ses données.
+- **Limite** : le contrat lui-même indique encore le tarif par jour et le total ; sa présentation n'a pas changé.
+
+### D77. Retirer la date de retour d'un prêt SAV — Pris (porteur, 31/12/2026)
+
+- **Problème** : un prêt SAV pouvait être créé sans date de retour, mais une date déjà saisie ne pouvait plus être retirée.
+- **Choix** : case « Retour non connu » dans « Dates ou prix par jour » de la fiche réservation, avant ou après la remise des
+  clés, tant que le prêt n'est ni rendu, ni prolongé, ni facturé. Un avenant s'ajoute au contrat (à signer de nouveau) ;
+  la réception fixe la fin et le prix. Décocher la case remet une date.
+- **Technique** : `rescheduleBooking` avec `end: null`, mêmes règles que D42 (`openEndHold`, contrainte `Booking_open_end_sav`).
+
+### D78. L'e-mail de prolongation ouvre le contrat, sans compte — Pris (porteur, 31/12/2026)
+
+- **Problème** : le lien menait à la page du compte : 404 avec un autre compte connecté, connexion impossible pour un client
+  créé par l'agence (pas de mot de passe).
+- **Choix** : prolongation acceptée = lien personnel du contrat (`/sign/…`), qui montre la prolongation et permet de la signer.
+  Refusée = page du compte, d'où vient toujours la demande.
+
+### D79. « En location » : une seule règle pour tous les écrans — Pris (porteur, 31/12/2026)
+
+- **Problème** : une voiture sortie sans bon SAV, ou dont la remise des clés n'était pas saisie, était « Disponible » sur
+  certains écrans et « En location » sur d'autres.
+- **Choix** : en location = remise et non rendue, ou location commencée et pas finie. Même règle dans la liste, la fiche, le
+  tableau de bord et la nouvelle réservation. Un prêt SAV sorti sans bon est « En cours » ; le bon reste demandé dans l'onglet SAV.
+- **Technique** : `onHire` (`src/server/appointments.ts`) pour l'affichage ; `outNow` reste la règle du blocage.
+
+### D80. Prolonger un prêt SAV sans date de retour — Pris (porteur, 31/12/2026)
+
+- **Choix** : case « Retour non connu » dans le formulaire de prolongation de l'agence, même effet que D77 (avenant, fin et prix
+  fixés à la réception). Possible aussi sur un prêt déjà prolongé, dont les dates restent modifiables tant qu'il n'est pas facturé.
+- **Limite** : prêts SAV seulement (contrainte `Booking_open_end_sav`) ; une location payée par le client garde une date de fin.

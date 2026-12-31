@@ -498,6 +498,13 @@ export async function createBooking(
         await createContract(tx, created.id, locale, places);
         if (paper && paperStage) {
           await recordPaperInspections(tx, created.id, { start, end }, paper, paperStage);
+          // Over already: closed here, without the usual "back, not ready yet" step of a return.
+          // A courtesy car without its order form keeps waiting for it (confirmPartnerOrder); with
+          // it, the partner is invoiced as at a reception (D40).
+          if (paperStage === "finished" && data.status === "CONFIRMED") {
+            await tx.booking.update({ where: { id: created.id }, data: { status: "COMPLETED" } });
+            if (partner) await issueInvoice(tx, created.id, now);
+          }
         }
         return created;
       });
@@ -758,9 +765,8 @@ export async function recordCounterPayment(
 
 /**
  * The paper condition reports of a rental typed in afterwards (D28), dated when they happened so
- * the vehicle's history and maintenance alerts read them in order. A finished rental is closed
- * here, without the usual "back, not ready yet" step of a return: the car went on long ago. An
- * ongoing one keeps its return for the site, done like any other.
+ * the vehicle's history and maintenance alerts read them in order. An ongoing one keeps its return
+ * for the site, done like any other.
  */
 async function recordPaperInspections(
   tx: Prisma.TransactionClient,
@@ -790,5 +796,4 @@ async function recordPaperInspections(
       createdAt: period.end,
     },
   });
-  await tx.booking.update({ where: { id: bookingId }, data: { status: "COMPLETED" } });
 }

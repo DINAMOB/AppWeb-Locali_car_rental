@@ -11,6 +11,6 @@ const has = (b: PlanningBooking, kind: "PICKUP" | "RETURN") =>
 
 /** Handed over and not back yet: out with the customer. */
 export const isOut = (b: PlanningBooking) =>
-  b.status === "CONFIRMED" && has(b, "PICKUP") && !has(b, "RETURN");
+  (b.status === "CONFIRMED" || b.status === "PENDING") && has(b, "PICKUP") && !has(b, "RETURN");
 
 export const isBack = (b: PlanningBooking) => b.status === "COMPLETED" || has(b, "RETURN");

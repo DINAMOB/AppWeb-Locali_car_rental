@@ -64,6 +64,17 @@ export function DateTimeField({
   const id = useId();
   const [date, setDate] = useState<Day | null>(isDay(defaultDate) ? defaultDate : null);
   const [time, setTime] = useState(defaultTime);
+  // The page asked again with other dates (suggested dates, browser's back): the field follows,
+  // unless the customer has picked something else since.
+  const [given, setGiven] = useState({ date: defaultDate, time: defaultTime });
+  if (given.date !== defaultDate || given.time !== defaultTime) {
+    const untouched = (date ?? "") === (given.date ?? "") && time === given.time;
+    setGiven({ date: defaultDate, time: defaultTime });
+    if (untouched) {
+      setDate(isDay(defaultDate) ? defaultDate : null);
+      setTime(defaultTime);
+    }
+  }
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState("");
   const [focused, setFocused] = useState<Day>("");

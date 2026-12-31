@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAgenda, rulerPosition, type AgendaBooking } from "./agenda";
+import { buildAgenda, overdueReturns, rulerPosition, type AgendaBooking } from "./agenda";
 
 const vehicle = { id: "v", brand: "Peugeot", model: "108", plate: "GE-102-AE" };
 const booking = (over: Partial<AgendaBooking>): AgendaBooking => ({
@@ -76,5 +76,28 @@ describe("rulerPosition", () => {
   it("clamps what falls outside the ruler", () => {
     expect(rulerPosition(new Date("2026-11-19T00:30:00Z"), "2026-11-19")).toBe(0);
     expect(rulerPosition(new Date("2026-11-19T19:00:00Z"), "2026-11-19")).toBe(1);
+  });
+});
+
+describe("overdueReturns", () => {
+  const now = new Date("2026-11-05T10:00:00Z");
+  const due = (id: string, endAt: string, pickedUp: boolean) =>
+    booking({ id, startAt: new Date("2026-11-01T05:00:00Z"), endAt: new Date(endAt), pickedUp });
+
+  it("counts today's past their hour with the older ones, never a car that did not leave", () => {
+    const agenda = buildAgenda(
+      [
+        due("today", "2026-11-05T09:00:00Z", true),
+        due("older", "2026-11-04T05:00:00Z", true),
+        due("later", "2026-11-05T12:00:00Z", true),
+        due("neverLeft", "2026-11-05T09:00:00Z", false),
+      ],
+      [],
+      TODAY,
+      7,
+    );
+    const late = overdueReturns(agenda, now);
+    expect(late.map((i) => i.kind !== "appointment" && i.booking.id)).toEqual(["older", "today"]);
+    expect(late.every((i) => i.kind === "lateReturn")).toBe(true);
   });
 });

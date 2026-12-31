@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { DateTimeField, type DateTimeFieldLabels } from "@/components/date-time-field";
 import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
 import { TIME_SLOTS } from "@/lib/rental-search";
@@ -14,17 +14,20 @@ export type ExtensionFormState = { error?: string; sent?: boolean };
  * extension decided at once). Texts come translated; the Server Action re-checks everything.
  * With `picker` (customer side) the date is chosen in the brand's calendar, like the search;
  * without it (agency, at the counter) plain inputs that are quicker to type into.
+ * `openEnd` (courtesy car, D80): a box "return not known" replaces the new date.
  */
 export function ExtensionForm({
   action,
   defaults,
   picker,
+  openEnd,
   labels,
 }: {
   action: (prev: ExtensionFormState, formData: FormData) => Promise<ExtensionFormState>;
   defaults: { date: string; time: string };
   /** Brand calendar: its texts, and the first day that can be picked (the current return day). */
   picker?: { labels: DateTimeFieldLabels; minDay: string };
+  openEnd?: { label: string; hint: string; confirm: string };
   labels: {
     date: string;
     time: string;
@@ -34,18 +37,35 @@ export function ExtensionForm({
   };
 }) {
   const [state, run, pending] = useActionState(action, {});
+  const [noEnd, setNoEnd] = useState(false);
   const slots = TIME_SLOTS.includes(defaults.time) ? TIME_SLOTS : [...TIME_SLOTS, defaults.time];
   return (
     <form
       // Not <form action>: React would empty the date typed after a refusal.
       onSubmit={(e) => {
         e.preventDefault();
+        if (noEnd && openEnd && !window.confirm(openEnd.confirm)) return;
         const formData = new FormData(e.currentTarget);
         startTransition(() => run(formData));
       }}
       className="flex flex-wrap items-end gap-3"
     >
-      {picker ? (
+      {openEnd && (
+        <div className="w-full">
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="openEnd"
+              checked={noEnd}
+              onChange={(e) => setNoEnd(e.target.checked)}
+              className="accent-link size-6 shrink-0"
+            />
+            {openEnd.label}
+          </label>
+          {noEnd && <p className="text-muted text-sm">{openEnd.hint}</p>}
+        </div>
+      )}
+      {noEnd ? null : picker ? (
         // Fields "end" and "endTime": read by parseNewEnd (src/lib/extension.ts).
         <fieldset className="min-w-60 flex-1 sm:max-w-80">
           <legend className="sr-only">{picker.labels.legend}</legend>

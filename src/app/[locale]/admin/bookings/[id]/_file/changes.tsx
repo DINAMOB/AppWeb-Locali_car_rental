@@ -62,6 +62,16 @@ export async function BookingChanges({
             <RescheduleForm
               startFixed={pickedUp}
               rateFixed={booking.billedToPartner}
+              openEnd={
+                booking.billedToPartner
+                  ? {
+                      checked: booking.endAt === null,
+                      label: ta("bookingFile.openEnd"),
+                      hint: ta("bookingFile.openEndHint"),
+                      confirm: ta("bookingFile.openEndConfirm"),
+                    }
+                  : undefined
+              }
               action={rescheduleBookingAction.bind(null, booking.id, locale)}
               defaults={{
                 start: agencyParts(booking.startAt),
@@ -90,6 +100,7 @@ export async function BookingChanges({
                       "rescheduleExtended",
                       "rescheduleStartFixed",
                       "rescheduleUnavailable",
+                      "openEndInvoiced",
                       "invalidRate",
                       "rateNoteRequired",
                       "statusChanged",

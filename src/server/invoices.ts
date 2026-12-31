@@ -312,15 +312,19 @@ export function getInvoice(invoiceId: string) {
 /** One invoice of the user's own bookings; someone else's is null. userId from requireUser(). */
 export function getCustomerInvoice(userId: string, invoiceId: string) {
   return prisma.invoice.findFirst({
-    where: { id: invoiceId, booking: { userId } },
+    where: { id: invoiceId, booking: { userId, billedToPartner: false } },
     select: listed,
   });
 }
 
-/** Invoice and credit note of one booking, for links. Pass userId to restrict to the owner. */
+/** Invoice and credit note of one booking, for links. Pass userId for the
+ * customer: their own only, never a courtesy car's, which is the partner's (D76). */
 export function listBookingInvoices(bookingId: string, userId?: string) {
   return prisma.invoice.findMany({
-    where: { bookingId, ...(userId !== undefined && { booking: { userId } }) },
+    where: {
+      bookingId,
+      ...(userId !== undefined && { booking: { userId, billedToPartner: false } }),
+    },
     select: { id: true, number: true, kind: true },
     orderBy: { issuedAt: "asc" },
   });

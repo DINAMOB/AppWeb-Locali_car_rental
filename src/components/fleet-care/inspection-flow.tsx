@@ -289,6 +289,7 @@ export function InspectionFlow({
                     {t("mileageReminder")}
                   </p>
                 )}
+                {state.error === "invalidMileage" && error}
                 {/* A typo at handover must never stop the car from coming back: staff says so. */}
                 {kind === "RETURN" && state.error === "mileageBelowPickup" && (
                   <div className="space-y-3">

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { ORDER_SCAN_FIELD } from "@/lib/service-partner";
 import { logAudit, type AuditActor } from "./audit";
+import { issueInvoice } from "./invoices";
 import { saveScan } from "./scans";
 
 // The after-sales tab (SAV, D34 and D40): courtesy cars lent for the partner. A booking waits
@@ -56,20 +57,28 @@ export function savStage(b: Pick<SavBooking, "status" | "inspections" | "invoice
  * The partner's order form, number, plate and repair-order number checked by staff: the courtesy
  * booking is confirmed.
  * Only while it waits (PENDING): a confirmed booking keeps the number printed on its documents.
+ * Car already back (typed in from paper): the booking is closed and the partner invoiced at once.
  */
 export async function confirmPartnerOrder(
   actor: AuditActor,
   bookingId: string,
   order: { orderNumber: string; plate: string; repairOrder: string },
-): Promise<"confirmed" | "notPending"> {
+  now: Date,
+): Promise<"confirmed" | "invoiced" | "notPending"> {
   return prisma.$transaction(async (tx) => {
+    // Locked first: a return recorded at the same time is seen here, or sees the order form.
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const back =
+      (await tx.inspection.count({
+        where: { bookingId, kind: "RETURN", booking: { billedToPartner: true } },
+      })) > 0;
     const { count } = await tx.booking.updateMany({
       where: { id: bookingId, billedToPartner: true, status: "PENDING" },
       data: {
         serviceOrderNumber: order.orderNumber,
         partnerVehiclePlate: order.plate,
         partnerRepairOrder: order.repairOrder,
-        status: "CONFIRMED",
+        status: back ? "COMPLETED" : "CONFIRMED",
       },
     });
     if (count === 0) return "notPending";
@@ -78,7 +87,9 @@ export async function confirmPartnerOrder(
       { action: "booking.partnerOrder", targetType: "booking", targetId: bookingId },
       tx,
     );
-    return "confirmed";
+    if (!back) return "confirmed";
+    await issueInvoice(tx, bookingId, now);
+    return "invoiced";
   });
 }
 

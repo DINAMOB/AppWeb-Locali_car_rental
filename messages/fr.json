@@ -434,6 +434,7 @@
       "driverDetailsMissing": "Complétez d'abord la fiche client : téléphone, naissance, adresse et permis.",
       "driverLicenseExpired": "Permis expiré avant la fin de la location.",
       "rescheduleClosed": "Dates modifiables seulement avant la remise des clés.",
+      "openEndInvoiced": "Déjà facturée : la date de retour ne peut plus être retirée.",
       "rescheduleExtended": "Réservation déjà prolongée : ses dates ne changent plus ici.",
       "rescheduleUnavailable": "Véhicule pris à ces dates.",
       "vehicleChangeSame": "C'est déjà le véhicule de cette réservation.",
@@ -921,6 +922,9 @@
       "rescheduleConfirm": "Enregistrer ? Prix recalculé et avenant au contrat.",
       "rescheduleSubmit": "Enregistrer",
       "rescheduleDone": "Réservation modifiée.",
+      "openEnd": "Retour non connu",
+      "openEndHint": "Véhicule bloqué jusqu'à son retour ou sa prochaine réservation. La réception fixe la fin et le prix.",
+      "openEndConfirm": "Enregistrer sans date de retour ? Un avenant s'ajoute au contrat ; le prix sera calculé à la réception.",
       "correctInvoice": "Corriger la facture",
       "correctInvoiceConfirm": "Annuler la facture par un avoir et en émettre une nouvelle ?",
       "correctInvoiceHint": "Un avoir et une nouvelle facture, d'après la réservation actuelle.",
@@ -1790,7 +1794,8 @@
       "title": "Location prolongée",
       "body": "Bonjour {name}, la prolongation de votre location {reference} est confirmée.",
       "detail": "Nouveau retour : {end} (heure de La Réunion). Supplément : {extra}, à régler à l'agence.",
-      "button": "Voir ma réservation"
+      "detailCourtesy": "Nouveau retour : {end} (heure de La Réunion). Rien à régler de votre côté.",
+      "button": "Voir mon contrat"
     },
     "extensionRejected": {
       "subject": "Votre demande de prolongation pour {reference}",
@@ -1951,6 +1956,7 @@
       "overview": "Aperçu",
       "calendar": "Agenda",
       "damages": "Dégâts",
+      "repairs": "Réparations et entretien",
       "offer": "Prix et options",
       "bookings": "Réservations",
       "papers": "Papiers"
@@ -2836,6 +2842,7 @@
       "unreadable": "Contenu de l'avenant illisible : contactez l'agence.",
       "schedule": "Nouvelles dates",
       "scheduleLine": "du {start} au {end} ({days, plural, one {# jour} other {# jours}})",
+      "scheduleOpenLine": "à partir du {start}, jusqu'à la restitution du véhicule (date de retour non connue)",
       "scheduleTotal": "Nouveau total TTC",
       "scheduleRate": "Nouveau prix par jour",
       "scheduleTotalLine": "{total}, au lieu de {previous}",
@@ -4749,7 +4756,7 @@
           },
           "repairs": {
             "title": "Dégâts et réparations",
-            "body": "Les dégâts ouverts et les réparations faites. Enregistrez la réparation pour lever l'immobilisation."
+            "body": "Les dégâts ouverts. Enregistrez la réparation dans l'onglet voisin, « Réparations et entretien », pour lever l'immobilisation."
           },
           "alerts": {
             "title": "Alertes de la flotte",

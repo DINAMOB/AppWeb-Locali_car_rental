@@ -45,6 +45,7 @@ export async function exportUserData(userId: string, now: Date) {
           startAt: true,
           endAt: true,
           vehicle: { select: { brand: true, model: true, plate: true } },
+          billedToPartner: true,
           dailyRateCents: true,
           dailyRateNote: true,
           discountPercent: true,

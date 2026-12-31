@@ -62,7 +62,14 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
         billedToPartner: true,
         driverLicenseNumber: true,
         driverBirthDate: true,
-        invoices: { where: { kind: "INVOICE", voidedAt: null }, select: { id: true }, take: 1 },
+        invoices: {
+          where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+          select: { content: true },
+        },
+        extensions: {
+          where: { status: "APPROVED", billedSeparately: true, invoice: { is: null } },
+          select: { id: true },
+        },
       },
     }),
     prisma.vehicleAppointment.findMany({
@@ -80,7 +87,8 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
     pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
     returned: b.inspections.some((i) => i.kind === "RETURN"),
     unconfirmed: b.status === "PENDING",
-    // Same rules as the booking file (bookingState): a courtesy car has neither deposit nor
+    // Same rules as the handover (recordInspection): a corrected invoice whose balance is still
+    // due, or an extension not paid, waits for a payment. A courtesy car has neither deposit nor
     // payment at the counter.
     nextStep: !licenseVerifiedFor(b)
       ? "license"
@@ -88,7 +96,8 @@ export async function getAgenda(now: Date, days = UPCOMING_DAYS) {
         ? "inspection"
         : !isDepositSecured(b.depositStatus)
           ? "deposit"
-          : b.invoices.length === 0
+          : b.extensions.length > 0 ||
+              !b.invoices.some((i) => (i.content as { payment?: unknown }).payment !== null)
             ? "payment"
             : "inspection",
     pickedUpAt: b.inspections.find((i) => i.kind === "PICKUP")?.createdAt ?? null,

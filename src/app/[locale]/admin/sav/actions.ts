@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { routing } from "@/i18n/routing";
 import {
   ORDER_NUMBER_FIELD,
   PLATE_FIELD,
@@ -10,7 +11,7 @@ import {
   REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
 import { requireAdmin } from "@/server/auth";
-import { sendSignLink, signForAgency } from "@/server/booking-documents";
+import { sendPartnerInvoice, sendSignLink, signForAgency } from "@/server/booking-documents";
 import { confirmPartnerOrder, isPartnerOrderPending, keepOrderScan } from "@/server/sav";
 import { deleteScan } from "@/server/scans";
 
@@ -47,17 +48,19 @@ export async function confirmPartnerOrderAction(
   if (!(await isPartnerOrderPending(bookingId))) return { error: "notPending" };
   const scan = await keepOrderScan(user, bookingId, formData);
   if (!scan.ok) return { error: "scanRefused" };
-  const result = await confirmPartnerOrder(user, bookingId, {
-    orderNumber,
-    plate,
-    repairOrder,
-  });
-  if (result !== "confirmed") {
+  const order = { orderNumber, plate, repairOrder };
+  const result = await confirmPartnerOrder(user, bookingId, order, new Date());
+  if (result === "notPending") {
     if (scan.scanId) await deleteScan(scan.scanId);
     return { error: "notPending" };
   }
-  await signForAgency(bookingId, user);
-  await sendSignLink(bookingId);
+  if (result === "invoiced") {
+    // The car is back: its invoice goes to the partner, as at a reception (agency's language).
+    await sendPartnerInvoice(bookingId, routing.defaultLocale);
+  } else {
+    await signForAgency(bookingId, user);
+    await sendSignLink(bookingId);
+  }
   refresh();
   return { done: true };
 }

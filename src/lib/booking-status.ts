@@ -89,7 +89,8 @@ export function bookingPhase(
 ): BookingPhase {
   if (b.status === "CANCELLED") return "cancelled";
   if (b.status === "COMPLETED" || b.returned) return "completed";
-  if (b.status === "PENDING") return "pending";
+  // A courtesy car can leave before its order form (D75): out, whatever still waits.
+  if (b.status === "PENDING" && !b.pickedUp) return "pending";
   const today = dayOf(now);
   if (b.pickedUp) {
     // A courtesy car with no end yet (SAV) is simply out until its reception.

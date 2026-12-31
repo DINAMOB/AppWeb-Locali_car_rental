@@ -37,19 +37,35 @@ const CHECK_DELAY_MS = 300;
  * `children` is the date form. Without JavaScript it submits and the server renders the first
  * state below with the new dates, so this works as a plain page too.
  */
-export function VehicleQuote({
-  vehicle,
-  discounts,
-  period,
-  search: initialSearch,
-  free,
-  limit: initialLimit,
-  options,
-  media,
-  specs,
-  deposit,
-  children,
-}: {
+export function VehicleQuote(props: QuoteProps) {
+  // Next keeps a page left aside with its state and shows it again: opened with other dates, it
+  // must start over from them. `shown` follows the dates picked here (they only rewrite the URL).
+  const shown = useRef(periodKey(props.period));
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    // Runs again each time the kept page is shown.
+    const asked = periodKey(
+      periodQuery(Object.fromEntries(new URLSearchParams(window.location.search))),
+    );
+    if (asked === shown.current) return;
+    shown.current = asked;
+    setRound((n) => n + 1);
+  }, []);
+  return (
+    <LiveQuote
+      key={`${periodKey(props.period)}#${round}`}
+      {...props}
+      onPeriod={(period) => {
+        shown.current = periodKey(period);
+      }}
+    />
+  );
+}
+
+const periodKey = (period: Record<string, string>) =>
+  PERIOD_PARAMS.map((name) => period[name] ?? "").join("/");
+
+type QuoteProps = {
   vehicle: {
     id: string;
     dailyRateCents: number;
@@ -71,7 +87,22 @@ export function VehicleQuote({
   specs: ReactNode;
   deposit: ReactNode;
   children: ReactNode;
-}) {
+};
+
+function LiveQuote({
+  vehicle,
+  discounts,
+  period,
+  search: initialSearch,
+  free,
+  limit: initialLimit,
+  options,
+  media,
+  specs,
+  deposit,
+  children,
+  onPeriod,
+}: QuoteProps & { onPeriod: (period: Record<string, string>) => void }) {
   const t = useTranslations("Quote");
   const format = useFormatter();
   const [query, setQuery] = useState(period);
@@ -104,6 +135,7 @@ export function VehicleQuote({
     const nextSearch = parseRentalSearch(next, new Date());
     const qs = new URLSearchParams(next).toString();
     setQuery(next);
+    onPeriod(next);
     setSearch(nextSearch);
     setLimit(nextSearch.kind === "valid" ? onlinePeriodError(nextSearch, new Date()) : null);
     window.history.replaceState(null, "", `?${qs}`);

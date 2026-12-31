@@ -10,7 +10,7 @@ import type { ClientStepState } from "@/components/admin/booking-client-forms";
 import { STEP_PARAM } from "@/lib/agency-steps";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { toLocale } from "@/i18n/routing";
+import { routing, toLocale } from "@/i18n/routing";
 import { RATE_NOTE_FIELD, RATE_PARAM, readNegotiatedRate } from "@/lib/agency-rate";
 import { PERIOD_PARAMS } from "@/lib/booking-link";
 import { PLACE_FIELDS, readPlaces } from "@/lib/rental-places";
@@ -40,7 +40,7 @@ import { PAPER_RENTALS_EMAIL } from "@/lib/client-email";
 import { createClientAccount, getClient, paperRentalsClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { sendSignLink, signForAgency } from "@/server/booking-documents";
+import { sendPartnerInvoice, sendSignLink, signForAgency } from "@/server/booking-documents";
 import { keepOrderScan } from "@/server/sav";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -222,6 +222,10 @@ export async function createPaperRentalAction(
   });
   // The photo of the order form, kept with the booking. No contract sent: signed on paper.
   if (sav) await keepOrderScan(admin, result.booking.id, formData);
+  // Already back with its order form: invoiced, so sent to the partner as at a reception (D40).
+  if (sav && period.stage === "finished") {
+    await sendPartnerInvoice(result.booking.id, routing.defaultLocale);
+  }
   return redirect({ href: `/admin/bookings/${result.booking.id}`, locale });
 }
 
