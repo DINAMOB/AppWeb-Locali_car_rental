@@ -61,6 +61,12 @@ type Props = PageProps<"/[locale]">;
 /** Stagger of a row of blocks (--reveal-step, globals.css), as whole class names for Tailwind. */
 const REVEAL_STEP = ["", "[--reveal-step:1]", "[--reveal-step:2]", "[--reveal-step:3]"];
 
+/** The line search engines show for the site: absolute, so the "· Locali" suffix is not added. */
+export async function generateMetadata() {
+  const t = await getTranslations("Home");
+  return { title: { absolute: t("searchTitle") } };
+}
+
 export default function HomePage({ searchParams }: Props) {
   const t = useTranslations("Home");
   const ts = useTranslations("Search");

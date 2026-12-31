@@ -17,6 +17,8 @@ import { pdfFormatter, pdfText, pdfTranslator } from "./text";
  */
 export type ContractPdfData = {
   reference: string;
+  /** Courtesy car: its customer never sees a price (D76, D82), only that the partner pays. */
+  billedToPartner: boolean;
   contract: {
     number: string;
     createdAt: Date;
@@ -70,6 +72,7 @@ export function ContractPdf({
   sample?: boolean;
 }) {
   const t = pdfTranslator(locale, "Contract");
+  const partnerPaid = data.billedToPartner;
   const tc = pdfTranslator(locale, "Cars");
   const tp = pdfTranslator(locale, "Pdf");
   const f = pdfFormatter(locale);
@@ -122,12 +125,17 @@ export function ContractPdf({
         ))}
         {data.extensions.map((e, i) => (
           <Text key={`e${i}`} style={[styles.note, { borderLeftColor: accent.rule }]}>
-            {t("extensionAmendment", {
-              date: e.decidedAt ? f.dateTime(e.decidedAt) : "",
-              end: f.dateTime(e.newEndAt),
-              extra: f.money(e.extraCents),
-              total: f.money(e.totalCents),
-            })}
+            {partnerPaid
+              ? t("extensionAmendmentPartner", {
+                  date: e.decidedAt ? f.dateTime(e.decidedAt) : "",
+                  end: f.dateTime(e.newEndAt),
+                })
+              : t("extensionAmendment", {
+                  date: e.decidedAt ? f.dateTime(e.decidedAt) : "",
+                  end: f.dateTime(e.newEndAt),
+                  extra: f.money(e.extraCents),
+                  total: f.money(e.totalCents),
+                })}
           </Text>
         ))}
         {amendments.map((a) => (
@@ -142,7 +150,7 @@ export function ContractPdf({
               })}
             </Text>
             {a.content ? (
-              <Rows rows={amendmentRows(a.content, t, f)} breakable />
+              <Rows rows={amendmentRows(a.content, t, f, partnerPaid)} breakable />
             ) : (
               <Text style={styles.danger}>{t("change.unreadable")}</Text>
             )}
@@ -265,12 +273,16 @@ export function ContractPdf({
                 t("period.timeZone"),
               ),
             ],
-            [
-              t("period.daysBilled"),
-              c.period.daysBilled === null
-                ? t("period.atReturn")
-                : t("period.days", { days: c.period.daysBilled }),
-            ],
+            ...(partnerPaid
+              ? []
+              : ([
+                  [
+                    t("period.daysBilled"),
+                    c.period.daysBilled === null
+                      ? t("period.atReturn")
+                      : t("period.days", { days: c.period.daysBilled }),
+                  ],
+                ] as [string, ReactNode][])),
             ...(c.places
               ? ([
                   [t("period.pickupPlace"), toComplete(c.places.pickup)],
@@ -283,56 +295,62 @@ export function ContractPdf({
 
         <SectionTitle accent={accent.text}>{t("price.title")}</SectionTitle>
         <Rows
-          rows={[
-            [t("price.dailyRate"), f.money(c.price.dailyRateCents)],
-            ...(c.price.discount
-              ? ([
+          rows={
+            partnerPaid
+              ? [[t("price.payment"), t("price.partnerPaid")]]
+              : [
+                  [t("price.dailyRate"), f.money(c.price.dailyRateCents)],
+                  ...(c.price.discount
+                    ? ([
+                        [
+                          t("price.discount", { percent: c.price.discount.percent }),
+                          f.money(-c.price.discount.amountCents),
+                        ],
+                      ] as [string, ReactNode][])
+                    : []),
+                  ...(c.price.delivery
+                    ? ([
+                        [
+                          c.price.delivery.km === null
+                            ? t("price.delivery")
+                            : t("price.deliveryKm", { km: c.price.delivery.km }),
+                          f.money(c.price.delivery.feeCents),
+                        ],
+                      ] as [string, ReactNode][])
+                    : []),
+                  ...(c.price.options ?? []).map((o): [string, ReactNode] => [
+                    text(o.name),
+                    withNote(
+                      f.money(o.totalCents),
+                      (o.unit === "RENTAL"
+                        ? t("price.optionFlat")
+                        : t("price.optionPerDay", {
+                            days: c.period.daysBilled ?? 0,
+                            amount: f.money(o.dailyRateCents),
+                          })) + (o.description ? ` · ${text(o.description)}` : ""),
+                    ),
+                  ]),
                   [
-                    t("price.discount", { percent: c.price.discount.percent }),
-                    f.money(-c.price.discount.amountCents),
+                    t("price.total"),
+                    withNote(
+                      c.period.endAt === null
+                        ? t("price.totalAtReturn")
+                        : f.money(c.price.totalCents),
+                      text(c.notes.totalNote),
+                    ),
                   ],
-                ] as [string, ReactNode][])
-              : []),
-            ...(c.price.delivery
-              ? ([
+                  [t("price.payment"), text(c.notes.paymentNote)],
                   [
-                    c.price.delivery.km === null
-                      ? t("price.delivery")
-                      : t("price.deliveryKm", { km: c.price.delivery.km }),
-                    f.money(c.price.delivery.feeCents),
+                    t("price.deposit"),
+                    withNote(
+                      f.money(c.price.depositCents),
+                      text(c.notes.depositNote),
+                      c.price.youngDriverDeposit && t("price.youngDriver"),
+                    ),
                   ],
-                ] as [string, ReactNode][])
-              : []),
-            ...(c.price.options ?? []).map((o): [string, ReactNode] => [
-              text(o.name),
-              withNote(
-                f.money(o.totalCents),
-                (o.unit === "RENTAL"
-                  ? t("price.optionFlat")
-                  : t("price.optionPerDay", {
-                      days: c.period.daysBilled ?? 0,
-                      amount: f.money(o.dailyRateCents),
-                    })) + (o.description ? ` · ${text(o.description)}` : ""),
-              ),
-            ]),
-            [
-              t("price.total"),
-              withNote(
-                c.period.endAt === null ? t("price.totalAtReturn") : f.money(c.price.totalCents),
-                text(c.notes.totalNote),
-              ),
-            ],
-            [t("price.payment"), text(c.notes.paymentNote)],
-            [
-              t("price.deposit"),
-              withNote(
-                f.money(c.price.depositCents),
-                text(c.notes.depositNote),
-                c.price.youngDriverDeposit && t("price.youngDriver"),
-              ),
-            ],
-            [t("price.cancellation"), text(c.notes.cancellationNote)],
-          ]}
+                  [t("price.cancellation"), text(c.notes.cancellationNote)],
+                ]
+          }
         />
         <Text style={[styles.note, { borderLeftColor: accent.rule, marginTop: 6 }]}>
           {text(c.notes.noWithdrawal)}
@@ -448,6 +466,7 @@ function amendmentRows(
   a: AmendmentContent,
   t: ReturnType<typeof pdfTranslator<"Contract">>,
   f: ReturnType<typeof pdfFormatter>,
+  partnerPaid: boolean,
 ): [string, ReactNode][] {
   const rows: [string, ReactNode][] = [];
   if (a.additionalDriver) {
@@ -493,16 +512,17 @@ function amendmentRows(
             days: a.schedule.days,
           }),
     ]);
-    rows.push([
-      t("change.scheduleTotal"),
-      a.schedule.endAt === null
-        ? t("price.totalAtReturn")
-        : t("change.scheduleTotalLine", {
-            total: f.money(a.schedule.totalCents),
-            previous: f.money(a.schedule.previousTotalCents),
-          }),
-    ]);
-    if (a.schedule.dailyRateCents !== undefined) {
+    if (!partnerPaid)
+      rows.push([
+        t("change.scheduleTotal"),
+        a.schedule.endAt === null
+          ? t("price.totalAtReturn")
+          : t("change.scheduleTotalLine", {
+              total: f.money(a.schedule.totalCents),
+              previous: f.money(a.schedule.previousTotalCents),
+            }),
+      ]);
+    if (!partnerPaid && a.schedule.dailyRateCents !== undefined) {
       rows.push([
         t("change.scheduleRate"),
         t("change.scheduleTotalLine", {
@@ -522,15 +542,16 @@ function amendmentRows(
         previousPlate: a.vehicle.previousPlate,
       }),
     ]);
-    rows.push([
-      t("change.vehiclePrice"),
-      t("change.vehiclePriceLine", {
-        total: f.money(a.vehicle.totalCents),
-        previous: f.money(a.vehicle.previousTotalCents),
-        rate: f.money(a.vehicle.dailyRateCents),
-        deposit: f.money(a.vehicle.depositCents),
-      }),
-    ]);
+    if (!partnerPaid)
+      rows.push([
+        t("change.vehiclePrice"),
+        t("change.vehiclePriceLine", {
+          total: f.money(a.vehicle.totalCents),
+          previous: f.money(a.vehicle.previousTotalCents),
+          rate: f.money(a.vehicle.dailyRateCents),
+          deposit: f.money(a.vehicle.depositCents),
+        }),
+      ]);
   }
   if (a.clause) rows.push([t("change.clause"), pdfText(a.clause)]);
   return rows;

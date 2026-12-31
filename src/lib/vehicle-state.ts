@@ -1,6 +1,8 @@
 // What a vehicle is doing now, for the back office badges (D49). Pure: tests. Order matters: a car
 // out with a customer is "rented" even when hidden from the site meanwhile.
 
+import { agencyDayAndTime } from "./rental-search";
+
 /** Mirrors the Prisma enum VehicleHold: why staff keeps the car in (vehicle page). */
 export const VEHICLE_HOLDS = [
   "WAITING",
@@ -59,6 +61,20 @@ export function vehicleState(v: {
   if (v.blocker === "inspectionOverdue") return "technicalInspection";
   if (!v.active) return "hidden";
   return "available";
+}
+
+/**
+ * How pressing the return of a car out now is (D83): past its hour, today, tomorrow (agency days),
+ * or later. No return date (courtesy car, D42): later, nothing to expect yet.
+ */
+export type ReturnUrgency = "late" | "today" | "tomorrow" | "later";
+
+export function returnUrgency(endAt: Date | null, now: Date): ReturnUrgency {
+  if (!endAt) return "later";
+  if (endAt < now) return "late";
+  const { day } = agencyDayAndTime(endAt);
+  if (day === agencyDayAndTime(now).day) return "today";
+  return day === agencyDayAndTime(new Date(now.getTime() + 86_400_000)).day ? "tomorrow" : "later";
 }
 
 /**

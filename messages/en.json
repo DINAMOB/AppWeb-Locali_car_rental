@@ -60,6 +60,7 @@
     "devShort": "Dev"
   },
   "Home": {
+    "searchTitle": "Locali - Car rental in Réunion Island",
     "title": "Rent a car <em>in a few clicks</em>",
     "subtitle": "Pick your dates, book online, pay at the agency when you collect the car.",
     "carouselTitle": "Available today",
@@ -779,7 +780,12 @@
       "since": "since {date}",
       "hidden": "Hidden from the site",
       "available": "Available",
-      "returnOn": "Due back {date}",
+      "return": {
+        "late": "Return overdue, due {date}",
+        "today": "Due back today {time}",
+        "tomorrow": "Due back tomorrow {time}",
+        "later": "Due back {date}"
+      },
       "backOn": "{kind} · until {date}",
       "backOpen": "{kind} · open-ended"
     },
@@ -2744,6 +2750,7 @@
       "youngDriver": "Raised deposit: young driver.",
       "delivery": "Delivery and collection",
       "deliveryKm": "Delivery and collection ({km} km)",
+      "partnerPaid": "Covered by the partner",
       "totalAtReturn": "Counted at the return, invoiced to the partner",
       "optionPerDay": "{days, plural, one {# day} other {# days}} × {amount}",
       "optionFlat": "Flat rate, whatever the length"
@@ -2801,6 +2808,7 @@
       "drawn": "Signature of {name}",
       "agencyStored": "Locali signature, put on the contract:"
     },
+    "extensionAmendmentPartner": "Amendment of {date}: rental extended until {end}.",
     "extensionAmendment": "Amendment of {date}: rental extended until {end}, {extra} extra. New total incl. taxes: {total}.",
     "insurance": {
       "title": "Insurance",
@@ -4456,6 +4464,61 @@
     "noShow": "No-show",
     "completed": "Completed",
     "cancelled": "Cancelled"
+  },
+  "BookingProgress": {
+    "status": {
+      "pending": "Booking waiting for confirmation",
+      "upcoming": "Your booking is confirmed",
+      "pickupToday": "Your pick-up is today",
+      "ongoing": "Your rental is under way",
+      "returnToday": "Your return is today",
+      "overdue": "Your return is overdue",
+      "noShow": "Your pick-up was not recorded",
+      "completed": "Your rental is over",
+      "cancelled": "Your booking is cancelled"
+    },
+    "cancelledText": "There is nothing left to do. Any question: call the agency.",
+    "step": {
+      "booking": "Booking",
+      "contract": "Contract",
+      "payment": "Payment and invoice",
+      "pickup": "Pick-up",
+      "return": "Return"
+    },
+    "state": {
+      "done": "Done",
+      "current": "Now",
+      "todo": "To come"
+    },
+    "detail": {
+      "bookingDone": "Recorded and confirmed.",
+      "bookingNight": "Pick-up or return between {from}:00 and {to}:00: the agency must accept first. Without an answer within an hour of the request, the booking is cancelled, free of charge.",
+      "bookingPartner": "The agency is completing the file with the garage. Nothing to do on your side.",
+      "bookingLink": "Open the link received by email to confirm your booking.",
+      "contractDone": "Signed by you and by the agency.",
+      "contractAgency": "You have signed. The agency still has to sign.",
+      "contractToSign": "Read your contract and sign it online.",
+      "paymentDone": "Paid. Your invoice is available.",
+      "paymentAtPickup": "To pay at the counter when you collect the car. The invoice is issued then.",
+      "pickupDone": "Car handed over.",
+      "pickupOn": "On {start}, with your original driving licence and your ID.",
+      "pickupMissed": "Planned on {start}. Call the agency.",
+      "returnDone": "Car returned. Thank you!",
+      "returnOn": "On {end}.",
+      "returnOpen": "Date to be agreed with the agency.",
+      "returnLate": "Planned on {end}. Call the agency now."
+    },
+    "mail": {
+      "summary": "Summary sent to {email} on {date}.",
+      "contractToSign": "The link to sign is in your mailbox ({email}), sent on {date}.",
+      "contractDone": "Now available in your mailbox ({email}), sent on {date}.",
+      "invoice": "Now available in your mailbox ({email}), sent on {date}."
+    },
+    "link": {
+      "sign": "Read and sign my contract",
+      "contract": "See the contract",
+      "invoice": "See the invoice"
+    }
   },
   "BookingSummary": {
     "title": "Summary",

@@ -40,6 +40,7 @@ export async function renderContractPdf(
   return buildContractPdf(
     {
       reference: file.reference,
+      billedToPartner: file.billedToPartner,
       contract: { ...contract, content: contract.content },
       discountRequests: file.discountRequests,
       extensions: file.extensions,

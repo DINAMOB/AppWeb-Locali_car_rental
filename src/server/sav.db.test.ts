@@ -1,9 +1,10 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAmendmentContent } from "@/lib/contract-amendment";
 import type { InspectionInput } from "@/lib/fleet-care";
 import { parseInvoiceContent } from "@/lib/invoice";
 import { prisma } from "@/lib/prisma";
 import { rentalDays } from "@/lib/rental-search";
+import { ORDER_NUMBER_FIELD, PLATE_FIELD, REPAIR_ORDER_FIELD } from "@/lib/service-partner";
 import { TERMS } from "@/lib/terms";
 import { inDays, makeCustomer, makeVehicle, resetDatabase } from "@/test/db";
 import { getVehicleCalendar } from "./appointments";
@@ -24,6 +25,16 @@ import { confirmPartnerOrder, isPartnerOrderPending, listSavBookings, savStage }
 // After-sales courtesy cars (D34, D40, D42): the order form that confirms the loan, the database
 // rule behind it, the reception that sets the end and price of an open loan and invoices the
 // partner, once.
+
+const documents = vi.hoisted(() => ({
+  sendPartnerInvoice: vi.fn(),
+  sendSignLink: vi.fn(),
+  signForAgency: vi.fn(),
+}));
+vi.mock("./booking-documents", () => documents);
+vi.mock("@/server/auth", () => ({ requireAdmin: async () => ({ user: staff }) }));
+vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+const { confirmPartnerOrderAction } = await import("@/app/[locale]/admin/sav/actions");
 
 const PARTNER_RATE = 3200;
 const HOUR = 3_600_000;
@@ -397,6 +408,18 @@ describe("a courtesy car typed in from paper (D28, D40)", () => {
     if (!result.ok) throw new Error(result.error);
     return result.booking.id;
   }
+  it("emails nothing to the partner when the order form comes after the return (D81)", async () => {
+    const over = await typeIn(inDays(-5), inDays(-3), NO_ORDER);
+    const form = new FormData();
+    form.set(ORDER_NUMBER_FIELD, "BC-9");
+    form.set(PLATE_FIELD, "AB-123-CD");
+    form.set(REPAIR_ORDER_FIELD, "OR-9");
+    expect(await confirmPartnerOrderAction(over, {}, form)).toEqual({ done: true });
+    expect(await prisma.invoice.count({ where: { bookingId: over } })).toBe(1);
+    expect(documents.sendPartnerInvoice).not.toHaveBeenCalled();
+    expect(documents.sendSignLink).not.toHaveBeenCalled();
+  });
+
   const row = (id: string) =>
     prisma.booking.findUniqueOrThrow({
       where: { id },

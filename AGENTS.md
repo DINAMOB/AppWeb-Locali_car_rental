@@ -242,13 +242,13 @@ Conséquences :
   réparation (`partnerRepairOrder`). Sans les trois la réservation reste `PENDING` ;
   `confirmPartnerOrder` la confirme, signe pour l'agence et envoie le contrat au client.
   Prêt recopié du papier (D75) : la voiture peut être sortie, ou rendue, sans bon (`PENDING`) : « sortie » se lit par `outNow`,
-  jamais `CONFIRMED` seul ; déjà rendue, la saisie du bon clôt et facture.
+  jamais `CONFIRMED` seul ; déjà rendue, la saisie du bon clôt et facture, sans jamais envoyer d'e-mail au partenaire (D81).
   Contrainte `Booking_partner_has_order_number` (migration `sav_order`) : la recopier si les migrations sont régénérées.
 - Scan du bon : photo lue dans le navigateur (tesseract.js, fichiers servis par `/ocr`, copiés par
   `scripts/copy-ocr-assets.mjs`, CSP `wasm-unsafe-eval`) ; une proposition que l'agence vérifie, jamais enregistrée seule.
 - Facture au partenaire **à la réception** : l'état des lieux de retour l'émet (`recordInspection`) et l'action l'envoie.
   Remise des clés sans facture préalable (`paid` vrai pour `billedToPartner`).
-- Le client d'un prêt n'a que son contrat (D76) : ni prix, ni caution, ni facture dans son compte, ses e-mails ou son export.
+- Le client d'un prêt n'a que son contrat (D76), affiché sans aucun prix (D82, page et PDF) : ni prix, ni caution, ni facture dans son compte, ses e-mails ou son export.
 - Liens sans compte (`documentToken`) : un usage par lien (`contract-sign`, `partner-invoice`). La page revérifie
   le jeton et l'action aussi ; le signataire est le client de la réservation, jamais un nom reçu du formulaire.
 - Signature de l'agence = envoi au client du lien « contrat à signer » (`signContractForAgencyAction`).

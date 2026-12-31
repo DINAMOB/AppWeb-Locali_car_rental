@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_DOCUMENT_TEMPLATE } from "@/lib/document-template";
 import { maskContractForEmail } from "@/lib/pdf-mask";
 import { buildInvoicePdf, renderSamplePdf } from "./build";
+import { ContractPdf } from "./contract-pdf";
 import { pageMargins } from "./layout";
 import { sampleContract, sampleInvoice, samplePartnerInvoice } from "./samples";
 
@@ -53,6 +54,68 @@ describe("PDF rendering", () => {
     const file = await renderSamplePdf("contract", DEFAULT_DOCUMENT_TEMPLATE, "en");
     expect(file.filename).toBe("contract-CTR-2026-000000.pdf");
   }, 30_000);
+});
+
+describe("contract of a courtesy car (D82)", () => {
+  /** Everything the document says, prices written as "1 234,56 €" with any kind of space. */
+  const says = (billedToPartner: boolean) => {
+    const sample = sampleContract(TEMPLATE, "fr");
+    const { content } = sample.contract;
+    const price = { ...content.price, dailyRateCents: 123_456, totalCents: 234_567 };
+    const at = new Date("2026-12-01T06:00:00Z");
+    const tree = ContractPdf({
+      data: {
+        ...sample,
+        billedToPartner,
+        contract: {
+          ...sample.contract,
+          content: { ...content, price },
+          amendments: [
+            {
+              number: 1,
+              createdAt: at,
+              createdByName: "Agence",
+              content: {
+                additionalDriver: null,
+                pickupPlace: null,
+                returnPlace: null,
+                clause: null,
+                schedule: {
+                  startAt: content.period.startAt,
+                  endAt: content.period.endAt,
+                  days: 3,
+                  totalCents: 345_678,
+                  previousTotalCents: 234_567,
+                  dailyRateCents: 456_789,
+                  previousDailyRateCents: 123_456,
+                },
+              },
+            },
+          ],
+        },
+        extensions: [{ newEndAt: at, extraCents: 567_891, totalCents: 678_912, decidedAt: at }],
+      },
+      template: TEMPLATE,
+      locale: "fr",
+      variant: "email",
+    });
+    return JSON.stringify(tree, (key, value) => (key.startsWith("_") ? undefined : value)).replace(
+      /\s/g,
+      " ",
+    );
+  };
+  const AMOUNTS = ["1 234,56", "2 345,67", "3 456,78", "4 567,89", "5 678,91", "6 789,12"];
+
+  it("never shows its customer an amount, only that the partner pays", () => {
+    const text = says(true);
+    for (const amount of AMOUNTS) expect(text).not.toContain(amount);
+    expect(text).toContain("Pris en charge par le partenaire");
+  });
+
+  it("keeps every amount on a rental the customer pays", () => {
+    const text = says(false);
+    for (const amount of AMOUNTS) expect(text).toContain(amount);
+  });
 });
 
 describe("pageMargins", () => {

@@ -68,6 +68,7 @@ export function sampleContract(template: DocumentTemplateContent, locale: Locale
   });
   return {
     reference: "LOC-SAMPLE",
+    billedToPartner: false,
     contract: { number: "CTR-2026-000000", createdAt: ISSUED, content, amendments: [] },
     discountRequests: [],
     extensions: [],

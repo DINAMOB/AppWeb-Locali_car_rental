@@ -130,6 +130,8 @@ async function nextContractNumber(tx: Prisma.TransactionClient, at: Date): Promi
 const contractView = {
   id: true,
   reference: true,
+  // Courtesy car: the contract is shown without any price (D82). Not part of the digest.
+  billedToPartner: true,
   status: true,
   contract: {
     select: {
