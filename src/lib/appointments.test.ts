@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { knownEnd, OPEN_END } from "./open-end";
 import {
   agencyMonth,
   coversDay,
@@ -33,6 +34,12 @@ describe("parseAppointmentForm", () => {
         notes: "Contrôle auto Saint-Denis",
       },
     });
+  });
+  it("takes an unknown end, whatever the end fields say", () => {
+    const parsed = parseAppointmentForm(form({ ...ok, openEnd: "on", endDate: "", endTime: "" }));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.value.endAt).toEqual(OPEN_END);
+    expect(knownEnd(parsed.value.endAt)).toBeNull();
   });
   it("refuses an unknown kind and an end not after the start", () => {
     expect(parseAppointmentForm(form({ ...ok, kind: "PARTY" }))).toEqual({

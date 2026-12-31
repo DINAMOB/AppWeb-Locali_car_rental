@@ -1,5 +1,5 @@
 import type { ContractContent } from "./contract";
-import type { AmendmentContent } from "./contract-amendment";
+import type { AmendmentContent, ContractDriver } from "./contract-amendment";
 
 /**
  * The contract as attached to an email (D61): no licence number, identity number or birth date,
@@ -20,22 +20,29 @@ export function maskContractForEmail<A extends { content: AmendmentContent | nul
     licenseNumber: hide(content.driver.licenseNumber) ?? null,
     ...(content.driver.idNumber !== undefined && { idNumber: hide(content.driver.idNumber) }),
   };
+  const maskDriver = <D extends ContractDriver>(d: D): D => ({
+    ...d,
+    birthDate: hide(d.birthDate) ?? null,
+    licenseNumber: hide(d.licenseNumber) ?? null,
+    idNumber: hide(d.idNumber) ?? null,
+  });
   return {
     content: { ...content, driver },
-    amendments: amendments.map((a) =>
-      a.content?.additionalDriver
-        ? {
-            ...a,
-            content: {
-              ...a.content,
-              additionalDriver: {
-                ...a.content.additionalDriver,
-                licenseNumber: withheld,
-                idNumber: withheld,
-              },
-            },
-          }
-        : a,
-    ),
+    amendments: amendments.map((a) => {
+      const { additionalDriver: added, driver: corrected } = a.content ?? {};
+      if (!a.content || (!added && !corrected)) return a;
+      return {
+        ...a,
+        content: {
+          ...a.content,
+          ...(added && {
+            additionalDriver: { ...added, licenseNumber: withheld, idNumber: withheld },
+          }),
+          ...(corrected && {
+            driver: { ...maskDriver(corrected), previous: maskDriver(corrected.previous) },
+          }),
+        },
+      };
+    }),
   };
 }

@@ -21,6 +21,7 @@ import { listVehicleDiscounts } from "@/server/discounts";
 import { getCurrentTerms } from "@/server/legal-documents";
 import type { OfferedOption } from "@/server/rental-options";
 import { Link } from "@/i18n/navigation";
+import { knownEnd } from "@/lib/open-end";
 import { holdState } from "@/lib/vehicle-state";
 import {
   type getActiveVehicle,
@@ -116,7 +117,7 @@ export async function AgencySummary({
       case "appointment":
         return t("blocked.appointment", {
           kind: tKind(b.appointment as never),
-          period: range(b.start, b.end),
+          period: range(b.start, knownEnd(b.end)),
         });
     }
   };

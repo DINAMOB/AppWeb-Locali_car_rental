@@ -431,6 +431,8 @@
       "openBookings": "Réservation en attente, à venir ou en cours sur ce véhicule.",
       "upcomingAppointments": "Rendez-vous à venir : supprimez-le d'abord.",
       "rescheduleInvalid": "Dates invalides : le retour doit être après le départ.",
+      "driverDetailsMissing": "Complétez d'abord la fiche client : téléphone, naissance, adresse et permis.",
+      "driverLicenseExpired": "Permis expiré avant la fin de la location.",
       "rescheduleClosed": "Dates modifiables seulement avant la remise des clés.",
       "rescheduleExtended": "Réservation déjà prolongée : ses dates ne changent plus ici.",
       "rescheduleUnavailable": "Véhicule pris à ces dates.",
@@ -777,7 +779,8 @@
       "hidden": "Masqué du site",
       "available": "Disponible",
       "returnOn": "Retour prévu {date}",
-      "backOn": "{kind} · jusqu'au {date}"
+      "backOn": "{kind} · jusqu'au {date}",
+      "backOpen": "{kind} · fin indéterminée"
     },
     "navGroups": {
       "daily": "Exploitation",
@@ -890,7 +893,9 @@
       "cancelHint": "Ni e-mail ni remboursement automatique : prévenez le client.",
       "negotiatedRate": "Prix par jour convenu : {note}",
       "stepLicenseNumber": "N° {number}, délivré le {issued}. Né(e) le {birth}.",
-      "stepLicenseOtherDriver": "Conducteur du contrat : {name}, né(e) le {birth}, permis {number}. Le permis vérifié est différent.",
+      "stepLicenseOtherDriver": "Contrat : {name}, né(e) le {birth}, permis {number}. Fiche client : {fileName}, né(e) le {fileBirth}, permis {fileNumber}.",
+      "driverCorrect": "Corriger le conducteur du contrat",
+      "driverCorrectConfirm": "Mettre la fiche client sur le contrat ? Un avenant est ajouté : contrat à signer de nouveau.",
       "notGiven": "non renseigné",
       "inspectionBlocked": "Contrôle technique valable jusqu'au {date}, avant le retour : clés bloquées.",
       "licenseVerify": "J'ai vérifié l'original",
@@ -1118,7 +1123,6 @@
       "manageCatalogue": "Gérer le catalogue des options"
     },
     "vehicleHold": {
-      "open": "Changer l'état",
       "title": "État du véhicule",
       "intro": "Hors « Disponible » : pas proposé aux clients, clés bloquées.",
       "cancel": "Annuler",
@@ -2824,6 +2828,10 @@
       "title": "Avenant n° {number}",
       "heading": "Avenant n° {number} du {date}, établi par l'agence ({name}). Le reste du contrat est inchangé.",
       "additionalDriver": "Conducteur ajouté",
+      "driver": "Conducteur corrigé",
+      "previousDriver": "Au lieu de",
+      "correctedDriverLine": "{name}, né(e) le {birth}, permis n° {license}, pièce d'identité n° {id}, {address}",
+      "deposit": "Caution",
       "driverLine": "{name} : permis n° {license}, pièce d'identité n° {id} (originaux contrôlés par l'agence)",
       "pickupPlace": "Lieu de départ",
       "returnPlace": "Lieu de retour",
@@ -3088,6 +3096,7 @@
       "publicationDirector": "Directeur de la publication",
       "mediatorName": "Médiateur",
       "mediatorWebsite": "Site du médiateur",
+      "driver": "Conducteur corrigé",
       "additionalDriver": "Conducteur ajouté",
       "pickupPlace": "Lieu de départ",
       "returnPlace": "Lieu de retour",
@@ -3180,7 +3189,6 @@
     "bar": "{reference} · {customer} · {status} · du {start} au {end}",
     "startsBefore": "commence avant la période",
     "endsAfter": "se termine après la période",
-    "openPlanning": "Voir le planning",
     "search": "Rechercher un véhicule",
     "searchPlaceholder": "Modèle ou plaque",
     "eventsTitle": "Afficher",
@@ -3233,6 +3241,7 @@
     "freeEvening": "Libres le soir",
     "givenBack": "Rendue",
     "garageUntil": "{kind}, jusqu'au {date}",
+    "garageOpen": "{kind}, fin indéterminée",
     "late": {
       "minutes": "En retard de {count} min",
       "hours": "En retard de {count} h",
@@ -3288,7 +3297,8 @@
       "bookingConflict": "Véhicule réservé à ce moment ({references}) : déplacez d'abord la réservation."
     },
     "monthNav": "Changer de mois",
-    "edit": "Modifier le rendez-vous"
+    "edit": "Modifier le rendez-vous",
+    "openEnd": "Durée indéterminée"
   },
   "Quote": {
     "chooseDates": "Choisissez vos dates de départ et de retour pour voir le prix et réserver.",
@@ -3699,6 +3709,7 @@
       "departure": "Départ : {vehicle}, {reference}",
       "return": "Retour : {vehicle}, {reference}",
       "appointment": "{kind} : {vehicle}",
+      "appointmentOpen": "{kind} : {vehicle}, fin indéterminée",
       "inspection": "Contrôle technique à faire : {vehicle}",
       "insurance": "Fin d'assurance : {vehicle}",
       "service": "Révision à faire ({km} km) : {vehicle}"

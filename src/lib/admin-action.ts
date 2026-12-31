@@ -49,6 +49,8 @@ export type AdminActionError =
   | "calendarFailed"
   | "noEmail"
   | "nothingToSend"
+  | "driverDetailsMissing"
+  | "driverLicenseExpired"
   | ExtensionError;
 
 /** Outcome of a form that stays on the page: an error, or done (shown as a confirmation). */

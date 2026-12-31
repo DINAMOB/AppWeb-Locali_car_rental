@@ -4,7 +4,7 @@ import { PANEL } from "@/components/admin/console-panel";
 import { LateReturn } from "@/components/admin/late-return";
 import { LineIcon, type LineIconName } from "@/components/line-icon";
 import { agencyToday } from "@/lib/fleet-care";
-import { endOrOpen } from "@/lib/open-end";
+import { endOrOpen, knownEnd } from "@/lib/open-end";
 import { planningBounds, type PlanningParams } from "@/lib/planning";
 import { RENTAL_POLICY } from "@/lib/rental-policy";
 import { agencyDateTime } from "@/lib/rental-search";
@@ -96,17 +96,19 @@ export async function PlanningDay({
         key: a.id,
         time: null,
         car,
-        detail: t("garageUntil", {
-          kind: tap(`kind.${a.kind}`),
-          date: format.dateTime(a.endAt, {
-            weekday: "short",
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit",
-            hourCycle: "h23",
-          }),
-        }),
+        detail: !knownEnd(a.endAt)
+          ? t("garageOpen", { kind: tap(`kind.${a.kind}`) })
+          : t("garageUntil", {
+              kind: tap(`kind.${a.kind}`),
+              date: format.dateTime(a.endAt, {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23",
+              }),
+            }),
         state: t("state.GARAGE"),
         tone: "text-warning",
         href: `/admin/vehicles/${car.id}?tab=calendar`,

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Locale } from "@/i18n/routing";
 import { hasRealEmail } from "@/lib/client-email";
 import type { ContractContent } from "@/lib/contract";
-import type { AmendmentContent } from "@/lib/contract-amendment";
+import type { AmendmentContent, ContractDriver } from "@/lib/contract-amendment";
 import { PDF_ACCENTS, type DocumentTemplateContent } from "@/lib/document-template";
 import { maskContractForEmail } from "@/lib/pdf-mask";
 import { PdfPage, Rows, SectionTitle, Signature } from "./layout";
@@ -459,6 +459,26 @@ function amendmentRows(
         id: a.additionalDriver.idNumber,
       }),
     ]);
+  }
+  if (a.driver) {
+    const line = (d: ContractDriver) =>
+      t("change.correctedDriverLine", {
+        name: pdfText(d.name),
+        // A date, or the text shown in its place in the emailed copy (maskContractForEmail).
+        birth: d.birthDate
+          ? /^\d{4}-\d{2}-\d{2}$/.test(d.birthDate)
+            ? f.day(d.birthDate)
+            : d.birthDate
+          : t("notProvided"),
+        license: d.licenseNumber ?? t("notProvided"),
+        id: d.idNumber ?? t("notProvided"),
+        address: d.address ? pdfText(d.address) : t("notProvided"),
+      });
+    rows.push([t("change.driver"), line(a.driver)]);
+    rows.push([t("change.previousDriver"), line(a.driver.previous)]);
+    if (a.driver.depositCents > 0) {
+      rows.push([t("change.deposit"), f.money(a.driver.depositCents)]);
+    }
   }
   if (a.pickupPlace) rows.push([t("change.pickupPlace"), pdfText(a.pickupPlace)]);
   if (a.returnPlace) rows.push([t("change.returnPlace"), pdfText(a.returnPlace)]);

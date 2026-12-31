@@ -4,6 +4,7 @@ import { ResultCount } from "@/components/admin/filter-form";
 import { DataTable } from "@/components/data-table";
 import { Loading } from "@/components/loading";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
+import { knownEnd } from "@/lib/open-end";
 import { formatDateTime } from "@/lib/date-format";
 import { VEHICLE_HOLDS, fleetGroup, holdState, vehicleState } from "@/lib/vehicle-state";
 import { setVehicleHoldAction } from "./[id]/actions";
@@ -143,6 +144,10 @@ async function VehicleTable({
   const mileageOf = new Map(maintenance.map((m) => [m.vehicle.id, m.currentKm]));
   const th = await getTranslations("Hints");
   const openEnd = (await getTranslations("Common"))("openEnd");
+  const garageText = (a: (typeof vehicles)[number]["appointments"][number]) =>
+    knownEnd(a.endAt)
+      ? t("vehicleState.backOn", { kind: ta(a.kind), date: formatDateTime(format, a.endAt) })
+      : t("vehicleState.backOpen", { kind: ta(a.kind) });
   const day = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" });
 
@@ -241,10 +246,7 @@ async function VehicleTable({
     const detail = out
       ? t("vehicleState.returnOn", { date: formatDateTime(format, out.endAt ?? openEnd) })
       : garage
-        ? t("vehicleState.backOn", {
-            kind: ta(garage.kind),
-            date: formatDateTime(format, garage.endAt),
-          })
+        ? garageText(garage)
         : blocker
           ? t(`vehicleAlerts.${blocker}`)
           : v.outOfServiceSince
@@ -271,10 +273,7 @@ async function VehicleTable({
     visible: v.active,
     running: v.appointments[0] && {
       id: v.appointments[0].id,
-      text: t("vehicleState.backOn", {
-        kind: ta(v.appointments[0].kind),
-        date: formatDateTime(format, v.appointments[0].endAt),
-      }),
+      text: garageText(v.appointments[0]),
     },
     rented:
       v.bookings[0] &&

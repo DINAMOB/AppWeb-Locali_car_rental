@@ -7,6 +7,7 @@ import {
   createGuestBookingAction,
 } from "@/app/[locale]/(public)/book/[vehicleId]/actions";
 import { rescheduleBookingAction } from "@/app/[locale]/admin/bookings/[id]/actions";
+import { licenseVerifiedFor } from "@/lib/fleet-care";
 import { prisma } from "@/lib/prisma";
 import { inDays, makeCustomer, makeVehicle, resetDatabase, summaryTotal } from "@/test/db";
 import {
@@ -24,7 +25,7 @@ import {
   type Staff,
 } from "@/test/rental";
 import { createAppointment } from "./appointments";
-import { changeBookingVehicle, rescheduleBooking } from "./booking-changes";
+import { changeBookingVehicle, correctBookingDriver, rescheduleBooking } from "./booking-changes";
 import { confirmBookingByLink } from "./booking-confirmation";
 import {
   approveNightBooking,
@@ -36,7 +37,8 @@ import {
   recordCounterPayment,
 } from "./bookings";
 import { decideExtension, requestExtension } from "./extensions";
-import { recordInspection } from "./fleet-care";
+import { getContract, signContract } from "./contracts";
+import { getBookingInspections, recordInspection } from "./fleet-care";
 import { createGuestBooking } from "./guest-booking";
 import { reportIncident } from "./incidents";
 import { isVehicleFree, setVehicleHold } from "./vehicles";
@@ -374,5 +376,88 @@ describe("extension and the rest of the booking", () => {
     expect(await changeBookingVehicle(id, other.id, false, staff, new Date())).toMatchObject({
       ok: true,
     });
+  });
+});
+
+describe("driver of the contract corrected (D72)", () => {
+  /** Booked with a birth date typed wrong, corrected on the customer's file since, then verified. */
+  async function mistyped() {
+    const customer = await makeCustomer();
+    const car = await makeVehicle();
+    await prisma.vehicle.update({
+      where: { id: car.id },
+      data: { youngDriverDepositCents: 200_000 },
+    });
+    const right = new Date("1984-04-15T00:00:00Z");
+    const set = (birthDate: Date) =>
+      prisma.user.update({ where: { id: customer.id }, data: { birthDate } });
+    // Young by the birth date alone: 21 at most on the day, even booked on 31 December for 1 January.
+    const young = new Date();
+    young.setUTCFullYear(young.getUTCFullYear() - 20, 0, 1);
+    young.setUTCHours(0, 0, 0, 0);
+    await set(young);
+    const id = await book(customer.id, car, inDays(1), inDays(3), { createdByStaffName: "Staff" });
+    await set(right);
+    const user = await prisma.user.update({
+      where: { id: customer.id },
+      data: { licenseVerifiedAt: new Date() },
+    });
+    return { id, car, user, right };
+  }
+  const verified = async (id: string) => licenseVerifiedFor((await getBookingInspections(id))!);
+
+  it("opens the licence step, with the deposit, an amendment and signatures to renew", async () => {
+    const { id, car, user, right } = await mistyped();
+    const before = await load(id);
+    expect(before).toMatchObject({ youngDriver: true, depositCents: 200_000 });
+    expect(await verified(id)).toBe(false);
+    const contract = (await getContract(id))!;
+    const signer = { role: "CUSTOMER" as const, signerId: user.id, signerName: user.name };
+    const context = { ipAddress: null, userAgent: null };
+    const drawing = "M0 0L1 1";
+    await signContract(id, { ...signer, drawing }, contract.digest!, context, new Date());
+    expect((await getContract(id))!.signatures.customer).toBeTruthy();
+
+    expect(await correctBookingDriver(id, user.updatedAt, staff)).toEqual({ ok: true });
+    const { depositCents } = await prisma.vehicle.findUniqueOrThrow({ where: { id: car.id } });
+    expect(await load(id)).toMatchObject({
+      driverBirthDate: right,
+      youngDriver: false,
+      depositCents,
+      totalCents: before.totalCents,
+    });
+    expect(await verified(id)).toBe(true);
+    const after = (await getContract(id))!;
+    expect(after.signatures.customer).toBeFalsy();
+    expect(after.contract!.amendments.at(-1)!.content?.driver).toMatchObject({
+      birthDate: "1984-04-15",
+      previous: { birthDate: before.driverBirthDate!.toISOString().slice(0, 10) },
+    });
+    // Nothing left to correct: a second click adds no amendment.
+    expect(await correctBookingDriver(id, user.updatedAt, staff)).toMatchObject({ ok: false });
+  });
+
+  it("is refused on details staff has not seen, on an expired licence and once the car is gone", async () => {
+    const { id, user } = await mistyped();
+    expect(await correctBookingDriver(id, new Date(0), staff)).toEqual({
+      ok: false,
+      error: "statusChanged",
+    });
+    const expired = await prisma.user.update({
+      where: { id: user.id },
+      data: { licenseExpiresOn: new Date("2020-01-01T00:00:00Z") },
+    });
+    expect(await correctBookingDriver(id, expired.updatedAt, staff)).toEqual({
+      ok: false,
+      error: "driverLicenseExpired",
+    });
+    await prisma.inspection.create({
+      data: { bookingId: id, kind: "PICKUP", licenseChecked: true },
+    });
+    expect(await correctBookingDriver(id, expired.updatedAt, staff)).toEqual({
+      ok: false,
+      error: "alreadyPickedUp",
+    });
+    expect((await load(id)).youngDriver).toBe(true);
   });
 });

@@ -6,6 +6,14 @@
  */
 export const OPEN_END = new Date("9999-12-31T00:00:00.000Z");
 
+/**
+ * A vehicle appointment without a known end is stored with OPEN_END (D73): every "endAt > x" rule
+ * holds the car without a special case. Null when the end is open, to show the "open end" text.
+ */
+export function knownEnd(end: Date): Date | null {
+  return end.getTime() === OPEN_END.getTime() ? null : end;
+}
+
 /** The end to compare or sort with: a missing end is later than any date. */
 export function endOrOpen(end: Date | null): Date {
   return end ?? OPEN_END;

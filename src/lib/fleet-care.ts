@@ -268,21 +268,27 @@ export function parseRepairForm(
 const sameTime = (a: Date | null, b: Date | null) => a?.getTime() === b?.getTime();
 
 /**
- * The account's licence check speaks only for the driver frozen on the booking (D37: a booking
- * made without signing in may name another one). The licence number is optional when booking, so
- * the birth date is compared too. A detail the booking does not have proves nothing against it.
+ * Whether the driver frozen on the booking is the one on the customer's file (D37: a booking made
+ * without signing in may name another one). The licence number is optional when booking, so the
+ * birth date is compared too. A detail the booking does not have proves nothing against it.
  */
-export function licenseVerifiedFor(booking: {
+export function isAccountDriver(booking: {
   driverLicenseNumber: string | null;
   driverBirthDate: Date | null;
-  user: { licenseVerifiedAt: Date | null; licenseNumber: string | null; birthDate: Date | null };
+  user: { licenseNumber: string | null; birthDate: Date | null };
 }): boolean {
   const { driverLicenseNumber: number, driverBirthDate: birth, user } = booking;
   return (
-    user.licenseVerifiedAt !== null &&
     (number === null || number === user.licenseNumber) &&
     (birth === null || sameTime(birth, user.birthDate))
   );
+}
+
+/** The account's licence check speaks only for the driver of the contract (isAccountDriver). */
+export function licenseVerifiedFor(
+  booking: Parameters<typeof isAccountDriver>[0] & { user: { licenseVerifiedAt: Date | null } },
+): boolean {
+  return booking.user.licenseVerifiedAt !== null && isAccountDriver(booking);
 }
 
 /**

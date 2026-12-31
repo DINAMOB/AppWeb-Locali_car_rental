@@ -38,6 +38,17 @@ export type AmendmentContent = {
     previousTotalCents: number;
     depositCents: number;
   } | null;
+  /** Driver of the contract corrected before the keys go out (D72); absent before. */
+  driver?: (ContractDriver & { previous: ContractDriver; depositCents: number }) | null;
+};
+
+/** A driver as an amendment writes them. Birth date: "YYYY-MM-DD". */
+export type ContractDriver = {
+  name: string;
+  birthDate: string | null;
+  address: string | null;
+  licenseNumber: string | null;
+  idNumber: string | null;
 };
 
 export type AmendmentFormError =
@@ -90,6 +101,14 @@ export function parseAmendmentForm(
   return empty ? { error: "amendmentEmpty" } : { content };
 }
 
+const driverSchema = z.object({
+  name: z.string(),
+  birthDate: z.string().nullable(),
+  address: z.string().nullable(),
+  licenseNumber: z.string().nullable(),
+  idNumber: z.string().nullable(),
+});
+
 const contentSchema = z.object({
   additionalDriver: z
     .object({ name: z.string(), licenseNumber: z.string(), idNumber: z.string() })
@@ -120,6 +139,10 @@ const contentSchema = z.object({
       previousTotalCents: z.number(),
       depositCents: z.number(),
     })
+    .nullable()
+    .optional(),
+  driver: driverSchema
+    .extend({ previous: driverSchema, depositCents: z.number() })
     .nullable()
     .optional(),
 });

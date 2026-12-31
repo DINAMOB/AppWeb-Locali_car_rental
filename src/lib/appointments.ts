@@ -3,6 +3,7 @@
 // (messages/*.json, Appointments.errors).
 
 import { z } from "zod";
+import { OPEN_END } from "./open-end";
 import { agencyDateTime } from "./rental-search";
 
 export const APPOINTMENT_KINDS = [
@@ -20,6 +21,7 @@ export type AppointmentError = "invalidForm" | "invalidDates" | "bookingConflict
 export type AppointmentInput = {
   kind: AppointmentKind;
   startAt: Date;
+  /** OPEN_END when the end is not known (D73). */
   endAt: Date;
   notes: string | null;
 };
@@ -38,7 +40,10 @@ export function parseAppointmentForm(
     .safeParse({ kind: field(formData, "kind"), notes: field(formData, "notes") });
   if (!base.success) return { ok: false, error: "invalidForm" };
   const startAt = agencyDateTime(field(formData, "startDate"), field(formData, "startTime"));
-  const endAt = agencyDateTime(field(formData, "endDate"), field(formData, "endTime"));
+  const endAt =
+    field(formData, "openEnd") === "on"
+      ? OPEN_END
+      : agencyDateTime(field(formData, "endDate"), field(formData, "endTime"));
   if (!startAt || !endAt || endAt <= startAt) return { ok: false, error: "invalidDates" };
   return {
     ok: true,

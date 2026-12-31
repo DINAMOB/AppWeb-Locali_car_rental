@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import {
   createAppointmentAction,
   updateAppointmentAction,
@@ -25,6 +25,8 @@ export type AppointmentValues = {
   startTime: string;
   endDate: string;
   endTime: string;
+  /** No known end: endDate is empty. */
+  openEnd: boolean;
   notes: string | null;
 };
 
@@ -51,6 +53,7 @@ export function AppointmentForm({
       : createAppointmentAction.bind(null, vehicleId),
     {},
   );
+  const [openEnd, setOpenEnd] = useState(values?.openEnd ?? false);
   const form = useRef<HTMLFormElement>(null);
   useFieldError(form, state, ERROR_FIELDS);
   // Emptied only once saved: a refused slot keeps what staff typed.
@@ -59,6 +62,13 @@ export function AppointmentForm({
     if (!values) form.current?.reset();
     onSaved?.();
   }, [state, onSaved, values]);
+  // The checkbox follows the form when it is emptied after saving.
+  useEffect(() => {
+    const el = form.current;
+    const onReset = () => setOpenEnd(values?.openEnd ?? false);
+    el?.addEventListener("reset", onReset);
+    return () => el?.removeEventListener("reset", onReset);
+  }, [values]);
 
   return (
     <form
@@ -100,28 +110,40 @@ export function AppointmentForm({
           />
         </Field>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
-        <legend className={`${LABEL} mb-2`}>{t("end")}</legend>
-        <Field label={t("date")}>
-          <DateField
-            name="endDate"
-            required
-            min={values ? undefined : today}
-            after="startDate"
-            defaultValue={values?.endDate}
-            className={FIELD_PICKER}
-          />
-        </Field>
-        <Field label={t("time")}>
-          <input
-            type="time"
-            name="endTime"
-            required
-            defaultValue={values?.endTime ?? "18:00"}
-            className={INPUT}
-          />
-        </Field>
-      </fieldset>
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input
+          type="checkbox"
+          name="openEnd"
+          checked={openEnd}
+          onChange={(e) => setOpenEnd(e.target.checked)}
+          className="accent-link size-6 shrink-0"
+        />
+        {t("openEnd")}
+      </label>
+      {!openEnd && (
+        <fieldset className="grid gap-4 sm:grid-cols-[minmax(0,15rem)_minmax(0,9rem)]">
+          <legend className={`${LABEL} mb-2`}>{t("end")}</legend>
+          <Field label={t("date")}>
+            <DateField
+              name="endDate"
+              required
+              min={values ? undefined : today}
+              after="startDate"
+              defaultValue={values?.endDate}
+              className={FIELD_PICKER}
+            />
+          </Field>
+          <Field label={t("time")}>
+            <input
+              type="time"
+              name="endTime"
+              required
+              defaultValue={values?.endTime ?? "18:00"}
+              className={INPUT}
+            />
+          </Field>
+        </fieldset>
+      )}
       <Field label={t("notes")}>
         <textarea
           name="notes"

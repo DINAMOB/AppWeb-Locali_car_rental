@@ -1,6 +1,6 @@
 import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { endOrOpen, OPEN_END } from "@/lib/open-end";
+import { endOrOpen, knownEnd } from "@/lib/open-end";
 import { ACTION_LINK, LABEL, SUBSECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { monthGrid, shiftMonth, type AppointmentKind } from "@/lib/appointments";
@@ -44,10 +44,9 @@ export async function VehicleCalendar({
   bookings: CalendarBooking[];
   appointments: CalendarAppointment[];
 }) {
-  const [t, tacc, tc, format] = await Promise.all([
+  const [t, tacc, format] = await Promise.all([
     getTranslations("Appointments"),
     getTranslations("Account"),
-    getTranslations("Common"),
     getFormatter(),
   ]);
   const { weeks } = monthGrid(month);
@@ -61,8 +60,7 @@ export async function VehicleCalendar({
     format.dateTime(new Date(`${day}T12:00:00Z`), { weekday: "short", timeZone: "UTC" });
   const fullDay = (day: string) =>
     format.dateTime(new Date(`${day}T12:00:00Z`), { dateStyle: "full", timeZone: "UTC" });
-  const when = (d: Date) =>
-    d.getTime() === OPEN_END.getTime() ? tc("openEnd") : formatDateTime(format, d);
+  const when = (d: Date) => formatDateTime(format, d);
   const time = (d: Date) => format.dateTime(d, { timeStyle: "short", hourCycle: "h23" });
   // Bookings (cancelled ones left out) and appointments, laid out together week by week.
   const events = [
@@ -152,7 +150,9 @@ export async function VehicleCalendar({
                 }`;
                 const begin = starts ? time(e.startAt) : "←";
                 const finish = ends ? time(e.endAt) : "→";
-                const period = t("period", { start: when(e.startAt), end: when(e.endAt) });
+                const period = knownEnd(e.endAt)
+                  ? t("period", { start: when(e.startAt), end: when(e.endAt) })
+                  : t("periodOpen", { start: when(e.startAt) });
                 return e.kind === "booking" ? (
                   <Link
                     key={`${e.id}-${week[0].day}`}

@@ -110,6 +110,37 @@ describe("maskContractForEmail", () => {
     expect(JSON.stringify(content)).toBe(before);
     expect(amendments[0].content?.additionalDriver.licenseNumber).toBe("987654321");
   });
+  it("withholds both drivers of a corrected contract", () => {
+    const { content } = sampleContract(DEFAULT_DOCUMENT_TEMPLATE, "fr").contract;
+    const person = {
+      name: "Jean Hoarau",
+      birthDate: "1984-04-15",
+      address: "1 rue de Paris",
+      licenseNumber: "987654321",
+      idNumber: null,
+    };
+    const change = {
+      additionalDriver: null,
+      pickupPlace: null,
+      returnPlace: null,
+      clause: null,
+      driver: {
+        ...person,
+        previous: { ...person, birthDate: "2008-04-15", idNumber: "ID9" },
+        depositCents: 0,
+      },
+    };
+    const masked = maskContractForEmail(content, [{ number: 1, content: change }], "[withheld]");
+    const text = JSON.stringify(masked.amendments);
+    for (const secret of ["1984-04-15", "2008-04-15", "987654321", "ID9"]) {
+      expect(text).not.toContain(secret);
+    }
+    expect(masked.amendments[0].content?.driver).toMatchObject({
+      name: "Jean Hoarau",
+      idNumber: null,
+    });
+    expect(change.driver.birthDate).toBe("1984-04-15");
+  });
   it("keeps a missing value missing and an absent field absent", () => {
     const { content } = sampleContract(DEFAULT_DOCUMENT_TEMPLATE, "fr").contract;
     const old = {

@@ -431,6 +431,8 @@
       "openBookings": "This vehicle has a pending, upcoming or current booking.",
       "upcomingAppointments": "Upcoming appointment: delete it first.",
       "rescheduleInvalid": "Invalid dates: the return must be after the departure.",
+      "driverDetailsMissing": "Complete the customer file first: phone, birth date, address and licence.",
+      "driverLicenseExpired": "The licence expires before the end of the rental.",
       "rescheduleClosed": "Dates can only change before the keys go out.",
       "rescheduleExtended": "Booking already extended: its dates no longer change here.",
       "rescheduleUnavailable": "The vehicle is taken on these dates.",
@@ -777,7 +779,8 @@
       "hidden": "Hidden from the site",
       "available": "Available",
       "returnOn": "Due back {date}",
-      "backOn": "{kind} · until {date}"
+      "backOn": "{kind} · until {date}",
+      "backOpen": "{kind} · open-ended"
     },
     "navGroups": {
       "daily": "Operations",
@@ -890,7 +893,9 @@
       "cancelHint": "No email or refund is automatic: tell the customer.",
       "negotiatedRate": "Agreed daily price: {note}",
       "stepLicenseNumber": "No. {number}, issued {issued}. Born {birth}.",
-      "stepLicenseOtherDriver": "Driver on the contract: {name}, born {birth}, licence {number}. The licence checked is another one.",
+      "stepLicenseOtherDriver": "Contract: {name}, born {birth}, licence {number}. Customer file: {fileName}, born {fileBirth}, licence {fileNumber}.",
+      "driverCorrect": "Correct the driver on the contract",
+      "driverCorrectConfirm": "Put the customer file on the contract? An amendment is added: the contract must be signed again.",
       "notGiven": "not given",
       "inspectionBlocked": "Technical inspection valid until {date}, before the return: keys blocked.",
       "licenseVerify": "I checked the original",
@@ -1118,7 +1123,6 @@
       "manageCatalogue": "Manage the options catalogue"
     },
     "vehicleHold": {
-      "open": "Change state",
       "title": "Vehicle state",
       "intro": "Unless “Available”: not offered to customers, keys blocked.",
       "cancel": "Cancel",
@@ -2824,6 +2828,10 @@
       "title": "Amendment no. {number}",
       "heading": "Amendment no. {number} of {date}, made by the agency ({name}). The rest of the contract is unchanged.",
       "additionalDriver": "Added driver",
+      "driver": "Driver corrected",
+      "previousDriver": "Instead of",
+      "correctedDriverLine": "{name}, born {birth}, licence no. {license}, ID no. {id}, {address}",
+      "deposit": "Deposit",
       "driverLine": "{name}: licence no. {license}, identity document no. {id} (originals checked by the agency)",
       "pickupPlace": "Pick-up place",
       "returnPlace": "Return place",
@@ -3088,6 +3096,7 @@
       "publicationDirector": "Publication director",
       "mediatorName": "Mediator",
       "mediatorWebsite": "Mediator website",
+      "driver": "Driver corrected",
       "additionalDriver": "Added driver",
       "pickupPlace": "Pick-up place",
       "returnPlace": "Return place",
@@ -3180,7 +3189,6 @@
     "bar": "{reference} · {customer} · {status} · from {start} to {end}",
     "startsBefore": "starts before the period",
     "endsAfter": "ends after the period",
-    "openPlanning": "View planning",
     "search": "Find a car",
     "searchPlaceholder": "Model or plate",
     "eventsTitle": "Show",
@@ -3233,6 +3241,7 @@
     "freeEvening": "Free in the evening",
     "givenBack": "Back",
     "garageUntil": "{kind}, until {date}",
+    "garageOpen": "{kind}, open-ended",
     "late": {
       "minutes": "{count} min late",
       "hours": "{count} h late",
@@ -3288,7 +3297,8 @@
       "bookingConflict": "Vehicle booked at that time ({references}): move the booking first."
     },
     "monthNav": "Change month",
-    "edit": "Change the appointment"
+    "edit": "Change the appointment",
+    "openEnd": "No end date"
   },
   "Quote": {
     "chooseDates": "Choose your pick-up and return dates to see the price and book.",
@@ -3699,6 +3709,7 @@
       "departure": "Pick-up: {vehicle}, {reference}",
       "return": "Return: {vehicle}, {reference}",
       "appointment": "{kind}: {vehicle}",
+      "appointmentOpen": "{kind}: {vehicle}, open-ended",
       "inspection": "Technical inspection due: {vehicle}",
       "insurance": "Insurance ends: {vehicle}",
       "service": "Servicing due ({km} km): {vehicle}"

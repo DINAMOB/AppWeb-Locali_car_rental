@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { agencyDateTime } from "@/lib/rental-search";
 import fr from "../../messages/fr.json";
 import { expireStaleBookings } from "./bookings";
-import { endsAfter } from "@/lib/open-end";
+import { endsAfter, knownEnd } from "@/lib/open-end";
 
 const DAY_MS = 86_400_000;
 /** Days listed after today on the dashboard. */
@@ -287,10 +287,13 @@ export async function fleetCalendarEvents(
     }),
     ...appointments.map((a): CalendarEvent => ({
       uid: `appointment-${a.id}@locali`,
-      summary: t("appointment", { kind: tKind(a.kind), vehicle: name(a.vehicle) }),
+      summary: t(knownEnd(a.endAt) ? "appointment" : "appointmentOpen", {
+        kind: tKind(a.kind),
+        vehicle: name(a.vehicle),
+      }),
       url: `${site}/fr/admin/vehicles/${a.vehicle.id}`,
-      start: a.startAt,
-      end: a.endAt,
+      // No known end: its start only, never an event running until the year 9999.
+      ...(knownEnd(a.endAt) ? { start: a.startAt, end: a.endAt } : moment(a.startAt)),
     })),
     ...maintenance.flatMap((m): CalendarEvent[] => {
       const url = `${site}/fr/admin/vehicles/${m.vehicle.id}`;
