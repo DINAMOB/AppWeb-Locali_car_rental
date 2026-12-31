@@ -202,13 +202,17 @@ async function Tasks({
               open
               className="bg-background rounded-card shadow-card @container border px-4 sm:px-5"
             >
-              <summary className={`${DISCLOSURE} py-2`}>
+              {/* Stays at the top while its tasks scroll by (owner request 2026-12-31);
+                  the next heading pushes it away. */}
+              <summary
+                className={`${DISCLOSURE} bg-background rounded-t-card sticky top-[env(safe-area-inset-top)] z-20 -mx-4 px-4 py-2 in-open:border-b sm:-mx-5 sm:px-5 print:static`}
+              >
                 <span className={g.key === "late" ? "text-danger" : ""}>
                   {t(`groups.${g.key}`)}{" "}
                   <span className="text-muted font-normal tabular-nums">({g.tasks.length})</span>
                 </span>
               </summary>
-              <ul className="border-t pb-1">
+              <ul className="pb-1">
                 {g.tasks.map((item) =>
                   row(item, !["late", "today", "tomorrow"].includes(g.key), g.key === "late"),
                 )}

@@ -1003,15 +1003,15 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
 
 - **Problème** : un prêt déjà terminé sans numéro de bon ne s'enregistrait pas ; avec son bon, il n'était jamais facturé ;
   une voiture sortie sans bon et en retard était proposée à un autre client, et son retour refusé.
-- **Choix** : sans bon, la réservation reste en attente, même voiture rendue. La saisie du bon la clôt, émet la facture et
-  l'envoie au partenaire. Avec son bon, un prêt déjà terminé est facturé et envoyé dès l'enregistrement.
+- **Choix** : sans bon, la réservation reste en attente, même voiture rendue. La saisie du bon la clôt et émet la
+  facture. Avec son bon, un prêt déjà terminé est facturé dès l'enregistrement. L'envoi au partenaire est manuel (D81).
 - **Technique** : `outNow` compte une voiture sortie en attente du bon ; `confirmPartnerOrder` répond `invoiced`.
 
 ### D76. Le client d'un prêt SAV n'a que son contrat — Pris (porteur, 31/12/2026)
 
 - **Choix** : le prix et la facture concernent le partenaire. Le client ne les voit plus dans son compte (liste, fiche,
   adresse directe de la facture), ni dans l'e-mail de prolongation, ni dans l'export de ses données.
-- **Limite** : le contrat lui-même indique encore le tarif par jour et le total ; sa présentation n'a pas changé.
+- **Contrat** : sans prix non plus depuis D82.
 
 ### D77. Retirer la date de retour d'un prêt SAV — Pris (porteur, 31/12/2026)
 
@@ -1041,3 +1041,31 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
 - **Choix** : case « Retour non connu » dans le formulaire de prolongation de l'agence, même effet que D77 (avenant, fin et prix
   fixés à la réception). Possible aussi sur un prêt déjà prolongé, dont les dates restent modifiables tant qu'il n'est pas facturé.
 - **Limite** : prêts SAV seulement (contrainte `Booking_open_end_sav`) ; une location payée par le client garde une date de fin.
+
+### D81. Prêt SAV déjà terminé : facture jamais envoyée toute seule — Pris (porteur, 31/12/2026)
+
+- **Choix** : quand la voiture est déjà rendue (prêt recopié du papier, ou bon de commande saisi après le retour), la facture est
+  émise mais aucun e-mail ne part au partenaire. L'agence l'envoie depuis `/admin/documents` (« Renvoyer la facture au partenaire »).
+- **Inchangé** : à la réception d'une voiture, la facture part au partenaire (D40).
+
+### D82. Contrat d'un prêt SAV sans aucun prix — Pris (porteur, 31/12/2026)
+
+- **Choix** : le contrat (page, impression, PDF, e-mail) n'affiche ni tarif, ni total, ni caution, ni jours facturés, avenants et
+  prolongations compris : « Paiement : Pris en charge par le partenaire ». Valable aussi pour les contrats déjà émis.
+- **Technique** : affichage seulement (`billedToPartner` de la réservation) ; le contrat enregistré n'est pas réécrit et garde le
+  prix, donc les signatures restent valables. Le partenaire lit le prix sur sa facture.
+
+### D83. Liste des véhicules : retour prévu cliquable, couleur selon l'urgence — Pris (porteur, 31/12/2026)
+
+- **Choix** : « Retour prévu » ouvre la location (droit Réservations). Rouge en retard, ambre aujourd'hui ou demain, neutre
+  ensuite ou sans date de retour ; le texte le dit aussi. Remplace le rouge permanent de D74 dans la liste.
+- **Échéances cliquables** : dégâts → onglet Dégâts ; révision et contrôle technique → leur champ dans la modification de la fiche ;
+  retour en retard → la location.
+- **Technique** : `returnUrgency` (`src/lib/vehicle-state.ts`), jours à l'heure de l'agence.
+
+### D84. Suivi de la réservation pour le client — Pris (porteur, 31/12/2026)
+
+- **Choix** : la page « Ma réservation » dit l'état en une phrase, puis les étapes (réservation, contrat, paiement et facture,
+  départ, retour) : fait, en ce moment, à venir, avec ce qu'il faut faire. Prêt SAV : pas d'étape paiement (D76).
+- **E-mails** : « disponible dans votre boîte mail » seulement si l'e-mail est vraiment parti à l'adresse du client (`EmailLog`).
+- **Technique** : `customerSteps` (`src/lib/booking-steps.ts`), `BookingProgress`, `src/server/booking-progress.ts`.

@@ -2,6 +2,7 @@
 // customer's licence, identity number and birth date are not the partner's business (D61).
 import { createFormatter, createTranslator } from "next-intl";
 import { afterAll, beforeEach, expect, it, vi } from "vitest";
+import SignPage from "@/app/[locale]/(public)/sign/[id]/page";
 import InvoicePage from "@/app/[locale]/(public)/documents/invoice/[id]/page";
 import { documentToken } from "@/lib/document-token";
 import { env } from "@/lib/env";
@@ -81,4 +82,16 @@ it("hides the driver's papers from the partner", async () => {
   const page = await open(documentToken("partner-invoice", invoice.id, env.BETTER_AUTH_SECRET));
   expect(page).toContain(name); // the contract is there
   expect(page).not.toMatch(/LICSECRET99|IDSECRET77|mai 1985/);
+
+  // The customer's side: the contract without any price (D82).
+  const contract = await textOf(
+    SignPage({
+      params: Promise.resolve({ locale: "fr", id: loan.booking.id }),
+      searchParams: Promise.resolve({
+        t: documentToken("contract-sign", loan.booking.id, env.BETTER_AUTH_SECRET),
+      }),
+    } as unknown as Parameters<typeof SignPage>[0]),
+  );
+  expect(contract).toContain("Pris en charge par le partenaire");
+  expect(contract).not.toMatch(/Tarif journalier|Total TTC|32,00|64,00/);
 });

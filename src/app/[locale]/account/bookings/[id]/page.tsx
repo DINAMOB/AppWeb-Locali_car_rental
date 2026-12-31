@@ -1,5 +1,8 @@
 import { getLegalInfo } from "@/server/legal-documents";
 import { PhaseBadge } from "@/components/status-badge";
+import { BookingProgress } from "@/components/booking-progress";
+import { customerSteps } from "@/lib/booking-steps";
+import { getCustomerBookingProgress } from "@/server/booking-progress";
 import { ClearOnlineDraft } from "@/components/online-draft";
 import { phaseOf } from "@/lib/booking-status";
 import { AgencyLocation } from "@/components/agency-location";
@@ -86,10 +89,11 @@ async function BookingReports({
   ]);
   if (!booking) notFound();
   // After the ownership check above (getCustomerBookingFile): this customer's booking only.
-  const [contract, locale, places] = await Promise.all([
+  const [contract, locale, places, progress] = await Promise.all([
     getCustomerContract(user.id, id),
     getLocale(),
     getRentalPlaces(id),
+    getCustomerBookingProgress(user.id, user.email, id),
   ]);
   const now = new Date();
   const [tp, tc] = await Promise.all([getTranslations("BookingPhase"), getTranslations("Common")]);
@@ -111,6 +115,29 @@ async function BookingReports({
     (r) => r.signature.canSign && now.getTime() - r.inspection.createdAt.getTime() < SIGN_NOTICE_MS,
   );
   const returned = booking.inspections.some((i) => i.kind === "RETURN");
+  // Where the booking stands (D84). The signed contract's email counts only for this version.
+  const signatures = contract?.contract?.content ? contract.signatures : null;
+  const signedAt = Math.max(
+    signatures?.customer?.signedAt.getTime() ?? 0,
+    signatures?.agency?.signedAt.getTime() ?? 0,
+  );
+  const signedEmail = progress.sent.contractSigned;
+  const bothSigned = !!signatures?.customer && !!signatures.agency;
+  const steps = customerSteps({
+    phase,
+    pending: booking.status === "PENDING",
+    needsApproval: booking.needsApproval,
+    billedToPartner: booking.billedToPartner,
+    openEnd: booking.endAt === null,
+    contract: signatures && {
+      canSign: contract!.canSign,
+      customer: !!signatures.customer,
+      agency: !!signatures.agency,
+    },
+    paid: progress.invoiceId !== null,
+    pickedUp: booking.inspections.some((i) => i.kind === "PICKUP"),
+    returned,
+  });
   // The car's technical inspection runs out before the return: the agency has it done first.
   const inspectionDue =
     before &&
@@ -186,14 +213,6 @@ async function BookingReports({
         <p className="text-muted text-sm">
           {ta("bookingIssuedOn", { date: formatDateTime(format, booking.createdAt) })}
         </p>
-        {waitsForStaff && (
-          <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
-            {tb("nightNote", {
-              from: RENTAL_POLICY.nightStartHour,
-              to: RENTAL_POLICY.nightEndHour,
-            })}
-          </p>
-        )}
         {inspectionDue && (
           <p role="status" className="border-accent bg-surface rounded-card border-l-4 p-4 text-sm">
             {ta("inspectionPending")}
@@ -226,6 +245,31 @@ async function BookingReports({
           <p className="text-sm">{tb("booked.next")}</p>
         </section>
       )}
+
+      <BookingProgress
+        phase={phase}
+        steps={steps}
+        email={user.email}
+        startAt={booking.startAt}
+        endAt={booking.endAt}
+        extra={{
+          booking: { sent: progress.sent.bookingReceived },
+          contract: {
+            href: `/account/bookings/${booking.id}/contract`,
+            sent: bothSigned
+              ? signedEmail && signedEmail.getTime() >= signedAt
+                ? signedEmail
+                : undefined
+              : progress.sent.contractToSign,
+          },
+          payment: progress.invoiceId
+            ? {
+                href: `/account/invoices/${progress.invoiceId}`,
+                sent: progress.sent.customerInvoice,
+              }
+            : undefined,
+        }}
+      />
 
       {/* What it costs, whom to call, what to bring: the questions of the day of departure. No price,
           deposit nor invoice for a courtesy car: its customer has the contract only (SAV, D76). */}

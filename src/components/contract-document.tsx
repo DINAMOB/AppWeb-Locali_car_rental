@@ -103,12 +103,17 @@ export async function ContractDocument({
         ))}
         {file.extensions.map((e, i) => (
           <p key={`extension-${i}`} role="note" className="border-accent border-l-4 py-2 pl-4">
-            {t("extensionAmendment", {
-              date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
-              end: formatDateTime(format, e.newEndAt),
-              extra: formatCents(format, e.extraCents),
-              total: formatCents(format, e.totalCents),
-            })}
+            {file.billedToPartner
+              ? t("extensionAmendmentPartner", {
+                  date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
+                  end: formatDateTime(format, e.newEndAt),
+                })
+              : t("extensionAmendment", {
+                  date: e.decidedAt ? formatDateTime(format, e.decidedAt) : "",
+                  end: formatDateTime(format, e.newEndAt),
+                  extra: formatCents(format, e.extraCents),
+                  total: formatCents(format, e.totalCents),
+                })}
           </p>
         ))}
         {contract?.amendments.map((a) => (
@@ -186,18 +191,23 @@ export async function ContractDocument({
                             })}
                       </dd>
                     </div>
-                    <div className="contents">
-                      <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
-                      <dd className={`${INFO_VALUE} tabular-nums`}>
-                        {a.content.schedule.endAt === null
-                          ? t("price.totalAtReturn")
-                          : t("change.scheduleTotalLine", {
-                              total: formatCents(format, a.content.schedule.totalCents),
-                              previous: formatCents(format, a.content.schedule.previousTotalCents),
-                            })}
-                      </dd>
-                    </div>
-                    {a.content.schedule.dailyRateCents !== undefined && (
+                    {!file.billedToPartner && (
+                      <div className="contents">
+                        <dt className={INFO_TERM}>{t("change.scheduleTotal")}</dt>
+                        <dd className={`${INFO_VALUE} tabular-nums`}>
+                          {a.content.schedule.endAt === null
+                            ? t("price.totalAtReturn")
+                            : t("change.scheduleTotalLine", {
+                                total: formatCents(format, a.content.schedule.totalCents),
+                                previous: formatCents(
+                                  format,
+                                  a.content.schedule.previousTotalCents,
+                                ),
+                              })}
+                        </dd>
+                      </div>
+                    )}
+                    {!file.billedToPartner && a.content.schedule.dailyRateCents !== undefined && (
                       <div className="contents">
                         <dt className={INFO_TERM}>{t("change.scheduleRate")}</dt>
                         <dd className={`${INFO_VALUE} tabular-nums`}>
@@ -227,17 +237,19 @@ export async function ContractDocument({
                         })}
                       </dd>
                     </div>
-                    <div className="contents">
-                      <dt className={INFO_TERM}>{t("change.vehiclePrice")}</dt>
-                      <dd className={`${INFO_VALUE} tabular-nums`}>
-                        {t("change.vehiclePriceLine", {
-                          total: formatCents(format, a.content.vehicle.totalCents),
-                          previous: formatCents(format, a.content.vehicle.previousTotalCents),
-                          rate: formatCents(format, a.content.vehicle.dailyRateCents),
-                          deposit: formatCents(format, a.content.vehicle.depositCents),
-                        })}
-                      </dd>
-                    </div>
+                    {!file.billedToPartner && (
+                      <div className="contents">
+                        <dt className={INFO_TERM}>{t("change.vehiclePrice")}</dt>
+                        <dd className={`${INFO_VALUE} tabular-nums`}>
+                          {t("change.vehiclePriceLine", {
+                            total: formatCents(format, a.content.vehicle.totalCents),
+                            previous: formatCents(format, a.content.vehicle.previousTotalCents),
+                            rate: formatCents(format, a.content.vehicle.dailyRateCents),
+                            deposit: formatCents(format, a.content.vehicle.depositCents),
+                          })}
+                        </dd>
+                      </div>
+                    )}
                   </>
                 )}
                 {a.content.clause && (
@@ -258,6 +270,7 @@ export async function ContractDocument({
             content={contract.content}
             locale={contract.locale}
             issuedAt={contract.createdAt}
+            partnerPaid={file.billedToPartner}
           />
         ) : (
           <p role="note" className="border-accent border-l-4 py-2 pl-4">
@@ -322,10 +335,13 @@ async function ContractBody({
   content: c,
   locale,
   issuedAt,
+  partnerPaid,
 }: {
   content: ContractContent;
   locale: string;
   issuedAt: Date;
+  /** Courtesy car: its customer never sees a price (D76, D82), only that the partner pays. */
+  partnerPaid: boolean;
 }) {
   const [t, tc, format] = await Promise.all([
     getTranslations("Contract"),
@@ -499,12 +515,16 @@ async function ContractBody({
                 <span className="text-muted block text-sm">{t("period.timeZone")}</span>
               </>,
             ],
-            [
-              t("period.daysBilled"),
-              c.period.daysBilled === null
-                ? t("period.atReturn")
-                : t("period.days", { days: c.period.daysBilled }),
-            ],
+            ...(partnerPaid
+              ? []
+              : ([
+                  [
+                    t("period.daysBilled"),
+                    c.period.daysBilled === null
+                      ? t("period.atReturn")
+                      : t("period.days", { days: c.period.daysBilled }),
+                  ],
+                ] as [string, ReactNode][])),
             ...(c.places
               ? ([
                   [t("period.pickupPlace"), toComplete(c.places.pickup)],
@@ -518,66 +538,70 @@ async function ContractBody({
 
       <Block title={t("price.title")}>
         <Fields
-          rows={[
-            [t("price.dailyRate"), formatCents(format, c.price.dailyRateCents)],
-            ...(c.price.discount
-              ? ([
+          rows={
+            partnerPaid
+              ? [[t("price.payment"), t("price.partnerPaid")]]
+              : [
+                  [t("price.dailyRate"), formatCents(format, c.price.dailyRateCents)],
+                  ...(c.price.discount
+                    ? ([
+                        [
+                          t("price.discount", { percent: c.price.discount.percent }),
+                          formatCents(format, -c.price.discount.amountCents),
+                        ],
+                      ] as [string, ReactNode][])
+                    : []),
+                  ...(c.price.delivery
+                    ? ([
+                        [
+                          c.price.delivery.km === null
+                            ? t("price.delivery")
+                            : t("price.deliveryKm", { km: c.price.delivery.km }),
+                          formatCents(format, c.price.delivery.feeCents),
+                        ],
+                      ] as [string, ReactNode][])
+                    : []),
+                  // Options (D47): absent before schema 8.
+                  ...(c.price.options ?? []).map((o): [string, ReactNode] => [
+                    o.name,
+                    <>
+                      {formatCents(format, o.totalCents)}
+                      <span className="text-muted block text-sm">
+                        {o.unit === "RENTAL"
+                          ? t("price.optionFlat")
+                          : t("price.optionPerDay", {
+                              days: c.period.daysBilled ?? 0,
+                              amount: formatCents(format, o.dailyRateCents),
+                            })}
+                        {o.description && ` · ${o.description}`}
+                      </span>
+                    </>,
+                  ]),
                   [
-                    t("price.discount", { percent: c.price.discount.percent }),
-                    formatCents(format, -c.price.discount.amountCents),
+                    t("price.total"),
+                    <>
+                      <span className="font-semibold">
+                        {c.period.endAt === null
+                          ? t("price.totalAtReturn")
+                          : formatCents(format, c.price.totalCents)}
+                      </span>
+                      <span className="text-muted block text-sm">{c.notes.totalNote}</span>
+                    </>,
                   ],
-                ] as [string, ReactNode][])
-              : []),
-            ...(c.price.delivery
-              ? ([
+                  [t("price.payment"), c.notes.paymentNote],
                   [
-                    c.price.delivery.km === null
-                      ? t("price.delivery")
-                      : t("price.deliveryKm", { km: c.price.delivery.km }),
-                    formatCents(format, c.price.delivery.feeCents),
+                    t("price.deposit"),
+                    <>
+                      {formatCents(format, c.price.depositCents)}
+                      <span className="text-muted block text-sm">{c.notes.depositNote}</span>
+                      {c.price.youngDriverDeposit && (
+                        <span className="text-muted block text-sm">{t("price.youngDriver")}</span>
+                      )}
+                    </>,
                   ],
-                ] as [string, ReactNode][])
-              : []),
-            // Options (D47): absent before schema 8.
-            ...(c.price.options ?? []).map((o): [string, ReactNode] => [
-              o.name,
-              <>
-                {formatCents(format, o.totalCents)}
-                <span className="text-muted block text-sm">
-                  {o.unit === "RENTAL"
-                    ? t("price.optionFlat")
-                    : t("price.optionPerDay", {
-                        days: c.period.daysBilled ?? 0,
-                        amount: formatCents(format, o.dailyRateCents),
-                      })}
-                  {o.description && ` · ${o.description}`}
-                </span>
-              </>,
-            ]),
-            [
-              t("price.total"),
-              <>
-                <span className="font-semibold">
-                  {c.period.endAt === null
-                    ? t("price.totalAtReturn")
-                    : formatCents(format, c.price.totalCents)}
-                </span>
-                <span className="text-muted block text-sm">{c.notes.totalNote}</span>
-              </>,
-            ],
-            [t("price.payment"), c.notes.paymentNote],
-            [
-              t("price.deposit"),
-              <>
-                {formatCents(format, c.price.depositCents)}
-                <span className="text-muted block text-sm">{c.notes.depositNote}</span>
-                {c.price.youngDriverDeposit && (
-                  <span className="text-muted block text-sm">{t("price.youngDriver")}</span>
-                )}
-              </>,
-            ],
-            [t("price.cancellation"), c.notes.cancellationNote],
-          ]}
+                  [t("price.cancellation"), c.notes.cancellationNote],
+                ]
+          }
         />
         <p className="border-accent border-l-4 pl-4 text-sm">{c.notes.noWithdrawal}</p>
       </Block>

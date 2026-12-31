@@ -6,7 +6,14 @@ import { Loading } from "@/components/loading";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { knownEnd } from "@/lib/open-end";
 import { formatDateTime } from "@/lib/date-format";
-import { VEHICLE_HOLDS, fleetGroup, holdState, vehicleState } from "@/lib/vehicle-state";
+import { agencyDayAndTime } from "@/lib/rental-search";
+import {
+  VEHICLE_HOLDS,
+  fleetGroup,
+  holdState,
+  vehicleState,
+  returnUrgency,
+} from "@/lib/vehicle-state";
 import { setVehicleHoldAction } from "./[id]/actions";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "@/components/ui";
 import { ConsolePageHead, PANEL, PHONE_STRIP } from "@/components/admin/console-panel";
@@ -25,7 +32,7 @@ import {
 } from "@/lib/admin-vehicle-filter";
 import { formatCents } from "@/lib/money";
 import { FUEL_TYPES, TRANSMISSIONS, VEHICLE_CATEGORIES } from "@/lib/rental-search";
-import { requireAdmin } from "@/server/auth";
+import { getAdminAccess, requireAdmin } from "@/server/auth";
 import { listAllVehicles } from "@/server/vehicles";
 import { listRetiredVehicles } from "@/server/vehicle-removal";
 import { listMaintenance } from "@/server/agenda";
@@ -82,6 +89,9 @@ export default async function AdminVehiclesPage({
   );
 }
 
+/** An alert or the next due date in the list: opens where it is dealt with. */
+const DUE_LINK = "inline-flex min-h-11 items-center underline underline-offset-2 sm:min-h-8";
+
 /** Cars out of the fleet for good: folded away below the list, each one opens its file. */
 async function RetiredVehicles() {
   await requireAdmin("FLEET");
@@ -131,7 +141,8 @@ async function VehicleTable({
   const filter = parseAdminVehicleFilter(query, jar.get(VEHICLE_VIEW_COOKIE)?.value);
   await connection(); // "now" below: overdue returns and maintenance dates
   const now = new Date();
-  const [t, tc, format, vehicles, ta, maintenance] = await Promise.all([
+  const [{ can }, t, tc, format, vehicles, ta, maintenance] = await Promise.all([
+    getAdminAccess(),
     getTranslations("Admin"),
     getTranslations("Cars"),
     getFormatter(),
@@ -150,28 +161,53 @@ async function VehicleTable({
   const day = (iso: string) =>
     format.dateTime(new Date(iso), { dateStyle: "medium", timeZone: "UTC" });
 
+  /** Where each thing is dealt with (owner request 2026-12-31): the tab, or the field to update. */
+  const place = (v: (typeof vehicles)[number]) => ({
+    damages: `/admin/vehicles/${v.id}?tab=damages`,
+    inspection: `/admin/vehicles/${v.id}/edit#gap-technicalInspection`,
+    service: `/admin/vehicles/${v.id}/edit#gap-mileage`,
+  });
   /** Everything that needs attention on one car, worst first. */
   const alertList = (v: (typeof vehicles)[number]) => {
-    const list: { tone: PillTone; text: string }[] = [];
+    const list: { tone: PillTone; text: string; href?: string }[] = [];
+    const to = place(v);
     const out = v.bookings[0];
     if (out && out.endAt && out.endAt < now)
-      list.push({ tone: "danger", text: t("vehicleAlerts.lateReturn") });
+      list.push({
+        tone: "danger",
+        text: t("vehicleAlerts.lateReturn"),
+        href: can("BOOKINGS") ? `/admin/bookings/${out.id}` : undefined,
+      });
     const major = v.damages.filter((d) => d.severity === "MAJOR").length;
-    if (major > 0) list.push({ tone: "danger", text: t("vehicleAlerts.majorDamage") });
+    if (major > 0)
+      list.push({ tone: "danger", text: t("vehicleAlerts.majorDamage"), href: to.damages });
     const other = v.damages.length - major;
-    if (other > 0) list.push({ tone: "soon", text: t("vehicleAlerts.damages", { count: other }) });
+    if (other > 0)
+      list.push({
+        tone: "soon",
+        text: t("vehicleAlerts.damages", { count: other }),
+        href: to.damages,
+      });
     for (const a of alertsOf.get(v.id) ?? []) {
       if (a.kind === "inspection") {
         list.push(
           a.overdue
-            ? { tone: "danger", text: t("vehicleAlerts.inspectionOverdue") }
-            : { tone: "soon", text: t("vehicleAlerts.inspectionDue", { date: day(a.dueOn) }) },
+            ? { tone: "danger", text: t("vehicleAlerts.inspectionOverdue"), href: to.inspection }
+            : {
+                tone: "soon",
+                text: t("vehicleAlerts.inspectionDue", { date: day(a.dueOn) }),
+                href: to.inspection,
+              },
         );
       } else if (a.kind === "service") {
         list.push(
           a.overdue
-            ? { tone: "danger", text: t("vehicleAlerts.serviceOverdue") }
-            : { tone: "soon", text: t("vehicleAlerts.serviceDue", { km: format.number(a.dueKm) }) },
+            ? { tone: "danger", text: t("vehicleAlerts.serviceOverdue"), href: to.service }
+            : {
+                tone: "soon",
+                text: t("vehicleAlerts.serviceDue", { km: format.number(a.dueKm) }),
+                href: to.service,
+              },
         );
       }
     }
@@ -181,11 +217,27 @@ async function VehicleTable({
   /** The next thing planned on a car with nothing to deal with. */
   const nextDue = (v: (typeof vehicles)[number]) => {
     const km = mileageOf.get(v.id);
-    if (km != null)
-      return t("vehicleAlerts.serviceIn", { km: format.number(nextServiceKm(v) - km) });
-    return v.technicalInspectionDueOn
-      ? t("vehicleAlerts.inspectionOn", { date: day(v.technicalInspectionDueOn.toISOString()) })
-      : t("vehicleAlerts.ok");
+    const [text, href] =
+      km != null
+        ? [
+            t("vehicleAlerts.serviceIn", { km: format.number(nextServiceKm(v) - km) }),
+            place(v).service,
+          ]
+        : v.technicalInspectionDueOn
+          ? [
+              t("vehicleAlerts.inspectionOn", {
+                date: day(v.technicalInspectionDueOn.toISOString()),
+              }),
+              place(v).inspection,
+            ]
+          : [t("vehicleAlerts.ok"), null];
+    return href ? (
+      <Link href={href} className={DUE_LINK}>
+        {text}
+      </Link>
+    ) : (
+      text
+    );
   };
   /** What needs attention, in words, each with its explanation; else what comes next. */
   const due = (v: (typeof vehicles)[number], list: ReturnType<typeof alertList>) => (
@@ -196,14 +248,23 @@ async function VehicleTable({
             <Tip
               key={p.text}
               text={th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
-              focusable
+              focusable={!p.href}
               align="start"
             >
-              <span
-                className={`font-semibold ${p.tone === "danger" ? "text-danger" : "text-warning"}`}
-              >
-                {p.text}
-              </span>
+              {p.href ? (
+                <Link
+                  href={p.href}
+                  className={`${DUE_LINK} font-semibold ${p.tone === "danger" ? "text-danger" : "text-warning"}`}
+                >
+                  {p.text}
+                </Link>
+              ) : (
+                <span
+                  className={`font-semibold ${p.tone === "danger" ? "text-danger" : "text-warning"}`}
+                >
+                  {p.text}
+                </span>
+              )}
             </Tip>
           ))}
     </span>
@@ -232,8 +293,15 @@ async function VehicleTable({
       appointment: garage?.kind,
       blocker,
     });
+    // The colour of the expected return follows how pressing it is (owner request 2026-12-31).
+    const urgency = returnUrgency(out?.endAt ?? null, now);
+    const detailTone: "muted" | "warning" | "danger" =
+      !out || urgency === "later" ? "muted" : urgency === "late" ? "danger" : "warning";
     const detail = out
-      ? t("vehicleState.returnOn", { date: formatDateTime(format, out.endAt ?? openEnd) })
+      ? t(`vehicleState.return.${urgency}`, {
+          date: formatDateTime(format, out.endAt ?? openEnd),
+          time: out.endAt ? agencyDayAndTime(out.endAt).time : "",
+        })
       : garage
         ? garageText(garage)
         : blocker
@@ -241,6 +309,8 @@ async function VehicleTable({
           : v.outOfServiceSince
             ? t("vehicleState.since", { date: formatDateTime(format, v.outOfServiceSince) })
             : undefined;
+    // The expected return opens the rental, for staff who may open bookings.
+    const detailHref = out && can("BOOKINGS") ? `/admin/bookings/${out.id}` : undefined;
     // The dashboard tile counting it: the tiles only count cars shown on the site.
     const group = v.active
       ? fleetGroup({
@@ -250,7 +320,7 @@ async function VehicleTable({
           blocked: !!blocker,
         })
       : null;
-    return { state, detail, group };
+    return { state, detail, detailHref, detailTone, group };
   };
   // The state badge opens the state dialog, as on the vehicle page (owner request 2026-12-24).
   const holdChoices = (["IN_SERVICE", ...VEHICLE_HOLDS] as const).map((value) => {
@@ -356,7 +426,7 @@ async function VehicleTable({
           data-tour="vehicle-list"
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
         >
-          {rows.map(({ v, alerts, state, detail }) => (
+          {rows.map(({ v, alerts, state, detail, detailHref, detailTone }) => (
             <li key={v.id} className={`${PANEL} relative flex flex-col overflow-hidden`}>
               <VehicleImage
                 src={v.imageUrl}
@@ -385,6 +455,8 @@ async function VehicleTable({
                     state={state}
                     label={t(`vehicleState.${state}`)}
                     detail={detail}
+                    detailHref={detailHref}
+                    detailTone={detailTone}
                     change={change(v)}
                   />
                 </div>
@@ -397,7 +469,7 @@ async function VehicleTable({
         <div data-tour="vehicle-list">
           {/* Phone: a card per car, the plate large: it is what tells two alike cars apart. */}
           <ul className="space-y-3 sm:hidden">
-            {rows.map(({ v, alerts, state, detail }) => (
+            {rows.map(({ v, alerts, state, detail, detailHref, detailTone }) => (
               <li key={v.id} className={`${PANEL} relative space-y-2.5 p-3.5`}>
                 <div className="flex items-center gap-3">
                   <div className="w-22 shrink-0">
@@ -419,6 +491,8 @@ async function VehicleTable({
                     state={state}
                     label={t(`vehicleState.${state}`)}
                     detail={detail}
+                    detailHref={detailHref}
+                    detailTone={detailTone}
                     change={change(v)}
                   />
                 </div>
@@ -443,7 +517,7 @@ async function VehicleTable({
                 { label: t("vehicleAlerts.odometer"), numeric: true, hideBelow: "md" },
                 { label: t("columns.dailyRate"), numeric: true },
               ]}
-              rows={rows.map(({ v, alerts, state, detail }) => [
+              rows={rows.map(({ v, alerts, state, detail, detailHref, detailTone }) => [
                 <span key="file" className="flex min-w-52 items-center gap-3">
                   <span className="w-20 shrink-0">
                     <VehicleImage src={v.imageUrl} sizes="5rem" kind={v.category} />
@@ -466,6 +540,8 @@ async function VehicleTable({
                   state={state}
                   label={t(`vehicleState.${state}`)}
                   detail={detail}
+                  detailHref={detailHref}
+                  detailTone={detailTone}
                   change={change(v)}
                 />,
                 due(v, alerts),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { vehicleState } from "./vehicle-state";
+import { returnUrgency, vehicleState } from "./vehicle-state";
 
 describe("vehicleState", () => {
   it("says rented while the car is out, whatever else", () => {
@@ -36,5 +36,22 @@ describe("vehicleState", () => {
   it("tells hidden cars from available ones", () => {
     expect(vehicleState({ active: false, hold: null, out: false })).toBe("hidden");
     expect(vehicleState({ active: true, hold: null, out: false })).toBe("available");
+  });
+});
+
+describe("returnUrgency", () => {
+  // 22:00 on 31 December at the agency (UTC+4).
+  const now = new Date("2026-12-31T18:00:00Z");
+  it.each([
+    ["2026-12-31T17:59:00Z", "late"],
+    ["2026-12-31T19:59:00Z", "today"],
+    ["2026-12-31T20:00:00Z", "tomorrow"],
+    ["2027-01-01T19:59:00Z", "tomorrow"],
+    ["2027-01-01T20:00:00Z", "later"],
+  ])("%s is %s", (end, urgency) => {
+    expect(returnUrgency(new Date(end), now)).toBe(urgency);
+  });
+  it("expects nothing without a return date", () => {
+    expect(returnUrgency(null, now)).toBe("later");
   });
 });

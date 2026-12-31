@@ -2,7 +2,6 @@
 
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { routing } from "@/i18n/routing";
 import {
   ORDER_NUMBER_FIELD,
   PLATE_FIELD,
@@ -11,7 +10,7 @@ import {
   REPAIR_ORDER_FIELD,
 } from "@/lib/service-partner";
 import { requireAdmin } from "@/server/auth";
-import { sendPartnerInvoice, sendSignLink, signForAgency } from "@/server/booking-documents";
+import { sendSignLink, signForAgency } from "@/server/booking-documents";
 import { confirmPartnerOrder, isPartnerOrderPending, keepOrderScan } from "@/server/sav";
 import { deleteScan } from "@/server/scans";
 
@@ -54,10 +53,8 @@ export async function confirmPartnerOrderAction(
     if (scan.scanId) await deleteScan(scan.scanId);
     return { error: "notPending" };
   }
-  if (result === "invoiced") {
-    // The car is back: its invoice goes to the partner, as at a reception (agency's language).
-    await sendPartnerInvoice(bookingId, routing.defaultLocale);
-  } else {
+  // "invoiced": the loan is already over. Its invoice exists, staff send it when they want (D81).
+  if (result === "confirmed") {
     await signForAgency(bookingId, user);
     await sendSignLink(bookingId);
   }

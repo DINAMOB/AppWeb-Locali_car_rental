@@ -60,6 +60,7 @@
     "devShort": "Dév"
   },
   "Home": {
+    "searchTitle": "Locali - Location de voiture à La Réunion",
     "title": "Louez une voiture <em>en quelques clics</em>",
     "subtitle": "Choisissez vos dates, réservez en ligne, réglez à l'agence au départ.",
     "carouselTitle": "Disponibles aujourd'hui",
@@ -779,7 +780,12 @@
       "since": "depuis le {date}",
       "hidden": "Masqué du site",
       "available": "Disponible",
-      "returnOn": "Retour prévu {date}",
+      "return": {
+        "late": "Retour en retard, prévu {date}",
+        "today": "Retour aujourd'hui {time}",
+        "tomorrow": "Retour demain {time}",
+        "later": "Retour prévu {date}"
+      },
       "backOn": "{kind} · jusqu'au {date}",
       "backOpen": "{kind} · fin indéterminée"
     },
@@ -2744,6 +2750,7 @@
       "youngDriver": "Caution majorée : jeune conducteur.",
       "delivery": "Livraison et reprise",
       "deliveryKm": "Livraison et reprise ({km} km)",
+      "partnerPaid": "Pris en charge par le partenaire",
       "totalAtReturn": "Calculé à la restitution, facturé au partenaire",
       "optionPerDay": "{days, plural, one {# jour} other {# jours}} × {amount}",
       "optionFlat": "Forfait, quelle que soit la durée"
@@ -2801,6 +2808,7 @@
       "drawn": "Signature de {name}",
       "agencyStored": "Signature de Locali, apposée sur le contrat :"
     },
+    "extensionAmendmentPartner": "Avenant du {date} : location prolongée jusqu'au {end}.",
     "extensionAmendment": "Avenant du {date} : location prolongée jusqu'au {end}, supplément de {extra}. Nouveau total TTC : {total}.",
     "insurance": {
       "title": "Assurance",
@@ -4456,6 +4464,61 @@
     "noShow": "Non présenté",
     "completed": "Terminée",
     "cancelled": "Annulée"
+  },
+  "BookingProgress": {
+    "status": {
+      "pending": "Réservation en attente de confirmation",
+      "upcoming": "Votre réservation est confirmée",
+      "pickupToday": "Votre départ est aujourd'hui",
+      "ongoing": "Votre location est en cours",
+      "returnToday": "Votre retour est aujourd'hui",
+      "overdue": "Votre retour est en retard",
+      "noShow": "Votre départ n'a pas été enregistré",
+      "completed": "Votre location est terminée",
+      "cancelled": "Votre réservation est annulée"
+    },
+    "cancelledText": "Vous n'avez plus rien à faire. Une question : appelez l'agence.",
+    "step": {
+      "booking": "Réservation",
+      "contract": "Contrat",
+      "payment": "Paiement et facture",
+      "pickup": "Départ",
+      "return": "Retour"
+    },
+    "state": {
+      "done": "Fait",
+      "current": "En ce moment",
+      "todo": "À venir"
+    },
+    "detail": {
+      "bookingDone": "Enregistrée et confirmée.",
+      "bookingNight": "Départ ou retour entre {from} h et {to} h : l'agence doit d'abord valider. Sans réponse dans l'heure qui suit la demande, la réservation est annulée, sans frais.",
+      "bookingPartner": "L'agence finalise le dossier avec le garage. Rien à faire de votre côté.",
+      "bookingLink": "Ouvrez le lien reçu par e-mail pour confirmer votre réservation.",
+      "contractDone": "Signé par vous et par l'agence.",
+      "contractAgency": "Vous avez signé. L'agence doit encore signer.",
+      "contractToSign": "Lisez votre contrat et signez-le en ligne.",
+      "paymentDone": "Réglé. Votre facture est disponible.",
+      "paymentAtPickup": "À régler au comptoir quand vous récupérez le véhicule. La facture est faite à ce moment-là.",
+      "pickupDone": "Véhicule remis.",
+      "pickupOn": "Le {start}, avec votre permis original et votre pièce d'identité.",
+      "pickupMissed": "Prévu le {start}. Appelez l'agence.",
+      "returnDone": "Véhicule rendu. Merci !",
+      "returnOn": "Le {end}.",
+      "returnOpen": "Date à voir avec l'agence.",
+      "returnLate": "Prévu le {end}. Appelez l'agence dès maintenant."
+    },
+    "mail": {
+      "summary": "Récapitulatif envoyé à {email} le {date}.",
+      "contractToSign": "Le lien pour signer est dans votre boîte mail ({email}), envoyé le {date}.",
+      "contractDone": "Maintenant disponible dans votre boîte mail ({email}), envoyé le {date}.",
+      "invoice": "Maintenant disponible dans votre boîte mail ({email}), envoyée le {date}."
+    },
+    "link": {
+      "sign": "Lire et signer mon contrat",
+      "contract": "Voir le contrat",
+      "invoice": "Voir la facture"
+    }
   },
   "BookingSummary": {
     "title": "Récapitulatif",
