@@ -214,7 +214,7 @@ export async function endAppointmentNow(appointmentId: string, vehicleId: string
 export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date, now: Date) {
   await expireStaleBookings(now);
   const overlap = { startAt: { lt: to }, endAt: { gt: from } };
-  const [bookings, appointments, upcoming, upcomingBookings] = await Promise.all([
+  const [bookings, appointments, upcoming, upcomingBookings, out] = await Promise.all([
     prisma.booking.findMany({
       where: {
         vehicleId,
@@ -263,6 +263,18 @@ export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date
       },
       orderBy: { startAt: "asc" },
     }),
+    // Who really has the car now, even past its planned return (then in none of the lists above).
+    prisma.booking.findFirst({
+      where: { vehicleId, ...outNow },
+      select: {
+        id: true,
+        reference: true,
+        status: true,
+        startAt: true,
+        endAt: true,
+        user: { select: { name: true } },
+      },
+    }),
   ]);
-  return { bookings, appointments, upcoming, upcomingBookings };
+  return { bookings, appointments, upcoming, upcomingBookings, out };
 }

@@ -39,7 +39,6 @@ import { VehicleImage } from "@/components/vehicle-image";
 import { connection } from "next/server";
 import { cookies } from "next/headers";
 import { VehicleViewSwitch } from "@/components/admin/vehicle-view-switch";
-import { vehicleGaps } from "@/lib/missing-info";
 
 export async function generateMetadata() {
   const t = await getTranslations("Admin");
@@ -153,7 +152,7 @@ async function VehicleTable({
 
   /** Everything that needs attention on one car, worst first. */
   const alertList = (v: (typeof vehicles)[number]) => {
-    const list: { tone: PillTone; text: string; hint?: string }[] = [];
+    const list: { tone: PillTone; text: string }[] = [];
     const out = v.bookings[0];
     if (out && out.endAt && out.endAt < now)
       list.push({ tone: "danger", text: t("vehicleAlerts.lateReturn") });
@@ -176,17 +175,7 @@ async function VehicleTable({
         );
       }
     }
-    // Details missing from the record (photo, inspection date…): to complete, never blocking.
-    const gaps = vehicleGaps(v);
-    if (gaps.length > 0) {
-      list.push({
-        tone: "soon",
-        text: t("missingInfo.label", {
-          items: format.list(gaps.map((g) => t(`missingInfo.vehicle.${g}`))),
-        }),
-        hint: t("missingInfo.hint"),
-      });
-    }
+    // Details missing from the record: said on the vehicle file only (owner request 2026-12-31).
     return list.sort((a, b) => Number(b.tone === "danger") - Number(a.tone === "danger"));
   };
   /** The next thing planned on a car with nothing to deal with. */
@@ -206,7 +195,7 @@ async function VehicleTable({
         : list.map((p) => (
             <Tip
               key={p.text}
-              text={p.hint ?? th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
+              text={th(p.tone === "danger" ? "alertDanger" : "alertSoon")}
               focusable
               align="start"
             >

@@ -174,7 +174,7 @@ export function VehicleForm({
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)_8rem]">
-          <Field label={t("plate")} hint={t("plateHint")}>
+          <Field id="gap-plate" label={t("plate")} hint={t("plateHint")}>
             <PlateInput
               name="plate"
               required
@@ -286,7 +286,11 @@ export function VehicleForm({
       </FormSection>
       <FormSection number={3} title={t("maintenance")}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[15rem_repeat(2,11rem)]">
-          <Field label={t("technicalInspectionDueOn")} hint={t("technicalInspectionHint")}>
+          <Field
+            id="gap-technicalInspection"
+            label={t("technicalInspectionDueOn")}
+            hint={t("technicalInspectionHint")}
+          >
             <DateField
               name="technicalInspectionDueOn"
               className={FIELD_PICKER}
@@ -302,7 +306,7 @@ export function VehicleForm({
               className={`${INPUT} tabular-nums`}
             />
           </Field>
-          <Field label={t("lastServiceKm")} hint={t("lastServiceHint")}>
+          <Field id="gap-mileage" label={t("lastServiceKm")} hint={t("lastServiceHint")}>
             <input
               name="lastServiceKm"
               inputMode="numeric"
@@ -346,7 +350,7 @@ export function VehicleForm({
         </div>
       </FormSection>
       <FormSection number={5} title={t("imageUrl")}>
-        <div className="space-y-3">
+        <div id="gap-photo" className="scroll-mt-24 space-y-3">
           {/* The current photo stays unless a new file or the box below says otherwise. */}
           <input type="hidden" name="imageUrl" value={values?.imageUrl ?? ""} />
           {preview ? (

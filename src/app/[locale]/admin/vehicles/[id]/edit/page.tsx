@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { Suspense } from "react";
+import { OpenOnHash } from "@/components/admin/open-on-hash";
 import { VehicleForm } from "@/components/admin/vehicle-form";
 import { Loading } from "@/components/loading";
 import { ACTION_LINK, PAGE_TITLE } from "@/components/ui";
@@ -34,6 +35,8 @@ async function EditVehicle({
   if (!vehicle) notFound();
   return (
     <section className="max-w-4xl space-y-5">
+      {/* The vehicle file points at the detail to fill in (#gap-…, VehicleGap). */}
+      <OpenOnHash />
       <Link href={`/admin/vehicles/${vehicle.id}`} className={ACTION_LINK}>
         <span aria-hidden="true">←</span>
         {vehicle.brand} {vehicle.model}

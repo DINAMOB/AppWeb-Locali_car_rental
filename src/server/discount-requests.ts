@@ -85,7 +85,7 @@ const requestView = {
       id: true,
       reference: true,
       user: { select: { name: true, email: true, phone: true } },
-      vehicle: { select: { brand: true, model: true, plate: true } },
+      vehicle: { select: { id: true, brand: true, model: true, plate: true } },
     },
   },
 } as const;

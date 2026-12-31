@@ -10,6 +10,7 @@ export function Field({
   label,
   hint,
   hintId,
+  id,
   className = "",
   children,
 }: {
@@ -17,12 +18,14 @@ export function Field({
   hint?: ReactNode;
   /** Id of the hint, for the control's aria-describedby. */
   hintId?: string;
+  /** Anchor of the field, for a link that points at it. */
+  id?: string;
   /** Classes of the wrapper (width, grid span). */
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`min-w-0 ${className}`}>
+    <div id={id} className={`min-w-0 ${id ? "scroll-mt-24" : ""} ${className}`}>
       <label className={FIELD}>
         <span className={FIELD_LABEL}>{label}</span>
         {children}
