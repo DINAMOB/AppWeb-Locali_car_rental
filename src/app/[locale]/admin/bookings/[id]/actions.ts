@@ -308,11 +308,45 @@ async function notifyExtension(bookingId: string, approved: boolean) {
         reference: booking.reference,
         bookingId: booking.id,
         newEndAt,
-        extraCents,
+        extraCents: booking.billedToPartner ? null : extraCents,
       },
     ),
     bookingId: booking.id,
   });
+}
+
+/**
+ * Courtesy car kept on without a known return (D80): not an extension, which has a date and a
+ * price, but its end removed (D77). rescheduleBooking refuses it on any other booking.
+ */
+async function extendWithoutEnd(
+  admin: { id: string; name: string },
+  bookingId: string,
+): Promise<ExtensionFormState> {
+  if (!isId(bookingId)) return { error: "statusChanged" };
+  const booking = await prisma.booking.findUnique({
+    where: { id: bookingId },
+    select: { startAt: true },
+  });
+  if (!booking) return { error: "statusChanged" };
+  const actor = { id: admin.id, name: admin.name };
+  const period = { start: booking.startAt, end: null };
+  const result = await rescheduleBooking(bookingId, period, actor, new Date());
+  if (!result.ok) return { error: result.error };
+  await logAudit(actor, {
+    action: "booking.reschedule",
+    targetType: "booking",
+    targetId: bookingId,
+    details: {
+      reference: result.reference,
+      startAt: booking.startAt.toISOString(),
+      endAt: null,
+      previousTotalCents: result.previousTotalCents,
+      totalCents: result.totalCents,
+    },
+  });
+  refresh();
+  return {};
 }
 
 /** Bound in the page: staff extends at once (phone, counter, late return). */
@@ -322,6 +356,7 @@ export async function extendBookingAction(
   formData: FormData,
 ): Promise<ExtensionFormState> {
   const { user: admin } = await requireAdmin("BOOKINGS");
+  if (formData.get("openEnd") === "on") return extendWithoutEnd(admin, bookingId);
   const newEnd = parseNewEnd(formData);
   if (!isId(bookingId) || !newEnd) return { error: "extensionInvalidDate" };
   const result = await extendByStaff(bookingId, newEnd, admin.name, new Date());
@@ -450,8 +485,10 @@ export async function rescheduleBookingAction(
     return typeof v === "string" ? v : "";
   };
   const start = agencyDateTime(value("startDate"), value("startTime"));
-  const end = agencyDateTime(value("endDate"), value("endTime"));
-  if (!isId(bookingId) || !start || !end) return { error: "rescheduleInvalid" };
+  // Courtesy car whose return is not known (D77): checkReschedule refuses it on any other booking.
+  const openEnd = value("openEnd") === "on";
+  const end = openEnd ? null : agencyDateTime(value("endDate"), value("endTime"));
+  if (!isId(bookingId) || !start || (!end && !openEnd)) return { error: "rescheduleInvalid" };
   const current = await prisma.booking.findUnique({
     where: { id: bookingId },
     select: { dailyRateCents: true },
@@ -474,7 +511,7 @@ export async function rescheduleBookingAction(
     details: {
       reference: result.reference,
       startAt: start.toISOString(),
-      endAt: end.toISOString(),
+      endAt: end?.toISOString() ?? null,
       previousTotalCents: result.previousTotalCents,
       totalCents: result.totalCents,
       ...(rate.value && { dailyRateCents: rate.value.dailyRateCents }),

@@ -55,6 +55,8 @@ export type DataExportSource = {
     startAt: Date;
     endAt: Date | null;
     vehicle: { brand: string; model: string; plate: string };
+    /** Courtesy car (SAV): price and invoice are the partner's, left out (D76). */
+    billedToPartner?: boolean;
     dailyRateCents: number;
     discountPercent: number | null;
     discountCents: number;
@@ -183,13 +185,15 @@ export function buildDataExport(source: DataExportSource, now: Date) {
       startAt: instant(b.startAt),
       endAt: b.endAt && instant(b.endAt),
       vehicle: b.vehicle,
-      price: {
-        dailyRateCents: b.dailyRateCents,
-        discountPercent: b.discountPercent,
-        discountCents: b.discountCents,
-        options: b.options,
-        totalCents: b.totalCents,
-      },
+      price: b.billedToPartner
+        ? null
+        : {
+            dailyRateCents: b.dailyRateCents,
+            discountPercent: b.discountPercent,
+            discountCents: b.discountCents,
+            options: b.options,
+            totalCents: b.totalCents,
+          },
       deposit: {
         amountCents: b.depositCents,
         status: b.depositStatus,
@@ -215,7 +219,7 @@ export function buildDataExport(source: DataExportSource, now: Date) {
         amountCents: p.amountCents,
         paidAt: instant(p.paidAt),
       })),
-      invoices: b.invoices.map((i) => ({
+      invoices: (b.billedToPartner ? [] : b.invoices).map((i) => ({
         number: i.number,
         kind: i.kind,
         issuedAt: instant(i.issuedAt),

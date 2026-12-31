@@ -15,6 +15,7 @@ export type BookingChangeError =
   | "rescheduleExtended"
   | "rescheduleStartFixed"
   | "rescheduleUnavailable"
+  | "openEndInvoiced"
   | "invalidRate"
   | "rateNoteRequired"
   | "statusChanged"
@@ -70,28 +71,40 @@ export function readNewDailyRate(
  * New dates are possible on a booking still on (PENDING or CONFIRMED) and never extended (an
  * extension already moved the return and has its own price). Once the car has gone out, only
  * the return moves (owner request, simpler than an extension): the departure happened.
+ * A null end (D77): the return is not known any more, for a courtesy car (SAV) not invoiced yet.
+ * Such a loan changes even once extended (D80): one flat rate, priced again on the whole period.
  */
 export function checkReschedule(
   booking: {
     status: string;
     pickedUp: boolean;
+    /** Back, even while still waiting for its order form (SAV). */
+    returned?: boolean;
     extended: boolean;
     startAt: Date;
     endAt: Date | null;
+    billedToPartner?: boolean;
+    invoiced?: boolean;
   },
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   /** A new daily rate typed with the dates (owner request): the change is not "the same". */
   rateChanged = false,
 ): BookingChangeError | null {
   if (booking.status !== "PENDING" && booking.status !== "CONFIRMED") return "rescheduleClosed";
-  if (booking.extended) return "rescheduleExtended";
+  if (booking.returned) return "rescheduleClosed";
+  if (booking.extended && (!booking.billedToPartner || booking.invoiced)) {
+    return "rescheduleExtended";
+  }
   if (booking.pickedUp && period.start.getTime() !== booking.startAt.getTime()) {
     return "rescheduleStartFixed";
   }
-  if (!(period.end > period.start)) return "rescheduleInvalid";
+  if (period.end === null) {
+    if (!booking.billedToPartner) return "rescheduleInvalid"; // Booking_open_end_sav
+    if (booking.invoiced) return "openEndInvoiced"; // an invoice needs its end
+  } else if (!(period.end > period.start)) return "rescheduleInvalid";
   if (
     period.start.getTime() === booking.startAt.getTime() &&
-    period.end.getTime() === booking.endAt?.getTime() &&
+    (period.end?.getTime() ?? null) === (booking.endAt?.getTime() ?? null) &&
     !rateChanged
   ) {
     return "rescheduleSame";

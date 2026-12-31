@@ -434,6 +434,7 @@
       "driverDetailsMissing": "Complete the customer file first: phone, birth date, address and licence.",
       "driverLicenseExpired": "The licence expires before the end of the rental.",
       "rescheduleClosed": "Dates can only change before the keys go out.",
+      "openEndInvoiced": "Already invoiced: the return date can no longer be removed.",
       "rescheduleExtended": "Booking already extended: its dates no longer change here.",
       "rescheduleUnavailable": "The vehicle is taken on these dates.",
       "vehicleChangeSame": "This is already the booking's vehicle.",
@@ -921,6 +922,9 @@
       "rescheduleConfirm": "Save? New price and contract amendment.",
       "rescheduleSubmit": "Save",
       "rescheduleDone": "Booking changed.",
+      "openEnd": "Return not known",
+      "openEndHint": "Vehicle held until it is back or its next booking. The reception sets the end and the price.",
+      "openEndConfirm": "Save without a return date? An amendment is added to the contract; the price is worked out at the reception.",
       "correctInvoice": "Correct the invoice",
       "correctInvoiceConfirm": "Cancel the invoice with a credit note and issue a new one?",
       "correctInvoiceHint": "A credit note and a new invoice, from the booking as it is now.",
@@ -1790,7 +1794,8 @@
       "title": "Rental extended",
       "body": "Hello {name}, the extension of your rental {reference} is confirmed.",
       "detail": "New return: {end} (Réunion time). Extra amount: {extra}, to be paid at the agency.",
-      "button": "See my booking"
+      "detailCourtesy": "New return: {end} (Réunion time). Nothing to pay on your side.",
+      "button": "See my contract"
     },
     "extensionRejected": {
       "subject": "Your extension request for {reference}",
@@ -1951,6 +1956,7 @@
       "overview": "Overview",
       "calendar": "Calendar",
       "damages": "Damages",
+      "repairs": "Repairs and servicing",
       "offer": "Price and options",
       "bookings": "Bookings",
       "papers": "Papers"
@@ -2836,6 +2842,7 @@
       "unreadable": "Amendment content unreadable: contact the agency.",
       "schedule": "New dates",
       "scheduleLine": "from {start} to {end} ({days, plural, one {# day} other {# days}})",
+      "scheduleOpenLine": "from {start}, until the car is returned (return date not known)",
       "scheduleTotal": "New total incl. VAT",
       "scheduleRate": "New daily rate",
       "scheduleTotalLine": "{total}, instead of {previous}",
@@ -4749,7 +4756,7 @@
           },
           "repairs": {
             "title": "Damage and repairs",
-            "body": "Open damage and repairs done. Record the repair to lift the grounding."
+            "body": "Open damage. Record the repair in the next tab, “Repairs and servicing”, to lift the grounding."
           },
           "alerts": {
             "title": "Fleet alerts",

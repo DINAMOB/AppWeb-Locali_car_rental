@@ -44,6 +44,7 @@ type Actor = { id: string; name: string };
  * percent (or at the new rate, without discount), contract
  * amendment (the signed version stays as it was; the customer signs the new one), and, when
  * already invoiced (courtesy car billed to the partner), the invoice corrected.
+ * Without an end (SAV, D77): no price until the reception, which sets both (recordInspection).
  */
 type RescheduleResult =
   | {
@@ -61,7 +62,7 @@ type NewRate = { dailyRateCents: number; note: string } | null;
 
 export async function rescheduleBooking(
   bookingId: string,
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   actor: Actor,
   now: Date,
   rate: NewRate = null,
@@ -78,7 +79,7 @@ export async function rescheduleBooking(
 
 async function reschedule(
   bookingId: string,
-  period: { start: Date; end: Date },
+  period: { start: Date; end: Date | null },
   actor: Actor,
   now: Date,
   rate: NewRate,
@@ -105,16 +106,24 @@ async function reschedule(
           billedToPartner: true,
           inspections: { select: { kind: true } },
           extensions: { where: { status: { not: "REJECTED" } }, select: { id: true } },
+          invoices: {
+            where: { kind: "INVOICE", extensionId: null, voidedAt: null },
+            select: { id: true },
+          },
         },
       });
       if (!b) return { ok: false as const, error: "rescheduleClosed" as const };
+      const { start, end } = period;
       const error = checkReschedule(
         {
           status: b.status,
           pickedUp: b.inspections.some((i) => i.kind === "PICKUP"),
+          returned: b.inspections.some((i) => i.kind === "RETURN"),
           extended: b.extensions.length > 0,
           startAt: b.startAt,
           endAt: b.endAt,
+          billedToPartner: b.billedToPartner,
+          invoiced: b.invoices.length > 0,
         },
         period,
         rate !== null && rate.dailyRateCents !== b.dailyRateCents,
@@ -124,24 +133,31 @@ async function reschedule(
       if (rate && b.billedToPartner) return { ok: false as const, error: "invalidRate" as const };
 
       await lockVehicle(tx, b.vehicleId);
-      if (await hasAppointmentOverlap(tx, b.vehicleId, period.start, period.end)) {
+      // Without an end, only the start must be free; the car is then held until its next booking
+      // or appointment, as createBooking does.
+      const until = end ?? new Date(start.getTime() + 1);
+      if (await hasAppointmentOverlap(tx, b.vehicleId, start, until)) {
         return { ok: false as const, error: "rescheduleUnavailable" as const };
       }
+      const holdUntil = end ? null : await openEndHold(tx, b.vehicleId, start, bookingId);
       // An agreed rate replaces the tariff and the discounts (D31): no discount on top of it.
       const agreed = rate
         ? { ...b, dailyRateCents: rate.dailyRateCents, discountPercent: null }
         : b;
-      const price = repriceBooking(agreed, period);
+      const price = end
+        ? repriceBooking(agreed, { start, end })
+        : { days: 0, totalCents: b.deliveryFeeCents, discountCents: 0 };
       await tx.booking.update({
         where: { id: bookingId },
         data: {
-          startAt: period.start,
-          endAt: period.end,
-          holdUntil: null, // a loan without an end gets one: no hold any more
+          startAt: start,
+          endAt: end,
+          holdUntil, // null with an end: no hold any more
           // Moved to the day by staff: nothing left to approve (D62), so no automatic release. A
           // booking made without an account still waits for its link.
           ...(b.needsApproval &&
-            !needsNightApproval(period) && {
+            end &&
+            !needsNightApproval({ start, end }) && {
               needsApproval: false,
               approvalDueAt: null,
               ...(b.expiresAt === null && { status: "CONFIRMED" as const }),
@@ -165,8 +181,8 @@ async function reschedule(
         returnPlace: null,
         clause: null,
         schedule: {
-          startAt: period.start.toISOString(),
-          endAt: period.end.toISOString(),
+          startAt: start.toISOString(),
+          endAt: end?.toISOString() ?? null,
           days: price.days,
           totalCents: price.totalCents,
           previousTotalCents: b.totalCents,

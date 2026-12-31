@@ -485,18 +485,22 @@ function amendmentRows(
   if (a.schedule) {
     rows.push([
       t("change.schedule"),
-      t("change.scheduleLine", {
-        start: f.dateTime(new Date(a.schedule.startAt)),
-        end: f.dateTime(new Date(a.schedule.endAt)),
-        days: a.schedule.days,
-      }),
+      a.schedule.endAt === null
+        ? t("change.scheduleOpenLine", { start: f.dateTime(new Date(a.schedule.startAt)) })
+        : t("change.scheduleLine", {
+            start: f.dateTime(new Date(a.schedule.startAt)),
+            end: f.dateTime(new Date(a.schedule.endAt)),
+            days: a.schedule.days,
+          }),
     ]);
     rows.push([
       t("change.scheduleTotal"),
-      t("change.scheduleTotalLine", {
-        total: f.money(a.schedule.totalCents),
-        previous: f.money(a.schedule.previousTotalCents),
-      }),
+      a.schedule.endAt === null
+        ? t("price.totalAtReturn")
+        : t("change.scheduleTotalLine", {
+            total: f.money(a.schedule.totalCents),
+            previous: f.money(a.schedule.previousTotalCents),
+          }),
     ]);
     if (a.schedule.dailyRateCents !== undefined) {
       rows.push([

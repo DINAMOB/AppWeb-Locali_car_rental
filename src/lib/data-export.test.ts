@@ -120,6 +120,12 @@ describe("buildDataExport", () => {
     expect(data.bookings[0].startAt).toBe("2026-10-10T05:00:00.000Z");
   });
 
+  it("leaves out the price and the invoice of a courtesy car, the partner's (D76)", () => {
+    const bookings = source.bookings.map((b) => ({ ...b, billedToPartner: true }));
+    const [loan] = buildDataExport({ ...source, bookings }, at("2026-11-12T10:00:00Z")).bookings;
+    expect(loan).toMatchObject({ reference: "LOC-ABC123", price: null, invoices: [] });
+  });
+
   it("gives the customer their own data, licence included", () => {
     expect(data.profile.email).toBe("marie@example.com");
     expect(data.driver.licence.number).toBe("123456789012");

@@ -46,7 +46,7 @@ export async function TodayBoard({ tasks, now }: { tasks: AgendaTask[]; now: Dat
       };
     }
     if (m.kind === "return") {
-      if (m.at < now)
+      if (m.booking.pickedUp && m.at < now)
         return { tone: "text-danger", icon: "alert", text: await lateLabel(m.at, now) };
       return { tone: "text-warning", icon: "wait", text: t("status.inspection") };
     }

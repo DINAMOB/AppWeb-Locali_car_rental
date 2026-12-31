@@ -4,6 +4,7 @@ import { agencyToday } from "@/lib/fleet-care";
 import { prisma } from "@/lib/prisma";
 import { agencyDateTime } from "@/lib/rental-search";
 import { endsAfter } from "@/lib/open-end";
+import { onHire } from "./appointments";
 
 const DAY_MS = 86_400_000;
 const HOLDING = ["PENDING", "CONFIRMED", "COMPLETED"] as const;
@@ -32,10 +33,7 @@ export async function getRentalDashboard(now: Date) {
         },
       }),
       prisma.booking.findMany({
-        where: {
-          status: "CONFIRMED",
-          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
-        },
+        where: onHire(now),
         select: { vehicleId: true, endAt: true },
       }),
       prisma.vehicleAppointment.findMany({

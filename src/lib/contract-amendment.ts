@@ -19,7 +19,8 @@ export type AmendmentContent = {
   /** New dates and price (D36); absent from amendments written before. */
   schedule?: {
     startAt: string;
-    endAt: string;
+    /** Null: return not known, the reception sets it and the price (SAV, D77). */
+    endAt: string | null;
     days: number;
     totalCents: number;
     previousTotalCents: number;
@@ -119,7 +120,7 @@ const contentSchema = z.object({
   schedule: z
     .object({
       startAt: z.string(),
-      endAt: z.string(),
+      endAt: z.string().nullable(),
       days: z.number(),
       totalCents: z.number(),
       previousTotalCents: z.number(),

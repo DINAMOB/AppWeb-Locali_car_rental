@@ -227,7 +227,8 @@ async function BookingReports({
         </section>
       )}
 
-      {/* What it costs, whom to call, what to bring: the questions of the day of departure. */}
+      {/* What it costs, whom to call, what to bring: the questions of the day of departure. No price,
+          deposit nor invoice for a courtesy car: its customer has the contract only (SAV, D76). */}
       <section
         aria-labelledby="summary"
         className="rounded-panel bg-surface grid gap-6 p-5 sm:grid-cols-3 sm:p-6"
@@ -235,42 +236,46 @@ async function BookingReports({
         <h2 id="summary" className="sr-only">
           {tsum("title")}
         </h2>
-        <div>
-          <p className={`${LABEL} text-muted mb-1`}>{tsum("total")}</p>
-          <p className="font-display text-4xl tabular-nums">
-            {formatCents(format, booking.totalCents)}
-          </p>
-          {booking.discountCents > 0 && (
-            <p className="text-sm">
-              {tsum("discount", {
-                percent: booking.discountPercent ?? 0,
-                amount: formatCents(format, booking.discountCents),
-              })}
-            </p>
-          )}
-          {booking.options.length > 0 && (
-            <p className="text-sm">
-              {tsum("options", {
-                names: format.list(booking.options.map((o) => o.name)),
-              })}
-            </p>
-          )}
-          {/* Return fees (D59): charged by the agency at the return, on the invoice too. */}
-          {booking.charges.map((c) => (
-            <p key={c.kind} className="text-sm">
-              {tcharge(`line.${c.kind}`, {
-                units: c.quantity,
-                amount: formatCents(format, c.amountCents),
-              })}
-            </p>
-          ))}
-          <p className="text-muted text-sm">{tsum("paidAt")}</p>
-        </div>
-        <div>
-          <p className={`${LABEL} text-muted mb-1`}>{tsum("deposit")}</p>
-          <p className="font-display text-4xl tabular-nums">{depositAmount}</p>
-          <p className="text-muted text-sm">{tsum("depositNote")}</p>
-        </div>
+        {!booking.billedToPartner && (
+          <>
+            <div>
+              <p className={`${LABEL} text-muted mb-1`}>{tsum("total")}</p>
+              <p className="font-display text-4xl tabular-nums">
+                {formatCents(format, booking.totalCents)}
+              </p>
+              {booking.discountCents > 0 && (
+                <p className="text-sm">
+                  {tsum("discount", {
+                    percent: booking.discountPercent ?? 0,
+                    amount: formatCents(format, booking.discountCents),
+                  })}
+                </p>
+              )}
+              {booking.options.length > 0 && (
+                <p className="text-sm">
+                  {tsum("options", {
+                    names: format.list(booking.options.map((o) => o.name)),
+                  })}
+                </p>
+              )}
+              {/* Return fees (D59): charged by the agency at the return, on the invoice too. */}
+              {booking.charges.map((c) => (
+                <p key={c.kind} className="text-sm">
+                  {tcharge(`line.${c.kind}`, {
+                    units: c.quantity,
+                    amount: formatCents(format, c.amountCents),
+                  })}
+                </p>
+              ))}
+              <p className="text-muted text-sm">{tsum("paidAt")}</p>
+            </div>
+            <div>
+              <p className={`${LABEL} text-muted mb-1`}>{tsum("deposit")}</p>
+              <p className="font-display text-4xl tabular-nums">{depositAmount}</p>
+              <p className="text-muted text-sm">{tsum("depositNote")}</p>
+            </div>
+          </>
+        )}
         <div>
           <p className={`${LABEL} text-muted mb-1`}>{tsum("agency")}</p>
           {legal.phone ? (
@@ -306,48 +311,50 @@ async function BookingReports({
         <AgencyLocation variant="compact" />
       )}
 
-      <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
-        <h2 className={SECTION_TITLE}>{tb("depositHold.title", { amount: depositAmount })}</h2>
-        {query.deposit === "done" && booking.depositStatus !== "HELD" && (
-          <p role="status">{tb("depositHold.processing")}</p>
-        )}
-        {query.deposit === "error" && (
-          <p role="alert" className="text-danger">
-            {tb("depositHold.failed")}
-          </p>
-        )}
-        {booking.depositStatus === "HELD" && <p>{tb("depositHold.held")}</p>}
-        {booking.depositStatus === "ON_SITE" && <p>{tb("depositHold.onSite")}</p>}
-        {booking.depositStatus === "CAPTURED" && (
-          <p>
-            {tb("depositHold.captured", {
-              amount: formatCents(format, booking.depositCapturedCents ?? 0),
-            })}
-          </p>
-        )}
-        {booking.depositStatus === "RELEASED" && !needsDeposit(booking) && (
-          <p>{tb("depositHold.released")}</p>
-        )}
-        {needsDeposit(booking) &&
-          (!isStripeConfigured() ? (
-            <p>{tb("depositHold.counterOnly")}</p>
-          ) : canHoldDepositOnline(booking, now) ? (
-            <>
-              <p className="text-sm">{tb("depositHold.explain")}</p>
-              <form action={holdDepositAction.bind(null, booking.id, locale)}>
-                <SubmitButton>{tb("depositHold.submit")}</SubmitButton>
-              </form>
-            </>
-          ) : (
+      {!booking.billedToPartner && (
+        <section className="bg-surface rounded-card space-y-3 p-5 sm:p-6">
+          <h2 className={SECTION_TITLE}>{tb("depositHold.title", { amount: depositAmount })}</h2>
+          {query.deposit === "done" && booking.depositStatus !== "HELD" && (
+            <p role="status">{tb("depositHold.processing")}</p>
+          )}
+          {query.deposit === "error" && (
+            <p role="alert" className="text-danger">
+              {tb("depositHold.failed")}
+            </p>
+          )}
+          {booking.depositStatus === "HELD" && <p>{tb("depositHold.held")}</p>}
+          {booking.depositStatus === "ON_SITE" && <p>{tb("depositHold.onSite")}</p>}
+          {booking.depositStatus === "CAPTURED" && (
             <p>
-              {tb("depositHold.later", {
-                date: formatDateTime(format, depositHoldOpensAt(booking)),
+              {tb("depositHold.captured", {
+                amount: formatCents(format, booking.depositCapturedCents ?? 0),
               })}
             </p>
-          ))}
-      </section>
+          )}
+          {booking.depositStatus === "RELEASED" && !needsDeposit(booking) && (
+            <p>{tb("depositHold.released")}</p>
+          )}
+          {needsDeposit(booking) &&
+            (!isStripeConfigured() ? (
+              <p>{tb("depositHold.counterOnly")}</p>
+            ) : canHoldDepositOnline(booking, now) ? (
+              <>
+                <p className="text-sm">{tb("depositHold.explain")}</p>
+                <form action={holdDepositAction.bind(null, booking.id, locale)}>
+                  <SubmitButton>{tb("depositHold.submit")}</SubmitButton>
+                </form>
+              </>
+            ) : (
+              <p>
+                {tb("depositHold.later", {
+                  date: formatDateTime(format, depositHoldOpensAt(booking)),
+                })}
+              </p>
+            ))}
+        </section>
+      )}
 
-      {(canAskExtension || extensions.length > 0) && (
+      {!booking.billedToPartner && (canAskExtension || extensions.length > 0) && (
         <section
           id="extension"
           className="bg-surface rounded-card scroll-mt-24 space-y-3 p-5 sm:p-6"
@@ -485,13 +492,15 @@ async function BookingReports({
             action={requestCancellationAction.bind(null, booking.id)}
             className="mt-4 max-w-prose space-y-3"
           >
-            <p>
-              {tb("cancelRequest.fee", {
-                percent: RENTAL_POLICY.cancellationFeePercent,
-                fee: formatCents(format, cancellation.feeCents),
-                deadline: formatDateTime(format, cancellationDeadline(booking.startAt)),
-              })}
-            </p>
+            {!booking.billedToPartner && (
+              <p>
+                {tb("cancelRequest.fee", {
+                  percent: RENTAL_POLICY.cancellationFeePercent,
+                  fee: formatCents(format, cancellation.feeCents),
+                  deadline: formatDateTime(format, cancellationDeadline(booking.startAt)),
+                })}
+              </p>
+            )}
             <p className="text-muted text-sm">{tb("cancelRequest.intro")}</p>
             <Field label={tb("cancelRequest.message")}>
               <textarea

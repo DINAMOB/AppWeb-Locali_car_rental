@@ -523,6 +523,7 @@ export function extensionCustomer(bookingId: string) {
         select: {
           id: true,
           reference: true,
+          billedToPartner: true,
           user: { select: { email: true, name: true, locale: true, deletedAt: true } },
         },
       },

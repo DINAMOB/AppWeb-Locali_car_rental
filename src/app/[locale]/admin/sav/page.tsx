@@ -4,7 +4,13 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Suspense } from "react";
 import { PartnerOrderForm } from "@/components/admin/partner-order-form";
 import { Loading } from "@/components/loading";
-import { ACTION_LINK, BUTTON_PRIMARY, PAGE_TITLE, SECTION_TITLE } from "@/components/ui";
+import {
+  ACTION_LINK,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+  PAGE_TITLE,
+  SECTION_TITLE,
+} from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { formatDateTimeRange } from "@/lib/date-format";
 import { PARTNER_PARAM } from "@/lib/service-partner";
@@ -182,6 +188,14 @@ async function SavCard({
             <p className="text-muted text-sm">{t("receiveHint")}</p>
           </div>
         )}
+        {/* Out before its order form arrived: its return does not wait for it. */}
+        {stage === "order" &&
+          b.inspections.some((i) => i.kind === "PICKUP") &&
+          !b.inspections.some((i) => i.kind === "RETURN") && (
+            <Link href={inspectionHref(b.id, "RETURN")} className={BUTTON_SECONDARY}>
+              {t("receive")}
+            </Link>
+          )}
         {invoice && (
           <Link href={`/admin/invoices/${invoice.id}`} className={ACTION_LINK}>
             {t("invoice", { number: invoice.number })}

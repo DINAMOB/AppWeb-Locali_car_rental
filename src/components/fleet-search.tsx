@@ -13,7 +13,7 @@ import { LineIcon } from "./line-icon";
 import { Loading } from "./loading";
 import { Sheet } from "./sheet";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "./ui";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import type { FleetOption } from "@/lib/rental-search";
 
 const FORM_ID = "fleet-search";
@@ -143,6 +143,25 @@ export function FleetSearch({
     >
       {children}
     </FleetContext.Provider>
+  );
+}
+
+/** The same search on other dates: the filters chosen here stay, in the list and in the URL. */
+export function FleetPeriodLink({
+  period,
+  className,
+  children,
+}: {
+  period: Record<string, string>;
+  className: string;
+  children: ReactNode;
+}) {
+  const { picked } = useFleet();
+  const filters = Object.fromEntries(Object.entries(picked).filter(([, v]) => v));
+  return (
+    <Link href={{ pathname: "/cars", query: { ...filters, ...period } }} className={className}>
+      {children}
+    </Link>
   );
 }
 

@@ -135,7 +135,8 @@ export async function PlanningDay({
     (car) =>
       car.active &&
       !car.blocked &&
-      !late.some((l) => l.car.id === car.id) &&
+      // Out past its return: nobody knows when it comes back, whatever the day shown.
+      !car.bookings.some((b) => isOut(b) && b.startAt <= evening && endOrOpen(b.endAt) < now) &&
       !car.bookings.some(
         (b) => !isBack(b) && b.startAt <= evening && endOrOpen(b.endAt) > evening,
       ) &&

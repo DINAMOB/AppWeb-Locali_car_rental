@@ -5,6 +5,7 @@ import {
   FleetBar,
   FleetDates,
   FleetFilters,
+  FleetPeriodLink,
   FleetResults,
   FleetSearch,
 } from "@/components/fleet-search";
@@ -15,7 +16,7 @@ import { RatingSummaryView } from "@/components/rating-summary";
 import { RentalSearchForm, type SearchValues } from "@/components/rental-search-form";
 import { BUTTON_SECONDARY } from "@/components/ui";
 import { VehicleCard } from "@/components/vehicle-card";
-import { getPathname, Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { discountsForVehicle } from "@/lib/discount";
 import { formatCents } from "@/lib/money";
 import { quoteRental } from "@/lib/rental-quote";
@@ -262,8 +263,8 @@ async function NoCar({
         <ul className="flex w-full flex-wrap gap-3">
           {others.map((o) => (
             <li key={o.start.getTime()} className="max-sm:w-full">
-              <Link
-                href={{ pathname: "/cars", query: query(o) }}
+              <FleetPeriodLink
+                period={query(o)}
                 className={`${BUTTON_SECONDARY} min-h-16 w-full justify-between gap-5 px-5 py-2 text-left`}
               >
                 <span>
@@ -275,7 +276,7 @@ async function NoCar({
                   </span>
                 </span>
                 <LineIcon name="arrowRight" className="size-5" />
-              </Link>
+              </FleetPeriodLink>
             </li>
           ))}
         </ul>

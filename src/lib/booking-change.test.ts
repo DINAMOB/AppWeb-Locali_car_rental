@@ -60,12 +60,29 @@ describe("checkReschedule", () => {
     expect(checkReschedule({ ...open, pickedUp: true }, period)).toBe("rescheduleStartFixed");
     expect(checkReschedule({ ...open, status: "CANCELLED" }, period)).toBe("rescheduleClosed");
     expect(checkReschedule({ ...open, extended: true }, period)).toBe("rescheduleExtended");
+    // A courtesy car not invoiced yet still changes once extended (D80).
+    const loan = { ...open, extended: true, billedToPartner: true };
+    expect(checkReschedule(loan, { ...period, end: null })).toBeNull();
+    expect(checkReschedule({ ...loan, invoiced: true }, period)).toBe("rescheduleExtended");
     expect(checkReschedule(open, { start: open.startAt, end: open.endAt })).toBe("rescheduleSame");
     // Same dates with a new daily rate: a change.
     expect(checkReschedule(open, { start: open.startAt, end: open.endAt }, true)).toBeNull();
     expect(checkReschedule(open, { start: period.end, end: period.start })).toBe(
       "rescheduleInvalid",
     );
+  });
+});
+
+describe("checkReschedule without an end (SAV, D77)", () => {
+  const unknown = { start: open.startAt, end: null };
+  const loan = { ...open, billedToPartner: true };
+  it("only for a courtesy car not invoiced yet, before or after the keys went out", () => {
+    expect(checkReschedule(loan, unknown)).toBeNull();
+    expect(checkReschedule({ ...loan, pickedUp: true }, unknown)).toBeNull();
+    expect(checkReschedule(open, unknown)).toBe("rescheduleInvalid");
+    expect(checkReschedule({ ...loan, invoiced: true }, unknown)).toBe("openEndInvoiced");
+    expect(checkReschedule({ ...loan, returned: true }, unknown)).toBe("rescheduleClosed");
+    expect(checkReschedule({ ...loan, endAt: null }, unknown)).toBe("rescheduleSame");
   });
 });
 

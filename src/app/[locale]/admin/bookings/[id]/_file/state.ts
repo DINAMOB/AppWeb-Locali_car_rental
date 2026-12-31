@@ -85,11 +85,12 @@ export function bookingState(booking: BookingFileData, extensions: BookingExtens
       !extensions.some((e) => e.status === "REQUESTED"),
     paidCents,
     rentalTotalCents,
-    // New dates on a booking never extended (D36); once the car is out, only its return moves.
+    // New dates on a booking never extended (D36), or a courtesy car (D80, checkReschedule
+    // decides); once the car is out, only its return moves.
     reschedulable:
       (booking.status === "PENDING" || booking.status === "CONFIRMED") &&
       !returned &&
-      extensions.every((e) => e.status === "REJECTED"),
+      (booking.billedToPartner || extensions.every((e) => e.status === "REJECTED")),
     // Another car until the keys go out (D46).
     vehicleChangeable:
       (booking.status === "PENDING" || booking.status === "CONFIRMED") &&

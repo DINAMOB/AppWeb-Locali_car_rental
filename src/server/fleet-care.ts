@@ -22,7 +22,7 @@ import { EXTENSIONS, MAX_INSPECTION_PHOTOS, validateUpload } from "@/lib/uploads
 import { deleteObjects, putObject, StorageUnavailableError } from "./storage";
 import { logAudit, type AuditActor } from "./audit";
 import { setVehicleHold } from "./vehicles";
-import { lockVehicle } from "./appointments";
+import { lockVehicle, outNow } from "./appointments";
 import {
   inspectionDetails,
   photoIds,
@@ -111,8 +111,7 @@ const vehicleBlockers = (bookingId: string) => ({
   bookings: {
     where: {
       id: { not: bookingId },
-      status: "CONFIRMED" as const,
-      inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
+      ...outNow,
     },
     select: { id: true, reference: true },
     take: 1,
@@ -345,6 +344,7 @@ export async function recordInspection(
           const terms = await tx.booking.findUniqueOrThrow({
             where: { id: bookingId },
             select: {
+              status: true,
               startAt: true,
               endAt: true,
               dailyRateCents: true,
@@ -367,6 +367,10 @@ export async function recordInspection(
           // Repriced on the real days only when staff asks and nothing was extended (an
           // extension has its own invoice); the invoice is then corrected.
           const now = new Date();
+          // Back before its order form (D40): it goes on waiting for it, confirmPartnerOrder then
+          // closes and invoices it.
+          const waitsForOrder = terms.status === "PENDING";
+          const status = waitsForOrder ? ("PENDING" as const) : ("COMPLETED" as const);
           // A courtesy car lent without an end (SAV): the reception is its end, priced on the
           // real days at the partner rate before the invoice below.
           if (terms.endAt === null) {
@@ -379,7 +383,7 @@ export async function recordInspection(
             await tx.booking.update({
               where: { id: bookingId },
               data: {
-                status: "COMPLETED",
+                status,
                 ...(start !== terms.startAt && { startAt: start }),
                 endAt: end,
                 holdUntil: null, // the real end replaces the hold (Booking_hold_only_open_end)
@@ -402,7 +406,7 @@ export async function recordInspection(
             await tx.booking.update({
               where: { id: bookingId },
               data: {
-                status: "COMPLETED",
+                status,
                 ...(end && { endAt: end, plannedEndAt: terms.endAt }),
                 ...(price && { totalCents: price.totalCents, discountCents: price.discountCents }),
                 ...(late && {
@@ -417,7 +421,7 @@ export async function recordInspection(
             }
           }
           // A courtesy car is invoiced to the partner at its reception (D40), on the real days.
-          if (terms.billedToPartner && terms.invoices.length === 0) {
+          if (terms.billedToPartner && terms.invoices.length === 0 && !waitsForOrder) {
             await issueInvoice(tx, bookingId, now);
             partnerInvoiced = true;
           }

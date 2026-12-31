@@ -602,13 +602,19 @@ function escapeHtml(s: string) {
     .replaceAll('"', "&quot;");
 }
 
-/** Answer to an extension, or an extension decided by staff: the new return and the extra amount. */
+/**
+ * Answer to an extension, or an extension decided by staff: the new return and the extra amount.
+ * Accepted: the contract by its personal link (D78), which shows the extension and takes the new
+ * signature; a customer added by the agency has no password, and the account page is a 404 for
+ * anyone else signed in. Refused: only ever answers a request made from the account.
+ */
 export function extensionDecidedEmail(
   to: string,
   locale: Locale,
   name: string,
   approved: boolean,
-  d: { reference: string; bookingId: string; newEndAt: Date; extraCents: number },
+  /** `extraCents` null: courtesy car (SAV, D76), the partner pays and the price is not shown. */
+  d: { reference: string; bookingId: string; newEndAt: Date; extraCents: number | null },
 ) {
   const kind = approved ? "extensionApproved" : "extensionRejected";
   const t = createTranslator({
@@ -617,6 +623,8 @@ export function extensionDecidedEmail(
     namespace: "Email.extensionApproved",
   });
   const format = createFormatter({ locale, timeZone: AGENCY_TIME_ZONE });
+  const site = `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}`;
+  const token = documentToken("contract-sign", d.bookingId, env.BETTER_AUTH_SECRET);
   return build(
     kind,
     to,
@@ -624,14 +632,18 @@ export function extensionDecidedEmail(
     {
       name,
       reference: d.reference,
-      url: `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/${locale}/account/bookings/${d.bookingId}`,
+      url: approved
+        ? `${site}/sign/${d.bookingId}?t=${token}`
+        : `${site}/account/bookings/${d.bookingId}`,
     },
     approved
       ? [
-          t("detail", {
-            end: formatDateTime(format, d.newEndAt),
-            extra: formatCents(format, d.extraCents),
-          }),
+          d.extraCents === null
+            ? t("detailCourtesy", { end: formatDateTime(format, d.newEndAt) })
+            : t("detail", {
+                end: formatDateTime(format, d.newEndAt),
+                extra: formatCents(format, d.extraCents),
+              }),
         ]
       : [],
   );

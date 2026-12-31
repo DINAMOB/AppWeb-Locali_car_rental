@@ -17,11 +17,38 @@ export async function lockVehicle(tx: Tx, vehicleId: string) {
   await tx.$queryRaw`SELECT id FROM "Vehicle" WHERE id = ${vehicleId}::uuid FOR UPDATE`;
 }
 
-/** A booking picked up and not brought back, whatever its planned end: its car is out. */
+/**
+ * A booking picked up and not brought back, whatever its planned end: its car is out. PENDING too:
+ * a courtesy car typed in from paper leaves before its order form arrives (D40).
+ */
 export const outNow = {
-  status: "CONFIRMED" as const,
+  status: { in: ["PENDING" as const, "CONFIRMED" as const] },
   inspections: { some: { kind: "PICKUP" as const }, none: { kind: "RETURN" as const } },
 };
+
+/**
+ * Who has the car, for every "rented" badge and count (D79): out (outNow), or a rental under way
+ * whose handover was not recorded. One rule, so no screen says "available" when another says
+ * "rented". Read the oldest first: a car not brought back is still with its last customer.
+ */
+export const onHire = (now: Date) => ({
+  OR: [
+    outNow,
+    {
+      startAt: { lte: now },
+      inspections: { none: { kind: "RETURN" as const } },
+      AND: [
+        holdsAfter(now),
+        {
+          OR: [
+            { status: "CONFIRMED" as const },
+            { status: "PENDING" as const, billedToPartner: true },
+          ],
+        },
+      ],
+    },
+  ],
+});
 
 /**
  * The car is at the agency and fit to go out: put back in service by staff after its last
@@ -263,9 +290,10 @@ export async function getVehicleCalendar(vehicleId: string, from: Date, to: Date
       },
       orderBy: { startAt: "asc" },
     }),
-    // Who really has the car now, even past its planned return (then in none of the lists above).
+    // Who has the car now, even past its planned return (then in none of the lists above).
     prisma.booking.findFirst({
-      where: { vehicleId, ...outNow },
+      where: { vehicleId, ...onHire(now) },
+      orderBy: { startAt: "asc" },
       select: {
         id: true,
         reference: true,

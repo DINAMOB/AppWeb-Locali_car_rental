@@ -152,6 +152,21 @@ export function buildAgenda(
   };
 }
 
+/**
+ * Cars that should be back, worst first: since before today, then today past their hour. Only
+ * cars that did go out: a rental nobody collected has no car to wait for.
+ */
+export function overdueReturns(agenda: Agenda, now: Date): AgendaTask[] {
+  return [
+    ...agenda.late.filter((i) => i.kind === "lateReturn"),
+    ...agenda.today.flatMap((i): AgendaTask[] =>
+      i.kind === "return" && !i.done && i.booking.pickedUp && i.at < now
+        ? [{ ...i, kind: "lateReturn" }]
+        : [],
+    ),
+  ];
+}
+
 /** Hours shown on the dashboard's day ruler (agency time): the counter's working day. */
 export const RULER_HOURS = { from: 7, to: 20 } as const;
 

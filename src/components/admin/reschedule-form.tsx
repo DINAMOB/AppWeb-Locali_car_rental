@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { DateField } from "@/components/date-field";
 import { Field } from "@/components/field";
 import { BUTTON_PRIMARY, FIELD_CONTROL, FIELD_PICKER } from "@/components/ui";
@@ -32,6 +32,7 @@ export function RescheduleForm({
   labels,
   startFixed = false,
   rateFixed = false,
+  openEnd,
 }: {
   action: (prev: RescheduleFormState, formData: FormData) => Promise<RescheduleFormState>;
   defaults: {
@@ -45,8 +46,11 @@ export function RescheduleForm({
   startFixed?: boolean;
   /** Courtesy car: the partner's rate (D34), sent unchanged. */
   rateFixed?: boolean;
+  /** Courtesy car (SAV, D77): its return may be unknown, a box then replaces the return fields. */
+  openEnd?: { checked: boolean; label: string; hint: string; confirm: string };
 }) {
   const [state, run, pending] = useActionState(action, {});
+  const [noEnd, setNoEnd] = useState(openEnd?.checked ?? false);
   const slots = (time: string) => (TIME_SLOTS.includes(time) ? TIME_SLOTS : [...TIME_SLOTS, time]);
   const moment = (name: "start" | "end", legend: string, value: { date: string; time: string }) => (
     <fieldset className="flex flex-wrap items-end gap-3">
@@ -77,7 +81,7 @@ export function RescheduleForm({
       // Not <form action>: React would empty the dates typed after a refusal.
       onSubmit={(e) => {
         e.preventDefault();
-        if (!window.confirm(labels.confirm)) return;
+        if (!window.confirm(noEnd && openEnd ? openEnd.confirm : labels.confirm)) return;
         const formData = new FormData(e.currentTarget);
         startTransition(() => run(formData));
       }}
@@ -91,7 +95,22 @@ export function RescheduleForm({
       ) : (
         moment("start", labels.departure, defaults.start)
       )}
-      {moment("end", labels.return, defaults.end)}
+      {openEnd && (
+        <div>
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              name="openEnd"
+              checked={noEnd}
+              onChange={(e) => setNoEnd(e.target.checked)}
+              className="accent-link size-6 shrink-0"
+            />
+            {openEnd.label}
+          </label>
+          {noEnd && <p className="text-muted text-sm">{openEnd.hint}</p>}
+        </div>
+      )}
+      {!noEnd && moment("end", labels.return, defaults.end)}
       {rateFixed ? (
         <input type="hidden" name="rate" value={defaults.rate} />
       ) : (

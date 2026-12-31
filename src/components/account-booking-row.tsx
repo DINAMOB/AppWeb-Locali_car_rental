@@ -34,7 +34,9 @@ export async function AccountBookingRow({
   ]);
   const phase = phaseOf(b, now);
   const href = `/account/bookings/${b.id}`;
-  const invoice = b.invoices[0];
+  // Courtesy car (SAV, D76): the price and the invoice are the partner's, not the customer's.
+  const invoice = b.billedToPartner ? undefined : b.invoices[0];
+  const total = b.billedToPartner ? null : formatCents(format, b.totalCents);
   return (
     <article className="max-md:bg-surface max-md:rounded-card relative px-3 py-3 md:px-0 md:py-4">
       <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[7.5rem_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.1fr)_7rem_11rem] md:gap-x-6">
@@ -58,16 +60,14 @@ export async function AccountBookingRow({
           </p>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 md:hidden">
             <PhaseBadge phase={phase} label={tp(phase)} />
-            <span className="font-semibold tabular-nums">{formatCents(format, b.totalCents)}</span>
+            {total && <span className="font-semibold tabular-nums">{total}</span>}
           </div>
         </div>
         <p className="font-mono text-sm tracking-wide max-md:hidden">{b.reference}</p>
         <div className="max-md:hidden">
           <PhaseBadge phase={phase} label={tp(phase)} />
         </div>
-        <p className="text-right font-semibold tabular-nums max-md:hidden">
-          {formatCents(format, b.totalCents)}
-        </p>
+        <p className="text-right font-semibold tabular-nums max-md:hidden">{total}</p>
         <LineIcon name="chevronRight" className="text-muted size-5 md:hidden" />
         <Link
           href={toSign ? `${href}/contract` : invoice ? `/account/invoices/${invoice.id}` : href}

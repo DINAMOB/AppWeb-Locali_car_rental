@@ -532,6 +532,8 @@ async function PreBooking({ params, searchParams }: Pick<Props, "params" | "sear
       />
       <PageHead back={vehicleHref} backLabel={t("back")} title={t("title")} />
       <BookingFlow
+        // Other dates are another order: a refusal ("car taken") does not outlive them.
+        key={`${search.start.toISOString()}/${search.end.toISOString()}`}
         action={
           user
             ? createBookingAction.bind(null, vehicle.id, locale)

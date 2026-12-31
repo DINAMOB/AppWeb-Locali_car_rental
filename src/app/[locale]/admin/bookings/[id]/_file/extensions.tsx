@@ -40,6 +40,9 @@ export async function BookingExtensionsBlock({
         "extensionClosed",
         "extensionPending",
         "extensionUnavailable",
+        "rescheduleClosed",
+        "rescheduleUnavailable",
+        "openEndInvoiced",
         "statusChanged",
       ] as const
     ).map((k) => [k, ta(`errors.${k}`)]),
@@ -109,6 +112,15 @@ export async function BookingExtensionsBlock({
         <ExtensionForm
           action={extendBookingAction.bind(null, booking.id)}
           defaults={agencyParts(new Date(booking.endAt.getTime() + 86_400_000))}
+          openEnd={
+            booking.billedToPartner
+              ? {
+                  label: ta("bookingFile.openEnd"),
+                  hint: ta("bookingFile.openEndHint"),
+                  confirm: ta("bookingFile.openEndConfirm"),
+                }
+              : undefined
+          }
           labels={{
             date: ta("extension.date"),
             time: ta("extension.time"),

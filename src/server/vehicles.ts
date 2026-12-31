@@ -5,7 +5,7 @@ import { z } from "zod";
 import { Prisma } from "@/generated/prisma/client";
 import type { FleetOption, FuelType, Transmission, VehicleCategory } from "@/lib/rental-search";
 import { prisma } from "@/lib/prisma";
-import { operationalVehicle, outNow } from "./appointments";
+import { onHire, operationalVehicle, outNow } from "./appointments";
 import { expireStaleBookings } from "./bookings";
 import { lapseCutoff } from "@/lib/booking-lapse";
 import { agencyToday } from "@/lib/fleet-care";
@@ -195,8 +195,7 @@ export async function vehicleBlockers(
         // Same rule as operationalVehicle: picked up, not brought back.
         where: {
           vehicleId,
-          status: "CONFIRMED",
-          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
+          ...outNow,
         },
         select: { reference: true },
       }),
@@ -284,9 +283,7 @@ export function listBookableVehicles(period: { start: Date; end: Date | null } |
         ? freeDuring(period, now)
         : {
             ...operationalVehicle(),
-            bookings: {
-              none: { status: "CONFIRMED", startAt: { lte: now }, AND: [holdsAfter(now)] },
-            },
+            bookings: { none: onHire(now) },
           }),
       OR: [{ technicalInspectionDueOn: null }, { technicalInspectionDueOn: { gte: lastDay } }],
     },
@@ -419,12 +416,10 @@ export function listAllVehicles(filter: Partial<AdminVehicleFilter> = {}) {
         select: { id: true, kind: true, endAt: true },
         take: 1,
       },
-      // Out with a customer now (same rule as operationalVehicle): the "rented" badge.
+      // With a customer now: the "rented" badge, same rule as the dashboard and the vehicle page.
       bookings: {
-        where: {
-          status: "CONFIRMED",
-          inspections: { some: { kind: "PICKUP" }, none: { kind: "RETURN" } },
-        },
+        where: onHire(new Date()),
+        orderBy: { startAt: "asc" },
         select: { id: true, reference: true, endAt: true },
         take: 1,
       },

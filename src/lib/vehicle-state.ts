@@ -45,7 +45,7 @@ export function vehicleState(v: {
   active: boolean;
   /** Why the agency keeps it in (Vehicle.holdReason); null: in service. */
   hold: VehicleHold | null;
-  /** A CONFIRMED booking picked up and not returned yet (departure inspection, no return one). */
+  /** With a customer: picked up and not returned, or its rental is under way (onHire). */
   out: boolean;
   /** Kind of the appointment (garage, inspection…) running now, if any. */
   appointment?: string | null;

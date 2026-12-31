@@ -51,6 +51,8 @@ describe("bookingPhase", () => {
       "overdue",
     );
     expect(bookingPhase({ ...base, status: "PENDING" }, now, dayOf)).toBe("pending");
+    // A courtesy car out before its order form is on hire, not waiting (D79).
+    expect(bookingPhase({ ...out, status: "PENDING", endAt: null }, now, dayOf)).toBe("ongoing");
     expect(bookingPhase({ ...out, returned: true }, now, dayOf)).toBe("completed");
   });
 });

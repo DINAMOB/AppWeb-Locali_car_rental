@@ -301,6 +301,8 @@ export function licenseVerifiedFor(
 export function checkInspectable(
   booking: {
     status: string;
+    /** Courtesy car (SAV): it may come back before its order form, still PENDING (D40). */
+    billedToPartner?: boolean;
     licenseVerified: boolean;
     depositSecured: boolean;
     paid: boolean;
@@ -320,7 +322,12 @@ export function checkInspectable(
 ): FleetCareError | null {
   const done = new Set(booking.inspections.map((i) => i.kind));
   if (done.has(kind)) return "alreadyDone";
-  if (booking.status !== "CONFIRMED") return "notInspectable";
+  const backBeforeOrder =
+    kind === "RETURN" &&
+    booking.status === "PENDING" &&
+    booking.billedToPartner === true &&
+    done.has("PICKUP");
+  if (booking.status !== "CONFIRMED" && !backBeforeOrder) return "notInspectable";
   if (kind === "RETURN" && !done.has("PICKUP")) return "pickupMissing";
   if (!booking.extensionsPaid) return "extensionUnpaid";
   if (kind === "PICKUP" && !booking.licenseVerified) return "licenseNotVerified";

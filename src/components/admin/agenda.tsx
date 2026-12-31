@@ -2,9 +2,10 @@ import { formatDateTime } from "@/lib/date-format";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { ACTION_LINK, DISCLOSURE, SECTION_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
-import type { AgendaTask, AgendaVehicle } from "@/lib/agenda";
+import { overdueReturns, type AgendaTask, type AgendaVehicle } from "@/lib/agenda";
 import { calendarFeedToken } from "@/lib/calendar-token";
 import { env } from "@/lib/env";
+import { inspectionHref } from "@/lib/fleet-care";
 import { getAgenda } from "@/server/agenda";
 import { getAdminAccess } from "@/server/auth";
 import { googleCalendarConfigured, googleCalendarStatus } from "@/server/google-calendar";
@@ -50,7 +51,9 @@ export async function countPriorities(now: Date) {
     listPendingCancellationRequests(),
     listPendingDiscountRequests(),
   ]);
-  return agenda.late.length + extensions.length + cancellations.length + discounts.length;
+  const lateDepartures = agenda.late.filter((i) => i.kind === "lateDeparture");
+  const late = overdueReturns(agenda, now).length + lateDepartures.length;
+  return late + extensions.length + cancellations.length + discounts.length;
 }
 
 export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }) {
@@ -154,15 +157,13 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
   };
 
   const open = agenda.today.filter((i) => !i.done).length;
-  const urgent =
-    agenda.late.length + extensionRequests.length + cancelRequests.length + discountRequests.length;
   const dateTime = (d: Date) => formatDateTime(format, d);
   /** "il y a 2 jours", "il y a 3 heures": how late, the first thing staff needs. */
   const since = (d: Date) => format.relativeTime(d, now);
 
   // Worst first: a car not back (the customer may be gone with it), a customer who did not
   // come, then the customers waiting for an answer, oldest request first.
-  const lateReturns = agenda.late.filter((i) => i.kind === "lateReturn");
+  const lateReturns = overdueReturns(agenda, now);
   const lateDepartures = agenda.late.filter((i) => i.kind === "lateDeparture");
   const lateRow = (i: AgendaTask): Priority | null =>
     i.kind === "appointment"
@@ -185,6 +186,12 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
           href: `/admin/bookings/${i.booking.id}`,
           action: i.kind === "lateReturn" ? null : t("priority.openBooking"),
         };
+  const urgent =
+    lateReturns.length +
+    lateDepartures.length +
+    extensionRequests.length +
+    cancelRequests.length +
+    discountRequests.length;
   const priorities: Priority[] = [
     ...[...lateReturns, ...lateDepartures].map(lateRow).filter((p) => p !== null),
     ...cancelRequests.map((c) => ({
@@ -238,12 +245,6 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
     })),
   ];
 
-  // Cars not back: before today, or today past their hour. Said first on the "Today" tab.
-  const overdue = [
-    ...lateReturns,
-    ...agenda.today.filter((i) => i.kind === "return" && !i.done && i.at < now),
-  ];
-
   const feed = env.CALENDAR_FEED_SECRET
     ? `${env.BETTER_AUTH_URL.replace(/\/$/, "")}/api/calendar/${calendarFeedToken(env.CALENDAR_FEED_SECRET)}.ics`
     : null;
@@ -252,9 +253,9 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
 
   return (
     <div className="space-y-4 md:space-y-5">
-      {part === "today" && overdue.length > 0 && (
+      {part === "today" && lateReturns.length > 0 && (
         <div className="space-y-2.5">
-          {overdue
+          {lateReturns
             .slice(0, LATE_ITEMS)
             .map(
               (i) =>
@@ -268,7 +269,7 @@ export async function AdminAgenda({ now, part }: { now: Date; part: AgendaPart }
                   />
                 ),
             )}
-          {overdue.length > LATE_ITEMS && (
+          {lateReturns.length > LATE_ITEMS && (
             <Link href="/admin?tab=priority" className={ACTION_LINK}>
               {t("seePriorities")}
             </Link>
@@ -494,11 +495,17 @@ function PriorityRow({
   );
 }
 /**
- * Where a task is done: its booking, or the vehicle's calendar for an appointment. Without the
- * fleet right the vehicle page is a 404: the planning shows the appointment instead.
+ * Where a task is done: its booking, the return report itself once the car is out (owner request:
+ * "record the return" goes straight to it), or the vehicle's calendar for an appointment. Without
+ * the fleet right the vehicle page is a 404: the planning shows the appointment instead.
  */
 export function taskHref(item: AgendaTask, fleet: boolean) {
-  if (item.kind !== "appointment") return `/admin/bookings/${item.booking.id}`;
+  if (item.kind !== "appointment") {
+    const back = item.kind === "return" || item.kind === "lateReturn";
+    return back && item.booking.pickedUp
+      ? inspectionHref(item.booking.id, "RETURN")
+      : `/admin/bookings/${item.booking.id}`;
+  }
   return fleet
     ? `/admin/vehicles/${item.appointment.vehicle.id}?tab=calendar`
     : "/admin/planning?view=garage";

@@ -2,7 +2,7 @@ import { formatDateTime } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { endOrOpen, knownEnd } from "@/lib/open-end";
+import { knownEnd } from "@/lib/open-end";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -75,7 +75,7 @@ export default function AdminVehiclePage({
 
 const DAY = { dateStyle: "medium" } as const;
 const DAY_MONTH = { day: "2-digit", month: "2-digit" } as const;
-const TABS = ["overview", "calendar", "damages", "offer", "bookings", "papers"] as const;
+const TABS = ["overview", "calendar", "damages", "repairs", "offer", "bookings", "papers"] as const;
 
 async function VehicleFile({
   params,
@@ -113,14 +113,8 @@ async function VehicleFile({
     listKnownGarages(),
   ]);
   const today = agencyToday(now);
-  // Who has the car right now (a confirmed booking under way), for the state badge.
-  // From the bookings not over yet, not the displayed month: same reason as `running` below.
-  // A car not brought back yet is still with its last customer, not with the next one.
-  const current =
-    calendar.out ??
-    calendar.upcomingBookings.find(
-      (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
-    );
+  // Who has the car right now, for the state badge: same rule as the list (onHire).
+  const current = calendar.out ?? undefined;
   const when = (d: Date) => formatDateTime(format, d);
   const gaps = vehicle.retiredAt ? [] : vehicleGaps(vehicle);
   const gapsLabel = ta("missingInfo.label", {
@@ -588,58 +582,6 @@ async function VehicleFile({
               </div>
             </details>
           </section>
-
-          <section className={`${PANEL_BODY} space-y-5`}>
-            <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
-            <details className="group">
-              <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
-                {t("addRepair")}
-              </summary>
-              <div className="mt-4">
-                <RepairForm
-                  vehicleId={vehicle.id}
-                  today={today}
-                  garages={garages}
-                  openDamages={open.map((d) => ({
-                    id: d.id,
-                    label: `${place(d)} — ${d.description}`,
-                  }))}
-                />
-              </div>
-            </details>
-            {vehicle.repairs.length === 0 ? (
-              <p className="text-muted">{t("noRepair")}</p>
-            ) : (
-              <ol className="space-y-6">
-                {vehicle.repairs.map((r) => (
-                  <li key={r.id} className="space-y-3 border-t pt-4">
-                    <p className={`${LABEL} text-muted`}>
-                      {[
-                        format.dateTime(r.performedAt, DAY),
-                        r.garage,
-                        r.mileageKm !== null && t("km", { km: format.number(r.mileageKm) }),
-                        r.costCents !== null && formatCents(format, r.costCents),
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                    <p className="whitespace-pre-line">{r.description}</p>
-                    {r.damages.length > 0 && (
-                      <p className="text-sm">
-                        {t("fixed")} {r.damages.map(place).join(", ")}
-                      </p>
-                    )}
-                    {r.createdBy && (
-                      <p className="text-muted text-sm">
-                        {t("loggedBy", { name: r.createdBy.name })}
-                      </p>
-                    )}
-                    <PhotoGrid photos={r.photos} />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
           {fixed.length > 0 && (
             <section className={`${PANEL_BODY} space-y-5`}>
               <h2 className={SECTION_TITLE}>{t("damageHistory")}</h2>
@@ -653,6 +595,60 @@ async function VehicleFile({
             </section>
           )}
         </>
+      )}
+
+      {tab === "repairs" && (
+        <section className={`${PANEL_BODY} space-y-5`}>
+          <h2 className={SECTION_TITLE}>{t("repairs")}</h2>
+          <details className="group">
+            <summary className={`${ACTION_LINK} cursor-pointer list-none`}>
+              {t("addRepair")}
+            </summary>
+            <div className="mt-4">
+              <RepairForm
+                vehicleId={vehicle.id}
+                today={today}
+                garages={garages}
+                openDamages={open.map((d) => ({
+                  id: d.id,
+                  label: `${place(d)} — ${d.description}`,
+                }))}
+              />
+            </div>
+          </details>
+          {vehicle.repairs.length === 0 ? (
+            <p className="text-muted">{t("noRepair")}</p>
+          ) : (
+            <ol className="space-y-6">
+              {vehicle.repairs.map((r) => (
+                <li key={r.id} className="space-y-3 border-t pt-4">
+                  <p className={`${LABEL} text-muted`}>
+                    {[
+                      format.dateTime(r.performedAt, DAY),
+                      r.garage,
+                      r.mileageKm !== null && t("km", { km: format.number(r.mileageKm) }),
+                      r.costCents !== null && formatCents(format, r.costCents),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                  <p className="whitespace-pre-line">{r.description}</p>
+                  {r.damages.length > 0 && (
+                    <p className="text-sm">
+                      {t("fixed")} {r.damages.map(place).join(", ")}
+                    </p>
+                  )}
+                  {r.createdBy && (
+                    <p className="text-muted text-sm">
+                      {t("loggedBy", { name: r.createdBy.name })}
+                    </p>
+                  )}
+                  <PhotoGrid photos={r.photos} />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
       )}
 
       {tab === "offer" && maintenance && (
