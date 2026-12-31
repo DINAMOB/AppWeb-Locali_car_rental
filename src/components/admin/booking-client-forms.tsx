@@ -139,10 +139,12 @@ export function IdentityStepForm({
   const [idNumber, setIdNumber] = useState(values.idDocumentNumber ?? "");
 
   async function read(canvas: HTMLCanvasElement) {
-    const found = readIdentity(
-      await readText(canvas, { only: MRZ_CHARACTERS }),
-      agencyDayAndTime(new Date()).day,
-    );
+    const today = agencyDayAndTime(new Date()).day;
+    const text = await readText(canvas, {
+      only: MRZ_CHARACTERS,
+      found: (text) => Object.keys(readIdentity(text, today)).length > 0,
+    });
+    const found = readIdentity(text, today);
     if (found.firstName) setFirstName(found.firstName);
     if (found.lastName) setLastName(found.lastName);
     if (found.birthDate) setBirthDate(found.birthDate);

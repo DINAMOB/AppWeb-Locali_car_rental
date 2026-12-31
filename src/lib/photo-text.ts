@@ -21,13 +21,29 @@ export async function photoCanvas(file: File): Promise<HTMLCanvasElement> {
   }
 }
 
+/** The photo turned clockwise by quarter turns: a card photographed sideways or upside down. */
+function turned(canvas: HTMLCanvasElement, quarters: number): HTMLCanvasElement {
+  if (quarters === 0) return canvas;
+  const out = document.createElement("canvas");
+  const sideways = quarters % 2 === 1;
+  out.width = sideways ? canvas.height : canvas.width;
+  out.height = sideways ? canvas.width : canvas.height;
+  const ctx = out.getContext("2d")!;
+  ctx.translate(out.width / 2, out.height / 2);
+  ctx.rotate((quarters * Math.PI) / 2);
+  ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  return out;
+}
+
 /**
  * `only`: the characters that can be there (machine-readable zone), any by default. `rows`: a
  * table, read line by line across its columns (back of a licence) instead of column by column.
+ * `found`: straightens a tilted photo, and turns it by quarter turns until the text is the one
+ * looked for (the last text read when it never is).
  */
 export async function readText(
   canvas: HTMLCanvasElement,
-  { only, rows }: { only?: string; rows?: boolean } = {},
+  { only, rows, found }: { only?: string; rows?: boolean; found?: (text: string) => boolean } = {},
 ): Promise<string> {
   const { createWorker, PSM } = await import("tesseract.js");
   const worker = await createWorker("fra", 1, {
@@ -39,7 +55,13 @@ export async function readText(
   try {
     if (only) await worker.setParameters({ tessedit_char_whitelist: only });
     if (rows) await worker.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK });
-    return (await worker.recognize(canvas)).data.text;
+    if (!found) return (await worker.recognize(canvas)).data.text;
+    let text = "";
+    for (const quarters of [0, 1, 3, 2]) {
+      text = (await worker.recognize(turned(canvas, quarters), { rotateAuto: true })).data.text;
+      if (found(text)) break;
+    }
+    return text;
   } finally {
     await worker.terminate();
   }

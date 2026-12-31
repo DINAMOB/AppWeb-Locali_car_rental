@@ -17,9 +17,17 @@ import { DISCLOSURE, PAGE_TITLE } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import type { AgendaTask } from "@/lib/agenda";
 import { agencyToday } from "@/lib/fleet-care";
-import { TASK_FILTERS, buildTimeline, type TaskFilter } from "@/lib/task-timeline";
+import {
+  TASK_FILTERS,
+  buildTimeline,
+  type TaskFilter,
+  type TimelineGroup,
+} from "@/lib/task-timeline";
 import { TASK_LIST_DAYS, getAgenda, listReturnsWithoutMileage } from "@/server/agenda";
 import { getAdminAccess, requireAdmin } from "@/server/auth";
+
+/** Headings of a single day: its date is in the heading, only the time on each task. */
+const ONE_DAY_GROUPS: TimelineGroup[] = ["late", "today", "tomorrow"];
 
 export async function generateMetadata() {
   const t = await getTranslations("Tasks");
@@ -80,6 +88,8 @@ async function Tasks({
       minute: "2-digit",
       hourCycle: "h23",
     });
+
+  const day = (d: Date) => format.dateTime(d, { weekday: "long", day: "numeric", month: "long" });
 
   const tabs = [
     { key: "all", label: t("filters.all"), href: "/admin/tasks", count: total },
@@ -209,12 +219,15 @@ async function Tasks({
               >
                 <span className={g.key === "late" ? "text-danger" : ""}>
                   {t(`groups.${g.key}`)}{" "}
+                  {ONE_DAY_GROUPS.includes(g.key) && (
+                    <span className="font-normal">· {day(g.tasks[0].at)} </span>
+                  )}
                   <span className="text-muted font-normal tabular-nums">({g.tasks.length})</span>
                 </span>
               </summary>
               <ul className="pb-1">
                 {g.tasks.map((item) =>
-                  row(item, !["late", "today", "tomorrow"].includes(g.key), g.key === "late"),
+                  row(item, !ONE_DAY_GROUPS.includes(g.key), g.key === "late"),
                 )}
               </ul>
             </details>
