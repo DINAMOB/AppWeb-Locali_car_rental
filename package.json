@@ -40,7 +40,8 @@
     "make-admin": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/make-admin.ts",
     "make-owner": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/make-owner.ts",
     "create-account": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/create-account.ts",
-    "make-developer": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/make-developer.ts"
+    "make-developer": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/make-developer.ts",
+    "delete-unavailable": "node --env-file-if-exists=.env --import ./scripts/allow-server-only.mjs --import tsx scripts/delete-unavailable-periods.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1147.0",

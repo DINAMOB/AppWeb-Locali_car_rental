@@ -21,6 +21,7 @@ import { Link } from "@/i18n/navigation";
 import { hasRealEmail } from "@/lib/client-email";
 import type { ContractContent } from "@/lib/contract";
 import { formatDateTime } from "@/lib/date-format";
+import type { ContractDriver } from "@/lib/contract-amendment";
 import { formatCents } from "@/lib/money";
 import type { ContractFile } from "@/server/contracts";
 
@@ -53,6 +54,17 @@ export async function ContractDocument({
   signing?: ReactNode;
 }) {
   const [t, format] = await Promise.all([getTranslations("Contract"), getFormatter()]);
+  const driverLine = (d: ContractDriver) =>
+    t("change.correctedDriverLine", {
+      name: d.name,
+      // A calendar day, not an instant: read and shown in UTC.
+      birth: d.birthDate
+        ? format.dateTime(new Date(d.birthDate), { dateStyle: "long", timeZone: "UTC" })
+        : t("notProvided"),
+      license: d.licenseNumber ?? t("notProvided"),
+      id: d.idNumber ?? t("notProvided"),
+      address: d.address ?? t("notProvided"),
+    });
   const { contract } = file;
 
   return (
@@ -125,6 +137,26 @@ export async function ContractDocument({
                       })}
                     </dd>
                   </div>
+                )}
+                {a.content.driver && (
+                  <>
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.driver")}</dt>
+                      <dd className={INFO_VALUE}>{driverLine(a.content.driver)}</dd>
+                    </div>
+                    <div className="contents">
+                      <dt className={INFO_TERM}>{t("change.previousDriver")}</dt>
+                      <dd className={INFO_VALUE}>{driverLine(a.content.driver.previous)}</dd>
+                    </div>
+                    {a.content.driver.depositCents > 0 && (
+                      <div className="contents">
+                        <dt className={INFO_TERM}>{t("change.deposit")}</dt>
+                        <dd className={`${INFO_VALUE} tabular-nums`}>
+                          {formatCents(format, a.content.driver.depositCents)}
+                        </dd>
+                      </div>
+                    )}
+                  </>
                 )}
                 {a.content.pickupPlace && (
                   <div className="contents">

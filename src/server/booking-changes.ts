@@ -6,7 +6,15 @@ import {
   repriceBooking,
   type BookingChangeError,
 } from "@/lib/booking-change";
+import { isAccountDriver } from "@/lib/fleet-care";
 import { rentalWithoutSeparateExtensions } from "@/lib/extension";
+import {
+  calendarDay,
+  checkDriverEligibility,
+  driverDepositCents,
+  formatAddress,
+  isYoungDriver,
+} from "@/lib/driver";
 import { needsNightApproval } from "@/lib/night-hours";
 import { formatCsvAmount, parseInvoiceContent } from "@/lib/invoice";
 import { optionTotalCents } from "@/lib/rental-options";
@@ -459,5 +467,125 @@ export async function settleBalance(
       amountCents,
       invoiceReissued: reissued !== null,
     };
+  });
+}
+
+export type DriverCorrectionError =
+  "statusChanged" | "alreadyPickedUp" | "driverDetailsMissing" | "driverLicenseExpired";
+
+/**
+ * The driver of the contract taken again from the customer's file, before the keys go out (D72: a
+ * birth date typed wrong when booking kept the licence step closed for good). Staff decides: the
+ * contract may name another person on purpose (D37). Young driver and deposit follow, except a
+ * deposit already held online; contract amendment, signatures to renew. The licence check is not
+ * touched. `seenAt`: User.updatedAt of the page read, so that only details seen are copied.
+ */
+export async function correctBookingDriver(
+  bookingId: string,
+  seenAt: Date,
+  actor: Actor,
+): Promise<{ ok: true } | { ok: false; error: DriverCorrectionError }> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
+    const b = await tx.booking.findUnique({
+      where: { id: bookingId },
+      select: {
+        status: true,
+        startAt: true,
+        endAt: true,
+        billedToPartner: true,
+        depositCents: true,
+        depositStatus: true,
+        driverName: true,
+        driverBirthDate: true,
+        driverAddress: true,
+        driverLicenseNumber: true,
+        driverIdNumber: true,
+        inspections: { where: { kind: "PICKUP" }, select: { id: true } },
+        vehicle: { select: { depositCents: true, youngDriverDepositCents: true } },
+        user: {
+          select: {
+            name: true,
+            phone: true,
+            birthDate: true,
+            addressLine: true,
+            postalCode: true,
+            city: true,
+            country: true,
+            licenseNumber: true,
+            idDocumentNumber: true,
+            licenseIssuedOn: true,
+            licenseExpiresOn: true,
+            updatedAt: true,
+            deletedAt: true,
+          },
+        },
+      },
+    });
+    if (!b || (b.status !== "PENDING" && b.status !== "CONFIRMED")) {
+      return { ok: false as const, error: "statusChanged" as const };
+    }
+    if (b.inspections.length > 0) return { ok: false as const, error: "alreadyPickedUp" as const };
+    const { user } = b;
+    if (
+      user.deletedAt ||
+      user.updatedAt.getTime() !== seenAt.getTime() ||
+      isAccountDriver({ ...b, user })
+    ) {
+      return { ok: false as const, error: "statusChanged" as const };
+    }
+    const rental = { start: b.startAt, end: b.endAt ?? b.startAt };
+    const refused = checkDriverEligibility(user, rental, b.vehicle, { agency: true });
+    if (refused === "licenseExpired") {
+      return { ok: false as const, error: "driverLicenseExpired" as const };
+    }
+    if (refused || !user.licenseNumber) {
+      return { ok: false as const, error: "driverDetailsMissing" as const };
+    }
+
+    const previousName = b.driverName ?? user.name;
+    const driver = {
+      driverName: user.name,
+      driverBirthDate: user.birthDate,
+      driverAddress: formatAddress(user),
+      driverLicenseNumber: user.licenseNumber,
+      // Read at the counter for this booking, maybe never typed on the file: kept for the same person.
+      driverIdNumber:
+        user.idDocumentNumber ?? (previousName === user.name ? b.driverIdNumber : null),
+    };
+    const depositOpen = b.depositStatus === "NONE" || b.depositStatus === "ON_SITE";
+    const depositCents =
+      b.billedToPartner || !depositOpen
+        ? b.depositCents
+        : driverDepositCents(b.vehicle, user, b.startAt);
+    await tx.booking.update({
+      where: { id: bookingId },
+      data: { ...driver, youngDriver: isYoungDriver(user, b.startAt), depositCents },
+    });
+    const day = (d: Date | null) => d && calendarDay(d);
+    const amended = await addAmendment(tx, bookingId, actor, {
+      additionalDriver: null,
+      pickupPlace: null,
+      returnPlace: null,
+      clause: null,
+      driver: {
+        name: driver.driverName,
+        birthDate: day(driver.driverBirthDate),
+        address: driver.driverAddress,
+        licenseNumber: driver.driverLicenseNumber,
+        idNumber: driver.driverIdNumber,
+        previous: {
+          name: previousName,
+          birthDate: day(b.driverBirthDate),
+          address: b.driverAddress,
+          licenseNumber: b.driverLicenseNumber,
+          idNumber: b.driverIdNumber,
+        },
+        depositCents,
+      },
+    });
+    // Every booking has its contract since its creation: without one, nothing is changed.
+    if (amended !== "amended") throw new Error(`Booking ${bookingId} has no contract to amend`);
+    return { ok: true as const };
   });
 }

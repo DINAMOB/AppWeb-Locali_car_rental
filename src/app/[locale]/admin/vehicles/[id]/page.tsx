@@ -2,7 +2,7 @@ import { formatDateTime } from "@/lib/date-format";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
-import { endOrOpen } from "@/lib/open-end";
+import { endOrOpen, knownEnd } from "@/lib/open-end";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ActionButton } from "@/components/admin/action-button";
@@ -25,7 +25,7 @@ import { PANEL, PANEL_BODY } from "@/components/admin/console-panel";
 import { VehicleStateBadge } from "@/components/admin/vehicle-state-badge";
 import { VehicleImage } from "@/components/vehicle-image";
 import { VEHICLE_HOLDS, holdState, vehicleState } from "@/lib/vehicle-state";
-import { VehicleHoldForm } from "@/components/admin/vehicle-hold-form";
+import { LineIcon } from "@/components/line-icon";
 import { Link } from "@/i18n/navigation";
 import { agencyMonth, monthGrid, parseMonth } from "@/lib/appointments";
 import type { CarPart } from "@/lib/damage-plan";
@@ -74,6 +74,7 @@ export default function AdminVehiclePage({
 }
 
 const DAY = { dateStyle: "medium" } as const;
+const DAY_MONTH = { day: "2-digit", month: "2-digit" } as const;
 const TABS = ["overview", "calendar", "damages", "offer", "bookings", "papers"] as const;
 
 async function VehicleFile({
@@ -88,12 +89,11 @@ async function VehicleFile({
   const now = new Date();
   const month = parseMonth(query.month) ?? agencyMonth(now);
   const grid = monthGrid(month);
-  const [{ can }, t, ta, tp, tap, tag, tt, tacc, format, vehicle, calendar, [maintenance]] =
+  const [{ can }, t, ta, tap, tag, tt, tacc, format, vehicle, calendar, [maintenance]] =
     await Promise.all([
       getAdminAccess(),
       getTranslations("FleetCare"),
       getTranslations("Admin"),
-      getTranslations("Planning"),
       getTranslations("Appointments"),
       getTranslations("Agenda"),
       getTranslations("FleetCare.tiles"),
@@ -114,7 +114,8 @@ async function VehicleFile({
   ]);
   const today = agencyToday(now);
   // Who has the car right now (a confirmed booking under way), for the state badge.
-  const current = calendar.bookings.find(
+  // From the bookings not over yet, not the displayed month: same reason as `running` below.
+  const current = calendar.upcomingBookings.find(
     (b) => b.status === "CONFIRMED" && b.startAt <= now && endOrOpen(b.endAt) > now,
   );
   const when = (d: Date) => formatDateTime(format, d);
@@ -149,7 +150,7 @@ async function VehicleFile({
         : null,
   });
 
-  // The state dialog, opened by the badge or the "Change state" button (not once retired).
+  // The state dialog, opened by the badge (not once retired).
   const holdChange = vehicle.retiredAt
     ? undefined
     : {
@@ -157,10 +158,12 @@ async function VehicleFile({
         visible: vehicle.active,
         running: running && {
           id: running.id,
-          text: ta("vehicleState.backOn", {
-            kind: tap(`kind.${running.kind}`),
-            date: when(running.endAt),
-          }),
+          text: knownEnd(running.endAt)
+            ? ta("vehicleState.backOn", {
+                kind: tap(`kind.${running.kind}`),
+                date: when(running.endAt),
+              })
+            : ta("vehicleState.backOpen", { kind: tap(`kind.${running.kind}`) }),
         },
         rented:
           current &&
@@ -199,10 +202,10 @@ async function VehicleFile({
           <span aria-hidden="true">←</span>
           {t("back")}
         </Link>
-        {/* The car: photo, name, plate and what it is doing now, its main actions. */}
+        {/* The car: photo, name, plate and what it is doing now, the dates of the rental under way. */}
         <div
-          // Phones (owner request 2026-12-11): a thumbnail beside the name and the actions on one
-          // row, so the tabs and the overview come on the first screen, as in a console.
+          // Phones (owner request 2026-12-11): a thumbnail beside the name, so the tabs
+          // and the overview come on the first screen, as in a console.
           className={`${PANEL} grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 p-3 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:gap-6 sm:p-4`}
         >
           <div>
@@ -213,37 +216,43 @@ async function VehicleFile({
               priority
             />
           </div>
-          <div className="contents sm:block sm:min-w-0 sm:space-y-3">
-            <div className="min-w-0 space-y-1 sm:space-y-2">
-              <p className={`${LABEL} text-muted`}>{tc(`category.${vehicle.category}`)}</p>
-              <h1 className={`${PAGE_TITLE} max-sm:!text-xl`}>
-                {vehicle.brand} {vehicle.model}
-              </h1>
-              <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-                <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold tracking-wide">
-                  {vehicle.plate}
-                </span>
-                <span className="text-muted tabular-nums">{vehicle.year}</span>
-                <VehicleStateBadge
-                  state={state}
-                  label={ta(`vehicleState.${state}`)}
-                  change={holdChange}
-                />
+          <div className="min-w-0 space-y-1 sm:space-y-2">
+            <div className="flex items-start justify-between gap-2">
+              <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 pt-2.5">
+                <span className={`${LABEL} text-muted`}>{tc(`category.${vehicle.category}`)}</span>
+                {/* Dates of the rental under way, day and month only: read at a glance. */}
+                {current && (
+                  <span className="font-semibold tabular-nums">
+                    <span className="sr-only">{tap("currentBooking")} </span>
+                    {current.endAt
+                      ? format.dateTimeRange(current.startAt, current.endAt, DAY_MONTH)
+                      : `${format.dateTime(current.startAt, DAY_MONTH)} – ${tcommon("openEnd")}`}
+                  </span>
+                )}
               </p>
-            </div>
-            {/* Phones: three equal buttons across the panel, smaller than elsewhere. */}
-            <div className="flex flex-wrap items-center gap-2 max-sm:col-span-2 max-sm:grid max-sm:grid-cols-3 max-sm:[&>*]:min-h-11 max-sm:[&>*]:px-2 max-sm:[&>*]:text-sm">
-              <Link href={`/admin/vehicles/${vehicle.id}/edit`} className={BUTTON_SECONDARY}>
-                {ta("vehicleForm.edit")}
+              <Link
+                href={`/admin/vehicles/${vehicle.id}/edit`}
+                aria-label={ta("vehicleForm.edit")}
+                title={ta("vehicleForm.edit")}
+                className="rounded-control hover:bg-surface grid size-11 shrink-0 place-items-center"
+              >
+                <LineIcon name="pencil" className="size-5" />
               </Link>
-              {/* The planning and the bookings need the bookings right: no 404 for the others. */}
-              {bookingsRight && (
-                <Link href="/admin/planning" className={BUTTON_SECONDARY}>
-                  {tp("openPlanning")}
-                </Link>
-              )}
-              {holdChange && <VehicleHoldForm {...holdChange} />}
             </div>
+            <h1 className={`${PAGE_TITLE} max-sm:!text-xl`}>
+              {vehicle.brand} {vehicle.model}
+            </h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+              <span className="border-foreground rounded-control border-2 px-2 font-mono font-semibold tracking-wide">
+                {vehicle.plate}
+              </span>
+              <span className="text-muted tabular-nums">{vehicle.year}</span>
+              <VehicleStateBadge
+                state={state}
+                label={ta(`vehicleState.${state}`)}
+                change={holdChange}
+              />
+            </p>
           </div>
         </div>
         {vehicle.retiredAt && (
@@ -449,8 +458,13 @@ async function VehicleFile({
                 kind: editing.kind,
                 startDate: agencyDayAndTime(editing.startAt).day,
                 startTime: agencyDayAndTime(editing.startAt).time,
-                endDate: agencyDayAndTime(editing.endAt).day,
-                endTime: agencyDayAndTime(editing.endAt).time,
+                ...(knownEnd(editing.endAt)
+                  ? {
+                      endDate: agencyDayAndTime(editing.endAt).day,
+                      endTime: agencyDayAndTime(editing.endAt).time,
+                      openEnd: false,
+                    }
+                  : { endDate: "", endTime: "18:00", openEnd: true }),
                 notes: editing.notes,
               }}
               deleteAction={deleteAppointmentFromDialogAction.bind(
@@ -514,7 +528,11 @@ async function VehicleFile({
                     className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 text-sm"
                   >
                     <span className="text-danger font-medium">{tap(`kind.${a.kind}`)}</span>
-                    <span>{tap("period", { start: when(a.startAt), end: when(a.endAt) })}</span>
+                    <span>
+                      {knownEnd(a.endAt)
+                        ? tap("period", { start: when(a.startAt), end: when(a.endAt) })
+                        : tap("periodOpen", { start: when(a.startAt) })}
+                    </span>
                     {a.notes && <span className="text-muted">{a.notes}</span>}
                     {a.createdBy && (
                       <span className="text-muted text-sm">

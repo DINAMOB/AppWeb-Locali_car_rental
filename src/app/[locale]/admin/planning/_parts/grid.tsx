@@ -7,7 +7,7 @@ import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/date-format";
 import { agencyToday } from "@/lib/fleet-care";
 import { lateParts } from "@/lib/late";
-import { endOrOpen } from "@/lib/open-end";
+import { endOrOpen, knownEnd } from "@/lib/open-end";
 import {
   assignLanes,
   isWeekend,
@@ -109,7 +109,7 @@ export async function PlanningGrid({
             text: tap(`kind.${a.kind}`),
             href: `/admin/vehicles/${v.id}?tab=calendar`,
             linked: fleet,
-            label: `${name} · ${tap(`kind.${a.kind}`)} · ${tap("period", { start: when(a.startAt), end: when(a.endAt) })}`,
+            label: `${name} · ${tap(`kind.${a.kind}`)} · ${knownEnd(a.endAt) ? tap("period", { start: when(a.startAt), end: when(a.endAt) }) : tap("periodOpen", { start: when(a.startAt) })}`,
           }
         );
       });

@@ -969,3 +969,20 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
 - **Kilométrage au retour** : facultatif, avec un rappel sur l'état des lieux, la fiche et la page Tâches (30 jours, tant
   que la voiture n'est pas repartie). Saisi une seule fois ; un état des lieux déjà signé est alors à signer de nouveau.
 - **Textes** : aides, confirmations et erreurs réduites à l'essentiel. Textes légaux, contrats et e-mails inchangés.
+
+### D72. Corriger le conducteur du contrat — Pris (porteur, 28/12/2026)
+
+- **Problème** : une date de naissance mal saisie à la réservation, corrigée ensuite sur la fiche client, bloquait l'étape
+  du permis (la réservation garde sa copie du conducteur) et laissait la mention « Jeune conducteur ».
+- **Choix** : bouton « Corriger le conducteur du contrat » dans l'étape du permis, avant la remise des clés. La réservation
+  reprend la fiche client ; jeune conducteur et caution sont recalculés (sauf caution déjà bloquée en ligne ou véhicule de
+  courtoisie). Un avenant montre l'ancien et le nouveau conducteur ; les signatures sont à refaire.
+- **Jamais automatique** : le contrat peut nommer une autre personne que le client (D37), l'agence décide. Un permis expiré
+  avant la fin reste un refus. Le total et la facture déjà émise ne changent pas.
+
+### D73. Rendez-vous véhicule sans date de fin — Pris (porteur, 31/12/2026)
+
+- **Choix** : case « Durée indéterminée » sur un rendez-vous (Indisponible, Garage…) : le véhicule est bloqué jusqu'à ce que
+  l'agence termine, modifie ou supprime le rendez-vous. Refusé, comme les autres, si une réservation à venir existe.
+- **Technique** : `endAt` vaut `OPEN_END` (an 9999), pas nul : toutes les règles de disponibilité s'appliquent sans cas
+  particulier ni migration. À l'écran, toujours passer par `knownEnd`. Google Agenda ne montre que le début.

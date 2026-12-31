@@ -49,6 +49,7 @@ import type { RescheduleFormState } from "@/components/admin/reschedule-form";
 import { agencyDateTime } from "@/lib/rental-search";
 import {
   changeBookingVehicle,
+  correctBookingDriver,
   correctInvoice,
   rescheduleBooking,
   settleBalance,
@@ -412,6 +413,23 @@ export async function verifyBookingLicenseAction(
     targetType: "user",
     targetId: booking.userId,
   });
+  refresh();
+  return {};
+}
+
+/**
+ * Bound in the page: the driver of the contract taken again from the customer's file (D72). The
+ * amendment writes the audit line.
+ */
+export async function correctDriverAction(
+  bookingId: string,
+  seenAt: Date,
+): Promise<AdminActionState> {
+  const { user: admin } = await requireAdmin("BOOKINGS");
+  if (!isId(bookingId) || !(seenAt instanceof Date)) return { error: "invalidForm" };
+  const actor = { id: admin.id, name: admin.name };
+  const result = await correctBookingDriver(bookingId, seenAt, actor);
+  if (!result.ok) return { error: result.error };
   refresh();
   return {};
 }

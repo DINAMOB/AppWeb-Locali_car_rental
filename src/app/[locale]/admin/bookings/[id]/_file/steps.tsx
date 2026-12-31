@@ -10,13 +10,13 @@ import { LineIcon } from "@/components/line-icon";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, PHONE_ACTION } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { isDepositSecured } from "@/lib/deposit";
-import { inspectionHref, type FleetCareError } from "@/lib/fleet-care";
+import { inspectionHref, isAccountDriver, type FleetCareError } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
 import { isPaperRental } from "@/lib/paper-booking";
 import { rentalDays } from "@/lib/rental-search";
 import { getClient } from "@/server/agency-clients";
 import type { getContract } from "@/server/contracts";
-import { recordPaymentAction, verifyBookingLicenseAction } from "../actions";
+import { correctDriverAction, recordPaymentAction, verifyBookingLicenseAction } from "../actions";
 import { BookingDeposit } from "./deposit";
 import type { BookingFileData, BookingState } from "./state";
 import { getWhen } from "./when";
@@ -56,8 +56,8 @@ export async function BookingSteps({
   const day = (d: Date | null) =>
     d ? format.dateTime(d, { dateStyle: "short", timeZone: "UTC" }) : ta("bookingFile.notGiven");
 
-  // The account's licence was checked, but the contract names another driver.
-  const otherDriver = !licenseVerified && user.licenseVerifiedAt !== null;
+  // The contract names another driver than the customer's file, or an older version of them (D72).
+  const otherDriver = !licenseVerified && !isAccountDriver(booking);
   const licenseToFill = !licenseVerified && !pickedUp && (otherDriver || !user.licenseNumber);
   const client = licenseToFill ? await getClient(user.id) : null;
 
@@ -81,6 +81,9 @@ export async function BookingSteps({
                     name: booking.driverName ?? user.name,
                     number: booking.driverLicenseNumber ?? ta("bookingFile.notGiven"),
                     birth: day(booking.driverBirthDate),
+                    fileName: user.name,
+                    fileNumber: user.licenseNumber ?? ta("bookingFile.notGiven"),
+                    fileBirth: day(user.birthDate),
                   })
                 : user.licenseNumber
                   ? // Everything to compare with the original: the age decides the deposit.
@@ -91,6 +94,16 @@ export async function BookingSteps({
                     })
                   : ta("bookingFile.licenseMissing")}
             </p>
+          )}
+          {otherDriver && !pickedUp && user.licenseNumber && user.birthDate && (
+            <div className={docked ? PHONE_ACTION : ""}>
+              <ActionButton
+                variant={docked ? "primary" : "secondary"}
+                label={ta("bookingFile.driverCorrect")}
+                confirm={ta("bookingFile.driverCorrectConfirm")}
+                action={correctDriverAction.bind(null, booking.id, user.updatedAt)}
+              />
+            </div>
           )}
           {!licenseVerified &&
             (user.licenseNumber && !otherDriver ? (
@@ -108,7 +121,7 @@ export async function BookingSteps({
               client && (
                 <details>
                   <summary
-                    className={`${docked ? BUTTON_PRIMARY : BUTTON_SECONDARY} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
+                    className={`${docked && !otherDriver ? BUTTON_PRIMARY : BUTTON_SECONDARY} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}
                   >
                     {ta("bookingFile.licenseFill")}
                   </summary>

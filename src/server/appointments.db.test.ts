@@ -1,8 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { OPEN_END } from "@/lib/open-end";
 import { TERMS } from "@/lib/terms";
 import { inDays, makeCustomer, makeVehicle, resetDatabase, summaryTotal } from "@/test/db";
-import { createAppointment, updateAppointment } from "./appointments";
+import { createAppointment, endAppointmentNow, updateAppointment } from "./appointments";
 import { createBooking } from "./bookings";
 
 // Changing an appointment (owner request 2026-12-24): an "Unavailable" left too long is
@@ -10,6 +11,44 @@ import { createBooking } from "./bookings";
 
 beforeEach(resetDatabase);
 afterAll(() => prisma.$disconnect());
+
+describe("appointment without a known end", () => {
+  it("holds the car for good, refused over a booking to come, until it is ended", async () => {
+    const admin = await makeCustomer();
+    const customer = await makeCustomer();
+    const car = await makeVehicle();
+    const now = new Date();
+    const open = {
+      kind: "UNAVAILABLE" as const,
+      startAt: inDays(-1),
+      endAt: OPEN_END,
+      notes: null,
+    };
+    const made = await createAppointment(admin.id, car.id, open, now);
+    if (!made.ok) throw new Error(made.error);
+    const book = () => {
+      const period = { start: inDays(20), end: inDays(22) };
+      return createBooking(
+        customer.id,
+        car.id,
+        period,
+        summaryTotal(car, period),
+        { termsVersion: TERMS.version, termsAcceptedAt: now },
+        "fr",
+        now,
+      );
+    };
+    expect((await book()).ok).toBe(false);
+    expect(await endAppointmentNow(made.id, car.id, now)).not.toBeNull();
+    const booked = await book();
+    if (!booked.ok) throw new Error(booked.error);
+    expect(await createAppointment(admin.id, car.id, { ...open, startAt: now }, now)).toEqual({
+      ok: false,
+      error: "bookingConflict",
+      references: [booked.booking.reference],
+    });
+  });
+});
 
 describe("updateAppointment", () => {
   it("shortens an appointment, refused over a booking", async () => {

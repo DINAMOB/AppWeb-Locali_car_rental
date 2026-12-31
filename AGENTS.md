@@ -174,6 +174,7 @@ Conséquences :
   le créneau. Aucune contrainte ne couvre deux tables : `createBooking` et `createAppointment`
   (`src/server/appointments.ts`) verrouillent la ligne du véhicule (`lockVehicle`) puis vérifient
   l'autre table. La recherche de disponibilité et le planning les excluent aussi.
+  Sans date de fin (D73) : `endAt` = `OPEN_END`, affiché par `knownEnd`, jamais la date brute.
 - Heures saisies = heure de l'agence (La Réunion, UTC+4 sans heure d'été) :
   `agencyDateTime()` dans `src/lib/rental-search.ts`. Jours facturés : `rentalDays()`,
   toute tranche de 24 h entamée compte pour un jour.
@@ -183,6 +184,7 @@ Conséquences :
 - Verrous : la ligne de la réservation d'abord (`FOR UPDATE`), puis `lockVehicle`, partout (D67) ; l'ordre inverse crée des
   interblocages. Remise des clés, annulation, paiement, prolongation et changement de véhicule relisent la réservation sous ce verrou.
 - Permis vérifié = celui du conducteur **du contrat** (`licenseVerifiedFor`), jamais `licenseVerifiedAt` seul.
+  Fiche client corrigée après la commande : `correctBookingDriver` (D72), avant la remise des clés, par avenant.
 - Quota en ligne par boîte mail (`nom+1@` compris) ; une voiture non récupérée compte jusqu'à sa date de retour.
 - Prolongation acceptée seule : permis et contrôle technique couvrent le retour, voiture en service ; sinon demande.
 

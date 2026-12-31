@@ -33,10 +33,9 @@ export type VehicleHoldChoice = {
 };
 
 /**
- * What keeps the car in (D49), and whether the site shows it: a button opens a dialog where the
- * agency ticks a state and saves. Labels and hints come translated from the page. "Rented" is
- * not offered: the handover says it. `trigger`: the state badge itself opens the dialog (owner
- * request 2026-12-24: tapping "Unavailable" only showed a tooltip).
+ * What keeps the car in (D49), and whether the site shows it: the state badge (`trigger`) opens
+ * a dialog where the agency ticks a state and saves. Labels and hints come translated from the page. "Rented" is
+ * not offered: the handover says it. No separate button (owner request 2026-12-31).
  */
 export function VehicleHoldForm({
   action,
@@ -54,9 +53,9 @@ export function VehicleHoldForm({
   /** Vehicle.active: shown on the site. */
   visible: boolean;
   choices: VehicleHoldChoice[];
-  trigger?: ReactNode;
+  trigger: ReactNode;
   /** Read by screen readers on the badge trigger, e.g. "Unavailable, change the state". */
-  triggerLabel?: string;
+  triggerLabel: string;
   /** Appointment under way (it shows on the badge before the state): id and translated summary. */
   running?: { id: string; text: string };
   /** Out with a customer: translated summary. The badge says "Rented" whatever the state. */
@@ -85,22 +84,16 @@ export function VehicleHoldForm({
 
   return (
     <>
-      {trigger ? (
-        <button
-          type="button"
-          onClick={open}
-          aria-label={triggerLabel}
-          aria-haspopup="dialog"
-          // Above a row's stretched link (lists): the badge opens the dialog, not the car.
-          className="rounded-control relative z-10 max-md:min-h-11"
-        >
-          {trigger}
-        </button>
-      ) : (
-        <button type="button" data-tour="vehicle-hold" onClick={open} className={BUTTON_SECONDARY}>
-          {t("vehicleHold.open")}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={open}
+        aria-label={triggerLabel}
+        aria-haspopup="dialog"
+        // Above a row's stretched link (lists): the badge opens the dialog, not the car.
+        className="rounded-control relative z-10 max-md:min-h-11"
+      >
+        {trigger}
+      </button>
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
