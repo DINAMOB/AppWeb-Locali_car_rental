@@ -98,6 +98,7 @@ export function buildEmailPreview(
           discountCents: 1_500,
           discountPercent: 10,
           termsVersion: "2026-11",
+          termsAcceptedAt: new Date(),
           status: "CONFIRMED",
           expiresAt: null,
           needsApproval: false,

@@ -373,6 +373,8 @@ export type BookingReceivedDetails = {
   discountCents: number;
   discountPercent: number | null;
   termsVersion: string | null;
+  /** Null: booking taken by the agency, accepted by signing the contract (D85). */
+  termsAcceptedAt: Date | null;
   /** CONFIRMED at once (D32); PENDING: waits for its link (guest), for staff (night, D62) or both. */
   status: string;
   expiresAt: Date | null;
@@ -486,7 +488,7 @@ export function bookingReceivedEmail(
       }),
       ...(booking.termsVersion
         ? [
-            t("terms", {
+            t(booking.termsAcceptedAt ? "terms" : "termsToSign", {
               version: booking.termsVersion,
               // The terms on the site, not as a PDF (owner request 2026-12-24): the contract
               // sent to be signed carries their full frozen text (durable medium, L221-13).

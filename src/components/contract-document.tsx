@@ -19,7 +19,7 @@ import {
 } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { hasRealEmail } from "@/lib/client-email";
-import type { ContractContent } from "@/lib/contract";
+import { acceptanceText, type ContractContent } from "@/lib/contract";
 import { formatDateTime } from "@/lib/date-format";
 import type { ContractDriver } from "@/lib/contract-amendment";
 import { formatCents } from "@/lib/money";
@@ -608,17 +608,10 @@ async function ContractBody({
 
       <Block title={t("acceptance.title")}>
         <p className="text-sm">
-          {c.acceptance.termsVersion && c.acceptance.termsAcceptedAt
-            ? t(
-                c.acceptance.recordedByStaff
-                  ? "acceptance.acceptedAtAgency"
-                  : "acceptance.accepted",
-                {
-                  version: c.acceptance.termsVersion,
-                  date: instant(c.acceptance.termsAcceptedAt),
-                },
-              )
-            : t("acceptance.missing")}
+          {t(`acceptance.${acceptanceText(c.acceptance)}`, {
+            version: c.acceptance.termsVersion ?? "",
+            date: c.acceptance.termsAcceptedAt ? instant(c.acceptance.termsAcceptedAt) : "",
+          })}
         </p>
       </Block>
 

@@ -1069,3 +1069,18 @@ chapeau sur le profil (et sur l'onglet « Mon compte » au téléphone), un obje
   départ, retour) : fait, en ce moment, à venir, avec ce qu'il faut faire. Prêt SAV : pas d'étape paiement (D76).
 - **E-mails** : « disponible dans votre boîte mail » seulement si l'e-mail est vraiment parti à l'adresse du client (`EmailLog`).
 - **Technique** : `customerSteps` (`src/lib/booking-steps.ts`), `BookingProgress`, `src/server/booking-progress.ts`.
+
+### D85. Réservation par l'agence : plus de case CGL — Pris (porteur, 31/12/2026)
+
+- **Choix** : l'agence ne coche plus « le client a lu et accepté les CGL ». Le contrat reproduit leur texte complet et dit que le
+  client les accepte en le signant ; l'e-mail « réservation reçue » aussi. En ligne, la case du client reste obligatoire.
+- **Technique** : `termsVersion` gardée, `termsAcceptedAt` nul (`createBooking` ne l'accepte que de l'agence), `acceptanceText`.
+  Les contrats déjà émis gardent « acceptation recueillie par l'agence ».
+- **Conséquence** : sans signature du client, aucune trace de son acceptation. Faire signer avant la remise des clés.
+
+### D86. Contrat pris à l'agence : signé sur place, ou envoyé à signer — Pris (porteur, 31/12/2026)
+
+- **Choix** : créer la réservation n'envoie plus le lien de signature. À l'étape « Contrat », l'agence choisit : « Faire signer sur
+  place », et le client reçoit son contrat signé par e-mail à la fin ; ou « Envoyer le contrat à signer par e-mail ».
+- **Exception** : bon de commande SAV saisi plus tard, le client n'étant plus là : le lien part tout seul, sauf s'il a déjà signé.
+- **Technique** : `CustomerSignTurn` (fiche et page contrat). L'étape contrat reste après l'état des lieux (D70), ouvrable avant.

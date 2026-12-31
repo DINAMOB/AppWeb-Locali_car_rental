@@ -34,13 +34,12 @@ import {
   type PaperReadings,
 } from "@/lib/paper-booking";
 import { agencyEarliestStart, parseOpenStart, parseRentalSearch } from "@/lib/rental-search";
-import { readTermsAcceptance } from "@/lib/terms";
 import { getCurrentTerms, getLegalInfo } from "@/server/legal-documents";
 import { PAPER_RENTALS_EMAIL } from "@/lib/client-email";
 import { createClientAccount, getClient, paperRentalsClient } from "@/server/agency-clients";
 import { logAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth";
-import { sendSignLink, signForAgency } from "@/server/booking-documents";
+import { signForAgency } from "@/server/booking-documents";
 import { keepOrderScan } from "@/server/sav";
 import { createBooking } from "@/server/bookings";
 import { sendEmailAfterResponse } from "@/server/email";
@@ -250,9 +249,9 @@ export async function saveClientDriverAction(
 
 /**
  * The agency books for a customer. Same rules as an online order (createBooking): price from the
- * database, driver checks, availability. The box records that the customer accepted the terms,
- * in the name of the staff member; the contract says so. The contract and the emails are in the
- * customer's language, not the staff member's.
+ * database, driver checks, availability. No terms box (D85): the customer accepts them by signing
+ * the contract, which says so. The contract and the emails are in the customer's language, not the
+ * staff member's.
  */
 export async function createAgencyBookingAction(
   userId: string,
@@ -295,8 +294,6 @@ export async function createAgencyBookingAction(
     if (!parsed.ok) return { error: parsed.error };
     readings = parsed.value;
   }
-  const terms = readTermsAcceptance(formData, now, (await getCurrentTerms()).version);
-  if (!terms) return { error: "termsRequired" };
   const expectedTotalCents = Number(field("expectedTotalCents"));
   if (!Number.isInteger(expectedTotalCents)) return { error: "invalidForm" };
   // A rate agreed for this booking only: compared with the car's rate read now.
@@ -336,7 +333,9 @@ export async function createAgencyBookingAction(
     { start: search.start, end },
     expectedTotalCents,
     {
-      ...terms,
+      // No box for staff (D85): the customer accepts the terms by signing the contract.
+      termsVersion: (await getCurrentTerms()).version,
+      termsAcceptedAt: null,
       createdByStaffName: admin.name,
       ...(readings && { paper: { readings, staffId: admin.id } }),
       ...(places && { places }),
@@ -377,12 +376,10 @@ export async function createAgencyBookingAction(
   // Saved by the agency: signed for the agency at once with Locali's signature (owner request).
   // A paper rental is signed on paper.
   if (!readings) await signForAgency(booking.id, admin);
-  // Courtesy car with its order form (D40): the contract goes to the customer now; the partner's
-  // invoice at the reception of the car. Without it, the SAV tab waits for the order form.
-  if (sav) {
-    await keepOrderScan(admin, booking.id, formData);
-    if (orderNumber && plate) await sendSignLink(booking.id);
-  }
+  // No link to sign on its own: at the contract step staff choose, on site or by email (D86).
+  // Courtesy car: the partner's invoice at the reception of the car (D40). Without its order form,
+  // the SAV tab waits for it.
+  if (sav) await keepOrderScan(admin, booking.id, formData);
   // A paper rental: the customer already has the signed contract; no order confirmation.
   else if (!readings) {
     const seller = await getLegalInfo();
@@ -390,9 +387,6 @@ export async function createAgencyBookingAction(
       ...bookingReceivedEmail(customer.email, locale, customer.name, booking, seller),
       bookingId: booking.id,
     });
-    // No summary step (meeting of 2026-12-04): the contract signed for the agency goes to the
-    // customer at once; signing on site stays offered on the booking file. No email: nothing.
-    await sendSignLink(booking.id);
   }
   return redirect({ href: `/admin/bookings/${booking.id}`, locale: toLocale(pageLocale) });
 }

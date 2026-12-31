@@ -5,10 +5,12 @@ import { ClientDriverForm } from "@/components/admin/client-driver-form";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { ScanSection } from "@/components/admin/scan-section";
 import { StepTabs, type StepTab } from "@/components/admin/step-tabs";
+import { CustomerSignTurn } from "@/components/admin/customer-sign-turn";
 import { ContractCard } from "@/components/contract-document";
 import { LineIcon } from "@/components/line-icon";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, PHONE_ACTION } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { hasRealEmail } from "@/lib/client-email";
 import { isDepositSecured } from "@/lib/deposit";
 import { inspectionHref, isAccountDriver, type FleetCareError } from "@/lib/fleet-care";
 import { formatCents } from "@/lib/money";
@@ -256,7 +258,7 @@ export async function BookingSteps({
   };
 
   // Signing comes last, after the condition report (owner request 2026-12-28, D70). It can be done
-  // before: the step opens on demand, and the customer already has the link by email.
+  // before: the step opens on demand. On site or by email, staff choose there (D86).
   const sign = (): Step => {
     const signatures = contract?.signatures;
     const done = !!(signatures?.agency && signatures.customer);
@@ -271,15 +273,27 @@ export async function BookingSteps({
         signatures?.agency &&
         ta("bookingFile.stepContractAgency", { name: signatures.agency.signerName }),
       body: contract?.contract
-        ? (docked) => (
-            <ContractCard
-              bare
-              docked={docked}
-              href={`/admin/bookings/${booking.id}/contract`}
-              file={contract}
-              side="agency"
-            />
-          )
+        ? (docked) => {
+            const customerTurn = contract.canSign && !!signatures?.agency && !signatures.customer;
+            return (
+              <div className="space-y-4">
+                <ContractCard
+                  bare
+                  docked={docked && !customerTurn}
+                  href={`/admin/bookings/${booking.id}/contract`}
+                  file={contract}
+                  side="agency"
+                />
+                {customerTurn && (
+                  <CustomerSignTurn
+                    bookingId={booking.id}
+                    canEmail={hasRealEmail(booking.user.email)}
+                    docked={docked}
+                  />
+                )}
+              </div>
+            );
+          }
         : undefined,
     };
   };

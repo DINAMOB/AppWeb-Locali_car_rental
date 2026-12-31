@@ -16,9 +16,7 @@ import {
 import { formatCents } from "@/lib/money";
 import { PAPER_FIELDS, type PaperStage } from "@/lib/paper-booking";
 import { quoteRental } from "@/lib/rental-quote";
-import { TERMS_FIELD } from "@/lib/terms";
 import { listVehicleDiscounts } from "@/server/discounts";
-import { getCurrentTerms } from "@/server/legal-documents";
 import type { OfferedOption } from "@/server/rental-options";
 import { Link } from "@/i18n/navigation";
 import { knownEnd } from "@/lib/open-end";
@@ -66,7 +64,7 @@ export async function AgencySummary({
   paperStage: PaperStage | null;
   locale: string;
 }) {
-  const [t, tb, tcommon, tState, tKind, format, errorText, blockers, next, discounts, terms] =
+  const [t, tb, tcommon, tState, tKind, format, errorText, blockers, next, discounts] =
     await Promise.all([
       getTranslations("AgencyBooking"),
       getTranslations("Booking"),
@@ -80,7 +78,6 @@ export async function AgencySummary({
       // A loan without an end holds the car until the next booking or appointment only.
       search.end ? null : nextCommitment(vehicle.id, search.start),
       listVehicleDiscounts(vehicle, client.id, new Date()),
-      getCurrentTerms(),
     ]);
   // An agreed rate is the deal: no discount on top (createBooking prices it the same way).
   const agreedRate = partner?.dailyRateCents ?? negotiatedRateCents;
@@ -324,16 +321,6 @@ export async function AgencySummary({
               />
             </Field>
           )}
-          <label className="flex items-start gap-3">
-            <input
-              type="checkbox"
-              name={TERMS_FIELD}
-              value={terms.version}
-              required
-              className="accent-link mt-0.5 size-6 shrink-0"
-            />
-            <span>{t("termsAccepted", { version: terms.version })}</span>
-          </label>
         </BookingForm>
       )}
       <p className="text-muted text-sm">{paperStage ? t("afterPaper") : t("afterSubmit")}</p>
